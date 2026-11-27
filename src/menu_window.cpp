@@ -152,10 +152,11 @@ namespace headsup
             css += ".btn" + ground + "," + cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
             css += std::string(".") + kEntryClass + ground + "{border-radius:" + Em(kRadius) + ";}";
             css += std::string(".") + kTabClass + ground + "{border-radius:" + Em(kRadius) + " " + Em(kRadius) + " 0px 0px;}";
-            // A text box is lit by its own look of having the keyboard, which it has while selected.
+            // A text box is lit by its own look of having the keyboard, which it has while selected. Its own ground is lit
+            // too, under the grown one: a transparent one would show through as it eases back to the control's.
             const std::string lit = RcssColor(LitGround(c)), selected = std::string("#") + kBodyId + " div." + kGameNavClass + "." + kGameSelClass;
             const auto bold = [](uint32_t color) { return "font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(color) + ");"; };
-            css += selected + "{background-color:transparent;border-color:transparent;color:" + RcssColor(c.text) + ";" + bold(c.text) + "}";
+            css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + bold(c.text) + "}";
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
             css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + bold(c.muted) + "}";
             css += selected + ground + "{background-color:" + lit + ";transform:scale(" + RcssNumber(kSelectedGrowth) + ");}";

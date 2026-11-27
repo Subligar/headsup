@@ -554,6 +554,27 @@ TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving
     CHECK_EQ(w.rml.Said(), "");
 }
 
+TEST(a_button_the_pointer_leaves_never_shows_through_as_it_eases_back)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    w.Settle();
+    for (const std::string& id : {std::string("use"), std::string("items-3")})
+    {
+        Rml::Element* element = w.Element("bag", id);
+        w.PointAt("bag", id);
+        w.Settle();
+        w.PointAt("bag", "drop");
+        for (int step = 0; step < 20; ++step)
+        {
+            w.rml.context->Update();
+            const uint8_t own = element->GetComputedValues().background_color().alpha, lit = GroundOf(element)->GetComputedValues().background_color().alpha;
+            CHECK_EQ(std::max(own, lit), uint8_t{255});
+            w.rml.complaints.seconds += 0.02;
+        }
+    }
+}
+
 TEST(a_lists_entry_drawn_larger_stays_inside_its_list)
 {
     Windows w;
