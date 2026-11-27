@@ -1,4 +1,5 @@
 #include "menu_window.h"
+#include "bar_document.h"
 #include "fonts.h"
 #include "markup.h"
 #include "menu_sizes.h"
@@ -473,11 +474,11 @@ TEST(the_selection_follows_the_pointer_only_as_it_moves)
 
 namespace
 {
-    struct Span
+    struct Sides
     {
         float left, right;
     };
-    Span Across(Rml::Element* element)
+    Sides Across(Rml::Element* element)
     {
         const float left = element->GetAbsoluteOffset(Rml::BoxArea::Border).x;
         return {left, left + element->GetBox().GetSize(Rml::BoxArea::Border).x};
@@ -494,7 +495,7 @@ TEST(a_tabs_parts_stand_side_by_side_in_the_windows_middle)
         Rml::ElementDocument* document = w.windows.DocumentOf("bag");
         const float from = document->GetAbsoluteOffset(Rml::BoxArea::Content).x;
         const float to   = from + document->GetBox().GetSize(Rml::BoxArea::Content).x;
-        const Span a = Across(w.Element("bag", first)), b = Across(w.Element("bag", last));
+        const Sides a = Across(w.Element("bag", first)), b = Across(w.Element("bag", last));
         CHECK(b.left - a.right <= gap + 0.5f);
         CHECK(std::abs((a.left - from) - (to - b.right)) <= 1.0f);
     };
@@ -1479,4 +1480,43 @@ TEST(an_entrys_look_is_a_class_of_its_windows_style_and_one_set_in_place_takes_t
     w.windows.SetLook("bag", "items-1", "");
     w.Settle();
     CHECK(!w.Element("bag", "items-1")->IsClassSet("fresh") && !w.Element("bag", "items-1")->IsClassSet("sold"));
+}
+
+TEST(a_starred_entry_shows_its_star_at_its_right_filled_when_on_and_a_click_on_it_presses_the_star_not_the_entry)
+{
+    Windows w;
+    GameEntry ring{{"Ring", "3"}}, earring{{"Earring"}};
+    ring.star    = false;
+    earring.star = true;
+    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {ring, earring, {{"Necklace"}}})}}, "", "", ""});
+    w.Settle();
+    const auto star = [&](const char* id) { return w.Element("bag", id)->QuerySelector(std::string(".") + kGameStarClass); };
+    CHECK(star("items-0") != nullptr && star("items-1") != nullptr && star("items-2") == nullptr);
+    CHECK(!star("items-0")->IsClassSet(kGameStarOnClass) && star("items-1")->IsClassSet(kGameStarOnClass));
+    CHECK(star("items-0")->GetAbsoluteOffset(Rml::BoxArea::Border).x > w.Element("bag", "items-0")->GetChild(2)->GetAbsoluteOffset(Rml::BoxArea::Border).x);
+    const auto loaded = [&](DrawnMark mark, uint32_t color) {
+        return LoadsOf(w, DrawnMarkSource(mark, color, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0;
+    };
+    CHECK(loaded(DrawnMark::StarOutline, kLook.colors.muted) && loaded(DrawnMark::Star, kLook.colors.accent));
+    w.rml.context->Update();
+    Rml::Element* mark = star("items-1");
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    w.rml.context->ProcessMouseButtonDown(kLeftButton, 0);
+    w.rml.context->ProcessMouseButtonUp(kLeftButton, 0);
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{StarPress("items-1")});
+    CHECK(StarPress("items-1") != "items-1");
+    w.Click("bag", "items-0");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"items-0"});
+}
+
+TEST(a_drawn_mark_in_a_lead_takes_the_windows_text_color_at_its_size)
+{
+    Windows w;
+    GameEntry checked{{"Stacks Only"}};
+    checked.lead = GameMarkRml(DrawnMark::Check);
+    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {checked})}}, "", "", ""});
+    w.Settle();
+    CHECK(LoadsOf(w, DrawnMarkSource(DrawnMark::Check, kLook.colors.text, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0);
+    CHECK_EQ(w.rml.Said(), "");
 }

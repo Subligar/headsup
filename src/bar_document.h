@@ -48,6 +48,7 @@ namespace headsup
     std::string StatusPictures(const StatusMark& mark, float x, float y, float side, const char* unit);
     std::string ResetSource(uint32_t argb, int pixels); // the circular arrow that puts a color back
     std::string CogSource(uint32_t argb, int pixels);   // the cog on a popup's settings chip
+    std::string DrawnMarkSource(DrawnMark mark, uint32_t argb, int pixels);
     // The image a name stands for; nothing for a name that is none of the above.
     std::optional<Image> HostImage(std::string_view name);
     // A picture of the game's, from what was read of its files at load: nothing for another name, or when it was not read.

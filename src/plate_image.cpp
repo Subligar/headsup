@@ -4,6 +4,7 @@
 #include "plate_settings.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -153,6 +154,14 @@ namespace headsup
         // share of each tooth's turn.
         constexpr int kCogTeeth   = 8;
         constexpr float kCogHole  = 0.15f, kCogRing = 0.34f, kCogReach = 0.47f, kCogToothShare = 0.5f;
+        // The drawn marks, in shares of their square. The star: its middle, its points' reach, its inner corners' (a
+        // regular star's), and how far the hollow one's inside is drawn in.
+        constexpr float kStarMiddleY = 0.54f, kStarReach = 0.48f, kStarInner = kStarReach * 0.382f, kStarHollow = 0.6f;
+        constexpr int kStarPoints = 5;
+        // The checkmark's three corners and half its stroke; the arrowhead's tip and its base's corners.
+        constexpr float kCheckCorners[3][2] = {{0.18f, 0.52f}, {0.4f, 0.74f}, {0.84f, 0.26f}};
+        constexpr float kCheckHalf = 0.07f;
+        constexpr float kArrowTip = 0.2f, kArrowBase = 0.72f, kArrowHalf = 0.35f;
     }
 
     int BlurMargin(float blur)
@@ -577,6 +586,66 @@ namespace headsup
             {
                 Paint paint;
                 paint.Over(Covered(x, y, kPixelSamples, inside), color);
+                image.argb[static_cast<size_t>(y * s + x)] = paint.Color();
+            }
+        return image;
+    }
+
+    namespace
+    {
+        // A star of five points from straight up around (0.5, kStarMiddleY), scaled by share, as an even-odd test of
+        // its ten corners.
+        bool InStar(float x, float y, float share)
+        {
+            std::array<std::array<float, 2>, 2 * kStarPoints> corners{};
+            for (int i = 0; i < 2 * kStarPoints; ++i)
+            {
+                const float turn = std::numbers::pi_v<float> * static_cast<float>(i) / kStarPoints, reach = (i % 2 == 0 ? kStarReach : kStarInner) * share;
+                corners[static_cast<size_t>(i)] = {0.5f + reach * std::sin(turn), kStarMiddleY - reach * std::cos(turn)};
+            }
+            bool inside = false;
+            for (size_t i = 0, j = corners.size() - 1; i < corners.size(); j = i++)
+            {
+                const auto [xi, yi] = corners[i];
+                const auto [xj, yj] = corners[j];
+                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+        }
+
+        float FromSegment(float x, float y, const float (&a)[2], const float (&b)[2])
+        {
+            const float dx = b[0] - a[0], dy = b[1] - a[1];
+            const float t = std::clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0.0f, 1.0f);
+            return std::hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+        }
+
+        bool InMark(DrawnMark mark, float x, float y)
+        {
+            switch (mark)
+            {
+            case DrawnMark::Star: return InStar(x, y, 1.0f);
+            case DrawnMark::StarOutline: return InStar(x, y, 1.0f) && !InStar(x, y, kStarHollow);
+            case DrawnMark::Check:
+                return std::min(FromSegment(x, y, kCheckCorners[0], kCheckCorners[1]), FromSegment(x, y, kCheckCorners[1], kCheckCorners[2])) <= kCheckHalf;
+            case DrawnMark::ArrowDown: y = 1.0f - y; [[fallthrough]];
+            case DrawnMark::ArrowUp:
+                return y >= kArrowTip && y <= kArrowBase && std::fabs(x - 0.5f) <= kArrowHalf * (y - kArrowTip) / (kArrowBase - kArrowTip);
+            }
+            return false;
+        }
+    }
+
+    Image DrawnMarkImage(DrawnMark mark, int size, uint32_t color)
+    {
+        const int s = std::max(1, size);
+        Image image{s, s, std::vector<uint32_t>(static_cast<size_t>(s) * static_cast<size_t>(s), 0)};
+        const float side = static_cast<float>(s);
+        for (int y = 0; y < s; ++y)
+            for (int x = 0; x < s; ++x)
+            {
+                Paint paint;
+                paint.Over(Covered(x, y, kPixelSamples, [&](float px, float py) { return InMark(mark, px / side, py / side); }), color);
                 image.argb[static_cast<size_t>(y * s + x)] = paint.Color();
             }
         return image;

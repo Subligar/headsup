@@ -3,6 +3,7 @@
 #include "menu_document.h"
 #include "menu_nav.h"
 #include "native_locate.h"
+#include "plate_image.h"
 
 #include <RmlUi/Core.h>
 
@@ -39,7 +40,8 @@ namespace headsup
     // lit as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
     // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
     // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
-    // GameDetailsAttribute's. Its look is a class of its window's own style.
+    // GameDetailsAttribute's. Its look is a class of its window's own style. With a star, a star stands at its right,
+    // filled when true; a click on it is a press of StarPress and not of the entry.
     struct GameEntry
     {
         std::vector<std::string> cells;
@@ -48,6 +50,7 @@ namespace headsup
         std::string details{};
         std::optional<std::string> lead{};
         std::string look{};
+        std::optional<bool> star{};
     };
 
     // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
@@ -60,6 +63,10 @@ namespace headsup
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false);
     std::string ArrowPress(const std::string& id, MenuAction arrow);
+    std::string StarPress(const std::string& entry);
+    // A mark drawn in the window's text color, for a lead.
+    std::string GameMarkRml(DrawnMark mark);
+    constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
     std::string GameRowRml(const std::string& rml);
     std::string GameColumnRml(const std::string& rml);
     std::string GameTextRml(const std::string& text, const std::string& id = {});
@@ -78,6 +85,7 @@ namespace headsup
     constexpr const char* kGameGroundClass = "ground";  // inside each: what lights it, drawn larger behind its text
     constexpr const char* kGamePictureClass = "pic";    // a list entry's picture
     constexpr const char* kGameLeadClass = "lead";      // and its lead
+    constexpr const char* kGameStarClass = "star", *kGameStarOnClass = "on";
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;

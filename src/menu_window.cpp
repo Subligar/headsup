@@ -44,6 +44,8 @@ namespace headsup
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
         constexpr const char* kLookAttribute    = "look"; // an entry's look, which a new one replaces
+        constexpr const char* kMarkClass        = "drawn"; // a drawn mark, and kMarkClass-<n> its kind
+        constexpr const char* kStarWord         = "star";  // after a starred entry's id, its star's press
         constexpr const char* kRowsAttribute    = "rows"; // a list's, when not kGameListRows
         // In ems of the window's text.
         constexpr float kWidth       = 34.0f;
@@ -152,6 +154,15 @@ namespace headsup
                    ";margin-right:" + Em(kControlGap) + ";}";
             css += std::string(".") + kGameLeadClass + "{flex:0 0 " + Em(kLeadWidth) + ";margin-right:" + Em(kControlGap) +
                    ";text-align:center;font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(c.text) + ");}";
+            const int markPixels = static_cast<int>(std::lround(kGameMarkSide * pixels));
+            const auto drawn = [&](DrawnMark mark, uint32_t color) { return "decorator:image(\"" + DrawnMarkSource(mark, color, markPixels) + "\");"; };
+            const std::string markBox = "width:" + Em(kGameMarkSide) + ";height:" + Em(kGameMarkSide) + ";";
+            css += std::string(".") + kMarkClass + "{display:inline-block;vertical-align:middle;" + markBox + "}";
+            for (int mark = 0; mark < kDrawnMarkCount; ++mark)
+                css += std::string(".") + kMarkClass + "-" + std::to_string(mark) + "{" + drawn(static_cast<DrawnMark>(mark), c.text) + "}";
+            css += std::string(".") + kGameStarClass + "{flex:0 0 auto;align-self:center;margin-left:" + Em(kControlGap) + ";" + markBox +
+                   drawn(DrawnMark::StarOutline, c.muted) + "}";
+            css += std::string(".") + kGameStarClass + "." + kGameStarOnClass + "{" + drawn(DrawnMark::Star, c.accent) + "}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
             css += std::string("#") + kFootId + "{margin-top:" + Em(kGutter) + ";color:" + RcssColor(c.muted) + ";}";
             // Each selectable element stands over its ground, which takes its shape.
@@ -296,6 +307,8 @@ namespace headsup
                 rml += std::string("<div class=\"") + kGamePictureClass + "\" " + kPictureAttribute + "=\"" + EscapedRml(entries[i].picture) + "\"></div>";
             for (size_t cell = 0; cell < entries[i].cells.size(); ++cell)
                 rml += std::string("<div class=\"") + (cell == 0 ? kFillClass : kCellClass) + "\">" + EscapedRml(entries[i].cells[cell]) + "</div>";
+            if (entries[i].star)
+                rml += std::string("<div class=\"") + kGameStarClass + (*entries[i].star ? std::string(" ") + kGameStarOnClass : std::string()) + "\"></div>";
             rml += "</div>";
         }
         return rml;
@@ -313,6 +326,11 @@ namespace headsup
     }
 
     std::string ArrowPress(const std::string& id, MenuAction arrow) { return id + ":" + MenuActionName(arrow); }
+    std::string StarPress(const std::string& entry) { return entry + ":" + kStarWord; }
+    std::string GameMarkRml(DrawnMark mark)
+    {
+        return std::string("<div class=\"") + kMarkClass + " " + kMarkClass + "-" + std::to_string(static_cast<int>(mark)) + "\"></div>";
+    }
 
     std::string GameRowRml(const std::string& rml) { return std::string("<div class=\"") + kRowClass + "\">" + rml + "</div>"; }
     std::string GameColumnRml(const std::string& rml) { return std::string("<div class=\"") + kColumnClass + "\">" + rml + "</div>"; }
@@ -849,10 +867,15 @@ namespace headsup
         }
         if (std::any_of(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.parent == window->id; })) return;
         Rml::Element* nav = target;
+        bool star          = false;
         while (nav != nullptr && nav != document && !nav->IsClassSet(kGameNavClass))
-            nav = nav->GetParentNode();
+        {
+            star = star || nav->IsClassSet(kGameStarClass);
+            nav  = nav->GetParentNode();
+        }
         if (nav == nullptr || nav == document) return;
         Select(*window, nav, false);
+        if (event.GetId() == Rml::EventId::Click && star) return m_Pressed.push_back(StarPress(nav->GetId()));
         // A click into a text box gives it the keyboard; only Enter presses it.
         if (event.GetId() == Rml::EventId::Click && !IsTextBox(nav)) Activate(*window, nav);
     }
