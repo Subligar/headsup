@@ -375,8 +375,9 @@ namespace headsup
 
     void GameWindows::Restyle(Window& window) const
     {
-        window.document->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(GameWindowStyle(*m_Look) + window.style));
-        if (Rml::Element* picture = window.document->GetElementById(kCogPicture)) picture->SetAttribute(kSourceAttribute, CogFor(*m_Look));
+        const MenuLook look = Scaled(*m_Look, window.scale);
+        window.document->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(GameWindowStyle(look) + window.style));
+        if (Rml::Element* picture = window.document->GetElementById(kCogPicture)) picture->SetAttribute(kSourceAttribute, CogFor(look));
         window.picturesDue = true;
     }
 
@@ -384,7 +385,7 @@ namespace headsup
     {
         if (!std::exchange(window.picturesDue, false)) return;
         // Every entry stands at the same pitch from the list's top.
-        const float pitch = (kEntryHeight + kEntryGap) * static_cast<float>(m_Look->fontPixels);
+        const float pitch = (kEntryHeight + kEntryGap) * static_cast<float>(Scaled(*m_Look, window.scale).fontPixels);
         Rml::ElementList lists;
         window.document->GetElementsByClassName(lists, kListClass);
         const auto view = [&](Rml::Element* list) {
@@ -453,14 +454,14 @@ namespace headsup
     bool GameWindows::Open(const GameWindowSpec& spec, const std::string& parent)
     {
         if (m_Context == nullptr || !m_Look || IsOpen(spec.id) || (!parent.empty() && !IsOpen(parent))) return false;
-        Rml::ElementDocument* document = m_Context->LoadDocumentFromMemory(WindowRml(spec, *m_Look), kSource);
+        Rml::ElementDocument* document = m_Context->LoadDocumentFromMemory(WindowRml(spec, Scaled(*m_Look, spec.scale)), kSource);
         if (document == nullptr) return false;
         for (const Rml::EventId id : kListened)
             document->AddEventListener(id, this);
         document->AddEventListener(Rml::EventId::Keydown, this, kInCapture);
         document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
         m_Open.push_back({spec.id, parent, spec.settingsPage, spec.settingsCard, spec.style, document, spec.tabs.size(), 0, nullptr, false, spec.ownsCancel,
-            true, spec.tipScale});
+            true, spec.scale, spec.tipScale});
         PullToFront();
         // Measured as it shows its first tab alone.
         ShowTab(m_Open.back(), 0, true);
@@ -584,6 +585,14 @@ namespace headsup
         const Window* open = Find(window);
         Rml::Element* element = open != nullptr ? open->document->GetElementById(id) : nullptr;
         if (auto* box = IsTextBox(element) ? rmlui_dynamic_cast<Rml::ElementFormControlInput*>(element) : nullptr) box->SetValue(text);
+    }
+
+    void GameWindows::SetScale(const std::string& window, float scale)
+    {
+        Window* open = Find(window);
+        if (open == nullptr || open->scale == scale) return;
+        open->scale = scale;
+        Restyle(*open);
     }
 
     void GameWindows::SetTipScale(const std::string& window, float scale)

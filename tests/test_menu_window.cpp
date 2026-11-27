@@ -1301,3 +1301,44 @@ TEST(a_windows_tip_scale_sizes_its_details_text_and_box_together_and_changes_whi
     CHECK(std::abs(large - kLarger * width()) < kPixels);
     CHECK_EQ(w.rml.Said(), "");
 }
+
+TEST(a_windows_scale_sizes_the_whole_of_it_keeps_through_a_new_look_and_changes_while_it_is_open)
+{
+    constexpr float kLarger = 1.5f, kPixels = 4.0f; // its edges and its list's stay a pixel wide
+    Windows w;
+    const auto size = [&](const std::string& id) {
+        w.rml.context->Update();
+        Rml::Element* element = id.empty() ? w.windows.DocumentOf("bag") : w.Element("bag", id);
+        return element->GetBox().GetSize(Rml::BoxArea::Border);
+    };
+    w.windows.Open(Bag());
+    const Rml::Vector2f window = size(""), entry = size("items-0"), button = size("use");
+    w.windows.Close("bag");
+    GameWindowSpec bag = Bag();
+    bag.scale          = kLarger;
+    w.windows.Open(bag);
+    const auto scaled = [&](Rml::Vector2f was, const std::string& id) {
+        const Rml::Vector2f now = size(id);
+        return std::abs(now.x - kLarger * was.x) < kPixels && std::abs(now.y - kLarger * was.y) < kPixels;
+    };
+    CHECK(scaled(window, "") && scaled(entry, "items-0") && scaled(button, "use"));
+    MenuLook look = kLook;
+    look.colors   = kAuroraMenuColors;
+    w.windows.Update(w.rml.context, look, {});
+    CHECK(scaled(window, "") && scaled(entry, "items-0"));
+    w.windows.SetScale("bag", 1.0f);
+    CHECK(size("") == window && size("items-0") == entry);
+    CHECK_EQ(w.rml.Said(), "");
+}
+
+TEST(a_scaled_windows_row_scrolled_into_view_gets_its_picture)
+{
+    Windows w;
+    GameWindowSpec shelf = Shelf();
+    shelf.scale          = 2.0f;
+    w.windows.Open(shelf);
+    Frame(w);
+    ScrollTo(w, "shelf", "items-300");
+    Frame(w);
+    CHECK_EQ(LoadsOf(w, PictureOf(301)), size_t{1});
+}

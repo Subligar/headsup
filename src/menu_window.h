@@ -22,8 +22,8 @@ namespace headsup
     // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs), the markup
     // under them, and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
-    // press of kGameCancelId, and Cancel closes nothing. Its tip scale sizes the details it shows, against the window's
-    // text.
+    // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
+    // text, its tip scale the details it shows.
     struct GameWindowSpec
     {
         std::string id, title;
@@ -32,7 +32,7 @@ namespace headsup
         std::string settingsPage, settingsCard;
         std::string style{};
         bool ownsCancel = false;
-        float tipScale  = 1.0f;
+        float scale = 1.0f, tipScale = 1.0f;
     };
 
     // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a picked one is
@@ -108,7 +108,8 @@ namespace headsup
         // A text box's text; empty for anything else.
         std::string TextOf(const std::string& window, const std::string& id) const;
         void SetValue(const std::string& window, const std::string& id, const std::string& text);
-        // A window's tip scale, as its spec's.
+        // A window's scale and tip scale, as its spec's.
+        void SetScale(const std::string& window, float scale);
         void SetTipScale(const std::string& window, float scale);
         // Shows a tab, or selects an element, as the keys would.
         void ShowTab(const std::string& window, size_t tab);
@@ -136,7 +137,7 @@ namespace headsup
             bool byKeys            = false; // the selection was made by the keys or the pad, not the pointer
             bool ownsCancel        = false;
             bool picturesDue       = true; // what its lists show may have changed, or rows near the view wait for pictures
-            float tipScale         = 1.0f;
+            float scale = 1.0f, tipScale = 1.0f;
         };
         void ProcessEvent(Rml::Event& event) override;
         const Window* Find(const std::string& id) const;
