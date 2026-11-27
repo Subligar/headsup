@@ -149,10 +149,20 @@ namespace headsup
             return css;
         }
 
+        // The look at a scale of its text.
+        MenuLook Scaled(const MenuLook& look, float scale)
+        {
+            MenuLook scaled   = look;
+            scaled.fontPixels = static_cast<int>(std::lround(static_cast<float>(look.fontPixels) * scale));
+            scaled.textLift   = static_cast<int>(std::lround(static_cast<float>(look.textLift) * scale));
+            return scaled;
+        }
+
         // The settings window's tip in a document of its own: what it shows is laid out apart from the windows' lists.
         std::string TipStyle(const MenuLook& look)
         {
-            return MenuViewStyle(look) + "body{pointer-events:none;}#" + kMenuTipId + "{position:static;}";
+            return MenuViewStyle(look) + "body{pointer-events:none;font-size:" + Px(static_cast<float>(look.fontPixels)) + ";}#" + kMenuTipId +
+                   "{position:static;}";
         }
         std::string TipRml(const MenuLook& look)
         {
@@ -300,7 +310,7 @@ namespace headsup
             m_Look = look;
             for (Window& window : m_Open)
                 Restyle(window);
-            if (m_Tip != nullptr) m_Tip->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(TipStyle(look)));
+            if (m_Tip != nullptr) m_Tip->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(TipStyle(Scaled(look, m_TipScale))));
         }
         int ahead = kPicturesAhead;
         for (Window& window : m_Open)
@@ -320,7 +330,13 @@ namespace headsup
         Rml::Element* about  = over != nullptr ? over : chosen;
         const std::string details = about != nullptr ? about->GetAttribute<Rml::String>(kDetailsAttribute, "") : std::string();
         if (details.empty()) return HideTip();
-        if (m_Tip == nullptr && (m_Tip = m_Context->LoadDocumentFromMemory(TipRml(*m_Look), kSource)) == nullptr) return;
+        const float scale = std::find_if(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.document == about->GetOwnerDocument(); })->tipScale;
+        if (m_Tip == nullptr && (m_Tip = m_Context->LoadDocumentFromMemory(TipRml(Scaled(*m_Look, scale)), kSource)) == nullptr) return;
+        if (scale != std::exchange(m_TipScale, scale))
+        {
+            m_Tip->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(TipStyle(Scaled(*m_Look, scale))));
+            m_TipShown.clear();
+        }
         Rml::Element* tip = m_Tip->GetElementById(kMenuTipId);
         if (details != m_TipShown)
         {
@@ -443,7 +459,8 @@ namespace headsup
             document->AddEventListener(id, this);
         document->AddEventListener(Rml::EventId::Keydown, this, kInCapture);
         document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-        m_Open.push_back({spec.id, parent, spec.settingsPage, spec.settingsCard, spec.style, document, spec.tabs.size(), 0, nullptr, false, spec.ownsCancel});
+        m_Open.push_back({spec.id, parent, spec.settingsPage, spec.settingsCard, spec.style, document, spec.tabs.size(), 0, nullptr, false, spec.ownsCancel,
+            true, spec.tipScale});
         PullToFront();
         // Measured as it shows its first tab alone.
         ShowTab(m_Open.back(), 0, true);
@@ -567,6 +584,11 @@ namespace headsup
         const Window* open = Find(window);
         Rml::Element* element = open != nullptr ? open->document->GetElementById(id) : nullptr;
         if (auto* box = IsTextBox(element) ? rmlui_dynamic_cast<Rml::ElementFormControlInput*>(element) : nullptr) box->SetValue(text);
+    }
+
+    void GameWindows::SetTipScale(const std::string& window, float scale)
+    {
+        if (Window* open = Find(window)) open->tipScale = scale;
     }
 
     void GameWindows::ShowTab(const std::string& window, size_t tab)

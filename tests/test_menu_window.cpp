@@ -1281,3 +1281,23 @@ TEST(closing_a_window_puts_its_details_away)
     w.rml.context->Update();
     CHECK(!Tip(w)->IsVisible(true));
 }
+
+TEST(a_windows_tip_scale_sizes_its_details_text_and_box_together_and_changes_while_it_is_open)
+{
+    constexpr float kLarger = 1.5f;
+    Windows w;
+    GameWindowSpec notes = Notes();
+    notes.tipScale       = kLarger;
+    w.windows.Open(notes);
+    CHECK_EQ(TipHolds(w), std::string("about-0"));
+    const auto text  = [&] { return Tip(w)->GetComputedValues().font_size(); };
+    const auto width = [&] { return Tip(w)->GetBox().GetSize(Rml::BoxArea::Border).x; };
+    CHECK_EQ(text(), kLarger * static_cast<float>(kLook.fontPixels));
+    const float large = width();
+    w.windows.SetTipScale("notes", 1.0f);
+    CHECK_EQ(TipHolds(w), std::string("about-0"));
+    CHECK_EQ(text(), static_cast<float>(kLook.fontPixels));
+    constexpr float kPixels = 2.0f; // the box's edge and padding round apart
+    CHECK(std::abs(large - kLarger * width()) < kPixels);
+    CHECK_EQ(w.rml.Said(), "");
+}
