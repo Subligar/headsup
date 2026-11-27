@@ -38,7 +38,7 @@ namespace headsup
         constexpr const char* kDimClass     = "dim";
         constexpr const char* kFillClass    = "fill"; // an entry's first cell
         constexpr const char* kCellClass    = "cell"; // and the rest
-        constexpr const char* kArrowsClass  = "arrows"; // a text box that takes the arrows
+        constexpr const char* kArrowsClass  = "arrows"; // a key box, which takes the arrows
         constexpr const char* kKeysClass    = "keys"; // a key box
         constexpr const char* kClearableClass = "clearable", *kFilledClass = "filled"; // around a clearable box, and while it holds text
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
@@ -318,10 +318,9 @@ namespace headsup
         return rml;
     }
 
-    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows, bool clearable)
+    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable)
     {
-        const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + (takesArrows ? std::string(" ") + kArrowsClass : std::string()) +
-                                "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";
+        const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";
         // The cross after the box, so it stands over it.
         return clearable ? std::string("<div class=\"") + kClearableClass + "\">" + box + "<div class=\"" + kGameClearClass +
                                "\"><div class=\"cross\"></div><div class=\"cross back\"></div></div></div>"

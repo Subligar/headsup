@@ -929,22 +929,6 @@ TEST(a_held_enter_in_a_text_box_presses_it_once_and_its_repeats_once_the_box_let
     CHECK(w.windows.TakePressed() == std::vector<std::string>{"found-0"});
 }
 
-TEST(a_text_box_that_takes_the_arrows_hears_each_as_a_press_and_keeps_the_selection)
-{
-    Windows w;
-    w.windows.Open({"counter", "Count", {{"", GameColumnRml(GameTextBoxRml("count", "Count", true) + GameButtonRml("ok", "OK"))}}, "", "", ""});
-    CHECK_EQ(w.windows.Selected(), std::string("count"));
-    for (const MenuAction arrow : {MenuAction::Left, MenuAction::Right, MenuAction::Up, MenuAction::Down})
-        w.Acts(arrow);
-    // The keyboard's Up while it types, too.
-    w.rml.context->ProcessKeyDown(Rml::Input::KI_UP, 0);
-    CHECK_EQ(w.windows.Selected(), std::string("count"));
-    CHECK(w.windows.TakePressed() == (std::vector<std::string>{ArrowPress("count", MenuAction::Left), ArrowPress("count", MenuAction::Right),
-                                         ArrowPress("count", MenuAction::Up), ArrowPress("count", MenuAction::Down),
-                                         ArrowPress("count", MenuAction::Up)}));
-    CHECK(ArrowPress("count", MenuAction::Up) != ArrowPress("count", MenuAction::Down) && ArrowPress("count", MenuAction::Up) != "count");
-}
-
 namespace
 {
     constexpr int kShelfItems = 800;
@@ -1493,7 +1477,7 @@ TEST(a_drawn_mark_in_a_lead_takes_the_windows_text_color_at_its_size)
 TEST(a_clearable_text_box_shows_a_cross_at_its_left_only_while_it_holds_text_and_a_click_on_it_empties_the_box)
 {
     Windows w;
-    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", false, true) + GameRowRml(GameTextBoxRml("plain", "Name")) +
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", true) + GameRowRml(GameTextBoxRml("plain", "Name")) +
                                                            GameButtonRml("ok", "OK"))}}, "", "", ""});
     Frame(w);
     const auto cross = [&](const char* box) { return w.Element("finder", box)->GetParentNode()->QuerySelector(std::string(".") + kGameClearClass); };
