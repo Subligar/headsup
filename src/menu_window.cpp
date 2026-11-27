@@ -40,6 +40,7 @@ namespace headsup
         constexpr const char* kFillClass    = "fill"; // an entry's first cell
         constexpr const char* kCellClass    = "cell"; // and the rest
         constexpr const char* kArrowsClass  = "arrows"; // a text box that takes the arrows
+        constexpr const char* kKeysClass    = "keys"; // a key box
         constexpr const char* kClearableClass = "clearable", *kFilledClass = "filled"; // around a clearable box, and while it holds text
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
@@ -330,6 +331,16 @@ namespace headsup
         return clearable ? std::string("<div class=\"") + kClearableClass + "\">" + box + "<div class=\"" + kGameClearClass +
                                "\"><div class=\"cross\"></div><div class=\"cross back\"></div></div></div>"
                          : box;
+    }
+
+    std::string GameKeysRml(const std::string& id)
+    {
+        return std::string("<input type=\"text\" maxlength=\"0\" class=\"") + kGameNavClass + " " + kArrowsClass + " " + kKeysClass + "\" id=\"" + id + "\"/>";
+    }
+
+    std::string TypedPress(const std::string& id, char key)
+    {
+        return id + ":" + (key == kGameBackspace ? std::string("Backspace") : key == kGameTab ? std::string("Tab") : key == ' ' ? std::string("Space") : std::string(1, key));
     }
 
     std::string GameDetailsAttribute(const std::string& details)
@@ -876,7 +887,25 @@ namespace headsup
         if (event.GetId() == Rml::EventId::Keydown)
         {
             if (!IsTextBox(target) || target != window->selected) return;
-            switch (static_cast<Rml::Input::KeyIdentifier>(event.GetParameter<int>("key_identifier", 0)))
+            const auto key = static_cast<Rml::Input::KeyIdentifier>(event.GetParameter<int>("key_identifier", 0));
+            if (target->IsClassSet(kKeysClass))
+            {
+                std::string press;
+                if (key >= Rml::Input::KI_0 && key <= Rml::Input::KI_9) press = TypedPress(target->GetId(), static_cast<char>('0' + (key - Rml::Input::KI_0)));
+                if (key >= Rml::Input::KI_NUMPAD0 && key <= Rml::Input::KI_NUMPAD9)
+                    press = TypedPress(target->GetId(), static_cast<char>('0' + (key - Rml::Input::KI_NUMPAD0)));
+                if (key == Rml::Input::KI_BACK) press = TypedPress(target->GetId(), kGameBackspace);
+                if (key == Rml::Input::KI_TAB) press = TypedPress(target->GetId(), kGameTab);
+                if (key == Rml::Input::KI_SPACE) press = TypedPress(target->GetId(), ' ');
+                for (const auto [arrow, action] : {std::pair{Rml::Input::KI_LEFT, MenuAction::Left}, std::pair{Rml::Input::KI_RIGHT, MenuAction::Right},
+                         std::pair{Rml::Input::KI_UP, MenuAction::Up}, std::pair{Rml::Input::KI_DOWN, MenuAction::Down}})
+                    if (key == arrow) press = ArrowPress(target->GetId(), action);
+                if (press.empty()) return;
+                m_Pressed.push_back(press);
+                event.StopPropagation(); // Tab would move the keyboard on
+                return;
+            }
+            switch (key)
             {
             case Rml::Input::KI_UP: Move(*window, MenuAction::Up); break;
             case Rml::Input::KI_DOWN: Move(*window, MenuAction::Down); break;

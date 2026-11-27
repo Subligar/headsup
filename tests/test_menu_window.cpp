@@ -1550,3 +1550,35 @@ TEST(a_clearable_text_box_shows_a_cross_at_its_left_only_while_it_holds_text_and
     Frame(w);
     CHECK(cross("find")->IsVisible(true));
 }
+
+TEST(a_key_box_has_the_keyboard_while_selected_and_turns_digits_backspace_tab_space_and_the_arrows_into_presses_holding_no_text)
+{
+    Windows w;
+    w.windows.Open({"price", "Price", {{"", GameColumnRml(GameKeysRml("digits") + GameButtonRml("ok", "OK"))}}, "", "", ""});
+    w.windows.Select("price", "digits");
+    CHECK(w.windows.Typing());
+    const auto key = [&](Rml::Input::KeyIdentifier identifier, const char* typed = nullptr) {
+        w.rml.context->ProcessKeyDown(identifier, 0);
+        if (typed != nullptr) w.rml.context->ProcessTextInput(typed);
+        w.rml.context->ProcessKeyUp(identifier, 0);
+    };
+    key(Rml::Input::KI_5, "5");
+    key(Rml::Input::KI_BACK);
+    key(Rml::Input::KI_TAB);
+    key(Rml::Input::KI_SPACE, " ");
+    key(Rml::Input::KI_NUMPAD7, "7");
+    key(Rml::Input::KI_LEFT);
+    key(Rml::Input::KI_UP);
+    key(Rml::Input::KI_A, "a");
+    CHECK(w.windows.TakePressed() == (std::vector<std::string>{TypedPress("digits", '5'), TypedPress("digits", kGameBackspace), TypedPress("digits", kGameTab),
+                                         TypedPress("digits", ' '), TypedPress("digits", '7'), ArrowPress("digits", MenuAction::Left), ArrowPress("digits", MenuAction::Up)}));
+    CHECK_EQ(w.windows.TextOf("price", "digits"), std::string());
+    CHECK_EQ(w.windows.Selected(), std::string("digits"));
+    // The pad's arrows, and Enter.
+    w.Acts(MenuAction::Right);
+    w.Acts(MenuAction::Confirm);
+    CHECK(w.windows.TakePressed() == (std::vector<std::string>{ArrowPress("digits", MenuAction::Right), "digits"}));
+    CHECK(TypedPress("digits", '5') != TypedPress("digits", '7') && TypedPress("digits", kGameTab) != ArrowPress("digits", MenuAction::Right));
+    w.windows.Select("price", "ok");
+    CHECK(!w.windows.Typing());
+}

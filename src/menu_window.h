@@ -57,12 +57,16 @@ namespace headsup
     // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
     // it has the keyboard, and Enter in it is a press of its id. One that takes the arrows keeps the selection on them:
     // each is a press of ArrowPress (the keyboard's Left and Right still move its caret). A clearable one shows a cross
-    // at its left while it holds text, and a click on the cross empties it.
+    // at its left while it holds text, and a click on the cross empties it. A key box holds no text: selected, it has the
+    // keyboard, each digit, Backspace, Tab and Space is a press of TypedPress, each arrow of ArrowPress, and Enter of its id.
     std::string GameButtonRml(const std::string& id, const std::string& label, bool picked = false);
     constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
     std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false, bool clearable = false);
+    std::string GameKeysRml(const std::string& id);
+    constexpr char kGameBackspace = '\b', kGameTab = '\t';
+    std::string TypedPress(const std::string& id, char key); // a digit, kGameBackspace, kGameTab or a space
     std::string ArrowPress(const std::string& id, MenuAction arrow);
     std::string StarPress(const std::string& entry);
     // A mark drawn in the window's text color, for a lead.
