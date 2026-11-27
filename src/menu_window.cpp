@@ -43,12 +43,12 @@ namespace headsup
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
+        constexpr const char* kRowsAttribute    = "rows"; // a list's, when not kGameListRows
         // In ems of the window's text.
         constexpr float kWidth       = 34.0f;
         constexpr float kHeadHeight  = 2.4f; // the title's row, with the cog and the close button in its corner
         constexpr float kTitleSize   = 1.3f; // smaller than the settings window's
         constexpr float kListWidth   = 14.0f;
-        constexpr int kListRows      = 6; // entries a list shows before it scrolls
         constexpr float kEntryHeight = 1.8f;
         constexpr float kEntryGap    = 0.25f; // around a list's entries
         constexpr float kEntryPad    = 0.6f;  // an entry's text from its sides
@@ -58,8 +58,8 @@ namespace headsup
         // The rows in view, part-shown ones too, and one more get their pictures at once; each frame gives as many more,
         // nearest them first, so textures never load in a burst. Drawn by a decorator: setting an <img>'s source lays the
         // whole window out again.
-        constexpr int kRowsPictured  = kListRows + 2;
-        constexpr int kPicturesAhead = kRowsPictured;
+        constexpr int kRowsPictured  = 2; // past those a list shows
+        constexpr int kPicturesAhead = kGameListRows + kRowsPictured;
         // The selection: its ground drawn this much larger, its text made bold by a copy of itself a pixel to the right,
         // as each font is loaded in one weight. Text drawn larger or edged by half a pixel is blurred.
         constexpr float kSelectedGrowth = 1.04f;
@@ -76,6 +76,21 @@ namespace headsup
                 return static_cast<uint8_t>(std::lround(under + (over - under) * share));
             };
             return Opaque(mixed(kRedShift), mixed(kGreenShift), mixed(kBlueShift));
+        }
+
+        // As tall as its rows and the gap above each, the last entry's own gap under it.
+        float ListTall(int rows, int pixels)
+        {
+            return (kEntryGap + static_cast<float>(rows) * (kEntryHeight + kEntryGap)) * static_cast<float>(pixels) + 2.0f * kListEdge;
+        }
+        int RowsOf(const Rml::Element* list) { return list->GetAttribute<int>(kRowsAttribute, kGameListRows); }
+        // The lists of other rows than the style's, inside an element.
+        void SizeLists(Rml::Element* within, int pixels)
+        {
+            Rml::ElementList lists;
+            within->GetElementsByClassName(lists, kListClass);
+            for (Rml::Element* list : lists)
+                if (list->HasAttribute(kRowsAttribute)) list->SetProperty(Rml::PropertyId::Height, Rml::Property(ListTall(RowsOf(list), pixels), Rml::Unit::PX));
         }
 
         std::string GroundRml() { return std::string("<div class=\"") + kGameGroundClass + "\"></div>"; }
@@ -115,11 +130,10 @@ namespace headsup
             css += std::string(".") + kPaneClass + "." + kHiddenClass + "{display:none;}";
             css += std::string(".") + kRowClass + "{display:flex;flex-direction:row;align-items:flex-start;gap:" + Em(kControlGap) + ";}";
             css += std::string(".") + kColumnClass + "{display:flex;flex-direction:column;gap:" + Em(kControlGap) + ";}";
-            // As tall as its rows and the gap above each, the last entry's own gap under it.
-            const float listTall = (kEntryGap + static_cast<float>(kListRows) * (kEntryHeight + kEntryGap)) * pixels + 2.0f * kListEdge;
+            const float listTall = ListTall(kGameListRows, look.fontPixels);
             const std::string side = Em(kEntryGap + kEntryRoom);
             css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Em(kListWidth + 2.0f * kEntryRoom) + ";height:" +
-                   Px(listTall) + ";overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
+                   Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
                    RcssColor(c.inset) + ";border:" + Px(kListEdge) + " " + RcssColor(c.border) + ";border-radius:" + Em(kRadius) + ";}";
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
                    Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + Em(kRadius) +
@@ -250,9 +264,11 @@ namespace headsup
                "\" id=\"" + id + "\">" + GroundRml() + EscapedRml(label) + "</div>";
     }
 
-    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries)
+    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows)
     {
-        return std::string("<div class=\"") + kListClass + "\" id=\"" + id + "\">" + GameEntriesRml(id, entries) + "</div>";
+        return std::string("<div class=\"") + kListClass + "\" id=\"" + id + "\"" +
+               (rows == kGameListRows ? std::string() : std::string(" ") + kRowsAttribute + "=\"" + std::to_string(rows) + "\"") + ">" +
+               GameEntriesRml(id, entries) + "</div>";
     }
 
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries)
@@ -378,6 +394,7 @@ namespace headsup
         const MenuLook look = Scaled(*m_Look, window.scale);
         window.document->SetStyleSheetContainer(Rml::Factory::InstanceStyleSheetString(GameWindowStyle(look) + window.style));
         if (Rml::Element* picture = window.document->GetElementById(kCogPicture)) picture->SetAttribute(kSourceAttribute, CogFor(look));
+        SizeLists(window.document, look.fontPixels);
         window.picturesDue = true;
     }
 
@@ -390,7 +407,7 @@ namespace headsup
         window.document->GetElementsByClassName(lists, kListClass);
         const auto view = [&](Rml::Element* list) {
             const int first = std::min(static_cast<int>(list->GetScrollTop() / pitch), list->GetNumChildren());
-            return std::pair(first, std::min(first + kRowsPictured, list->GetNumChildren()));
+            return std::pair(first, std::min(first + RowsOf(list) + kRowsPictured, list->GetNumChildren()));
         };
         for (Rml::Element* list : lists)
             for (auto [row, end] = view(list); row < end; ++row)
@@ -456,6 +473,7 @@ namespace headsup
         if (m_Context == nullptr || !m_Look || IsOpen(spec.id) || (!parent.empty() && !IsOpen(parent))) return false;
         Rml::ElementDocument* document = m_Context->LoadDocumentFromMemory(WindowRml(spec, Scaled(*m_Look, spec.scale)), kSource);
         if (document == nullptr) return false;
+        SizeLists(document, Scaled(*m_Look, spec.scale).fontPixels);
         for (const Rml::EventId id : kListened)
             document->AddEventListener(id, this);
         document->AddEventListener(Rml::EventId::Keydown, this, kInCapture);
@@ -561,6 +579,7 @@ namespace headsup
             open->selected = nullptr;
         }
         element->SetInnerRML(rml);
+        SizeLists(element, Scaled(*m_Look, open->scale).fontPixels);
     }
 
     void GameWindows::SetCell(const std::string& window, const std::string& entry, size_t cell, const std::string& text)

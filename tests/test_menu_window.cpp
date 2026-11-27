@@ -1342,3 +1342,34 @@ TEST(a_scaled_windows_row_scrolled_into_view_gets_its_picture)
     Frame(w);
     CHECK_EQ(LoadsOf(w, PictureOf(301)), size_t{1});
 }
+
+TEST(a_list_of_more_rows_shows_them_all_without_scrolling_at_any_scale)
+{
+    constexpr int kRows = 10;
+    std::vector<GameEntry> items;
+    for (int i = 0; i < kRows; ++i)
+        items.push_back({{"Item " + std::to_string(i)}});
+    for (const float scale : {1.0f, 1.5f})
+    {
+        Windows w;
+        GameWindowSpec bag{"bag", "Bag", {{"", GameRowRml(GameListRml("short", items) + GameListRml("tall", items, kRows))}}, "", "", ""};
+        bag.scale = scale;
+        w.windows.Open(bag);
+        w.rml.context->Update();
+        const auto scrolls = [&](const char* list) { return w.Element("bag", list)->GetScrollHeight() > w.Element("bag", list)->GetClientHeight(); };
+        CHECK(scrolls("short") && !scrolls("tall"));
+        w.windows.SetRml("bag", "tall", GameEntriesRml("tall", items));
+        w.windows.SetScale("bag", scale + 0.5f);
+        w.rml.context->Update();
+        CHECK(!scrolls("tall"));
+    }
+}
+
+TEST(a_list_of_more_rows_gets_the_pictures_of_every_row_in_view_at_once)
+{
+    constexpr int kRows = 20;
+    Windows w;
+    w.windows.Open({"shelf", "Shelf", {{"", GameListRml("items", ShelfItems(1), kRows)}}, "", "", ""});
+    Frame(w);
+    CHECK(HasPicture(w, "shelf", "items-" + std::to_string(kRows - 1)));
+}

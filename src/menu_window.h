@@ -47,12 +47,13 @@ namespace headsup
         std::string details{};
     };
 
-    // A window's content. A list's entries are "<id>-<n>" from 0; a row's parts stand side by side, a column's one
-    // under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
+    // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
+    // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
     // it has the keyboard, and Enter in it is a press of its id. One that takes the arrows keeps the selection on them:
     // each is a press of ArrowPress (the keyboard's Left and Right still move its caret).
     std::string GameButtonRml(const std::string& id, const std::string& label, bool picked = false);
-    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries);
+    constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
+    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false);
     std::string ArrowPress(const std::string& id, MenuAction arrow);
