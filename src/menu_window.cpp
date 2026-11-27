@@ -23,7 +23,6 @@ namespace headsup
         constexpr const char* kBodyId       = "game-window"; // whose rules outweigh the settings window's own on an id
         constexpr const char* kPaneId       = "pane-";
         // Classes of their own: the settings window's row and column spread their parts apart.
-        constexpr const char* kPaneClass    = "game-pane";
         constexpr const char* kRowClass     = "game-row";
         constexpr const char* kColumnClass  = "game-column";
         constexpr const char* kHeadId       = "game-head";
@@ -138,8 +137,8 @@ namespace headsup
             css += cog + " img{position:absolute;left:50%;top:50%;width:" + Em(picture) + ";height:" + Em(picture) + ";margin-left:" +
                    Em(-picture / 2.0f) + ";margin-top:" + Em(-picture / 2.0f) + ";}";
             // A tab's parts stand together in the middle.
-            css += std::string(".") + kPaneClass + "{display:flex;flex-direction:column;align-items:center;}";
-            css += std::string(".") + kPaneClass + "." + kHiddenClass + "{display:none;}";
+            css += std::string(".") + kGamePaneClass + "{display:flex;flex-direction:column;align-items:center;}";
+            css += std::string(".") + kGamePaneClass + "." + kHiddenClass + "{display:none;}";
             css += std::string(".") + kRowClass + "{display:flex;flex-direction:row;align-items:flex-start;gap:" + Em(kControlGap) + ";}";
             css += std::string(".") + kColumnClass + "{display:flex;flex-direction:column;gap:" + Em(kControlGap) + ";}";
             const float listTall = ListTall(kGameListRows, look.fontPixels);
@@ -246,7 +245,7 @@ namespace headsup
                 rml += "</div><div class=\"tab-rule\"></div>";
             }
             for (size_t i = 0; i < spec.tabs.size(); ++i)
-                rml += std::string("<div class=\"") + kPaneClass + "\" id=\"" + kPaneId + std::to_string(i) + "\">" + spec.tabs[i].rml + "</div>";
+                rml += std::string("<div class=\"") + kGamePaneClass + "\" id=\"" + kPaneId + std::to_string(i) + "\">" + spec.tabs[i].rml + "</div>";
             if (!spec.footer.empty()) rml += std::string("<div id=\"") + kFootId + "\">" + spec.footer + "</div>";
             return rml + "</body></rml>";
         }

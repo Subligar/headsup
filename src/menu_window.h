@@ -85,6 +85,7 @@ namespace headsup
     constexpr const char* kGameCogId    = "cog";
     constexpr const char* kGameCancelId = "cancel"; // pressed by Cancel on a window that owns it
     constexpr const char* kGameTabId    = "tab-";
+    constexpr const char* kGamePaneClass = "game-pane"; // a tab's content, its parts in its middle unless its window's style says
     constexpr const char* kGameNavClass = "selectable"; // what the selection can be on
     constexpr const char* kGameSelClass = "selected";   // where it is
     constexpr const char* kGameGroundClass = "ground";  // inside each: what lights it, drawn larger behind its text
