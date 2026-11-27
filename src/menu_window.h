@@ -35,8 +35,9 @@ namespace headsup
         float scale = 1.0f, tipScale = 1.0f;
     };
 
-    // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a picked one is
-    // lit as the selection is, wherever the selection is. Its picture, an image's source, stands before the first cell
+    // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a highlighted one
+    // has a lighter ground (kGameHighlightClass, which may be set in place); a picked one is lit as the selection is,
+    // wherever the selection is. Its picture, an image's source, stands before the first cell
     // and is loaded as its row comes near the view, then kept (kGamePicturesKept); none when empty. Its details are
     // markup, as GameDetailsAttribute's.
     struct GameEntry
@@ -45,6 +46,7 @@ namespace headsup
         bool dim = false, picked = false;
         std::string picture{};
         std::string details{};
+        bool highlighted = false;
     };
 
     // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
@@ -74,6 +76,7 @@ namespace headsup
     constexpr const char* kGameSelClass = "selected";   // where it is
     constexpr const char* kGameGroundClass = "ground";  // inside each: what lights it, drawn larger behind its text
     constexpr const char* kGamePictureClass = "pic";    // a list entry's picture
+    constexpr const char* kGameHighlightClass = "highlight";
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;

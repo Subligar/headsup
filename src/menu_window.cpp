@@ -138,7 +138,7 @@ namespace headsup
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
                    Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + Em(kRadius) +
                    ";background-color:" + RcssColor(c.control) + ";}";
-            css += std::string(".") + kEntryClass + ":hover{background-color:" + RcssColor(c.hover) + ";}";
+            css += std::string(".") + kEntryClass + ":hover,." + kEntryClass + "." + kGameHighlightClass + "{background-color:" + RcssColor(c.hover) + ";}";
             css += std::string(".") + kFillClass + "{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}";
             css += std::string(".") + kCellClass + "{flex:0 0 auto;margin-left:" + Em(kControlGap) + ";}";
             css += std::string(".") + kGamePictureClass + "{flex:0 0 auto;align-self:center;width:" + Em(kPictureSide) + ";height:" + Em(kPictureSide) +
@@ -277,7 +277,8 @@ namespace headsup
         for (size_t i = 0; i < entries.size(); ++i)
         {
             rml += std::string("<div class=\"") + kEntryClass + " " + kGameNavClass + (entries[i].dim ? std::string(" ") + kDimClass : std::string()) +
-                   (entries[i].picked ? std::string(" ") + kPickedClass : std::string()) + "\" id=\"" + listId + "-" + std::to_string(i) + "\"" +
+                   (entries[i].picked ? std::string(" ") + kPickedClass : std::string()) +
+                   (entries[i].highlighted ? std::string(" ") + kGameHighlightClass : std::string()) + "\" id=\"" + listId + "-" + std::to_string(i) + "\"" +
                    (entries[i].details.empty() ? std::string() : GameDetailsAttribute(entries[i].details)) + ">" + GroundRml();
             if (!entries[i].picture.empty())
                 rml += std::string("<div class=\"") + kGamePictureClass + "\" " + kPictureAttribute + "=\"" + EscapedRml(entries[i].picture) + "\"></div>";

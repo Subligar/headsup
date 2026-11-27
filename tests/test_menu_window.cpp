@@ -1394,3 +1394,18 @@ TEST(the_pointer_over_a_settings_tip_such_as_a_sends_packets_mark_shows_its_titl
     Frame(w);
     CHECK(!tip->IsVisible(true));
 }
+
+TEST(a_highlighted_entry_has_a_lighter_ground_of_its_theme_and_the_class_turns_it_on_in_place)
+{
+    Windows w;
+    GameEntry stocked{{"Earring"}};
+    stocked.highlighted = true;
+    w.windows.Open({"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}, stocked, {{"Necklace"}}}) + GameButtonRml("use", "Use"))}}, "", "", ""});
+    w.windows.Select("bag", "use");
+    w.Settle();
+    const auto ground = [&](const char* id) { return w.Element("bag", id)->GetComputedValues().background_color(); };
+    CHECK(SameColor(ground("items-1"), kLook.colors.hover) && SameColor(ground("items-2"), kLook.colors.control));
+    w.Element("bag", "items-2")->SetClass(kGameHighlightClass, true);
+    w.Settle();
+    CHECK(SameColor(ground("items-2"), kLook.colors.hover));
+}
