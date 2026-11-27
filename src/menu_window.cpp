@@ -167,6 +167,7 @@ namespace headsup
                    ";margin-top:" + Em(-kClearSide / 2.0f) + ";visibility:hidden;}";
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
+            css += std::string(".") + kKeysClass + "{caret-color:transparent;}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
             css += std::string("#") + kFootId + "{margin-top:" + Em(kGutter) + ";color:" + RcssColor(c.muted) + ";}";
             // Each selectable element stands over its ground, which takes its shape.

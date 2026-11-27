@@ -1536,6 +1536,23 @@ TEST(a_key_box_has_the_keyboard_while_selected_and_turns_digits_backspace_tab_sp
     CHECK(!w.windows.Typing());
 }
 
+TEST(a_key_box_with_the_keyboard_draws_no_caret_where_a_text_box_does)
+{
+    Windows w;
+    w.windows.Open({"price", "Price", {{"", GameColumnRml(GameKeysRml("digits") + GameTextBoxRml("note", "Note"))}}, "", "", ""});
+    // The caret RmlUi draws in a text box with the keyboard takes caret-color, else the text's color.
+    const auto caretSeen = [&](const char* id) {
+        w.windows.Select("price", id);
+        w.rml.context->Update();
+        Rml::Element* box          = w.Element("price", id);
+        const Rml::Property* caret = box->GetProperty(Rml::PropertyId::CaretColor);
+        const Rml::Colourb color   = caret != nullptr && caret->unit == Rml::Unit::COLOUR ? caret->Get<Rml::Colourb>() : box->GetComputedValues().color();
+        return box->IsPseudoClassSet("focus") && color.alpha > 0;
+    };
+    CHECK(!caretSeen("digits"));
+    CHECK(caretSeen("note"));
+}
+
 TEST(an_entry_selected_at_the_top_scrolls_its_list_to_stand_first_in_view)
 {
     Windows w;
