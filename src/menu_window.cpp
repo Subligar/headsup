@@ -108,10 +108,6 @@ namespace headsup
                 if (Rml::Element* child = entry->GetChild(i); child->IsClassSet(kGamePictureClass)) return child;
             return nullptr;
         }
-        bool IsCell(const Rml::Element* child)
-        {
-            return !child->IsClassSet(kGameGroundClass) && !child->IsClassSet(kGameLeadClass) && !child->IsClassSet(kGamePictureClass);
-        }
         bool Drawn(Rml::Element* picture) { return picture->GetLocalProperty(Rml::PropertyId::Decorator) != nullptr; }
 
         std::string CogFor(const MenuLook& look)
@@ -645,14 +641,6 @@ namespace headsup
         SizeLists(element, Scaled(*m_Look, open->scale).fontPixels);
     }
 
-    void GameWindows::SetCell(const std::string& window, const std::string& entry, size_t cell, const std::string& text)
-    {
-        const Window* open = Find(window);
-        Rml::Element* element = open != nullptr ? open->document->GetElementById(entry) : nullptr;
-        for (int i = 0; element != nullptr && i < element->GetNumChildren(); ++i)
-            if (Rml::Element* child = element->GetChild(i); IsCell(child) && cell-- == 0) return child->SetInnerRML(EscapedRml(text));
-    }
-
     void GameWindows::SetLead(const std::string& window, const std::string& entry, const std::string& rml)
     {
         const Window* open = Find(window);
@@ -704,10 +692,10 @@ namespace headsup
         if (Window* open = Find(window)) ShowTab(*open, tab, true);
     }
 
-    void GameWindows::Select(const std::string& window, const std::string& id)
+    void GameWindows::Select(const std::string& window, const std::string& id, bool atTop)
     {
         Window* open = Find(window);
-        if (Rml::Element* element = open != nullptr ? open->document->GetElementById(id) : nullptr) Select(*open, element, true);
+        if (Rml::Element* element = open != nullptr ? open->document->GetElementById(id) : nullptr) Select(*open, element, true, atTop);
     }
 
     bool GameWindows::SelectedByKeys() const { return !m_Open.empty() && m_Open.back().byKeys; }
@@ -735,7 +723,7 @@ namespace headsup
         return at != m_Open.end() ? &*at : nullptr;
     }
 
-    void GameWindows::Select(Window& window, Rml::Element* element, bool byKeys)
+    void GameWindows::Select(Window& window, Rml::Element* element, bool byKeys, bool atTop)
     {
         Rml::Element* list = ListOf(element);
         if (window.selected != element)
@@ -759,7 +747,11 @@ namespace headsup
         m_Context->ProcessMouseLeave();
         if (list == nullptr) return;
         window.document->UpdateDocument(); // an entry set since the last update has no place yet
-        ScrollToShow(list, element);
+        if (atTop)
+            list->SetScrollTop(element->GetAbsoluteOffset(Rml::BoxArea::Border).y - list->GetAbsoluteOffset(Rml::BoxArea::Padding).y + list->GetScrollTop() -
+                               element->GetBox().GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Bottom));
+        else
+            ScrollToShow(list, element);
     }
 
     void GameWindows::Activate(Window& window, Rml::Element* element)

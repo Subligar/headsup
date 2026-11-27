@@ -419,21 +419,6 @@ TEST(set_text_writes_into_a_windows_element)
     CHECK_EQ(w.Element("bag", "foot")->GetInnerRML(), EscapedRml("A < B"));
 }
 
-TEST(set_cell_writes_one_cell_of_an_entry_in_place_and_keeps_the_selection)
-{
-    Windows w;
-    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {{{"Ring", "1"}}, {{"Earring", "2"}}})}}, "", "", ""});
-    w.windows.Select("bag", "items-1");
-    Rml::Element* entry = w.Element("bag", "items-1");
-    Rml::Element* first = entry->GetChild(1); // after its ground
-    w.windows.SetCell("bag", "items-1", 1, "3 < 4");
-    CHECK(w.Element("bag", "items-1") == entry && entry->GetChild(1) == first);
-    CHECK_EQ(first->GetInnerRML(), std::string("Earring"));
-    CHECK_EQ(entry->GetChild(2)->GetInnerRML(), EscapedRml("3 < 4"));
-    CHECK_EQ(w.Element("bag", "items-0")->GetChild(2)->GetInnerRML(), std::string("1"));
-    CHECK_EQ(w.windows.Selected(), std::string("items-1"));
-}
-
 TEST(a_new_look_restyles_the_open_windows_and_keeps_where_they_are)
 {
     for (const MenuTheme theme : {MenuTheme::Phoenix, MenuTheme::Aurora, MenuTheme::GameWindow})
@@ -1114,18 +1099,6 @@ TEST(entries_set_in_place_get_their_pictures_at_the_next_frame)
     CHECK_EQ(LoadsOf(w, PictureOf(13358)), size_t{1});
 }
 
-TEST(set_cell_skips_an_entrys_picture)
-{
-    Windows w;
-    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {{{"Ring", "1"}, false, false, PictureOf(13495)}})}}, "", "", ""});
-    w.windows.SetCell("bag", "items-0", 1, "2");
-    Rml::Element* entry = w.Element("bag", "items-0");
-    std::vector<std::string> cells;
-    for (int i = 0; i < entry->GetNumChildren(); ++i)
-        if (!entry->GetChild(i)->IsClassSet(kGamePictureClass) && !entry->GetChild(i)->IsClassSet(kGameGroundClass)) cells.push_back(entry->GetChild(i)->GetInnerRML());
-    CHECK((cells == std::vector<std::string>{"Ring", "2"}));
-}
-
 TEST(a_picture_stays_loaded_after_its_window_closes_and_shows_again_without_loading)
 {
     Windows w;
@@ -1447,10 +1420,6 @@ TEST(a_lead_stands_bold_before_the_picture_at_one_width_and_written_in_place_kee
     // Pictures line up behind leads of any length, an empty one too.
     const auto pictureAt = [&](const char* id) { return w.Element("shelf", id)->GetChild(2)->GetAbsoluteOffset(Rml::BoxArea::Border).x; };
     CHECK(pictureAt("items-0") == pictureAt("items-1") && pictureAt("items-2") == pictureAt("items-1"));
-    // A cell written in place is a cell, not the lead.
-    w.windows.SetCell("shelf", "items-1", 0, "Ring");
-    CHECK_EQ(lead("items-1")->GetInnerRML(), std::string("1"));
-    CHECK_EQ(w.Element("shelf", "items-1")->GetChild(3)->GetInnerRML(), std::string("Ring"));
 }
 
 TEST(an_entry_without_a_lead_has_none_and_writing_one_in_place_does_nothing)
@@ -1581,4 +1550,19 @@ TEST(a_key_box_has_the_keyboard_while_selected_and_turns_digits_backspace_tab_sp
     CHECK(TypedPress("digits", '5') != TypedPress("digits", '7') && TypedPress("digits", kGameTab) != ArrowPress("digits", MenuAction::Right));
     w.windows.Select("price", "ok");
     CHECK(!w.windows.Typing());
+}
+
+TEST(an_entry_selected_at_the_top_scrolls_its_list_to_stand_first_in_view)
+{
+    Windows w;
+    w.windows.Open(Shelf());
+    Frame(w);
+    w.windows.Select("shelf", "items-40", true);
+    Frame(w);
+    Rml::Element* list = w.Element("shelf", "items");
+    const float top = list->GetAbsoluteOffset(Rml::BoxArea::Padding).y;
+    const float at  = w.Element("shelf", "items-40")->GetAbsoluteOffset(Rml::BoxArea::Border).y;
+    CHECK(at >= top && at - top < w.Element("shelf", "items-40")->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f);
+    CHECK(w.Element("shelf", "items-39")->GetAbsoluteOffset(Rml::BoxArea::Border).y < top);
+    CHECK_EQ(w.windows.Selected(), std::string("items-40"));
 }

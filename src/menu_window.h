@@ -123,9 +123,8 @@ namespace headsup
         // and the next arrow selects the shown tab's first part.
         void SetText(const std::string& window, const std::string& id, const std::string& text);
         void SetRml(const std::string& window, const std::string& id, const std::string& rml);
-        // One cell of a list's entry, from 0, its lead's markup and its look, in place: the list keeps its selection and
-        // scroll. An entry made without a lead keeps none.
-        void SetCell(const std::string& window, const std::string& entry, size_t cell, const std::string& text);
+        // A list entry's lead's markup and its look, in place: the list keeps its selection and scroll. An entry made
+        // without a lead keeps none.
         void SetLead(const std::string& window, const std::string& entry, const std::string& rml);
         void SetLook(const std::string& window, const std::string& entry, const std::string& look);
         // A text box's text; empty for anything else.
@@ -134,9 +133,9 @@ namespace headsup
         // A window's scale and tip scale, as its spec's.
         void SetScale(const std::string& window, float scale);
         void SetTipScale(const std::string& window, float scale);
-        // Shows a tab, or selects an element, as the keys would.
+        // Shows a tab, or selects an element, as the keys would; a list's entry at the top scrolls its list to stand first.
         void ShowTab(const std::string& window, size_t tab);
-        void Select(const std::string& window, const std::string& id);
+        void Select(const std::string& window, const std::string& id, bool atTop = false);
         // Once each: the elements pressed by a click or Confirm, by id, but for the tabs, close buttons and cogs; and
         // the settings page and card a cog asked for.
         std::vector<std::string> TakePressed() { return std::exchange(m_Pressed, {}); }
@@ -175,7 +174,7 @@ namespace headsup
         // The details of what the pointer is over, else of the newest window's selection while the keys chose it.
         void ShowTip();
         void HideTip();
-        void Select(Window& window, Rml::Element* element, bool byKeys);
+        void Select(Window& window, Rml::Element* element, bool byKeys, bool atTop = false);
         void Activate(Window& window, Rml::Element* element);
         void ShowTab(Window& window, size_t tab, bool selectContent);
         // The shown tab's first part, else its name, else the close button.
