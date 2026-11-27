@@ -1046,10 +1046,6 @@ public:
         for (uint32_t m = 1; m < static_cast<uint32_t>(headsup::kPartySize); ++m) // 0 is you
             if (const char* name = members->GetMemberName(m); members->GetMemberIsActive(m) != 0 && name != nullptr && *name != '\0')
                 party.emplace_back(name);
-        const auto send = [&](uint16_t id, std::span<const uint8_t> bytes) {
-            std::vector<uint8_t> packet(bytes.begin(), bytes.end()); // Ashita takes the bytes as non-const
-            m_AshitaCore->GetPacketManager()->AddOutgoingPacket(id, static_cast<uint32_t>(packet.size()), packet.data());
-        };
         IInventory* inventory = memory->GetInventory();
         const auto item = [&](uint32_t container, uint32_t slot) -> std::optional<headsup::dev::BagItem> {
             const Ashita::FFXI::item_t* in = inventory->GetContainerItem(container, slot);
@@ -1076,7 +1072,7 @@ public:
             return std::sqrt(x * x + y * y + z * z);
         };
         IPlayer* player = memory->GetPlayer();
-        use(headsup::dev::Host{Now(), m_Zone, KnowsSpell, command, sound, read, write, std::move(party), send, item, bagSize,
+        use(headsup::dev::Host{Now(), m_Zone, KnowsSpell, command, sound, read, write, std::move(party), item, bagSize,
             facts, distanceTo, entities->GetRace(m_SelfIndex), player->GetMainJob(), player->GetMainJobLevel()});
     }
 #endif
