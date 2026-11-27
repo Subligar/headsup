@@ -1416,17 +1416,67 @@ TEST(the_pointer_over_a_settings_tip_such_as_a_sends_packets_mark_shows_its_titl
     CHECK(!tip->IsVisible(true));
 }
 
-TEST(a_highlighted_entry_has_a_lighter_ground_of_its_theme_and_the_class_turns_it_on_in_place)
+TEST(a_lead_stands_bold_before_the_picture_at_one_width_and_written_in_place_keeps_the_scroll_and_selection)
 {
     Windows w;
-    GameEntry stocked{{"Earring"}};
-    stocked.highlighted = true;
-    w.windows.Open({"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}, stocked, {{"Necklace"}}}) + GameButtonRml("use", "Use"))}}, "", "", ""});
+    std::vector<GameEntry> items = ShelfItems(1);
+    for (size_t i = 0; i < items.size(); ++i)
+        items[i].lead = i == 0 ? std::string("1000") : std::to_string(i % 10);
+    items[2].lead = "";
+    w.windows.Open({"shelf", "Shelf", {{"", GameListRml("items", items)}}, "", "", ""});
+    w.windows.Select("shelf", "items-30");
+    Frame(w);
+    Rml::Element* list = w.Element("shelf", "items");
+    const float scroll = list->GetScrollTop();
+    CHECK(scroll > 0.0f);
+    const auto lead = [&](const char* id) {
+        Rml::Element* entry = w.Element("shelf", id);
+        Rml::Element* found = entry->GetChild(1); // after its ground
+        CHECK(found->IsClassSet(kGameLeadClass) && entry->GetChild(2)->IsClassSet(kGamePictureClass));
+        return found;
+    };
+    Rml::Element* entry = w.Element("shelf", "items-30");
+    w.windows.SetLead("shelf", "items-30", "42");
+    Frame(w);
+    CHECK_EQ(lead("items-30")->GetInnerRML(), std::string("42"));
+    CHECK(w.Element("shelf", "items-30") == entry && w.windows.Selected() == "items-30" && list->GetScrollTop() == scroll);
+    w.windows.Select("shelf", "items-0");
+    Frame(w);
+    CHECK(lead("items-0")->GetComputedValues().has_font_effect() && lead("items-2")->GetComputedValues().has_font_effect());
+    // Pictures line up behind leads of any length, an empty one too.
+    const auto pictureAt = [&](const char* id) { return w.Element("shelf", id)->GetChild(2)->GetAbsoluteOffset(Rml::BoxArea::Border).x; };
+    CHECK(pictureAt("items-0") == pictureAt("items-1") && pictureAt("items-2") == pictureAt("items-1"));
+    // A cell written in place is a cell, not the lead.
+    w.windows.SetCell("shelf", "items-1", 0, "Ring");
+    CHECK_EQ(lead("items-1")->GetInnerRML(), std::string("1"));
+    CHECK_EQ(w.Element("shelf", "items-1")->GetChild(3)->GetInnerRML(), std::string("Ring"));
+}
+
+TEST(an_entry_without_a_lead_has_none_and_writing_one_in_place_does_nothing)
+{
+    Windows w;
+    w.windows.Open(Shelf());
+    w.windows.SetLead("shelf", "items-0", "5");
+    CHECK(w.Element("shelf", "items-0")->QuerySelector(std::string(".") + kGameLeadClass) == nullptr);
+}
+
+TEST(an_entrys_look_is_a_class_of_its_windows_style_and_one_set_in_place_takes_the_last_ones_place)
+{
+    Windows w;
+    GameEntry sold{{"Earring"}};
+    sold.look = "sold";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}, sold}) + GameButtonRml("use", "Use"))}}, "", "", ""};
+    spec.style = ".sold{color:#FF0000;}.fresh{color:#00FF00;}";
+    w.windows.Open(spec);
     w.windows.Select("bag", "use");
     w.Settle();
-    const auto ground = [&](const char* id) { return w.Element("bag", id)->GetComputedValues().background_color(); };
-    CHECK(SameColor(ground("items-1"), kLook.colors.hover) && SameColor(ground("items-2"), kLook.colors.control));
-    w.Element("bag", "items-2")->SetClass(kGameHighlightClass, true);
+    const auto color = [&](const char* id) { return w.Element("bag", id)->GetComputedValues().color(); };
+    CHECK(SameColor(color("items-1"), 0xFFFF0000u) && !SameColor(color("items-0"), 0xFFFF0000u));
+    w.windows.SetLook("bag", "items-1", "fresh");
+    w.windows.SetLook("bag", "items-0", "sold");
     w.Settle();
-    CHECK(SameColor(ground("items-2"), kLook.colors.hover));
+    CHECK(SameColor(color("items-1"), 0xFF00FF00u) && SameColor(color("items-0"), 0xFFFF0000u));
+    w.windows.SetLook("bag", "items-1", "");
+    w.Settle();
+    CHECK(!w.Element("bag", "items-1")->IsClassSet("fresh") && !w.Element("bag", "items-1")->IsClassSet("sold"));
 }

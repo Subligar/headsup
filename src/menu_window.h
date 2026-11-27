@@ -35,18 +35,19 @@ namespace headsup
         float scale = 1.0f, tipScale = 1.0f;
     };
 
-    // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a highlighted one
-    // has a lighter ground (kGameHighlightClass, which may be set in place); a picked one is lit as the selection is,
-    // wherever the selection is. Its picture, an image's source, stands before the first cell
-    // and is loaded as its row comes near the view, then kept (kGamePicturesKept); none when empty. Its details are
-    // markup, as GameDetailsAttribute's.
+    // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a picked one is
+    // lit as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
+    // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
+    // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
+    // GameDetailsAttribute's. Its look is a class of its window's own style.
     struct GameEntry
     {
         std::vector<std::string> cells;
         bool dim = false, picked = false;
         std::string picture{};
         std::string details{};
-        bool highlighted = false;
+        std::optional<std::string> lead{};
+        std::string look{};
     };
 
     // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
@@ -76,7 +77,7 @@ namespace headsup
     constexpr const char* kGameSelClass = "selected";   // where it is
     constexpr const char* kGameGroundClass = "ground";  // inside each: what lights it, drawn larger behind its text
     constexpr const char* kGamePictureClass = "pic";    // a list entry's picture
-    constexpr const char* kGameHighlightClass = "highlight";
+    constexpr const char* kGameLeadClass = "lead";      // and its lead
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;
@@ -107,8 +108,11 @@ namespace headsup
         // and the next arrow selects the shown tab's first part.
         void SetText(const std::string& window, const std::string& id, const std::string& text);
         void SetRml(const std::string& window, const std::string& id, const std::string& rml);
-        // One cell of a list's entry, from 0, in place: the list keeps its selection and scroll.
+        // One cell of a list's entry, from 0, its lead's markup and its look, in place: the list keeps its selection and
+        // scroll. An entry made without a lead keeps none.
         void SetCell(const std::string& window, const std::string& entry, size_t cell, const std::string& text);
+        void SetLead(const std::string& window, const std::string& entry, const std::string& rml);
+        void SetLook(const std::string& window, const std::string& entry, const std::string& look);
         // A text box's text; empty for anything else.
         std::string TextOf(const std::string& window, const std::string& id) const;
         void SetValue(const std::string& window, const std::string& id, const std::string& text);

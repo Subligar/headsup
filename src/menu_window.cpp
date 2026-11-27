@@ -43,6 +43,7 @@ namespace headsup
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
+        constexpr const char* kLookAttribute    = "look"; // an entry's look, which a new one replaces
         constexpr const char* kRowsAttribute    = "rows"; // a list's, when not kGameListRows
         // In ems of the window's text.
         constexpr float kWidth       = 34.0f;
@@ -55,6 +56,7 @@ namespace headsup
         constexpr float kCogShare    = 0.7f;  // the cog's picture, of its button
         constexpr float kListEdge    = 1.0f;  // pixels
         constexpr float kPictureSide = 1.5f;  // a square a little under the entry's height
+        constexpr float kLeadWidth   = 2.2f;  // four digits
         // The rows in view, part-shown ones too, and one more get their pictures at once; each frame gives as many more,
         // nearest them first, so textures never load in a burst. Drawn by a decorator: setting an <img>'s source lays the
         // whole window out again.
@@ -95,11 +97,16 @@ namespace headsup
 
         std::string GroundRml() { return std::string("<div class=\"") + kGameGroundClass + "\"></div>"; }
 
-        // An entry's picture, just after its ground; none without one.
+        // An entry's picture, after its ground and its lead; none without one.
         Rml::Element* PictureIn(Rml::Element* entry)
         {
-            Rml::Element* picture = entry->GetNumChildren() > 1 ? entry->GetChild(1) : nullptr;
-            return picture != nullptr && picture->IsClassSet(kGamePictureClass) ? picture : nullptr;
+            for (int i = 1; i < std::min(entry->GetNumChildren(), 3); ++i)
+                if (Rml::Element* child = entry->GetChild(i); child->IsClassSet(kGamePictureClass)) return child;
+            return nullptr;
+        }
+        bool IsCell(const Rml::Element* child)
+        {
+            return !child->IsClassSet(kGameGroundClass) && !child->IsClassSet(kGameLeadClass) && !child->IsClassSet(kGamePictureClass);
         }
         bool Drawn(Rml::Element* picture) { return picture->GetLocalProperty(Rml::PropertyId::Decorator) != nullptr; }
 
@@ -138,11 +145,13 @@ namespace headsup
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
                    Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + Em(kRadius) +
                    ";background-color:" + RcssColor(c.control) + ";}";
-            css += std::string(".") + kEntryClass + ":hover,." + kEntryClass + "." + kGameHighlightClass + "{background-color:" + RcssColor(c.hover) + ";}";
+            css += std::string(".") + kEntryClass + ":hover{background-color:" + RcssColor(c.hover) + ";}";
             css += std::string(".") + kFillClass + "{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}";
             css += std::string(".") + kCellClass + "{flex:0 0 auto;margin-left:" + Em(kControlGap) + ";}";
             css += std::string(".") + kGamePictureClass + "{flex:0 0 auto;align-self:center;width:" + Em(kPictureSide) + ";height:" + Em(kPictureSide) +
                    ";margin-right:" + Em(kControlGap) + ";}";
+            css += std::string(".") + kGameLeadClass + "{flex:0 0 " + Em(kLeadWidth) + ";margin-right:" + Em(kControlGap) +
+                   ";text-align:center;font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(c.text) + ");}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
             css += std::string("#") + kFootId + "{margin-top:" + Em(kGutter) + ";color:" + RcssColor(c.muted) + ";}";
             // Each selectable element stands over its ground, which takes its shape.
@@ -279,8 +288,10 @@ namespace headsup
         {
             rml += std::string("<div class=\"") + kEntryClass + " " + kGameNavClass + (entries[i].dim ? std::string(" ") + kDimClass : std::string()) +
                    (entries[i].picked ? std::string(" ") + kPickedClass : std::string()) +
-                   (entries[i].highlighted ? std::string(" ") + kGameHighlightClass : std::string()) + "\" id=\"" + listId + "-" + std::to_string(i) + "\"" +
+                   (entries[i].look.empty() ? std::string() : " " + entries[i].look) + "\" id=\"" + listId + "-" + std::to_string(i) + "\"" +
+                   (entries[i].look.empty() ? std::string() : std::string(" ") + kLookAttribute + "=\"" + entries[i].look + "\"") +
                    (entries[i].details.empty() ? std::string() : GameDetailsAttribute(entries[i].details)) + ">" + GroundRml();
+            if (entries[i].lead) rml += std::string("<div class=\"") + kGameLeadClass + "\">" + *entries[i].lead + "</div>";
             if (!entries[i].picture.empty())
                 rml += std::string("<div class=\"") + kGamePictureClass + "\" " + kPictureAttribute + "=\"" + EscapedRml(entries[i].picture) + "\"></div>";
             for (size_t cell = 0; cell < entries[i].cells.size(); ++cell)
@@ -592,8 +603,25 @@ namespace headsup
         const Window* open = Find(window);
         Rml::Element* element = open != nullptr ? open->document->GetElementById(entry) : nullptr;
         for (int i = 0; element != nullptr && i < element->GetNumChildren(); ++i)
-            if (Rml::Element* child = element->GetChild(i); !child->IsClassSet(kGameGroundClass) && !child->IsClassSet(kGamePictureClass) && cell-- == 0)
-                return child->SetInnerRML(EscapedRml(text));
+            if (Rml::Element* child = element->GetChild(i); IsCell(child) && cell-- == 0) return child->SetInnerRML(EscapedRml(text));
+    }
+
+    void GameWindows::SetLead(const std::string& window, const std::string& entry, const std::string& rml)
+    {
+        const Window* open = Find(window);
+        Rml::Element* element = open != nullptr ? open->document->GetElementById(entry) : nullptr;
+        for (int i = 0; element != nullptr && i < element->GetNumChildren(); ++i)
+            if (Rml::Element* child = element->GetChild(i); child->IsClassSet(kGameLeadClass)) return child->SetInnerRML(rml);
+    }
+
+    void GameWindows::SetLook(const std::string& window, const std::string& entry, const std::string& look)
+    {
+        const Window* open = Find(window);
+        Rml::Element* element = open != nullptr ? open->document->GetElementById(entry) : nullptr;
+        if (element == nullptr) return;
+        if (const auto was = element->GetAttribute<Rml::String>(kLookAttribute, ""); !was.empty()) element->SetClass(was, false);
+        if (!look.empty()) element->SetClass(look, true);
+        element->SetAttribute(kLookAttribute, look);
     }
 
     std::string GameWindows::TextOf(const std::string& window, const std::string& id) const
