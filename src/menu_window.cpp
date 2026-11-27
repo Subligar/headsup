@@ -338,13 +338,16 @@ namespace headsup
     {
         // What the pointer is over first, then what the keys chose in the newest window.
         Rml::Element* over = m_Context->GetHoverElement();
-        while (over != nullptr && !over->HasAttribute(kDetailsAttribute))
+        while (over != nullptr && !over->HasAttribute(kDetailsAttribute) && !over->HasAttribute(kMenuTipAttribute))
             over = over->GetParentNode();
         if (over != nullptr && std::none_of(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.document == over->GetOwnerDocument(); }))
             over = nullptr;
         Rml::Element* chosen = over == nullptr && !m_Open.empty() && m_Open.back().byKeys ? m_Open.back().selected : nullptr;
         Rml::Element* about  = over != nullptr ? over : chosen;
-        const std::string details = about != nullptr ? about->GetAttribute<Rml::String>(kDetailsAttribute, "") : std::string();
+        const std::string details = about == nullptr                         ? std::string()
+                                    : about->HasAttribute(kDetailsAttribute) ? about->GetAttribute<Rml::String>(kDetailsAttribute, "")
+                                                                             : TipMarkup(about->GetAttribute<Rml::String>(kMenuTipTitleAttribute, ""),
+                                                                                   about->GetAttribute<Rml::String>(kMenuTipAttribute, ""));
         if (details.empty()) return HideTip();
         const float scale = std::find_if(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.document == about->GetOwnerDocument(); })->tipScale;
         if (m_Tip == nullptr && (m_Tip = m_Context->LoadDocumentFromMemory(TipRml(Scaled(*m_Look, scale)), kSource)) == nullptr) return;

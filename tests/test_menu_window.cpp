@@ -1373,3 +1373,24 @@ TEST(a_list_of_more_rows_gets_the_pictures_of_every_row_in_view_at_once)
     Frame(w);
     CHECK(HasPicture(w, "shelf", "items-" + std::to_string(kRows - 1)));
 }
+
+TEST(the_pointer_over_a_settings_tip_such_as_a_sends_packets_mark_shows_its_title_and_text)
+{
+    constexpr std::string_view kTitle = "SENDS PACKETS", kSays = "Asks the server for the list.";
+    const std::string marked = std::string("<span ") + kMenuTipAttribute + "=\"" + std::string(kSays) + "\" " + kMenuTipTitleAttribute + "=\"" +
+                             std::string(kTitle) + "\">!</span>";
+    Windows w;
+    w.windows.Open({"notes", "Notes", {{"", GameRowRml(GameTextRml("List") + "<div id=\"mark\">" + marked + "</div>")}}, "", "", ""});
+    w.rml.context->Update();
+    Rml::Element* mark = w.Element("notes", "mark")->GetChild(0);
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    Frame(w);
+    Rml::Element* tip = Tip(w);
+    CHECK(tip->IsVisible(true) && tip->GetNumChildren() > 0);
+    CHECK(tip->GetChild(0)->IsClassSet(kTipTitleClass) && tip->GetChild(0)->GetInnerRML().find(kTitle) != std::string::npos);
+    CHECK(tip->GetInnerRML().find(kSays) != std::string::npos);
+    w.rml.context->ProcessMouseMove(1, 1, 0);
+    Frame(w);
+    CHECK(!tip->IsVisible(true));
+}
