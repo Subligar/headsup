@@ -56,12 +56,13 @@ namespace headsup
     // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
     // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
     // it has the keyboard, and Enter in it is a press of its id. One that takes the arrows keeps the selection on them:
-    // each is a press of ArrowPress (the keyboard's Left and Right still move its caret).
+    // each is a press of ArrowPress (the keyboard's Left and Right still move its caret). A clearable one shows a cross
+    // at its left while it holds text, and a click on the cross empties it.
     std::string GameButtonRml(const std::string& id, const std::string& label, bool picked = false);
     constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
     std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
-    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false);
+    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false, bool clearable = false);
     std::string ArrowPress(const std::string& id, MenuAction arrow);
     std::string StarPress(const std::string& entry);
     // A mark drawn in the window's text color, for a lead.
@@ -86,6 +87,7 @@ namespace headsup
     constexpr const char* kGamePictureClass = "pic";    // a list entry's picture
     constexpr const char* kGameLeadClass = "lead";      // and its lead
     constexpr const char* kGameStarClass = "star", *kGameStarOnClass = "on";
+    constexpr const char* kGameClearClass = "clear"; // a clearable text box's cross
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;

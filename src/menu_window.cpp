@@ -40,6 +40,7 @@ namespace headsup
         constexpr const char* kFillClass    = "fill"; // an entry's first cell
         constexpr const char* kCellClass    = "cell"; // and the rest
         constexpr const char* kArrowsClass  = "arrows"; // a text box that takes the arrows
+        constexpr const char* kClearableClass = "clearable", *kFilledClass = "filled"; // around a clearable box, and while it holds text
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
@@ -59,6 +60,7 @@ namespace headsup
         constexpr float kListEdge    = 1.0f;  // pixels
         constexpr float kPictureSide = 1.5f;  // a square a little under the entry's height
         constexpr float kLeadWidth   = 2.2f;  // four digits
+        constexpr float kClearSide   = 1.2f;  // a clearable box's cross, as wide as the room kept for it
         // The rows in view, part-shown ones too, and one more get their pictures at once; each frame gives as many more,
         // nearest them first, so textures never load in a burst. Drawn by a decorator: setting an <img>'s source lays the
         // whole window out again.
@@ -163,6 +165,12 @@ namespace headsup
             css += std::string(".") + kGameStarClass + "{flex:0 0 auto;align-self:center;margin-left:" + Em(kControlGap) + ";" + markBox +
                    drawn(DrawnMark::StarOutline, c.muted) + "}";
             css += std::string(".") + kGameStarClass + "." + kGameStarOnClass + "{" + drawn(DrawnMark::Star, c.accent) + "}";
+            const std::string clear = std::string(".") + kClearableClass + " ." + kGameClearClass;
+            css += std::string(".") + kClearableClass + "{position:relative;}." + kClearableClass + " input{padding-left:" + Em(kEntryPad + kClearSide) + ";}";
+            css += clear + "{position:absolute;left:" + Em(kEntryPad / 2.0f) + ";top:50%;width:" + Em(kClearSide) + ";height:" + Em(kClearSide) +
+                   ";margin-top:" + Em(-kClearSide / 2.0f) + ";visibility:hidden;}";
+            css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";
+            css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
             css += std::string("#") + kFootId + "{margin-top:" + Em(kGutter) + ";color:" + RcssColor(c.muted) + ";}";
             // Each selectable element stands over its ground, which takes its shape.
@@ -314,10 +322,14 @@ namespace headsup
         return rml;
     }
 
-    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows)
+    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows, bool clearable)
     {
-        return std::string("<input type=\"text\" class=\"") + kGameNavClass + (takesArrows ? std::string(" ") + kArrowsClass : std::string()) +
-               "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";
+        const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + (takesArrows ? std::string(" ") + kArrowsClass : std::string()) +
+                                "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";
+        // The cross after the box, so it stands over it.
+        return clearable ? std::string("<div class=\"") + kClearableClass + "\">" + box + "<div class=\"" + kGameClearClass +
+                               "\"><div class=\"cross\"></div><div class=\"cross back\"></div></div></div>"
+                         : box;
     }
 
     std::string GameDetailsAttribute(const std::string& details)
@@ -361,7 +373,14 @@ namespace headsup
         }
         int ahead = kPicturesAhead;
         for (Window& window : m_Open)
+        {
             ShowPictures(window, ahead);
+            Rml::ElementList clearables;
+            window.document->GetElementsByClassName(clearables, kClearableClass);
+            for (Rml::Element* clearable : clearables)
+                if (const auto* box = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(clearable->GetChild(0)))
+                    clearable->SetClass(kFilledClass, !box->GetValue().empty());
+        }
         ShowTip();
     }
 
@@ -866,6 +885,14 @@ namespace headsup
             return;
         }
         if (std::any_of(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.parent == window->id; })) return;
+        for (Rml::Element* up = target; event.GetId() == Rml::EventId::Click && up != nullptr && up != document; up = up->GetParentNode())
+            if (up->IsClassSet(kGameClearClass))
+            {
+                Rml::Element* box = up->GetParentNode()->GetChild(0);
+                rmlui_dynamic_cast<Rml::ElementFormControlInput*>(box)->SetValue("");
+                up->GetParentNode()->SetClass(kFilledClass, false);
+                return Select(*window, box, false);
+            }
         Rml::Element* nav = target;
         bool star          = false;
         while (nav != nullptr && nav != document && !nav->IsClassSet(kGameNavClass))

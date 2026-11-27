@@ -1520,3 +1520,33 @@ TEST(a_drawn_mark_in_a_lead_takes_the_windows_text_color_at_its_size)
     CHECK(LoadsOf(w, DrawnMarkSource(DrawnMark::Check, kLook.colors.text, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0);
     CHECK_EQ(w.rml.Said(), "");
 }
+
+TEST(a_clearable_text_box_shows_a_cross_at_its_left_only_while_it_holds_text_and_a_click_on_it_empties_the_box)
+{
+    Windows w;
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", false, true) + GameRowRml(GameTextBoxRml("plain", "Name")) +
+                                                           GameButtonRml("ok", "OK"))}}, "", "", ""});
+    Frame(w);
+    const auto cross = [&](const char* box) { return w.Element("finder", box)->GetParentNode()->QuerySelector(std::string(".") + kGameClearClass); };
+    CHECK(cross("find") != nullptr && cross("plain") == nullptr);
+    CHECK(!cross("find")->IsVisible(true));
+    w.windows.Select("finder", "find");
+    w.rml.context->ProcessTextInput("ring");
+    Frame(w);
+    CHECK(cross("find")->IsVisible(true));
+    CHECK(cross("find")->GetAbsoluteOffset(Rml::BoxArea::Border).x < w.Element("finder", "find")->GetAbsoluteOffset(Rml::BoxArea::Content).x);
+    w.windows.Select("finder", "ok");
+    w.rml.context->Update();
+    Rml::Element* mark = cross("find");
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    w.rml.context->ProcessMouseButtonDown(kLeftButton, 0);
+    w.rml.context->ProcessMouseButtonUp(kLeftButton, 0);
+    CHECK_EQ(w.windows.TextOf("finder", "find"), std::string());
+    CHECK(w.windows.TakePressed().empty());
+    Frame(w);
+    CHECK(!cross("find")->IsVisible(true));
+    w.windows.SetValue("finder", "find", "earring");
+    Frame(w);
+    CHECK(cross("find")->IsVisible(true));
+}
