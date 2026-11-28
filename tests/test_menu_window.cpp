@@ -1567,6 +1567,15 @@ TEST(a_starred_entry_shows_its_star_at_its_right_filled_when_on_and_a_click_on_i
         return LoadsOf(w, DrawnMarkSource(mark, color, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0;
     };
     CHECK(loaded(DrawnMark::StarOutline, kLook.colors.muted) && loaded(DrawnMark::Star, kLook.colors.accent));
+    // Under the pointer, on or off, it is filled in the text's color.
+    CHECK(!loaded(DrawnMark::Star, kLook.colors.text));
+    w.rml.context->Update();
+    const Rml::Vector2f off = star("items-0")->GetAbsoluteOffset(Rml::BoxArea::Border) + star("items-0")->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(off.x), static_cast<int>(off.y), 0);
+    w.Settle();
+    CHECK(loaded(DrawnMark::Star, kLook.colors.text));
+    const auto drawn = [&](const char* id) { return star(id)->GetProperty("decorator")->ToString(); };
+    const std::string hovered = drawn("items-0");
     w.rml.context->Update();
     Rml::Element* mark = star("items-1");
     const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
@@ -1574,6 +1583,8 @@ TEST(a_starred_entry_shows_its_star_at_its_right_filled_when_on_and_a_click_on_i
     w.rml.context->ProcessMouseButtonDown(kLeftButton, 0);
     w.rml.context->ProcessMouseButtonUp(kLeftButton, 0);
     CHECK(w.windows.TakePressed() == std::vector<std::string>{StarPress("items-1")});
+    w.Settle();
+    CHECK_EQ(drawn("items-1"), hovered);
     CHECK(StarPress("items-1") != "items-1");
     w.Click("bag", "items-0");
     CHECK(w.windows.TakePressed() == std::vector<std::string>{"items-0"});

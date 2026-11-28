@@ -162,6 +162,7 @@ namespace headsup
             css += std::string(".") + kGameStarClass + "{flex:0 0 auto;align-self:center;margin-left:" + Em(kControlGap) + ";" + markBox +
                    drawn(DrawnMark::StarOutline, c.muted) + "}";
             css += std::string(".") + kGameStarClass + "." + kGameStarOnClass + "{" + drawn(DrawnMark::Star, c.accent) + "}";
+            css += std::string(".") + kGameStarClass + ":hover{" + drawn(DrawnMark::Star, c.text) + "}";
             const std::string clear = std::string(".") + kClearableClass + " ." + kGameClearClass;
             css += std::string(".") + kClearableClass + "{position:relative;}." + kClearableClass + " input{display:block;padding-left:" + Em(kEntryPad + kClearSide) +
                    ";}";

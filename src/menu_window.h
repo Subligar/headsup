@@ -42,7 +42,7 @@ namespace headsup
     // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
     // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
     // GameDetailsAttribute's. Its look is a class of its window's own style. With a star, a star stands at its right,
-    // filled when true; a click on it is a press of StarPress and not of the entry.
+    // filled when true and under the pointer; a click on it is a press of StarPress and not of the entry.
     struct GameEntry
     {
         std::vector<std::string> cells;
