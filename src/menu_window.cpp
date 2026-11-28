@@ -186,6 +186,8 @@ namespace headsup
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
             css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + bold(c.muted) + "}";
             css += selected + ground + "{background-color:" + lit + ";transform:scale(" + RcssNumber(kSelectedGrowth) + ");}";
+            // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
+            css += selected + "." + kEntryClass + "{background-color:transparent;}";
             css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";
             return css;
         }

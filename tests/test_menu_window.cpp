@@ -573,6 +573,23 @@ TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving
     CHECK_EQ(w.rml.Said(), "");
 }
 
+TEST(a_selected_entry_is_lit_by_its_ground_alone_so_a_faded_look_shows_one_ground)
+{
+    Windows w;
+    GameEntry faded{{"Earring"}};
+    faded.look = "faded";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameListRml("items", {{{"Ring"}}, faded})}}, "", "", ""};
+    spec.style = ".faded{opacity:0.5;}";
+    w.windows.Open(spec);
+    for (const std::string& id : {std::string("items-0"), std::string("items-1")})
+    {
+        w.PointAt("bag", id);
+        w.Settle();
+        CHECK_EQ(w.Element("bag", id)->GetComputedValues().background_color().alpha, uint8_t{0});
+        CHECK(SameColor(GroundOf(w.Element("bag", id))->GetComputedValues().background_color(), kPhoenixLit));
+    }
+}
+
 TEST(a_button_the_pointer_leaves_never_shows_through_as_it_eases_back)
 {
     Windows w;
