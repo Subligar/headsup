@@ -256,18 +256,12 @@ TEST(left_and_right_go_between_a_list_and_the_buttons_nearest_up_and_down)
 {
     // Entries 1.8 em tall a quarter em apart, buttons 1.6 em tall half an em apart, both from the same top: entry 0's
     // middle is nearest Use's, entry 1's Sort's, and entry 2's and every one after Drop's.
-    // The pointer passing over an entry leaves none kept, so Left goes to the nearest.
     Windows w;
     w.windows.Open(Bag());
-    const auto keepNone = [&](const std::string& button) {
-        w.PointAt("bag", "items-4");
-        w.PointAt("bag", button);
-    };
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("use"));
     w.Acts(MenuAction::Down);
     CHECK_EQ(w.windows.Selected(), std::string("sort"));
-    keepNone("sort");
     w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     w.Acts(MenuAction::Right);
@@ -276,7 +270,6 @@ TEST(left_and_right_go_between_a_list_and_the_buttons_nearest_up_and_down)
     w.Acts(MenuAction::Down, 2);
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("drop"));
-    keepNone("drop");
     w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-2"));
     // Nothing is right of the buttons.
@@ -605,62 +598,21 @@ namespace
     }
 }
 
-TEST(an_entry_the_keys_chose_stays_lit_when_the_selection_leaves_its_list_until_another_entry_is_chosen)
+TEST(an_entry_the_keys_leave_is_let_go_and_they_come_back_into_the_list_at_the_nearest_entry)
 {
+    // From Sort the nearest entry is items-1, though the keys left the list from items-2.
     Windows w;
     w.windows.Open(Bag());
     w.Acts(MenuAction::Down, 2);
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("drop"));
     w.Settle();
-    Rml::Element* kept = w.Element("bag", "items-2");
-    CHECK(KeptLit(kept));
-    CHECK(!KeptLit(w.Element("bag", "items-1")));
-    // Among the buttons it stays lit.
-    w.Acts(MenuAction::Up);
-    w.Settle();
-    CHECK(KeptLit(kept));
-    // Another entry chosen by the keys lets it go.
-    w.Acts(MenuAction::Left);
-    w.Acts(MenuAction::Down);
-    w.Settle();
-    CHECK(SameColor(kept->GetComputedValues().background_color(), kLook.colors.control));
-    // So does one the pointer chooses.
-    w.Acts(MenuAction::Right);
-    w.PointAt("bag", "items-4");
-    w.Settle();
-    CHECK(SameColor(w.Element("bag", "items-3")->GetComputedValues().background_color(), kLook.colors.control));
-    CHECK_EQ(w.rml.Said(), "");
-}
-
-TEST(the_keys_come_back_into_a_list_on_its_kept_entry)
-{
-    // From Sort the nearest entry is items-1; the kept one is items-2.
-    Windows w;
-    w.windows.Open(Bag());
-    w.Acts(MenuAction::Down, 2);
-    w.Acts(MenuAction::Right);
+    CHECK(SameColor(w.Element("bag", "items-2")->GetComputedValues().background_color(), kLook.colors.control));
     w.Acts(MenuAction::Up);
     CHECK_EQ(w.windows.Selected(), std::string("sort"));
     w.Acts(MenuAction::Left);
-    CHECK_EQ(w.windows.Selected(), std::string("items-2"));
-    // With none kept, the nearest.
-    w.PointAt("bag", "items-5");
-    w.PointAt("bag", "use");
-    w.Acts(MenuAction::Down);
-    w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     CHECK_EQ(w.rml.Said(), "");
-}
-
-TEST(an_entry_the_pointer_chose_is_not_kept_lit_when_it_leaves_the_list)
-{
-    Windows w;
-    w.windows.Open(Bag());
-    w.PointAt("bag", "items-3");
-    w.PointAt("bag", "use");
-    w.Settle();
-    CHECK(SameColor(w.Element("bag", "items-3")->GetComputedValues().background_color(), kLook.colors.control));
 }
 
 TEST(a_window_dragged_by_its_title_tells_where_it_was_let_go_and_opens_there_next_time)

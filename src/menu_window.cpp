@@ -34,7 +34,6 @@ namespace headsup
         constexpr const char* kListClass    = "list";
         constexpr const char* kEntryClass   = "entry";
         constexpr const char* kTextClass    = "text";
-        constexpr const char* kKeptClass    = "kept"; // a list's entry the keys chose, lit while the selection is elsewhere
         constexpr const char* kDimClass     = "dim";
         constexpr const char* kFillClass    = "fill"; // an entry's first cell
         constexpr const char* kCellClass    = "cell"; // and the rest
@@ -185,7 +184,7 @@ namespace headsup
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
             css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + bold(c.muted) + "}";
             css += selected + ground + "{background-color:" + lit + ";transform:scale(" + RcssNumber(kSelectedGrowth) + ");}";
-            css += std::string("#") + kBodyId + " ." + kKeptClass + ",#" + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";
+            css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";
             return css;
         }
 
@@ -732,11 +731,7 @@ namespace headsup
             {
                 was->SetClass(kGameSelClass, false);
                 if (IsTextBox(was)) was->Blur();
-                if (window.byKeys && ListOf(was) != nullptr && ListOf(was) != list) was->SetClass(kKeptClass, true);
             }
-            if (list != nullptr)
-                for (int i = 0; i < list->GetNumChildren(); ++i)
-                    list->GetChild(i)->SetClass(kKeptClass, false);
             window.selected = element;
             element->SetClass(kGameSelClass, true);
             if (IsTextBox(element)) element->Focus();
@@ -831,10 +826,7 @@ namespace headsup
         }
         const std::optional<size_t> next = NextFocus(boxes, current, move);
         if (!next) return;
-        Rml::Element* to   = elements[*next];
-        Rml::Element* list = ListOf(to);
-        Rml::Element* kept = list != nullptr && list != ListOf(window.selected) ? list->QuerySelector(std::string(".") + kKeptClass) : nullptr;
-        Select(window, kept != nullptr ? kept : to, true);
+        Select(window, elements[*next], true);
     }
 
     bool GameWindows::Typing() const
