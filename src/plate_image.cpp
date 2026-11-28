@@ -628,6 +628,8 @@ namespace headsup
             case DrawnMark::StarOutline: return InStar(x, y, 1.0f) && !InStar(x, y, kStarHollow);
             case DrawnMark::Check:
                 return std::min(FromSegment(x, y, kCheckCorners[0], kCheckCorners[1]), FromSegment(x, y, kCheckCorners[1], kCheckCorners[2])) <= kCheckHalf;
+            case DrawnMark::ArrowRight: x = 1.0f - x; [[fallthrough]];
+            case DrawnMark::ArrowLeft: std::swap(x, y); return InMark(DrawnMark::ArrowUp, x, y);
             case DrawnMark::ArrowDown: y = 1.0f - y; [[fallthrough]];
             case DrawnMark::ArrowUp:
                 return y >= kArrowTip && y <= kArrowBase && std::fabs(x - 0.5f) <= kArrowHalf * (y - kArrowTip) / (kArrowBase - kArrowTip);

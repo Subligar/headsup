@@ -132,7 +132,7 @@ namespace headsup
     // A cog of eight teeth with a hole in its middle, in a square size pixels across.
     Image Cog(int size, uint32_t color);
     // Small marks in a square size pixels across: a five-pointed star, hollow or filled, a checkmark, and an arrowhead
-    // pointing up or down.
+    // pointing up, down, left or right.
     enum class DrawnMark : uint8_t
     {
         StarOutline,
@@ -140,8 +140,10 @@ namespace headsup
         Check,
         ArrowUp,
         ArrowDown,
+        ArrowLeft,
+        ArrowRight,
     };
-    constexpr int kDrawnMarkCount = 5;
+    constexpr int kDrawnMarkCount = 7;
     Image DrawnMarkImage(DrawnMark mark, int size, uint32_t color);
 
     // A size in whole pixels, at least one: what text and images are drawn at.

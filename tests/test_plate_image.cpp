@@ -461,7 +461,7 @@ TEST(the_cog_is_a_ring_with_eight_teeth_and_a_clear_middle)
     }
 }
 
-TEST(the_drawn_marks_are_a_star_hollow_or_filled_a_checkmark_and_an_arrow_up_or_down)
+TEST(the_drawn_marks_are_a_star_hollow_or_filled_a_checkmark_and_an_arrow_up_down_left_or_right)
 {
     for (const int size : {16, 24, 32})
     {
@@ -486,6 +486,10 @@ TEST(the_drawn_marks_are_a_star_hollow_or_filled_a_checkmark_and_an_arrow_up_or_
         const auto up = mark(DrawnMark::ArrowUp), down = mark(DrawnMark::ArrowDown);
         CHECK(up(0.5f, 0.4f) > 200 && up(0.3f, 0.6f) > 128 && up(0.25f, 0.3f) == 0);
         CHECK(down(0.5f, 0.6f) > 200 && down(0.3f, 0.4f) > 128 && down(0.25f, 0.7f) == 0);
+        // Left and right: the up arrow turned on its side.
+        const auto left = mark(DrawnMark::ArrowLeft), right = mark(DrawnMark::ArrowRight);
+        CHECK(left(0.4f, 0.5f) > 200 && left(0.6f, 0.3f) > 128 && left(0.3f, 0.25f) == 0);
+        CHECK(right(0.6f, 0.5f) > 200 && right(0.4f, 0.3f) > 128 && right(0.7f, 0.25f) == 0);
     }
 }
 
