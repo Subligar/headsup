@@ -163,7 +163,10 @@ namespace headsup
                    drawn(DrawnMark::StarOutline, c.muted) + "}";
             css += std::string(".") + kGameStarClass + "." + kGameStarOnClass + "{" + drawn(DrawnMark::Star, c.accent) + "}";
             const std::string clear = std::string(".") + kClearableClass + " ." + kGameClearClass;
-            css += std::string(".") + kClearableClass + "{position:relative;}." + kClearableClass + " input{padding-left:" + Em(kEntryPad + kClearSide) + ";}";
+            css += std::string(".") + kClearableClass + "{position:relative;}." + kClearableClass + " input{display:block;padding-left:" + Em(kEntryPad + kClearSide) +
+                   ";}";
+            // A text box's line lifted as a button's is, so its capitals stand in its middle.
+            css += std::string("#") + kBodyId + " input.text{line-height:" + Px(kFrame * pixels - 2.0f * (kTextBoxBorder + static_cast<float>(look.textLift))) + ";}";
             css += clear + "{position:absolute;left:" + Em(kEntryPad / 2.0f) + ";top:50%;width:" + Em(kClearSide) + ";height:" + Em(kClearSide) +
                    ";margin-top:" + Em(-kClearSide / 2.0f) + ";visibility:hidden;}";
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";

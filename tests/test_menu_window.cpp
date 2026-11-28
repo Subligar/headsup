@@ -924,6 +924,24 @@ TEST(a_text_box_keeps_the_keyboard_as_the_pointer_passes_over_the_window_until_a
     CHECK(w.rml.context->GetFocusElement() != w.Element("finder", "find"));
 }
 
+TEST(a_clearable_text_boxs_cross_and_text_stand_in_its_middle)
+{
+    Windows w;
+    MenuLook look = kLook;
+    look.textLift = 3;
+    w.windows.Update(w.rml.context, look, {});
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", true))}}, "", "", ""});
+    w.windows.SetValue("finder", "find", "cesti");
+    w.windows.Update(w.rml.context, look, {});
+    w.rml.context->Update();
+    Rml::Element* box   = w.Element("finder", "find");
+    Rml::Element* cross = box->GetParentNode()->GetChild(1);
+    const auto middle = [](Rml::Element* e) { return e->GetAbsoluteOffset(Rml::BoxArea::Border).y + e->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f; };
+    CHECK(std::abs(middle(cross) - middle(box)) < 0.5f);
+    // Its line is shorter than its inside by twice the lift, so its capitals stand in the middle as a button's do.
+    CHECK_EQ(box->GetLineHeight(), box->GetBox().GetSize(Rml::BoxArea::Content).y - 2.0f * static_cast<float>(look.textLift));
+}
+
 TEST(what_is_typed_in_a_text_box_reads_back_and_set_value_replaces_it)
 {
     Windows w;

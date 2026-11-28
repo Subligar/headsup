@@ -312,7 +312,6 @@ namespace headsup
         css += ".val{position:absolute;left:0px;top:0px;width:100%;" + framed + "text-align:center;pointer-events:none;}";
         // Text boxes: the edge lights while one has the keyboard.
         // A text box clips to its inside: its line fills it, so a tall font's descenders are not cut off.
-        constexpr float kTextBoxBorder = 1.0f;
         css += "input.text,textarea{box-sizing:border-box;height:" + frame + ";padding:0.2em " + Em(kPadX) + ";border-radius:" +
                radius + ";border:" + Px(kTextBoxBorder) + " transparent;background-color:" + color(c.control) + ";color:" +
                color(c.text) + ";transition:border-color" + kEase + ";}";
