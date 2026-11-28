@@ -65,12 +65,11 @@ namespace headsup
         // whole window out again.
         constexpr int kRowsPictured  = 2; // past those a list shows
         constexpr int kPicturesAhead = kGameListRows + kRowsPictured;
-        // The selection: its ground drawn this much larger, its text made bold by a copy of itself a pixel to the right,
-        // as each font is loaded in one weight. Text drawn larger or edged by half a pixel is blurred.
-        constexpr float kSelectedGrowth = 1.04f;
+        // The selection: its ground this many pixels wider whatever its width (a share of a wide button's ran past the
+        // window), its text made bold by a copy of itself a pixel to the right, as each font is loaded in one weight.
+        // Text drawn larger or edged by half a pixel is blurred.
+        constexpr float kSelectedGrowth = 8.0f;
         constexpr int kBoldShift        = 1; // pixels
-        // Either side of a list's entries, the room a grown one takes.
-        constexpr float kEntryRoom = kListWidth * (kSelectedGrowth - 1.0f) / 2.0f;
 
         // The selection's ground: the soft accent laid over a control's own, which the soft accent alone would darken.
         uint32_t LitGround(const MenuColors& c)
@@ -139,8 +138,9 @@ namespace headsup
             css += std::string(".") + kRowClass + "{display:flex;flex-direction:row;align-items:flex-start;gap:" + Em(kControlGap) + ";}";
             css += std::string(".") + kColumnClass + "{display:flex;flex-direction:column;gap:" + Em(kControlGap) + ";}";
             const float listTall = ListTall(kGameListRows, look.fontPixels);
-            const std::string side = Em(kEntryGap + kEntryRoom);
-            css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Em(kListWidth + 2.0f * kEntryRoom) + ";height:" +
+            // Either side of a list's entries, the room a grown one takes.
+            const std::string side = Px(kEntryGap * pixels + kSelectedGrowth / 2.0f);
+            css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Px(kListWidth * pixels + kSelectedGrowth) + ";height:" +
                    Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
                    RcssColor(c.inset) + ";border:" + Px(kListEdge) + " " + RcssColor(c.border) + ";border-radius:" + Em(kRadius) + ";}";
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
@@ -185,7 +185,7 @@ namespace headsup
             css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + bold(c.text) + "}";
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
             css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + bold(c.muted) + "}";
-            css += selected + ground + "{background-color:" + lit + ";transform:scale(" + RcssNumber(kSelectedGrowth) + ");}";
+            css += selected + ground + "{background-color:" + lit + ";left:" + Px(-kSelectedGrowth / 2.0f) + ";right:" + Px(-kSelectedGrowth / 2.0f) + ";width:auto;}";
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";
             css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";

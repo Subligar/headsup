@@ -126,6 +126,15 @@ namespace
         return element->Project(corner) && corner.x < at.x + size.x - 0.1f && corner.y < at.y + size.y - 0.1f;
     }
 
+    // How much wider than its element's inside a ground stands, in pixels, checking it stands about the same middle.
+    float Widened(Rml::Element* element, Rml::Element* ground)
+    {
+        const float own = element->GetBox().GetSize(Rml::BoxArea::Padding).x, wide = ground->GetBox().GetSize(Rml::BoxArea::Border).x;
+        const float middle = element->GetAbsoluteOffset(Rml::BoxArea::Padding).x + own / 2.0f;
+        CHECK(std::abs(ground->GetAbsoluteOffset(Rml::BoxArea::Border).x + wide / 2.0f - middle) < 0.5f);
+        return wide - own;
+    }
+
     // What lights a selectable element and is drawn larger behind its text.
     Rml::Element* GroundOf(Rml::Element* element)
     {
@@ -549,7 +558,7 @@ TEST(after_the_keys_choose_the_pointer_lights_nothing_until_it_moves)
     CHECK_EQ(w.windows.Selected(), std::string("items-2"));
 }
 
-TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving_or_scaling_it)
+TEST(the_selection_lights_and_widens_its_ground_by_eight_pixels_and_bolds_its_text_without_moving_or_scaling_it)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -559,12 +568,14 @@ TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving
         Rml::Element* element    = w.Element("bag", id);
         Rml::Element* ground     = GroundOf(element);
         const Rml::Vector2f text = element->GetAbsoluteOffset(Rml::BoxArea::Content);
-        CHECK(!element->GetComputedValues().has_font_effect() && !DrawnLarger(ground));
+        CHECK(!element->GetComputedValues().has_font_effect() && Widened(element, ground) == 0.0f);
         w.PointAt("bag", id);
         w.Settle();
         CHECK_EQ(w.windows.Selected(), id);
         CHECK(SameColor(ground->GetComputedValues().background_color(), kPhoenixLit));
-        CHECK(DrawnLarger(ground));
+        // Eight pixels wider however wide it is (the card's number), and no taller.
+        CHECK(std::abs(Widened(element, ground) - 8.0f) < 0.01f);
+        CHECK_EQ(ground->GetBox().GetSize(Rml::BoxArea::Border).y, element->GetBox().GetSize(Rml::BoxArea::Padding).y);
         CHECK(element->GetComputedValues().has_font_effect());
         // Its text stays where it was, at its own size: a text drawn larger is blurred.
         CHECK(element->GetAbsoluteOffset(Rml::BoxArea::Content) == text);
@@ -624,12 +635,8 @@ TEST(a_lists_entry_drawn_larger_stays_inside_its_list)
         w.PointAt("bag", id);
         w.Settle();
         Rml::Element* ground = GroundOf(w.Element("bag", id));
-        const Rml::Vector2f at = ground->GetAbsoluteOffset(Rml::BoxArea::Border), size = ground->GetBox().GetSize(Rml::BoxArea::Border);
-        // The list's sides, as the grown ground's own points: past its edges when the ground is drawn inside them.
-        const float middle = at.y + size.y / 2.0f;
-        Rml::Vector2f from{left, middle}, to{right, middle};
-        CHECK(ground->Project(from) && ground->Project(to));
-        CHECK(from.x <= at.x && to.x >= at.x + size.x);
+        const float at = ground->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        CHECK(at >= left && at + ground->GetBox().GetSize(Rml::BoxArea::Border).x <= right);
     }
 }
 
