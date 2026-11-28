@@ -21,7 +21,8 @@ namespace headsup
     };
 
     // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs; one with no
-    // title shows them in the title bar), the markup under them, and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
+    // title shows them in the title bar), its bar's markup (kGameBarId: a line under the window, as wide, shown while it
+    // holds anything), and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
     // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
     // text, its tip scale the details it shows.
@@ -29,7 +30,7 @@ namespace headsup
     {
         std::string id, title;
         std::vector<GameTab> tabs;
-        std::string footer;
+        std::string bar;
         std::string settingsPage, settingsCard;
         std::string style{};
         bool ownsCancel = false;
@@ -84,6 +85,7 @@ namespace headsup
     constexpr const char* kGameCogId    = "cog";
     constexpr const char* kGameCancelId = "cancel"; // pressed by Cancel on a window that owns it
     constexpr const char* kGameTabId    = "tab-";
+    constexpr const char* kGameBarId    = "game-bar";
     constexpr const char* kGamePaneClass = "game-pane"; // a tab's content, its parts in its middle unless its window's style says
     constexpr const char* kGameNavClass = "selectable"; // what the selection can be on
     constexpr const char* kGameSelClass = "selected";   // where it is

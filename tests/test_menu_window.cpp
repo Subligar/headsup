@@ -425,6 +425,28 @@ TEST(a_right_click_over_a_window_cancels)
     CHECK(!w.windows.AnyOpen());
 }
 
+TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.bar.clear();
+    w.windows.Open(spec);
+    CHECK(!w.Shown("bag", kGameBarId));
+    w.windows.SetText("bag", kGameBarId, "Loading...");
+    CHECK(w.Shown("bag", kGameBarId));
+    Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+    Rml::Element* bar = w.Element("bag", kGameBarId);
+    const Rml::Vector2f at = window->GetAbsoluteOffset(Rml::BoxArea::Border), size = window->GetBox().GetSize(Rml::BoxArea::Border);
+    const Rml::Vector2f barAt = bar->GetAbsoluteOffset(Rml::BoxArea::Border), barSize = bar->GetBox().GetSize(Rml::BoxArea::Border);
+    CHECK_EQ(barAt.x, at.x);
+    CHECK_EQ(barSize.x, size.x);
+    // Under it with a gap, in a box of the window's own ground.
+    CHECK(barAt.y > at.y + size.y);
+    CHECK(SameColor(bar->GetComputedValues().background_color(), kLook.colors.background));
+    w.windows.SetText("bag", kGameBarId, "");
+    CHECK(!w.Shown("bag", kGameBarId));
+}
+
 TEST(set_text_writes_into_a_windows_element)
 {
     Windows w;

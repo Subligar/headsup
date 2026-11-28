@@ -15,6 +15,7 @@ namespace headsup
     constexpr float kScrollbar      = 0.7f;  // a scrollbar's width
     constexpr float kCardPad        = 0.9f;  // a card's content from its edges
     constexpr float kCardRadius     = 0.6f;
+    constexpr float kWindowRadius   = kCardRadius * 1.5f; // unless Window Rounding sets it
     constexpr float kRadius         = 0.4f;  // controls
     constexpr float kToggleHeight   = 1.4f;
     constexpr float kToggleInset    = 0.2f;  // a toggle's peg from its track's edge

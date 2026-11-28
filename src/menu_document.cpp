@@ -110,7 +110,7 @@ namespace headsup
         css += "body{position:absolute;display:block;box-sizing:border-box;width:" + Em(kWindowWidth) + ";height:" +
                Em(kWindowHeight) + ";min-width:" + Em(kMinWindowWidth) + ";min-height:" + Em(kMinWindowHeight) +
                ";background-color:" + color(c.background) + ";border:1px " + color(c.border) + ";border-radius:" +
-               (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kCardRadius * 1.5f)) + ";color:" + color(c.text) +
+               (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";color:" + color(c.text) +
                ";font-family:\"" + look.textFont + "\";z-index:" + std::to_string(kMenuWindowZ) + ";}";
         css += std::string("#") + kMenuArtId + "{position:absolute;left:0px;top:0px;width:100%;height:100%;z-index:-1;pointer-events:none;}";
         // The window comes in a little small and grows to its size.

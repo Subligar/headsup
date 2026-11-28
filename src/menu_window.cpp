@@ -26,7 +26,6 @@ namespace headsup
         constexpr const char* kRowClass     = "game-row";
         constexpr const char* kColumnClass  = "game-column";
         constexpr const char* kHeadId       = "game-head";
-        constexpr const char* kFootId       = "game-foot";
         constexpr const char* kTitleId      = "title"; // the settings window's, whose look it takes
         constexpr const char* kCogPicture   = "cog-picture";
         constexpr const char* kTabAttribute = "tab";
@@ -170,7 +169,12 @@ namespace headsup
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
             css += std::string(".") + kKeysClass + "{caret-color:transparent;}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
-            css += std::string("#") + kFootId + "{margin-top:" + Em(kGutter) + ";color:" + RcssColor(c.muted) + ";}";
+            // The bar: a box of the window's own look just under it, its edges in line with the window's.
+            css += std::string("#") + kGameBarId + "{position:absolute;left:-1px;right:-1px;top:100%;margin-top:" + Em(kControlGap) +
+                   ";box-sizing:border-box;padding:0px " + Em(kGutter) + ";line-height:" + Em(kFrame) + ";background-color:" + RcssColor(c.background) +
+                   ";border:1px " + RcssColor(c.border) + ";border-radius:" +
+                   (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";color:" + RcssColor(c.muted) + ";}";
+            css += std::string("#") + kGameBarId + ":empty{display:none;}";
             // Each selectable element stands over its ground, which takes its shape.
             const std::string ground = std::string(" > .") + kGameGroundClass;
             css += std::string(".") + kGameNavClass + "{position:relative;z-index:0;}";
@@ -246,7 +250,7 @@ namespace headsup
             if (!tabsOnTop) rml += tabs;
             for (size_t i = 0; i < spec.tabs.size(); ++i)
                 rml += std::string("<div class=\"") + kGamePaneClass + "\" id=\"" + kPaneId + std::to_string(i) + "\">" + spec.tabs[i].rml + "</div>";
-            if (!spec.footer.empty()) rml += std::string("<div id=\"") + kFootId + "\">" + spec.footer + "</div>";
+            rml += std::string("<div id=\"") + kGameBarId + "\">" + spec.bar + "</div>";
             return rml + "</body></rml>";
         }
 
