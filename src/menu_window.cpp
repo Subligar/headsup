@@ -193,6 +193,17 @@ namespace headsup
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";
             css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";
+            // Window Rounding, when set, rounds every control as it rounds the window.
+            const std::string round = look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kRadius);
+            css += std::string(".") + kGameRoundClass + "{border-radius:" + round + ";}";
+            if (look.rounding)
+            {
+                std::string rounded;
+                for (const std::string& part : {std::string(".btn"), std::string(".") + kEntryClass, cog, close})
+                    rounded += part + "," + part + ground + ",";
+                css += rounded + "." + kListClass + ",#" + kBodyId + " input{border-radius:" + round + ";}";
+                css += std::string(".") + kTabClass + ",." + kTabClass + ground + "{border-radius:" + round + " " + round + " 0px 0px;}";
+            }
             return css;
         }
 

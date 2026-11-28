@@ -425,6 +425,25 @@ TEST(a_right_click_over_a_window_cancels)
     CHECK(!w.windows.AnyOpen());
 }
 
+TEST(with_window_rounding_set_every_rounded_part_of_a_window_takes_it)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.tabs[0].rml += GameTextBoxRml("find", "Find") + "<div class=\"" + kGameRoundClass + "\" id=\"own\"></div>";
+    w.windows.Open(spec);
+    w.Settle();
+    // Without it, a window's own rounded box takes its controls' look.
+    CHECK_EQ(w.Element("bag", "own")->GetComputedValues().border_top_left_radius(), w.Element("bag", "items-0")->GetComputedValues().border_top_left_radius());
+    MenuLook look = kLook;
+    look.rounding = 3;
+    w.windows.Update(w.rml.context, look, {});
+    w.Settle();
+    for (const char* id : {"use", "items", "items-0", "find", "own", "tab-0", kGameCogId, kMenuCloseId, kGameBarId})
+        CHECK_EQ(w.Element("bag", id)->GetComputedValues().border_top_left_radius(), 3.0f);
+    // A tab stands square on its rule.
+    CHECK_EQ(w.Element("bag", "tab-0")->GetComputedValues().border_bottom_left_radius(), 0.0f);
+}
+
 TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)
 {
     Windows w;

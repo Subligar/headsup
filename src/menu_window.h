@@ -94,6 +94,7 @@ namespace headsup
     constexpr const char* kGameLeadClass = "lead";      // and its lead
     constexpr const char* kGameStarClass = "star", *kGameStarOnClass = "on";
     constexpr const char* kGameClearClass = "clear"; // a clearable text box's cross
+    constexpr const char* kGameRoundClass = "rounded"; // a box of a window's own markup, rounded as its controls are
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;
