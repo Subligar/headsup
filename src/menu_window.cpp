@@ -43,6 +43,7 @@ namespace headsup
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
+        constexpr const char* kPressAttribute   = "press"; // what a click on it presses
         constexpr const char* kLookAttribute    = "look"; // an entry's look, which a new one replaces
         constexpr const char* kMarkClass        = "drawn"; // a drawn mark, and kMarkClass-<n> its kind
         constexpr const char* kStarWord         = "star";  // after a starred entry's id, its star's press
@@ -369,6 +370,8 @@ namespace headsup
     {
         return std::string(" ") + kDetailsAttribute + "=\"" + EscapedRml(details) + "\"";
     }
+
+    std::string GamePressAttribute(const std::string& press) { return std::string(" ") + kPressAttribute + "=\"" + EscapedRml(press) + "\""; }
 
     std::string ArrowPress(const std::string& id, MenuAction arrow) { return id + ":" + MenuActionName(arrow); }
     std::string StarPress(const std::string& entry) { return entry + ":" + kStarWord; }
@@ -943,11 +946,14 @@ namespace headsup
             }
         Rml::Element* nav = target;
         bool star          = false;
+        std::string press;
         while (nav != nullptr && nav != document && !nav->IsClassSet(kGameNavClass))
         {
             star = star || nav->IsClassSet(kGameStarClass);
-            nav  = nav->GetParentNode();
+            if (press.empty()) press = nav->GetAttribute<Rml::String>(kPressAttribute, "");
+            nav = nav->GetParentNode();
         }
+        if (event.GetId() == Rml::EventId::Click && !press.empty()) return m_Pressed.push_back(press);
         if (nav == nullptr || nav == document) return;
         // A text box being typed in keeps the keyboard as the pointer passes; a click elsewhere takes it.
         if (event.GetId() != Rml::EventId::Click && IsTextBox(window->selected) && !window->selected->IsClassSet(kKeysClass) && nav != window->selected) return;

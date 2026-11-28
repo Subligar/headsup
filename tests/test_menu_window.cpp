@@ -1663,6 +1663,17 @@ TEST(a_key_box_has_the_keyboard_while_selected_and_turns_digits_backspace_tab_sp
     CHECK(!w.windows.Typing());
 }
 
+TEST(a_click_on_a_part_with_a_press_of_its_own_presses_that_and_not_what_holds_it)
+{
+    Windows w;
+    const std::string part = "<div id=\"part\"" + GamePressAttribute("box:part") + ">P</div>";
+    w.windows.Open({"bag", "Bag", {{"", GameColumnRml(GameKeysRml("box") + part + GameButtonRml("use", "Use"))}}, "", "", ""});
+    w.Click("bag", "part");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"box:part"});
+    w.Click("bag", "use");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"use"});
+}
+
 TEST(a_key_box_with_the_keyboard_draws_no_caret_where_a_text_box_does)
 {
     Windows w;

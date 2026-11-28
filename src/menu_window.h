@@ -83,6 +83,9 @@ namespace headsup
     // settings window's tip while the pointer is over it, and beside its window, level with it, while the keys or the
     // pad have it selected.
     std::string GameDetailsAttribute(const std::string& details);
+    // An attribute, leading space and all, for an element of a window's markup that a click presses as press, and not
+    // what holds it.
+    std::string GamePressAttribute(const std::string& press);
 
     // Every game window's own: its cog, and its tabs by number ("tab-0"). Its close button is the settings window's,
     // kMenuCloseId.
