@@ -207,7 +207,7 @@ TEST(hovering_an_element_selects_it)
     CHECK_EQ(w.windows.Selected(), std::string("items-3"));
 }
 
-TEST(down_through_a_list_scrolls_it_and_wraps_back_to_its_top)
+TEST(down_through_a_list_scrolls_it_and_stops_at_its_end_with_nothing_under_it)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -218,13 +218,25 @@ TEST(down_through_a_list_scrolls_it_and_wraps_back_to_its_top)
     CHECK(list->GetScrollTop() > 0.0f);
     CHECK(InView(w.Element("bag", "items-7"), list));
     w.Acts(MenuAction::Down, 3);
-    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
-    w.rml.context->Update();
-    CHECK_EQ(list->GetScrollTop(), 0.0f);
-    w.Acts(MenuAction::Up);
     CHECK_EQ(w.windows.Selected(), std::string("items-9"));
     w.rml.context->Update();
     CHECK(InView(w.Element("bag", "items-9"), list));
+    // Up from its top is the tab over it.
+    w.Acts(MenuAction::Up, 9);
+    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    w.Acts(MenuAction::Up);
+    CHECK(w.windows.Selected().starts_with(kGameTabId));
+}
+
+TEST(down_past_a_lists_end_goes_to_the_button_under_the_list_not_one_beside_it)
+{
+    Windows w;
+    std::vector<GameEntry> items{{{"One"}}, {{"Two"}}};
+    w.windows.Open({"short", "Short", {{"", GameColumnRml(GameRowRml(GameListRml("items", items) + GameButtonRml("beside", "Beside")) +
+                                                      GameButtonRml("under", "Under"))}}, "", "", ""});
+    w.windows.Select("short", "items-0");
+    w.Acts(MenuAction::Down, 2);
+    CHECK_EQ(w.windows.Selected(), std::string("under"));
 }
 
 TEST(an_entry_selected_as_soon_as_its_list_is_set_scrolls_into_view)
@@ -761,7 +773,7 @@ TEST(set_rml_drops_a_selection_inside_what_it_replaces)
     CHECK_EQ(w.windows.Selected(), std::string("items-0"));
     CHECK(w.Element("bag", "items-0")->GetInnerRML().find("Ring") != std::string::npos);
     w.Acts(MenuAction::Down, 2);
-    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     CHECK_EQ(w.rml.Said(), "");
 }
 

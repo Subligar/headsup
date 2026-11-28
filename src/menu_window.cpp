@@ -818,6 +818,8 @@ namespace headsup
                 if (known == lists.end()) lists.push_back(list);
                 const float top = list->GetAbsoluteOffset(Rml::BoxArea::Padding).y;
                 box.shown       = box.bottom > top && box.top < top + list->GetBox().GetSize(Rml::BoxArea::Padding).y;
+                box.listTop     = list->GetAbsoluteOffset(Rml::BoxArea::Border).y;
+                box.listBottom  = box.listTop + list->GetBox().GetSize(Rml::BoxArea::Border).y;
             }
             boxes.push_back(box);
             if (element == window.selected) current = i;

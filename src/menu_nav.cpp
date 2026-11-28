@@ -4,6 +4,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <tuple>
 
 namespace headsup
 {
@@ -31,12 +32,8 @@ namespace headsup
 
         std::optional<size_t> StepInList(std::span<const NavBox> boxes, size_t current, bool down)
         {
-            const size_t count = boxes.size();
-            for (size_t step = 1; step < count; ++step)
-            {
-                const size_t at = down ? (current + step) % count : (current + count - step) % count;
+            for (size_t at = current; down ? ++at < boxes.size() : at-- > 0;)
                 if (boxes[at].list == boxes[current].list) return at;
-            }
             return std::nullopt;
         }
 
@@ -175,18 +172,24 @@ namespace headsup
     std::optional<size_t> NextFocus(std::span<const NavBox> boxes, size_t current, MenuAction move)
     {
         if (current >= boxes.size() || !(Vertical(move) || Across(move))) return std::nullopt;
-        const NavBox& from = boxes[current];
-        if (Vertical(move) && from.list != kNoList) return StepInList(boxes, current, move == MenuAction::Down);
+        NavBox from = boxes[current];
+        if (Vertical(move) && from.list != kNoList)
+        {
+            if (const std::optional<size_t> next = StepInList(boxes, current, move == MenuAction::Down)) return next;
+            if (from.listTop != 0.0f || from.listBottom != 0.0f) std::tie(from.top, from.bottom) = std::pair(from.listTop, from.listBottom);
+        }
         std::optional<size_t> best;
-        float bestScore = 0.0f;
+        std::pair bestScore{0.0f, 0.0f};
         for (size_t i = 0; i < boxes.size(); ++i)
         {
             const NavBox& to = boxes[i];
             const float gap  = GapFrom(from, to, move);
-            if (i == current || !to.shown || gap < -kTouching) continue;
-            const float across = Vertical(move) ? std::abs((to.left + to.right) - (from.left + from.right)) / 2.0f
-                                                : std::abs((to.top + to.bottom) - (from.top + from.bottom)) / 2.0f;
-            const float score = gap + kCrossWeight * across;
+            if (i == current || !to.shown || gap < -kTouching || (to.list != kNoList && to.list == from.list)) continue;
+            const float middles = Vertical(move) ? std::abs((to.left + to.right) - (from.left + from.right)) / 2.0f
+                                                 : std::abs((to.top + to.bottom) - (from.top + from.bottom)) / 2.0f;
+            // Up and down count a box reaching over or under it as in line, however wide; the middles settle a tie.
+            const float across = Vertical(move) ? std::max({0.0f, to.left - from.right, from.left - to.right}) : middles;
+            const std::pair score{gap + kCrossWeight * across, middles};
             if (!best || score < bestScore)
             {
                 best      = i;

@@ -35,20 +35,30 @@ namespace
     };
 }
 
-TEST(down_and_up_step_through_a_list_and_wrap_at_its_ends)
+TEST(down_and_up_step_through_a_list_and_stop_at_its_ends)
 {
     CHECK(NextFocus(kWindow, kEntry0, MenuAction::Down) == kEntry1);
     CHECK(NextFocus(kWindow, kEntry1, MenuAction::Up) == kEntry0);
     // Its own entries scrolled out of view are still reached: the list scrolls to them.
     CHECK(NextFocus(kWindow, kEntry2, MenuAction::Down) == kEntry3);
-    CHECK(NextFocus(kWindow, kEntry3, MenuAction::Down) == kEntry0);
-    CHECK(NextFocus(kWindow, kEntry0, MenuAction::Up) == kEntry3);
+    // Nothing is past its ends.
+    CHECK(!NextFocus(kWindow, kEntry3, MenuAction::Down));
+    CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Up));
 }
 
-TEST(a_list_of_one_entry_has_nowhere_to_wrap_to)
+TEST(past_a_lists_end_the_move_goes_to_what_lies_past_the_list_itself)
+{
+    // A list from 0 to 200 of two entries, a button beside its second entry and one under the list.
+    const std::vector<NavBox> boxes{{0, 0, 100, 20, 0, true, 0, 200}, {0, 25, 100, 45, 0, true, 0, 200}, {120, 50, 200, 70}, {0, 220, 100, 240},
+        {0, -40, 100, -20}};
+    CHECK(NextFocus(boxes, 1, MenuAction::Down) == size_t{3});
+    CHECK(NextFocus(boxes, 0, MenuAction::Up) == size_t{4});
+}
+
+TEST(a_list_of_one_entry_moves_past_it_both_ways)
 {
     const std::vector<NavBox> boxes{{0, 0, 100, 20, 0}, {0, 40, 100, 60}};
-    CHECK(!NextFocus(boxes, 0, MenuAction::Down));
+    CHECK(NextFocus(boxes, 0, MenuAction::Down) == size_t{1});
     CHECK(!NextFocus(boxes, 0, MenuAction::Up));
 }
 
@@ -86,6 +96,16 @@ TEST(nothing_that_way_moves_nowhere)
     CHECK(!NextFocus(kWindow, kOtherShown, MenuAction::Right));
     CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Left));
     CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Confirm));
+}
+
+TEST(up_and_down_take_the_nearest_box_over_or_under_it_however_wide)
+{
+    // A search bar across the window just over a narrow list's entry, and a tab further up in line with the entry.
+    const std::vector<NavBox> boxes{{0, 100, 50, 120}, {0, 60, 400, 80}, {0, 0, 60, 20}};
+    CHECK(NextFocus(boxes, 0, MenuAction::Up) == size_t{1});
+    // Of two as near that both reach over it, the one whose middle is nearer its own wins.
+    const std::vector<NavBox> two{{100, 100, 150, 120}, {0, 60, 140, 80}, {110, 60, 400, 80}};
+    CHECK(NextFocus(two, 0, MenuAction::Up) == size_t{1});
 }
 
 TEST(only_a_box_wholly_past_the_edge_counts)

@@ -30,18 +30,20 @@ namespace headsup
     constexpr int kNoList = -1;
 
     // A selectable element of a window, in the screen's pixels. list: which list it is an entry of, or kNoList; shown:
-    // whether an entry is inside its list's scrolled view.
+    // whether an entry is inside its list's scrolled view; listTop and listBottom: an entry's list's own edges, none
+    // when both are 0.
     struct NavBox
     {
         float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
         int list   = kNoList;
         bool shown = true;
+        float listTop = 0.0f, listBottom = 0.0f;
     };
 
     // The element a move goes to from current, by its index in boxes; none when nothing lies that way. Up and Down in a
-    // list step through its entries in their order, from its last to its first and back. Anything else goes to the
-    // nearest box wholly past current's edge that way, the one nearest across preferred, and never to another list's
-    // entry scrolled out of view.
+    // list step through its entries in their order, and past its first or last go on from the list's own edge as from
+    // any box. Anything else goes to the nearest box wholly past current's edge that way, the one nearest across
+    // preferred, and never to another list's entry scrolled out of view.
     std::optional<size_t> NextFocus(std::span<const NavBox> boxes, size_t current, MenuAction move);
 
     // Where an input came from, as Ashita hands it over.
