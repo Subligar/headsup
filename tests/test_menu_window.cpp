@@ -1297,6 +1297,33 @@ TEST(the_details_of_what_the_keys_chose_stand_beside_its_window_over_none_of_its
     CHECK(tip.Left() >= window.Right() || tip.Right() <= window.Left());
 }
 
+TEST(an_asides_boxes_stand_right_of_the_window_one_under_another_level_with_where_it_stands)
+{
+    Windows w;
+    std::vector<GameEntry> items{{{"Ring"}, false, false, {}, "<div id=\"ring\">A ring.</div>"}, {{"Earring"}}};
+    const std::string aside = GameAsideRml("<div>" + GameListRml("first", {{{"One"}}}) + "</div><div>" + GameListRml("second", {{{"Two"}}}) + "</div>");
+    w.windows.Open({"bag", "Bag", {{"", GameColumnRml(GameButtonRml("top", "Top") + GameRowRml(GameListRml("items", items) + aside))}}, "", "", ""});
+    w.rml.context->Update();
+    Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+    const float right = window->GetAbsoluteOffset(Rml::BoxArea::Border).x + window->GetBox().GetSize(Rml::BoxArea::Border).x;
+    Rml::Element* first  = w.Element("bag", "first")->GetParentNode();
+    Rml::Element* second = w.Element("bag", "second")->GetParentNode();
+    CHECK(BoxOf(first).Left() > right);
+    CHECK_EQ(BoxOf(first).Top(), BoxOf(w.Element("bag", "items")).Top());
+    CHECK(BoxOf(second).Top() > BoxOf(first).Bottom());
+    CHECK(SameColor(first->GetComputedValues().background_color(), kLook.colors.background));
+    // The keys reach it from the list beside it.
+    w.windows.Select("bag", "items-0");
+    w.Acts(MenuAction::Right);
+    CHECK_EQ(w.windows.Selected(), std::string("first-0"));
+    // The details of what the keys chose stand clear of it.
+    w.windows.Select("bag", "items-0");
+    CHECK_EQ(TipHolds(w), std::string("ring"));
+    const Rml::Rectanglef tip = BoxOf(Tip(w));
+    for (Rml::Element* box : {first, second})
+        CHECK(!tip.Intersects(BoxOf(box)));
+}
+
 TEST(any_part_of_a_window_with_details_shows_them_under_the_pointer)
 {
     Windows w;

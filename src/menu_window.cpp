@@ -25,6 +25,7 @@ namespace headsup
         // Classes of their own: the settings window's row and column spread their parts apart.
         constexpr const char* kRowClass     = "game-row";
         constexpr const char* kColumnClass  = "game-column";
+        constexpr const char* kAsideClass   = "game-aside";
         constexpr const char* kHeadId       = "game-head";
         constexpr const char* kTitleId      = "title"; // the settings window's, whose look it takes
         constexpr const char* kCogPicture   = "cog-picture";
@@ -169,6 +170,10 @@ namespace headsup
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
             css += std::string(".") + kKeysClass + "{caret-color:transparent;}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
+            // An aside stands where it would in the markup, but past the window's right edge.
+            css += std::string(".") + kAsideClass + "{position:absolute;left:100%;margin-left:" + Em(kControlGap) + ";display:flex;flex-direction:column;gap:" +
+                   Em(kControlGap) + ";}." + kAsideClass + " > div{padding:" + Em(kGutter) + ";background-color:" + RcssColor(c.background) + ";border:1px " +
+                   RcssColor(c.border) + ";border-radius:" + (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";}";
             // The bar: a box of the window's own look just under it, its edges in line with the window's.
             css += std::string("#") + kGameBarId + "{position:absolute;left:-1px;right:-1px;top:100%;margin-top:" + Em(kControlGap) +
                    ";box-sizing:border-box;padding:0px " + Em(kGutter) + ";line-height:" + Em(kFrame) + ";background-color:" + RcssColor(c.background) +
@@ -368,6 +373,7 @@ namespace headsup
         return std::string("<div class=\"") + kMarkClass + " " + kMarkClass + "-" + std::to_string(static_cast<int>(mark)) + "\"></div>";
     }
 
+    std::string GameAsideRml(const std::string& rml) { return std::string("<div class=\"") + kAsideClass + "\">" + rml + "</div>"; }
     std::string GameRowRml(const std::string& rml) { return std::string("<div class=\"") + kRowClass + "\">" + rml + "</div>"; }
     std::string GameColumnRml(const std::string& rml) { return std::string("<div class=\"") + kColumnClass + "\">" + rml + "</div>"; }
     std::string GameTextRml(const std::string& text, const std::string& id)
@@ -450,6 +456,11 @@ namespace headsup
             window->UpdateDocument();
             const float y = chosen->GetAbsoluteOffset(Rml::BoxArea::Border).y, x = window->GetAbsoluteOffset(Rml::BoxArea::Border).x;
             sides = {x, x + window->GetBox().GetSize(Rml::BoxArea::Border).x, y, y + chosen->GetBox().GetSize(Rml::BoxArea::Border).y};
+            Rml::ElementList asides; // past them too, as they stand beside it
+            window->GetElementsByClassName(asides, kAsideClass);
+            for (Rml::Element* aside : asides)
+                if (aside->IsVisible(true))
+                    sides.right = std::max(sides.right, aside->GetAbsoluteOffset(Rml::BoxArea::Border).x + aside->GetBox().GetSize(Rml::BoxArea::Border).x);
         }
         const Rml::Vector2f at = TipPlace(sides, tip->GetBox().GetSize(Rml::BoxArea::Border), m_Context->GetDimensions());
         if (at != m_TipAt)

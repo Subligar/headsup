@@ -72,6 +72,9 @@ namespace headsup
     // A mark drawn in the window's text color, for a lead.
     std::string GameMarkRml(DrawnMark mark);
     constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
+    // Boxes in the window's look right of it, one under another, the first level with where the aside stands in the
+    // markup: each element at the top of its markup is a box.
+    std::string GameAsideRml(const std::string& rml);
     std::string GameRowRml(const std::string& rml);
     std::string GameColumnRml(const std::string& rml);
     std::string GameTextRml(const std::string& text, const std::string& id = {});
