@@ -945,6 +945,8 @@ namespace headsup
             nav  = nav->GetParentNode();
         }
         if (nav == nullptr || nav == document) return;
+        // A text box being typed in keeps the keyboard as the pointer passes; a click elsewhere takes it.
+        if (event.GetId() != Rml::EventId::Click && IsTextBox(window->selected) && !window->selected->IsClassSet(kKeysClass) && nav != window->selected) return;
         Select(*window, nav, false);
         if (event.GetId() == Rml::EventId::Click && star) return m_Pressed.push_back(StarPress(nav->GetId()));
         // A click into a text box gives it the keyboard; only Enter presses it.

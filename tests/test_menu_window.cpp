@@ -910,6 +910,20 @@ TEST(a_selected_text_box_has_the_keyboard_and_loses_it_when_the_selection_leaves
     CHECK(w.rml.context->GetFocusElement() == w.Element("finder", "find"));
 }
 
+TEST(a_text_box_keeps_the_keyboard_as_the_pointer_passes_over_the_window_until_a_click_elsewhere)
+{
+    Windows w;
+    w.windows.Open(Finder());
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    w.PointAt("finder", "found-1");
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    w.rml.context->ProcessTextInput("ces");
+    CHECK_EQ(w.windows.TextOf("finder", "find"), std::string("ces"));
+    w.Click("finder", "found-1");
+    CHECK_EQ(w.windows.Selected(), std::string("found-1"));
+    CHECK(w.rml.context->GetFocusElement() != w.Element("finder", "find"));
+}
+
 TEST(what_is_typed_in_a_text_box_reads_back_and_set_value_replaces_it)
 {
     Windows w;
