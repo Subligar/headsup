@@ -124,6 +124,8 @@ namespace headsup
                    Px(pixels) + ";}";
             css += std::string("#") + kHeadId + "{height:" + Em(kHeadHeight) + ";}";
             css += std::string("#") + kTitleId + "{font-size:" + Em(kTitleSize) + ";}";
+            // Tabs in the title bar stop short of the cog and the close button.
+            css += std::string("#") + kHeadId + " .tab-row{margin-right:" + Em(2.0f * (kFrame + kControlGap)) + ";}#" + kHeadId + " .tab-rule{margin-bottom:0px;}";
             css += cog + "{position:absolute;right:" + Em(kGutter + kFrame + kControlGap) + ";top:" + Em(kGutter) + ";width:" +
                    Em(kFrame) + ";height:" + Em(kFrame) + ";border-radius:" + Em(kFrame / 2.0f) + ";background-color:" +
                    RcssColor(c.control) + ";}";
@@ -225,21 +227,21 @@ namespace headsup
         std::string WindowRml(const GameWindowSpec& spec, const MenuLook& look)
         {
             const std::string nav = std::string(" class=\"") + kGameNavClass + "\"";
+            std::string tabs;
+            for (size_t i = 0; spec.tabs.size() > 1 && i < spec.tabs.size(); ++i)
+                tabs += std::string("<div class=\"") + kTabClass + " " + kGameNavClass + "\" id=\"" + kGameTabId + std::to_string(i) + "\" " +
+                        kTabAttribute + "=\"" + std::to_string(i) + "\">" + GroundRml() + EscapedRml(spec.tabs[i].name) + "</div>";
+            if (!tabs.empty()) tabs = "<div class=\"tab-row\">" + tabs + "</div><div class=\"tab-rule\"></div>";
+            // With no title, the tabs stand in the title bar in its place.
+            const bool tabsOnTop = spec.title.empty();
             std::string rml = "<rml><head><style>" + GameWindowStyle(look) + spec.style + "</style></head><body id=\"" + kBodyId + "\"><div id=\"" +
-                              kMenuArtId + "\">" + kArtRml + "</div><handle id=\"" + kHeadId + "\" " + MoveHandleAttributes() +
-                              "><div id=\"" + kTitleId + "\">" + EscapedRml(spec.title) + "</div></handle>";
+                              kMenuArtId + "\">" + kArtRml + "</div><handle id=\"" + kHeadId + "\" " + MoveHandleAttributes() + ">" +
+                              (tabsOnTop ? tabs : "<div id=\"" + std::string(kTitleId) + "\">" + EscapedRml(spec.title) + "</div>") + "</handle>";
             rml += std::string("<div id=\"") + kGameCogId + "\"" + nav + ">" + GroundRml() + "<img id=\"" + kCogPicture + "\" src=\"" +
                    CogFor(look) + "\"/></div>";
             rml += std::string("<div id=\"") + kMenuCloseId + "\"" + nav + ">" + GroundRml() +
                    "<div class=\"cross\"></div><div class=\"cross back\"></div></div>";
-            if (spec.tabs.size() > 1)
-            {
-                rml += "<div class=\"tab-row\">";
-                for (size_t i = 0; i < spec.tabs.size(); ++i)
-                    rml += std::string("<div class=\"") + kTabClass + " " + kGameNavClass + "\" id=\"" + kGameTabId + std::to_string(i) +
-                           "\" " + kTabAttribute + "=\"" + std::to_string(i) + "\">" + GroundRml() + EscapedRml(spec.tabs[i].name) + "</div>";
-                rml += "</div><div class=\"tab-rule\"></div>";
-            }
+            if (!tabsOnTop) rml += tabs;
             for (size_t i = 0; i < spec.tabs.size(); ++i)
                 rml += std::string("<div class=\"") + kGamePaneClass + "\" id=\"" + kPaneId + std::to_string(i) + "\">" + spec.tabs[i].rml + "</div>";
             if (!spec.footer.empty()) rml += std::string("<div id=\"") + kFootId + "\">" + spec.footer + "</div>";

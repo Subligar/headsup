@@ -475,6 +475,34 @@ namespace
     }
 }
 
+TEST(a_window_with_no_title_shows_its_tabs_in_the_title_bar_left_of_the_cog)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.title.clear();
+    w.windows.Open(spec);
+    w.rml.context->Update();
+    const auto box = [&](const std::string& id) {
+        Rml::Element* element = w.Element("bag", id);
+        const Rml::Vector2f at = element->GetAbsoluteOffset(Rml::BoxArea::Border), size = element->GetBox().GetSize(Rml::BoxArea::Border);
+        return std::pair(at, at + size);
+    };
+    const auto [cogTop, cogBottom] = box(kGameCogId);
+    for (const std::string& tab : {std::string(kGameTabId) + "0", std::string(kGameTabId) + "2"})
+    {
+        const auto [top, bottom] = box(tab);
+        // Level with the cog, and wholly left of it.
+        CHECK(top.y < cogBottom.y && bottom.y > cogTop.y);
+        CHECK(bottom.x <= cogTop.x);
+    }
+    // The tab's content starts under the title bar, as a titled window's does.
+    w.Acts(MenuAction::Down);
+    CHECK(box("items-0").first.y >= cogBottom.y);
+    // A click on a tab still shows it.
+    w.Click("bag", std::string(kGameTabId) + "1");
+    CHECK_EQ(w.windows.TabShown("bag"), size_t{1});
+}
+
 TEST(a_tabs_parts_stand_side_by_side_in_the_windows_middle)
 {
     Windows w;

@@ -20,8 +20,8 @@ namespace headsup
         std::string name, rml;
     };
 
-    // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs), the markup
-    // under them, and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
+    // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs; one with no
+    // title shows them in the title bar), the markup under them, and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
     // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
     // text, its tip scale the details it shows.
