@@ -55,7 +55,8 @@ namespace headsup
     };
 
     // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
-    // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
+    // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; the
+    // pointer selects it only by a click; selected,
     // it has the keyboard and keeps it as the pointer passes over the window, until a click elsewhere, and Enter in it is
     // a press of its id. A clearable one shows a cross at its left while it holds
     // text, and a click on the cross empties it. A key box holds no text: selected, it has the

@@ -924,6 +924,19 @@ TEST(a_text_box_keeps_the_keyboard_as_the_pointer_passes_over_the_window_until_a
     CHECK(w.rml.context->GetFocusElement() != w.Element("finder", "find"));
 }
 
+TEST(the_pointer_passing_over_a_text_box_leaves_it_be_and_a_click_gives_it_the_keyboard)
+{
+    Windows w;
+    w.windows.Open(Finder());
+    w.windows.Select("finder", "found-1");
+    w.PointAt("finder", "find");
+    CHECK_EQ(w.windows.Selected(), std::string("found-1"));
+    CHECK(!w.windows.Typing());
+    w.Click("finder", "find");
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    CHECK(w.windows.Typing());
+}
+
 TEST(a_clearable_text_boxs_cross_and_text_stand_in_its_middle)
 {
     Windows w;
