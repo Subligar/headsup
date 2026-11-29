@@ -519,6 +519,17 @@ TEST(a_windows_boxes_take_its_ground_edge_corners_and_art_in_every_theme_and_a_b
     }
 }
 
+TEST(a_windows_words_may_stand_bold_in_their_own_color)
+{
+    Windows w;
+    w.windows.Open({"notes", "Notes", {{"", GameTextRml("Plain", "plain") + GameTextRml("Bold", "bold", true)}}, "", "", ""});
+    w.Settle();
+    const Rml::ComputedValues& plain = w.Element("notes", "plain")->GetComputedValues();
+    const Rml::ComputedValues& bold  = w.Element("notes", "bold")->GetComputedValues();
+    CHECK(!plain.has_font_effect() && bold.has_font_effect());
+    CHECK(bold.color() == plain.color());
+}
+
 TEST(set_text_writes_into_a_windows_element)
 {
     Windows w;

@@ -39,6 +39,7 @@ namespace headsup
         constexpr const char* kEntryClass   = "entry";
         constexpr const char* kTextClass    = "text";
         constexpr const char* kDimClass     = "dim";
+        constexpr const char* kBoldClass    = "bold";
         constexpr const char* kFillClass    = "fill"; // an entry's first cell
         constexpr const char* kCellClass    = "cell"; // and the rest
         constexpr const char* kArrowsClass  = "arrows"; // a key box, which takes the arrows
@@ -186,7 +187,7 @@ namespace headsup
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
             css += std::string(".") + kKeysClass + "{caret-color:transparent;}";
-            css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}";
+            css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}." + kTextClass + "." + kBoldClass + "{" + Bold(c.label) + "}";
             // A box in the window's own look, as padded; a bare one is its parts alone.
             css += WindowFrameRules(look, std::string(".") + kBoxClass, std::string(".") + kBoxArtClass);
             css += std::string(".") + kBoxClass + "{position:relative;z-index:0;box-sizing:border-box;padding:" + Em(kGutter) + ";}." + kBoxClass + "." + kBareClass +
@@ -406,9 +407,10 @@ namespace headsup
     }
     std::string GameRowRml(const std::string& rml) { return std::string("<div class=\"") + kRowClass + "\">" + rml + "</div>"; }
     std::string GameColumnRml(const std::string& rml) { return std::string("<div class=\"") + kColumnClass + "\">" + rml + "</div>"; }
-    std::string GameTextRml(const std::string& text, const std::string& id)
+    std::string GameTextRml(const std::string& text, const std::string& id, bool bold)
     {
-        return std::string("<div class=\"") + kTextClass + "\"" + (id.empty() ? std::string() : " id=\"" + id + "\"") + ">" + EscapedRml(text) + "</div>";
+        return std::string("<div class=\"") + kTextClass + (bold ? std::string(" ") + kBoldClass : std::string()) + "\"" +
+               (id.empty() ? std::string() : " id=\"" + id + "\"") + ">" + EscapedRml(text) + "</div>";
     }
 
     void GameWindows::Update(Rml::Context* context, const MenuLook& look, const std::vector<WindowPlace>& places)

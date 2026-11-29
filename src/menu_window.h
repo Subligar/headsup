@@ -81,7 +81,7 @@ namespace headsup
     std::string GameBoxRml(const std::string& rml, bool ground = true);
     std::string GameRowRml(const std::string& rml);
     std::string GameColumnRml(const std::string& rml);
-    std::string GameTextRml(const std::string& text, const std::string& id = {});
+    std::string GameTextRml(const std::string& text, const std::string& id = {}, bool bold = false);
     // An attribute for any element of a window's markup, leading space and all: its details, markup shown in the
     // settings window's tip while the pointer is over it, and beside its window, level with it, while the keys or the
     // pad have it selected.
