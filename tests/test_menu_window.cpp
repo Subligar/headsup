@@ -578,6 +578,27 @@ namespace
     }
 }
 
+TEST(tabs_in_the_title_bar_are_bold_and_a_little_larger_than_the_windows_text_as_tall_as_others)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    GameWindowSpec spec = Bag();
+    spec.id = "top";
+    spec.title.clear();
+    w.windows.Open(spec);
+    w.Settle();
+    const auto tab = [&](const std::string& window, int at) { return w.Element(window, kGameTabId + std::to_string(at)); };
+    // The first is the one shown, the second another; the selection is in the tab's content.
+    for (const int at : {0, 1})
+    {
+        const Rml::ComputedValues& top = tab("top", at)->GetComputedValues();
+        CHECK(top.font_size() > static_cast<float>(kLook.fontPixels));
+        CHECK(top.has_font_effect());
+        CHECK(!tab("bag", at)->GetComputedValues().has_font_effect());
+        CHECK(std::abs(tab("top", at)->GetBox().GetSize(Rml::BoxArea::Border).y - tab("bag", at)->GetBox().GetSize(Rml::BoxArea::Border).y) < 0.5f);
+    }
+}
+
 TEST(a_window_with_no_title_shows_its_tabs_in_the_title_bar_left_of_the_cog)
 {
     Windows w;

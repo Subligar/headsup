@@ -56,6 +56,7 @@ namespace headsup
         constexpr float kWidth       = 34.0f;
         constexpr float kHeadHeight  = 2.4f; // the title's row, with the cog and the close button in its corner
         constexpr float kTitleSize   = 1.3f; // smaller than the settings window's
+        constexpr float kTopTabSize  = 1.1f; // a tab's text in the title bar, in a title's place
         constexpr float kListWidth   = 14.0f;
         constexpr float kEntryHeight = 1.8f;
         constexpr float kEntryGap    = 0.25f; // around a list's entries
@@ -113,6 +114,9 @@ namespace headsup
         }
         bool Drawn(Rml::Element* picture) { return picture->GetLocalProperty(Rml::PropertyId::Decorator) != nullptr; }
 
+        // Text made bold by a copy of itself a pixel to the right, in its color.
+        std::string Bold(uint32_t color) { return "font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(color) + ");"; }
+
         std::string CogFor(const MenuLook& look)
         {
             return CogSource(look.colors.muted, static_cast<int>(std::lround(kCogShare * kFrame * static_cast<float>(look.fontPixels))));
@@ -128,8 +132,12 @@ namespace headsup
                    Px(pixels) + ";}";
             css += std::string("#") + kHeadId + "{height:" + Em(kHeadHeight) + ";}";
             css += std::string("#") + kTitleId + "{font-size:" + Em(kTitleSize) + ";}";
-            // Tabs in the title bar stop short of the cog and the close button.
+            // Tabs in the title bar stop short of the cog and the close button. In a title's place, they are bold and a little
+            // larger, as tall as others.
             css += std::string("#") + kHeadId + " .tab-row{margin-right:" + Em(2.0f * (kFrame + kControlGap)) + ";}#" + kHeadId + " .tab-rule{margin-bottom:0px;}";
+            const std::string topTab = std::string("#") + kHeadId + " ." + kTabClass;
+            css += topTab + "{font-size:" + Em(kTopTabSize) + ";height:" + Em(kTabHeight / kTopTabSize) + ";" + Bold(c.muted) + "}" + topTab + "." + kPickedClass +
+                   "{" + Bold(OnAccent(c)) + "}";
             css += cog + "{position:absolute;right:" + Em(kGutter + kFrame + kControlGap) + ";top:" + Em(kGutter) + ";width:" +
                    Em(kFrame) + ";height:" + Em(kFrame) + ";border-radius:" + Em(kFrame / 2.0f) + ";background-color:" +
                    RcssColor(c.control) + ";}";
@@ -157,7 +165,7 @@ namespace headsup
             css += std::string(".") + kGamePictureClass + "{flex:0 0 auto;align-self:center;width:" + Em(kPictureSide) + ";height:" + Em(kPictureSide) +
                    ";margin-right:" + Em(kControlGap) + ";}";
             css += std::string(".") + kGameLeadClass + "{flex:0 0 " + Em(kLeadWidth) + ";margin-right:" + Em(kControlGap) +
-                   ";text-align:center;font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(c.text) + ");}";
+                   ";text-align:center;" + Bold(c.text) + "}";
             const int markPixels = static_cast<int>(std::lround(kGameMarkSide * pixels));
             const auto drawn = [&](DrawnMark mark, uint32_t color) { return "decorator:image(\"" + DrawnMarkSource(mark, color, markPixels) + "\");"; };
             const std::string markBox = "width:" + Em(kGameMarkSide) + ";height:" + Em(kGameMarkSide) + ";";
@@ -200,10 +208,9 @@ namespace headsup
             // A text box is lit by its own look of having the keyboard, which it has while selected. Its own ground is lit
             // too, under the grown one: a transparent one would show through as it eases back to the control's.
             const std::string lit = RcssColor(LitGround(c)), selected = std::string("#") + kBodyId + " div." + kGameNavClass + "." + kGameSelClass;
-            const auto bold = [](uint32_t color) { return "font-effect:shadow(" + Px(static_cast<float>(kBoldShift)) + " 0px " + RcssColor(color) + ");"; };
-            css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + bold(c.text) + "}";
+            css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
-            css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + bold(c.muted) + "}";
+            css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
             css += selected + ground + "{background-color:" + lit + ";left:" + Px(-kSelectedGrowth / 2.0f) + ";right:" + Px(-kSelectedGrowth / 2.0f) + ";width:auto;}";
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";

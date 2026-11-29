@@ -58,12 +58,6 @@ namespace headsup
         // gold, blue and cyan accents do, Phoenix's red does not.
         constexpr float kBrightFill = 0.3f;
 
-        // The text on the accent's gradient: a picked choice or tab, and an accent button.
-        uint32_t OnAccent(const MenuColors& c)
-        {
-            return (Luminance(c.accent) + Luminance(c.accentEnd)) / 2.0f >= kBrightFill ? Opaque(c.inset) : c.text;
-        }
-
         // What is Aurora's alone: glass in place of flat fills.
         std::string AuroraMenuRules(const MenuColors& c)
         {
@@ -99,6 +93,8 @@ namespace headsup
         return css + box + "{background-color:transparent;border-radius:" + Px(radius) + ";" + SkinEdgeRules(*look.skin) + "}" +
                ArtRules(art, inside, SkinFillRules(*look.skin));
     }
+
+    uint32_t OnAccent(const MenuColors& c) { return (Luminance(c.accent) + Luminance(c.accentEnd)) / 2.0f >= kBrightFill ? Opaque(c.inset) : c.text; }
 
     int TextLift(float ascent, float descent, int fontPixels)
     {

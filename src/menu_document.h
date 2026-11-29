@@ -37,6 +37,9 @@ namespace headsup
     constexpr MenuColors kAuroraMenuColors{0xEB0B111B, 0xB3162031, 0xFF1F2B40, 0xFF2A3A55, 0xFF080C13, 0x2EB8D8FF,
         0x4DB8D8FF, 0xFFEAF2FF, 0xFFEAF2FF, 0xFFC2D0E6, 0xFF7F92AE, 0xFF5EE6FF, 0xFF9AF0FF, 0x385EE6FF, 0xFFB48CFF};
 
+    // The text on the accent's gradient: a picked choice or tab, and an accent button.
+    uint32_t OnAccent(const MenuColors& c);
+
     struct MenuLook
     {
         MenuTheme theme = MenuTheme::Phoenix;
