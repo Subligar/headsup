@@ -31,6 +31,7 @@ namespace headsup
         constexpr const char* kBoxArtClass  = "box-art"; // a box's art, as the window's kMenuArtId
         constexpr const char* kBarBoxId     = "game-bar-box";
         constexpr const char* kHeadId       = "game-head";
+        constexpr const char* kTopTabsClass = "tabs"; // a title bar holding the tabs
         constexpr const char* kTitleId      = "title"; // the settings window's, whose look it takes
         constexpr const char* kCogPicture   = "cog-picture";
         constexpr const char* kTabAttribute = "tab";
@@ -133,9 +134,10 @@ namespace headsup
                    Px(pixels) + ";}";
             css += std::string("#") + kHeadId + "{height:" + Em(kHeadHeight) + ";}";
             css += std::string("#") + kTitleId + "{font-size:" + Em(kTitleSize) + ";}";
-            // Tabs in the title bar stop short of the cog and the close button. In a title's place, they are bold and a little
-            // larger, as tall as others.
+            // Tabs in the title bar stop short of the cog and the close button, and the content stands under them as a row's
+            // parts stand apart. In a title's place, they are bold and a little larger, as tall as others.
             css += std::string("#") + kHeadId + " .tab-row{margin-right:" + Em(2.0f * (kFrame + kControlGap)) + ";}#" + kHeadId + " .tab-rule{margin-bottom:0px;}";
+            css += std::string("#") + kHeadId + "." + kTopTabsClass + "{height:" + Em(kTabHeight + kControlGap) + ";}";
             const std::string topTab = std::string("#") + kHeadId + " ." + kTabClass;
             css += topTab + "{font-size:" + Em(kTopTabSize) + ";height:" + Em(kTabHeight / kTopTabSize) + ";" + Bold(c.muted) + "}" + topTab + "." + kPickedClass +
                    "{" + Bold(OnAccent(c)) + "}";
@@ -275,7 +277,8 @@ namespace headsup
             // With no title, the tabs stand in the title bar in its place.
             const bool tabsOnTop = spec.title.empty();
             std::string rml = "<rml><head><style>" + GameWindowStyle(look) + spec.style + "</style></head><body id=\"" + kBodyId + "\"><div id=\"" +
-                              kMenuArtId + "\">" + kArtRml + "</div><handle id=\"" + kHeadId + "\" " + MoveHandleAttributes() + ">" +
+                              kMenuArtId + "\">" + kArtRml + "</div><handle id=\"" + kHeadId + "\"" + (tabsOnTop ? std::string(" class=\"") + kTopTabsClass + "\" " : " ") +
+                              MoveHandleAttributes() + ">" +
                               (tabsOnTop ? tabs : "<div id=\"" + std::string(kTitleId) + "\">" + EscapedRml(spec.title) + "</div>") + "</handle>";
             rml += std::string("<div id=\"") + kGameCogId + "\"" + nav + ">" + GroundRml() + "<img id=\"" + kCogPicture + "\" src=\"" +
                    CogFor(look) + "\"/></div>";

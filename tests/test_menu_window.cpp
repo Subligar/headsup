@@ -630,9 +630,11 @@ TEST(a_window_with_no_title_shows_its_tabs_in_the_title_bar_left_of_the_cog)
         CHECK(top.y < cogBottom.y && bottom.y > cogTop.y);
         CHECK(bottom.x <= cogTop.x);
     }
-    // The tab's content starts under the title bar, as a titled window's does.
+    // The tab's content starts under the title bar, as a titled window's does, the gap between a row's parts under the
+    // tabs.
     w.Acts(MenuAction::Down);
     CHECK(box("items-0").first.y >= cogBottom.y);
+    CHECK(std::abs(box("items").first.y - box(std::string(kGameTabId) + "0").second.y - kControlGap * static_cast<float>(kLook.fontPixels)) < 1.0f);
     // A click on a tab still shows it.
     w.Click("bag", std::string(kGameTabId) + "1");
     CHECK_EQ(w.windows.TabShown("bag"), size_t{1});
