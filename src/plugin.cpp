@@ -1054,13 +1054,23 @@ public:
             return headsup::dev::BagItem{in->Id, in->Count, in->Flags};
         };
         const auto bagSize = [&](uint32_t container) { return inventory->GetContainerCountMax(container); };
-        const auto facts   = [](uint16_t id) -> std::optional<headsup::dev::ItemFacts> {
+        // IItem's UsableData0000 for a scroll, its UsableData0001 then the spell it teaches. The item DATs say 0x0100 (and
+        // 0x0200 for a roll), where the SDK's comment says 0x1000.
+        constexpr uint16_t kTeachesSpell = 0x0100;
+        const auto facts = [](uint16_t id) -> std::optional<headsup::dev::ItemFacts> {
             const IItem* found = g_Resources != nullptr ? g_Resources->GetItemById(id) : nullptr;
             if (found == nullptr) return std::nullopt;
             const std::string description = found->Description[0] != nullptr ? found->Description[0] : "";
-            return headsup::dev::ItemFacts{found->Name[0] != nullptr ? found->Name[0] : "", found->Flags, found->StackSize,
+            headsup::dev::ItemFacts facts{found->Name[0] != nullptr ? found->Name[0] : "", found->Flags, found->StackSize,
                 found->Level, found->Races, found->Jobs, found->Damage, found->Delay,
                 headsup::Cp932ToUtf8(headsup::NamedElementMarks(description), [](const std::string& bytes) { return Cp932AsUtf8(bytes); })};
+            if (found->UsableData0000 == kTeachesSpell)
+                if (const ISpell* spell = g_Resources->GetSpellById(found->UsableData0001))
+                {
+                    facts.spell = static_cast<uint16_t>(found->UsableData0001);
+                    facts.spellLevels.assign(std::begin(spell->LevelRequired), std::end(spell->LevelRequired));
+                }
+            return facts;
         };
         IEntity* entities     = memory->GetEntity();
         const auto distanceTo = [&](uint32_t id) -> std::optional<float> {
