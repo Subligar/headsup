@@ -1128,7 +1128,7 @@ TEST(a_held_enter_in_a_text_box_presses_it_once_and_its_repeats_once_the_box_let
     // As the plugin's keyboard hook hands Enter on: to the windows' input, or to the text box with the keyboard.
     const auto enter = [&](bool down) {
         const bool typing = w.windows.Typing();
-        if (WindowsHearKey(kEnter, typing, typing))
+        if (WindowsHearKey(kEnter, typing, typing, false))
             w.windows.Act(input.Feed({InputSource::Keyboard, kEnter, down ? 1 : 0}, 0.0));
         else if (down)
             w.rml.context->ProcessKeyDown(Rml::Input::KI_RETURN, 0);

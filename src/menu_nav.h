@@ -99,9 +99,13 @@ namespace headsup
         std::map<std::pair<InputSource, uint32_t>, bool> m_Down; // the keys and buttons down: whether their press was kept
     };
 
-    // Whether a key goes to the windows' input rather than to the text box that has the keyboard (typing): Enter and
-    // Escape do in a game window's box (windowsBox), so they act once a press there too, however long they are held.
-    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox);
+    // Whether a key goes to the windows' input rather than to the text box that has the keyboard (typing) or the game's
+    // chat line (chatOpen): Enter and Escape do in a game window's box (windowsBox), so they act once a press there too,
+    // however long they are held.
+    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox, bool chatOpen);
+    // Whether an open window holds the whole keyboard from the game's DirectInput: not while the game's chat line is
+    // open or a key that opens it is down (keyDown, by its virtual key), which the game must read.
+    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown);
 
     // The actions inputs ask for, a held d-pad repeating its move.
     class MenuInput

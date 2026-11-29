@@ -362,8 +362,31 @@ TEST(while_a_game_windows_text_box_has_the_keyboard_only_enter_and_escape_go_to_
     constexpr uint32_t kEnter = 0x0D, kEscape = 0x1B, kLeft = 0x25, kDown = 0x28; // Windows' virtual keys
     for (const uint32_t key : {kEnter, kEscape, kLeft, kDown, uint32_t{'C'}})
     {
-        CHECK(WindowsHearKey(key, false, false));  // no text box has it
-        CHECK(!WindowsHearKey(key, true, false)); // the settings window's
-        CHECK_EQ(WindowsHearKey(key, true, true), key == kEnter || key == kEscape);
+        CHECK(WindowsHearKey(key, false, false, false));  // no text box has it
+        CHECK(!WindowsHearKey(key, true, false, false)); // the settings window's
+        CHECK_EQ(WindowsHearKey(key, true, true, false), key == kEnter || key == kEscape);
     }
+}
+
+TEST(while_the_games_chat_line_is_open_every_key_goes_to_the_game_but_a_game_windows_box_keeps_enter_and_escape)
+{
+    constexpr uint32_t kEnter = 0x0D, kEscape = 0x1B, kLeft = 0x25, kDown = 0x28; // Windows' virtual keys
+    for (const uint32_t key : {kEnter, kEscape, kLeft, kDown, uint32_t{'C'}})
+    {
+        CHECK(!WindowsHearKey(key, false, false, true));
+        CHECK_EQ(WindowsHearKey(key, true, true, true), key == kEnter || key == kEscape); // clicked into after
+    }
+}
+
+TEST(an_open_game_window_holds_the_keyboard_from_the_game_but_not_while_its_chat_line_is_open_or_space_or_slash_is_down)
+{
+    constexpr uint32_t kSpace = 0x20, kSlash = 0xBF, kEnter = 0x0D; // Windows' virtual keys, '/' on a US keyboard
+    const auto down = [](std::optional<uint32_t> held) { return [held](uint32_t key) { return key == held; }; };
+    CHECK(WindowsHoldKeyboard(true, false, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(false, false, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(true, true, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(true, false, down(kSpace)));
+    CHECK(!WindowsHoldKeyboard(true, false, down(kSlash)));
+    CHECK(WindowsHoldKeyboard(true, false, down(kEnter))); // the windows' Confirm
+    CHECK(WindowsHoldKeyboard(true, false, down(uint32_t{'C'})));
 }

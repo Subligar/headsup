@@ -342,6 +342,7 @@ namespace
         headsup::InputTaken taken;
         bool open = false; // a game window is open, as the last Present left them
         std::atomic<bool> typing = false; // and one of their text boxes has the keyboard
+        std::atomic<bool> chatOpen = false; // the game's chat line is open
 
         // True when the game must not get it.
         bool Take(const headsup::MenuEvent& event)
@@ -368,7 +369,7 @@ namespace
         const auto key  = static_cast<uint32_t>(wParam);
         const bool down = (static_cast<uint32_t>(lParam) & kKeyUpFlag) == 0;
         // The game windows' keys, but for one typed into a text box.
-        if (headsup::WindowsHearKey(key, g_Rml->WantsText(), g_MenuInbox.typing) &&
+        if (headsup::WindowsHearKey(key, g_Rml->WantsText(), g_MenuInbox.typing, g_MenuInbox.chatOpen) &&
             g_MenuInbox.Take({headsup::InputSource::Keyboard, key, down ? 1 : 0}))
             return TRUE;
         return g_Rml->Key(key, down) ? TRUE : FALSE;
@@ -1628,7 +1629,8 @@ public:
         UpdatePointer();
         LockCursor(m_Settings.enabled && m_Settings.lockCursor);
         // The inbox first: it forgets the keys let go unseen each frame, with a window open or not.
-        HoldGameKeys(g_MenuInbox.HoldsKeys() || m_Rml.HoldsKeys() || m_GameWindows.AnyOpen());
+        HoldGameKeys(g_MenuInbox.HoldsKeys() || m_Rml.HoldsKeys() ||
+                     headsup::WindowsHoldKeyboard(m_GameWindows.AnyOpen(), g_MenuInbox.chatOpen, [](uint32_t key) { return KeyDown(static_cast<uint8_t>(key)); }));
         m_NameHook.NewFrame(NameOwners());
         DrawPanel();
     }
@@ -1757,7 +1759,8 @@ public:
         }
         const bool open = m_GameWindows.AnyOpen();
         if (!open) m_MenuInput.Reset();
-        g_MenuInbox.typing = m_GameWindows.Typing();
+        g_MenuInbox.typing   = m_GameWindows.Typing();
+        g_MenuInbox.chatOpen = m_AshitaCore->GetChatManager()->IsInputOpen() != 0;
         const std::lock_guard hold(g_MenuInbox.lock);
         g_MenuInbox.open = open;
     }

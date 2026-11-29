@@ -39,6 +39,7 @@ namespace headsup
 
         // Windows' virtual keys, which a pure file cannot take from its headers.
         constexpr uint32_t kKeyLeft = 0x25, kKeyUp = 0x26, kKeyRight = 0x27, kKeyDown = 0x28, kKeyEnter = 0x0D, kKeyEscape = 0x1B;
+        constexpr std::array kChatKeys{uint32_t{0x20}, uint32_t{0xBF}}; // Space and '/': each opens the game's chat line
         // Ashita's XInput numbers: a button is its bit's place in XINPUT_GAMEPAD's wButtons, then the triggers (16, 17)
         // and the sticks' axes.
         constexpr uint32_t kPadUp = 0, kPadDown = 1, kPadLeft = 2, kPadRight = 3, kPadStart = 4, kPadBack = 5, kPadLeftThumb = 6,
@@ -265,10 +266,15 @@ namespace headsup
         return pressed ? action : MenuAction::None;
     }
 
-    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox)
+    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox, bool chatOpen)
     {
         const MenuAction action = KeyAction(vk);
-        return !typing || (windowsBox && (action == MenuAction::Confirm || action == MenuAction::Cancel));
+        return (!typing && !chatOpen) || (windowsBox && (action == MenuAction::Confirm || action == MenuAction::Cancel));
+    }
+
+    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown)
+    {
+        return open && !chatOpen && std::none_of(kChatKeys.begin(), kChatKeys.end(), keyDown);
     }
 
     MenuAction MenuInput::Feed(const MenuEvent& event, double now)
