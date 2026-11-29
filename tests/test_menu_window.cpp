@@ -730,6 +730,28 @@ TEST(a_selected_entry_is_lit_by_its_ground_alone_so_a_faded_look_shows_one_groun
     }
 }
 
+// The selection's own text color hid a look's color on the entry the pointer was over.
+TEST(an_entrys_look_colors_its_text_and_the_selections_bold_copy_of_it)
+{
+    constexpr uint32_t kGold = 0xFFFFE066;
+    Windows w;
+    GameEntry gold{{"Earring"}};
+    gold.look = "gold";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameListRml("items", {{{"Ring"}}, gold})}}, "", "", ""};
+    spec.style = GameLookStyle(gold.look, kGold);
+    w.windows.Open(spec);
+    w.PointAt("bag", "items-0");
+    w.Settle();
+    Rml::Element* text = w.Element("bag", "items-1")->GetLastChild(); // the cell holding its name
+    CHECK_EQ(text->GetInnerRML(), std::string("Earring"));
+    CHECK(SameColor(text->GetComputedValues().color(), kGold));
+    w.PointAt("bag", "items-1");
+    w.Settle();
+    CHECK(SameColor(text->GetComputedValues().color(), kGold));
+    const Rml::String bold = w.Element("bag", "items-1")->GetProperty("font-effect")->ToString();
+    CHECK(bold.find(RcssColor(kGold)) != Rml::String::npos);
+}
+
 TEST(a_button_the_pointer_leaves_never_shows_through_as_it_eases_back)
 {
     Windows w;

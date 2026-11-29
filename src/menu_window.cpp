@@ -373,6 +373,13 @@ namespace headsup
         return rml;
     }
 
+    std::string GameLookStyle(const std::string& look, uint32_t color)
+    {
+        // Over the selection's own text color and bold copy, as RCSS has no currentColor.
+        return "." + look + "{color:" + RcssColor(color) + ";}#" + kBodyId + " div." + kGameNavClass + "." + kGameSelClass + "." + look + "{color:" +
+               RcssColor(color) + ";" + Bold(color) + "}";
+    }
+
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable)
     {
         const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";

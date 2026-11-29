@@ -41,7 +41,7 @@ namespace headsup
     // lit as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
     // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
     // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
-    // GameDetailsAttribute's. Its look is a class of its window's own style. With a star, a star stands at its right,
+    // GameDetailsAttribute's. Its look is a class of its window's own style, GameLookStyle's for a color. With a star, a star stands at its right,
     // filled when true and under the pointer; a click on it is a press of StarPress and not of the entry.
     struct GameEntry
     {
@@ -65,6 +65,8 @@ namespace headsup
     constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
     std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
+    // A window's style for an entry's look of a color (ARGB): its text in it, selected too, the selection's bold copy as well.
+    std::string GameLookStyle(const std::string& look, uint32_t color);
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable = false);
     std::string GameKeysRml(const std::string& id);
     constexpr char kGameBackspace = '\b', kGameTab = '\t';
