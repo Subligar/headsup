@@ -101,4 +101,8 @@ namespace headsup
     std::string MenuViewStyle(const MenuLook& look);
     // The style of every control the kit writes, sized in ems of the window's text.
     std::string MenuStyle(const MenuLook& look);
+    // The window's own fill, edge and corners for a box, in every look: Aurora's glass, and the game's art drawn in
+    // art, a child of the box whose own child is kArtRml.
+    std::string WindowFrameRules(const MenuLook& look, const std::string& box, const std::string& art);
+    float WindowEdgePixels(const MenuLook& look); // that edge's width
 }

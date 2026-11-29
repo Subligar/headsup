@@ -438,8 +438,9 @@ TEST(with_window_rounding_set_every_rounded_part_of_a_window_takes_it)
     look.rounding = 3;
     w.windows.Update(w.rml.context, look, {});
     w.Settle();
-    for (const char* id : {"use", "items", "items-0", "find", "own", "tab-0", kGameCogId, kMenuCloseId, kGameBarId})
+    for (const char* id : {"use", "items", "items-0", "find", "own", "tab-0", kGameCogId, kMenuCloseId})
         CHECK_EQ(w.Element("bag", id)->GetComputedValues().border_top_left_radius(), 3.0f);
+    CHECK_EQ(w.Element("bag", kGameBarId)->GetParentNode()->GetComputedValues().border_top_left_radius(), 3.0f);
     // A tab stands square on its rule.
     CHECK_EQ(w.Element("bag", "tab-0")->GetComputedValues().border_bottom_left_radius(), 0.0f);
 }
@@ -454,7 +455,7 @@ TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)
     w.windows.SetText("bag", kGameBarId, "Loading...");
     CHECK(w.Shown("bag", kGameBarId));
     Rml::ElementDocument* window = w.windows.DocumentOf("bag");
-    Rml::Element* bar = w.Element("bag", kGameBarId);
+    Rml::Element* bar = w.Element("bag", kGameBarId)->GetParentNode(); // its box
     const Rml::Vector2f at = window->GetAbsoluteOffset(Rml::BoxArea::Border), size = window->GetBox().GetSize(Rml::BoxArea::Border);
     const Rml::Vector2f barAt = bar->GetAbsoluteOffset(Rml::BoxArea::Border), barSize = bar->GetBox().GetSize(Rml::BoxArea::Border);
     CHECK_EQ(barAt.x, at.x);
@@ -464,6 +465,58 @@ TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)
     CHECK(SameColor(bar->GetComputedValues().background_color(), kLook.colors.background));
     w.windows.SetText("bag", kGameBarId, "");
     CHECK(!w.Shown("bag", kGameBarId));
+}
+
+// "The new secondary windows should match the set theme properly ... However, also include an option with these
+// secondary windows to have no window background at all."
+TEST(a_windows_boxes_take_its_ground_edge_corners_and_art_in_every_theme_and_a_bare_one_has_none)
+{
+    const SkinFrame frame{0, 1.0f, 0.5f, 1.0f, 0xFF808080u};
+    MenuLook aurora = kLook, skinned = kLook;
+    aurora.theme  = MenuTheme::Aurora;
+    aurora.colors = kAuroraMenuColors;
+    skinned.theme = MenuTheme::GameWindow;
+    skinned.skin  = frame;
+    MenuLook rounded = skinned;
+    rounded.rounding = 14;
+    for (const MenuLook& look : {kLook, aurora, skinned, rounded})
+    {
+        Windows w;
+        w.windows.Update(w.rml.context, look, {});
+        const std::string aside = GameAsideRml(GameBoxRml(GameListRml("first", {{{"One"}}})) + GameBoxRml(GameListRml("second", {{{"Two"}}}), false));
+        w.windows.Open({"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}}) + aside)}}, "Loading...", "", ""});
+        w.windows.Update(w.rml.context, look, {});
+        w.Settle();
+        Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+        const Rml::ComputedValues& own = window->GetComputedValues();
+        Rml::Element* windowArt = window->GetElementById(kMenuArtId)->GetChild(0);
+        for (Rml::Element* box : {w.Element("bag", "first")->GetParentNode(), w.Element("bag", kGameBarId)->GetParentNode()})
+        {
+            const Rml::ComputedValues& its = box->GetComputedValues();
+            CHECK(its.background_color() == own.background_color());
+            CHECK_EQ(its.border_top_width(), own.border_top_width());
+            CHECK(its.border_top_color() == own.border_top_color());
+            CHECK_EQ(its.border_top_left_radius(), own.border_top_left_radius());
+            CHECK_EQ(its.has_decorator(), own.has_decorator());
+            CHECK_EQ(its.padding_top().value, own.padding_top().value);
+            Rml::ElementList arts;
+            box->GetElementsByClassName(arts, kArtClass);
+            CHECK_EQ(arts.size(), size_t{1});
+            CHECK_EQ(arts.front()->GetComputedValues().has_decorator(), windowArt->GetComputedValues().has_decorator());
+            CHECK_EQ(arts.front()->GetBox().GetSize(Rml::BoxArea::Border).x, box->GetBox().GetSize(Rml::BoxArea::Padding).x);
+        }
+        // The bar's box as wide as the window, its edges in line with the window's.
+        Rml::Element* bar = w.Element("bag", kGameBarId)->GetParentNode();
+        CHECK_EQ(bar->GetAbsoluteOffset(Rml::BoxArea::Border).x, window->GetAbsoluteOffset(Rml::BoxArea::Border).x);
+        CHECK_EQ(bar->GetBox().GetSize(Rml::BoxArea::Border).x, window->GetBox().GetSize(Rml::BoxArea::Border).x);
+        Rml::Element* bare = w.Element("bag", "second")->GetParentNode();
+        const Rml::ComputedValues& its = bare->GetComputedValues();
+        CHECK(its.background_color().alpha == 0 && its.border_top_width() == 0.0f && !its.has_decorator() && its.padding_top().value == 0.0f);
+        Rml::ElementList arts;
+        bare->GetElementsByClassName(arts, kArtClass);
+        CHECK(arts.empty());
+        CHECK_EQ(w.rml.Said(), "");
+    }
 }
 
 TEST(set_text_writes_into_a_windows_element)
@@ -1346,7 +1399,7 @@ TEST(an_asides_boxes_stand_right_of_the_window_one_under_another_level_with_wher
 {
     Windows w;
     std::vector<GameEntry> items{{{"Ring"}, false, false, {}, "<div id=\"ring\">A ring.</div>"}, {{"Earring"}}};
-    const std::string aside = GameAsideRml("<div>" + GameListRml("first", {{{"One"}}}) + "</div><div>" + GameListRml("second", {{{"Two"}}}) + "</div>");
+    const std::string aside = GameAsideRml(GameBoxRml(GameListRml("first", {{{"One"}}})) + GameBoxRml(GameListRml("second", {{{"Two"}}})));
     w.windows.Open({"bag", "Bag", {{"", GameColumnRml(GameButtonRml("top", "Top") + GameRowRml(GameListRml("items", items) + aside))}}, "", "", ""});
     w.rml.context->Update();
     Rml::ElementDocument* window = w.windows.DocumentOf("bag");

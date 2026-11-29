@@ -21,7 +21,7 @@ namespace headsup
     };
 
     // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs; one with no
-    // title shows them in the title bar), its bar's markup (kGameBarId: a line under the window, as wide, shown while it
+    // title shows them in the title bar), its bar's markup (kGameBarId: a box under the window, as wide, shown while it
     // holds anything), and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
     // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
@@ -74,9 +74,11 @@ namespace headsup
     // A mark drawn in the window's text color, for a lead.
     std::string GameMarkRml(DrawnMark mark);
     constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
-    // Boxes in the window's look right of it, one under another, the first level with where the aside stands in the
-    // markup: each element at the top of its markup is a box.
+    // Parts standing right of the window, one under another, the first level with where the aside stands in the markup.
     std::string GameAsideRml(const std::string& rml);
+    // A box in the window's own look in every theme, its ground, edge, corners and padding as the window's, for a part
+    // that stands apart from it, as an aside's; with no ground, its parts stand bare, with no ground, edge or padding.
+    std::string GameBoxRml(const std::string& rml, bool ground = true);
     std::string GameRowRml(const std::string& rml);
     std::string GameColumnRml(const std::string& rml);
     std::string GameTextRml(const std::string& text, const std::string& id = {});

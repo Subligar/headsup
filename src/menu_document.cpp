@@ -40,6 +40,7 @@ namespace headsup
         constexpr float kSegmentGap   = 0.25f; // between two joined choices
         constexpr float kSegmentPad   = 0.3f;  // a choice's text from its sides, at the least
         constexpr float kFaint        = 0.45f; // the opacity of a held tag where it would go, and of one leaving
+        constexpr float kWindowEdge   = 1.0f;  // pixels, but in the game's art
 
         // The accent's alpha where it is light and no fill: a slider's filled part and a hovered card's edge, the
         // title's glow, the line under it, a text box that has the keyboard, and the picked page from end to end.
@@ -67,23 +68,36 @@ namespace headsup
         std::string AuroraMenuRules(const MenuColors& c)
         {
             std::string css;
-            css += "body{decorator:vertical-gradient(#111b2cf2 #090e17f2);background-color:transparent;border-color:" +
-                   RcssColor(Faded(c.accent, kAuroraFrame)) + ";}";
             css += ".card{background-color:transparent;decorator:vertical-gradient(#1c283cb8 #131b2ab8);}";
             css += "scrollbarvertical sliderbar{background-color:" + RcssColor(Faded(c.accent, kAuroraFrame)) + ";}";
             css += std::string("#") + kMenuPopupId + ",#" + kMenuTipId + "{border-color:" + RcssColor(Faded(c.accent, kAuroraPopupFrame)) + ";}";
             return css;
         }
 
-        // The game's art in place of the window's fill and edge, and of its lists' and tips', which stay square. The
-        // window's is in a child that its border's inside rounds (ArtRules).
-        std::string SkinMenuRules(const SkinFrame& frame, float radius)
+        // The game's art in place of its lists' and tips' fill and edge, which stay square.
+        std::string SkinMenuRules(const SkinFrame& frame)
         {
-            const float inside = std::max(0.0f, radius - static_cast<float>(frame.edge != 0 ? frame.width : 0));
-            return "body{background-color:transparent;border-radius:" + Px(radius) + ";" + SkinEdgeRules(frame) + "}" +
-                   ArtRules(std::string("#") + kMenuArtId, inside, SkinFillRules(frame)) + "#" + kMenuPopupId + ",#" +
-                   kMenuTipId + "{background-color:transparent;border-radius:0px;" + SkinRules(frame) + "}";
+            return "#" + std::string(kMenuPopupId) + ",#" + kMenuTipId + "{background-color:transparent;border-radius:0px;" + SkinRules(frame) + "}";
         }
+    }
+
+    float WindowEdgePixels(const MenuLook& look) { return look.skin ? static_cast<float>(SkinEdgePixels(*look.skin)) : kWindowEdge; }
+
+    std::string WindowFrameRules(const MenuLook& look, const std::string& box, const std::string& art)
+    {
+        const MenuColors& c = look.colors;
+        std::string css = box + "{background-color:" + RcssColor(c.background) + ";border:" + Px(kWindowEdge) + " " + RcssColor(c.border) + ";border-radius:" +
+                          (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";}";
+        css += art + "{position:absolute;left:0px;top:0px;width:100%;height:100%;z-index:-1;pointer-events:none;}";
+        if (look.theme == MenuTheme::Aurora)
+            css += box + "{decorator:vertical-gradient(#111b2cf2 #090e17f2);background-color:transparent;border-color:" +
+                   RcssColor(Faded(c.accent, kAuroraFrame)) + ";}";
+        if (!look.skin) return css;
+        // The art is in a child that the border's inside rounds (ArtRules).
+        const auto radius = static_cast<float>(look.rounding.value_or(0));
+        const float inside = std::max(0.0f, radius - WindowEdgePixels(look));
+        return css + box + "{background-color:transparent;border-radius:" + Px(radius) + ";" + SkinEdgeRules(*look.skin) + "}" +
+               ArtRules(art, inside, SkinFillRules(*look.skin));
     }
 
     int TextLift(float ascent, float descent, int fontPixels)
@@ -108,11 +122,9 @@ namespace headsup
         const std::string framed = line(kFrame), raised = "line-height:" + frame + ";position:relative;top:" + lifted + ";";
         std::string css;
         css += "body{position:absolute;display:block;box-sizing:border-box;width:" + Em(kWindowWidth) + ";height:" +
-               Em(kWindowHeight) + ";min-width:" + Em(kMinWindowWidth) + ";min-height:" + Em(kMinWindowHeight) +
-               ";background-color:" + color(c.background) + ";border:1px " + color(c.border) + ";border-radius:" +
-               (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";color:" + color(c.text) +
+               Em(kWindowHeight) + ";min-width:" + Em(kMinWindowWidth) + ";min-height:" + Em(kMinWindowHeight) + ";color:" + color(c.text) +
                ";font-family:\"" + look.textFont + "\";z-index:" + std::to_string(kMenuWindowZ) + ";}";
-        css += std::string("#") + kMenuArtId + "{position:absolute;left:0px;top:0px;width:100%;height:100%;z-index:-1;pointer-events:none;}";
+        css += WindowFrameRules(look, "body", std::string("#") + kMenuArtId);
         // The window comes in a little small and grows to its size.
         // Its fade has no end of its own: it ends at the element's own opacity, under the window's filter.
         css += "body.open{animation:0.22s cubic-out window-in, 0.22s cubic-out window-fade;}";
@@ -500,7 +512,7 @@ namespace headsup
                ";background-color:" + color(Opaque(c.card)) + ";pointer-events:none;}";
 
         if (look.theme == MenuTheme::Aurora) css += AuroraMenuRules(c);
-        if (look.skin) css += SkinMenuRules(*look.skin, static_cast<float>(look.rounding.value_or(0)));
+        if (look.skin) css += SkinMenuRules(*look.skin);
         // The settings of what is switched off are not shown. Last, and with the body before it, so that no rule
         // that lays a row or a control out puts it back.
         css += std::string("body .") + kOffClass + "{display:none;}";
