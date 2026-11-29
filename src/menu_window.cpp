@@ -206,7 +206,9 @@ namespace headsup
             // Each selectable element stands over its ground, which takes its shape.
             const std::string ground = std::string(" > .") + kGameGroundClass;
             css += std::string(".") + kGameNavClass + "{position:relative;z-index:0;}";
-            css += std::string(".") + kGameGroundClass + "{position:absolute;left:0px;top:0px;width:100%;height:100%;z-index:-1;pointer-events:none;}";
+            // Every ground is as wide as the selection's, which only lights it: sizing it on selection laid the whole window out again.
+            const std::string grown = Px(-kSelectedGrowth / 2.0f);
+            css += std::string(".") + kGameGroundClass + "{position:absolute;left:" + grown + ";right:" + grown + ";top:0px;height:100%;z-index:-1;pointer-events:none;}";
             css += ".btn" + ground + "," + cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
             css += std::string(".") + kEntryClass + ground + "{border-radius:" + Em(kRadius) + ";}";
             css += std::string(".") + kTabClass + ground + "{border-radius:" + Em(kRadius) + " " + Em(kRadius) + " 0px 0px;}";
@@ -216,7 +218,7 @@ namespace headsup
             css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
             css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
-            css += selected + ground + "{background-color:" + lit + ";left:" + Px(-kSelectedGrowth / 2.0f) + ";right:" + Px(-kSelectedGrowth / 2.0f) + ";width:auto;}";
+            css += selected + ground + "{background-color:" + lit + ";}";
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";
             css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";

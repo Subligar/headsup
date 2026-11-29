@@ -687,7 +687,7 @@ TEST(after_the_keys_choose_the_pointer_lights_nothing_until_it_moves)
     CHECK_EQ(w.windows.Selected(), std::string("items-2"));
 }
 
-TEST(the_selection_lights_and_widens_its_ground_by_eight_pixels_and_bolds_its_text_without_moving_or_scaling_it)
+TEST(the_selection_lights_a_ground_eight_pixels_wider_and_bolds_its_text_without_moving_or_scaling_it)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -697,7 +697,7 @@ TEST(the_selection_lights_and_widens_its_ground_by_eight_pixels_and_bolds_its_te
         Rml::Element* element    = w.Element("bag", id);
         Rml::Element* ground     = GroundOf(element);
         const Rml::Vector2f text = element->GetAbsoluteOffset(Rml::BoxArea::Content);
-        CHECK(!element->GetComputedValues().has_font_effect() && Widened(element, ground) == 0.0f);
+        CHECK(!element->GetComputedValues().has_font_effect() && ground->GetComputedValues().background_color().alpha == 0);
         w.PointAt("bag", id);
         w.Settle();
         CHECK_EQ(w.windows.Selected(), id);
@@ -766,6 +766,36 @@ TEST(a_lists_entry_drawn_larger_stays_inside_its_list)
         Rml::Element* ground = GroundOf(w.Element("bag", id));
         const float at = ground->GetAbsoluteOffset(Rml::BoxArea::Border).x;
         CHECK(at >= left && at + ground->GetBox().GetSize(Rml::BoxArea::Border).x <= right);
+    }
+}
+
+namespace
+{
+    // Every element's place and size in a window, as its layout left them.
+    void Boxes(Rml::Element* element, std::vector<Rml::Vector2f>& boxes)
+    {
+        boxes.push_back(element->GetAbsoluteOffset(Rml::BoxArea::Border));
+        boxes.push_back(element->GetBox().GetSize(Rml::BoxArea::Border));
+        for (int i = 0; i < element->GetNumChildren(); ++i)
+            Boxes(element->GetChild(i), boxes);
+    }
+}
+
+// A long list laid out again for each row the pointer crossed made scrolling it as the pointer moved stutter.
+TEST(a_new_selection_moves_and_sizes_nothing_so_the_window_is_not_laid_out_again)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    std::vector<Rml::Vector2f> before;
+    for (const std::string& id : {std::string("items-0"), std::string("items-1"), std::string("use")})
+    {
+        w.PointAt("bag", id);
+        w.Settle();
+        CHECK_EQ(w.windows.Selected(), id);
+        std::vector<Rml::Vector2f> now;
+        Boxes(w.windows.DocumentOf("bag"), now);
+        CHECK(before.empty() || now == before);
+        before = now;
     }
 }
 
