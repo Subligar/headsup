@@ -83,9 +83,10 @@ namespace
             return Element(window, id)->IsVisible(true);
         }
         // Takes an element by its middle and lets it go moved by this many pixels.
-        void Drag(const std::string& window, const std::string& id, int byX, int byY)
+        void Drag(const std::string& window, const std::string& id, int byX, int byY) { DragFrom(PointAt(window, id), byX, byY); }
+        void DragFrom(Rml::Vector2i from, int byX, int byY)
         {
-            const Rml::Vector2i from = PointAt(window, id);
+            rml.context->ProcessMouseMove(from.x, from.y, 0);
             rml.context->ProcessMouseButtonDown(kLeftButton, 0);
             rml.context->ProcessMouseMove(from.x + byX / 2, from.y + byY / 2, 0);
             rml.context->ProcessMouseMove(from.x + byX, from.y + byY, 0);
@@ -819,6 +820,37 @@ TEST(a_window_dragged_by_its_title_tells_where_it_was_let_go_and_opens_there_nex
     const Rml::Vector2i screen = w.rml.context->GetDimensions();
     CHECK(w.Corner("other") == Rml::Vector2f(std::round((static_cast<float>(screen.x) - size.x) / 2.0f),
                                     std::round((static_cast<float>(screen.y) - size.y) / 2.0f)));
+}
+
+TEST(a_window_with_its_tabs_in_the_title_bar_drags_by_the_bar_or_a_tab_and_its_aside_and_bar_go_with_it)
+{
+    Windows w;
+    const std::string aside = GameAsideRml(GameBoxRml(GameListRml("side", {{{"One"}}})));
+    GameWindowSpec spec{"bag", "", {{"Items", GameRowRml(GameListRml("items", {{{"Ring"}}}) + aside)}, {"Keys", GameButtonRml("key", "Key")}}, "Loading...", "", ""};
+    w.windows.Open(spec);
+    w.rml.context->Update();
+    const auto place = [&](Rml::Element* element) { return element->GetAbsoluteOffset(Rml::BoxArea::Border) - w.Corner("bag"); };
+    Rml::Element* side = w.Element("bag", "side");
+    Rml::Element* bar  = w.Element("bag", kGameBarId);
+    const Rml::Vector2f sideAt = place(side), barAt = place(bar);
+    // A few pixels under the window's top, over the first tab: the edge of the bar, outside the tabs.
+    constexpr int kUnderTop = 4;
+    const Rml::Vector2f from = w.Corner("bag");
+    w.DragFrom({static_cast<int>(w.PointAt("bag", std::string(kGameTabId) + "0").x), static_cast<int>(from.y) + kUnderTop}, 40, 30);
+    CHECK(w.Corner("bag") == from + Rml::Vector2f(40.0f, 30.0f));
+    CHECK(place(side) == sideAt);
+    CHECK(place(bar) == barAt);
+    const std::vector<WindowPlace> moved = w.windows.TakeMoved();
+    CHECK((moved == std::vector<WindowPlace>{{"bag", static_cast<int>(from.x) + 40, static_cast<int>(from.y) + 30}}));
+    // A tab taken and moved drags it too.
+    w.Drag("bag", std::string(kGameTabId) + "0", -20, -10);
+    CHECK(w.Corner("bag") == from + Rml::Vector2f(20.0f, 20.0f));
+    CHECK_EQ(w.windows.TakeMoved().size(), size_t{1});
+    // A click on a tab still shows it, and is no move.
+    w.Click("bag", std::string(kGameTabId) + "1");
+    CHECK_EQ(w.windows.TabShown("bag"), size_t{1});
+    CHECK(w.windows.TakeMoved().empty());
+    CHECK_EQ(w.rml.Said(), "");
 }
 
 TEST(a_window_left_past_a_smaller_screens_edge_opens_with_a_fifth_of_it_on)

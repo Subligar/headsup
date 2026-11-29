@@ -132,7 +132,9 @@ namespace headsup
             std::string css = MenuStyle(look);
             css += "body{width:" + Em(kWidth) + ";height:auto;min-width:0px;min-height:0px;padding:" + Em(kGutter) + ";font-size:" +
                    Px(pixels) + ";}";
-            css += std::string("#") + kHeadId + "{height:" + Em(kHeadHeight) + ";}";
+            // The head reaches the window's top and sides, so the whole title bar but its controls drags it.
+            css += std::string("#") + kHeadId + "{height:" + Em(kHeadHeight) + ";margin:" + Em(-kGutter) + " " + Em(-kGutter) + " 0px;padding:" + Em(kGutter) + " " +
+                   Em(kGutter) + " 0px;}";
             css += std::string("#") + kTitleId + "{font-size:" + Em(kTitleSize) + ";}";
             // Tabs in the title bar stop short of the cog and the close button, and the content stands under them as a row's
             // parts stand apart. In a title's place, they are bold and a little larger, as tall as others.
