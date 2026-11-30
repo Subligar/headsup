@@ -374,6 +374,135 @@ TEST(damage_to_the_next_target_of_a_spell_is_the_spells_and_only_after_that_acto
     CHECK(!TypeOf(ties, PopupEvent{264, kPartyMember, kMob + 1, kDamageKind}));
 }
 
+namespace
+{
+    constexpr uint32_t kPartyPet = 0x702, kStranger = 0x500, kStrangerPet = 0x703, kCharmed = 0x0C0;
+    constexpr uint8_t kOnYou = 1, kOnParty = 2, kOnOthers = 4, kOnEnemies = 8, kEverywhere = 0x0F;
+
+    PopupTies FilterTies(const PopupFilter& filter, uint32_t pet = kYourPet)
+    {
+        PopupTies ties;
+        const uint32_t party[] = {kYou, kYourPet, kPartyMember, kPartyPet};
+        ties.SetYou(kYou, pet, party);
+        ties.SetFilter(filter);
+        return ties;
+    }
+
+    PopupFilter Only(PopupShowRow row, uint8_t bits, PopupActors actors = PopupActors::Everyone)
+    {
+        PopupFilter filter;
+        filter.shown[static_cast<size_t>(row)] = bits;
+        filter.onEnemies                       = actors;
+        return filter;
+    }
+
+    PopupEvent Hit(uint32_t actor, uint32_t target) { return PopupEvent{1, actor, target, kDamageKind}; }
+}
+
+TEST(nothing_is_hidden_until_a_row_is_switched_off)
+{
+    const PopupTies fresh;
+    CHECK(fresh.Shows(Hit(kStranger, kMob)) && fresh.Shows(Hit(kMob, kStranger)));
+    const PopupTies ties = FilterTies(PopupFilter{});
+    for (const uint32_t target : {kYou, kYourPet, kPartyMember, kPartyPet, kStranger, kStrangerPet, kMob})
+        CHECK(ties.Shows(Hit(kMob + 1, target)));
+}
+
+TEST(a_rows_toggle_hides_its_numbers_by_where_they_land)
+{
+    const auto lands = [](uint8_t bits, uint32_t target) {
+        return FilterTies(Only(PopupShowRow::Damage, bits)).Shows(Hit(kMob + 1, target));
+    };
+    for (const uint32_t yours : {kYou, kYourPet})
+        CHECK(lands(kOnYou, yours) && !lands(kEverywhere & ~kOnYou, yours));
+    for (const uint32_t partys : {kPartyMember, kPartyPet})
+        CHECK(lands(kOnParty, partys) && !lands(kEverywhere & ~kOnParty, partys));
+    for (const uint32_t others : {kStranger, kStrangerPet})
+        CHECK(lands(kOnOthers, others) && !lands(kEverywhere & ~kOnOthers, others));
+    CHECK(lands(kOnEnemies, kMob) && !lands(kEverywhere & ~kOnEnemies, kMob));
+}
+
+TEST(no_entity_at_index_0_is_in_your_party)
+{
+    CHECK(!FilterTies(Only(PopupShowRow::Damage, kOnParty)).Shows(Hit(kMob, 0)));
+    CHECK(!FilterTies(Only(PopupShowRow::Damage, kEverywhere, PopupActors::Party)).Shows(Hit(0, kMob)));
+    CHECK(!FilterTies(Only(PopupShowRow::Damage, kOnYou), 0).Shows(Hit(kMob, 0))); // no pet out
+}
+
+TEST(a_pet_with_a_mobs_index_is_yours_and_not_an_enemy)
+{
+    const PopupTies ties = FilterTies(Only(PopupShowRow::Damage, kOnYou, PopupActors::Yours), kCharmed);
+    CHECK(ties.Shows(Hit(kMob, kCharmed)));
+    const PopupTies enemies = FilterTies(Only(PopupShowRow::Damage, kOnEnemies, PopupActors::Yours), kCharmed);
+    CHECK(!enemies.Shows(Hit(kMob, kCharmed)) && enemies.Shows(Hit(kCharmed, kMob)));
+}
+
+TEST(a_number_on_an_enemy_shows_only_from_those_on_enemies_names)
+{
+    const auto from = [](PopupActors actors, uint32_t actor) {
+        return FilterTies(Only(PopupShowRow::Damage, kEverywhere, actors)).Shows(Hit(actor, kMob));
+    };
+    for (const uint32_t yours : {kYou, kYourPet})
+        CHECK(from(PopupActors::Yours, yours) && from(PopupActors::Party, yours) && from(PopupActors::Everyone, yours));
+    for (const uint32_t partys : {kPartyMember, kPartyPet})
+        CHECK(!from(PopupActors::Yours, partys) && from(PopupActors::Party, partys) && from(PopupActors::Everyone, partys));
+    for (const uint32_t others : {kStranger, kStrangerPet, kMob + 1})
+        CHECK(!from(PopupActors::Yours, others) && !from(PopupActors::Party, others) && from(PopupActors::Everyone, others));
+    // Off an enemy the choice changes nothing.
+    CHECK(FilterTies(Only(PopupShowRow::Damage, kEverywhere, PopupActors::Yours)).Shows(Hit(kStranger, kStranger + 1)));
+}
+
+TEST(each_row_hides_its_own_kind_of_number_and_no_other)
+{
+    // By msg_basic's ids: one of each row, landing on you. 293 is Fusion (287 + 6); 230 gains and 236 is, statuses.
+    const std::pair<PopupShowRow, PopupEvent> kinds[] = {{PopupShowRow::Damage, {1, kMob, kYou, kDamageKind}},
+        {PopupShowRow::Damage, {1, kYou, kYou, kDamageKind}}, {PopupShowRow::Critical, {67, kMob, kYou, kDamageKind}},
+        {PopupShowRow::Burst, {252, kMob, kYou, kDamageKind}}, {PopupShowRow::Skillchain, {293, kMob, kYou, kDamageKind}},
+        {PopupShowRow::Spell, {2, kMob, kYou, kDamageKind}}, {PopupShowRow::Miss, {15, kMob, kYou, kMissKind}},
+        {PopupShowRow::Recovery, {7, kPartyMember, kYou, kRecoveryKind}},
+        {PopupShowRow::Buffs, {230, kYou, kYou, kRecoveryKind}}, {PopupShowRow::Debuffs, {236, kMob, kYou, kDamageKind}}};
+    for (int row = 0; row < kPopupRowCount; ++row)
+    {
+        const PopupTies ties = FilterTies(Only(static_cast<PopupShowRow>(row), 0));
+        for (const auto& [its, event] : kinds)
+            CHECK_EQ(ties.Shows(event), its != static_cast<PopupShowRow>(row));
+    }
+    // Plain damage between others has no type and is Damage.
+    CHECK(!FilterTies(Only(PopupShowRow::Damage, 0)).Shows(Hit(kStranger, kStranger + 1)));
+}
+
+TEST(a_hidden_number_is_tied_to_nothing_and_takes_no_line)
+{
+    PopupTies ties = FilterTies(Only(PopupShowRow::Damage, kEverywhere & ~kOnParty));
+    CHECK(!ties.Decided(Hit(kMob, kPartyMember)));
+    ties.Started(kTask1);
+    ties.Built(kParticle1, kTask1);
+    CHECK(!ties.Of(kParticle1));
+    CHECK(ties.Decided(Hit(kMob, kYou)));
+    ties.Started(kTask2);
+    ties.Built(kParticle2, kTask2);
+    CHECK(ties.Of(kParticle2) && ties.Of(kParticle2)->line == 0);
+}
+
+TEST(a_hidden_spell_still_makes_its_next_targets_damage_the_spells)
+{
+    PopupTies ties = FilterTies(Only(PopupShowRow::Spell, kEverywhere & ~kOnParty));
+    CHECK(!ties.Decided(PopupEvent{2, kMob, kPartyMember, kDamageKind}));
+    CHECK(TypeOf(ties, PopupEvent{264, kMob, kYou, kDamageKind}) == PopupType::Spell);
+}
+
+TEST(the_samples_all_land_on_you_so_a_row_with_you_off_skips_its_own)
+{
+    PopupTestRun run;
+    run.Start(0.0);
+    const PopupTies ties = FilterTies(Only(PopupShowRow::Critical, kEverywhere & ~kOnYou, PopupActors::Yours));
+    int shown = 0, hidden = 0;
+    while (const std::optional<PopupSample> sample = run.Next(1000.0))
+        (ties.Shows(SampleEvent(*sample, kYou, kMob)) ? shown : hidden) += 1;
+    CHECK_EQ(hidden, 1); // the one Critical of the twelve
+    CHECK_EQ(shown, 11);
+}
+
 TEST(a_popup_of_a_type_picked_custom_takes_that_color_at_the_games_alpha)
 {
     const PopupEvent critical{67, kYou, kMob, kDamageKind, PopupType::Critical};

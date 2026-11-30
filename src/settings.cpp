@@ -204,6 +204,12 @@ namespace headsup
         constexpr const char* kPopupTypeNames[kPopupTypeCount] = {"dealt", "taken", "recovery", "miss", "critical", "burst",
             "skillchain", "spell", "buff", "debuff"};
         constexpr const char* kCombatPopupColumnsKey = "combatPopupColumns";
+        // By PopupShowRow: the targets it pops on, a hex of PopupTarget bits.
+        constexpr const char* kCombatPopupShowKeys[kPopupRowCount] = {"combatPopupShowDamage", "combatPopupShowCritical",
+            "combatPopupShowBurst", "combatPopupShowSkillchain", "combatPopupShowSpell", "combatPopupShowMiss",
+            "combatPopupShowRecovery", "combatPopupShowBuffs", "combatPopupShowDebuffs"};
+        constexpr const char* kCombatPopupOnEnemiesKey = "combatPopupOnEnemies";
+        const char* const kPopupActorsNames[kPopupActorsCount] = {"yours", "party", "everyone"};
 
         constexpr const char* kBadgeFontKey = "badgeFontName";
         constexpr const char* kRankDisplayKey = "rankDisplay";
@@ -1392,6 +1398,9 @@ namespace headsup
         if (s.combatPopupFont.size() > kMaxFontName) s.combatPopupFont = d.combatPopupFont;
         if (std::ranges::find(kPopupFontWeights, s.combatPopupFontWeight) == std::end(kPopupFontWeights))
             s.combatPopupFontWeight = d.combatPopupFontWeight;
+        for (uint8_t& row : s.combatPopupFilter.shown)
+            row &= kAllPopupTargets;
+        if (static_cast<int>(s.combatPopupFilter.onEnemies) >= kPopupActorsCount) s.combatPopupFilter.onEnemies = d.combatPopupFilter.onEnemies;
         std::vector<uint8_t> keys;
         for (const uint8_t vk : s.keepPointerKeys)
         {
@@ -2049,6 +2058,13 @@ namespace headsup
             s.fishStamina = static_cast<FishBarShown>(NameIndex(kFishStaminaNames, kFishStaminaCount,
                 store.GetString(kFishStaminaKey, ""), static_cast<int>(s.fishStamina)));
             s.combatPopupSides = PopupColumnsFrom(store.GetString(kCombatPopupColumnsKey, ""), s.combatPopupSides);
+            for (int row = 0; row < kPopupRowCount; ++row)
+            {
+                uint8_t& shown = s.combatPopupFilter.shown[static_cast<size_t>(row)];
+                shown          = static_cast<uint8_t>(LoadHex(store, kCombatPopupShowKeys[row], shown));
+            }
+            s.combatPopupFilter.onEnemies = static_cast<PopupActors>(NameIndex(kPopupActorsNames, kPopupActorsCount,
+                store.GetString(kCombatPopupOnEnemiesKey, ""), static_cast<int>(s.combatPopupFilter.onEnemies)));
             std::array<std::string, kBarSectionCount> sections;
             for (int i = 0; i < kBarSectionCount; ++i)
                 sections[i] = store.GetString(kBarSectionKeys[i], "");
@@ -2156,6 +2172,9 @@ namespace headsup
             store.Set(kNoticeSoundKeys[i], NoticeSoundKey(s.*kNoticeSoundFields[i]).c_str());
         store.Set(kFishStaminaKey, kFishStaminaNames[static_cast<int>(s.fishStamina)]);
         store.Set(kCombatPopupColumnsKey, PopupColumnsText(s.combatPopupSides).c_str());
+        for (int row = 0; row < kPopupRowCount; ++row)
+            StoreHex(store, kCombatPopupShowKeys[row], s.combatPopupFilter.shown[static_cast<size_t>(row)]);
+        store.Set(kCombatPopupOnEnemiesKey, kPopupActorsNames[static_cast<int>(s.combatPopupFilter.onEnemies)]);
         store.Set(kMenuFontKey, s.menuFont.c_str());
         store.Set(kFishBarFontKey, s.fishBarFont.c_str());
         store.Set(kFishBarLineKey, s.fishBarLine.c_str());

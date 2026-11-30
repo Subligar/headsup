@@ -195,6 +195,26 @@ namespace headsup
     enum class PopupSide : uint8_t { Left, Middle, Right };
     constexpr int kPopupSideCount = 3;
     using PopupSides = std::array<PopupSide, kPopupTypeCount>; // by PopupType
+    // The Show card's rows, in its order. Damage holds Dealt, Taken and plain damage between others.
+    enum class PopupShowRow : uint8_t { Damage, Critical, Burst, Skillchain, Spell, Miss, Recovery, Buffs, Debuffs };
+    constexpr int kPopupRowCount = 9;
+    // Where a popup lands, each a bit of its row, the lowest first.
+    enum class PopupTarget : uint8_t { You, Party, Others, Enemies };
+    constexpr int kPopupTargetCount    = 4;
+    constexpr uint8_t kAllPopupTargets = (1 << kPopupTargetCount) - 1;
+    // Whose numbers on an enemy show.
+    enum class PopupActors : uint8_t { Yours, Party, Everyone };
+    constexpr int kPopupActorsCount = 3;
+    struct PopupFilter
+    {
+        std::array<uint8_t, kPopupRowCount> shown = [] {
+            std::array<uint8_t, kPopupRowCount> all{};
+            all.fill(kAllPopupTargets);
+            return all;
+        }();
+        PopupActors onEnemies = PopupActors::Everyone;
+        bool operator==(const PopupFilter&) const = default;
+    };
     // How high on its target's body a popup beside it starts: percent of the way from its feet to the top of its head.
     constexpr int kMaxCombatPopupHeight = 100, kDefaultCombatPopupHeight = 90;
     constexpr int kMaxCombatPopupNudge = 200; // pixels either way
@@ -304,6 +324,7 @@ namespace headsup
         int combatPopupSize         = kDefaultCombatPopupSize;
         PopupSides combatPopupSides = {PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right, PopupSide::Right,
             PopupSide::Right, PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right};
+        PopupFilter combatPopupFilter;
         int combatPopupHeight = kDefaultCombatPopupHeight;
         int combatPopupSpread = kDefaultCombatPopupSpread;
         int combatPopupY      = 0; // pixels up from where the side puts them
