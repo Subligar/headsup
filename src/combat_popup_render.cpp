@@ -22,10 +22,10 @@ namespace headsup
     }
 
     bool CombatPopupRender::Prepare(IDirect3DDevice8* device, Texture& t, const std::string& words, uint32_t color,
-        const std::string& font, int raster, int edge, uint32_t outlineColor)
+        const std::string& font, int weight, int raster, int edge, uint32_t outlineColor)
     {
         Coverage coverage;
-        if (!m_Text.Rasterize(words.c_str(), font.c_str(), raster, 0, 0, edge, coverage))
+        if (!m_Text.Rasterize(words.c_str(), font.c_str(), raster, 0, 0, edge, coverage, weight))
         {
             Fail("GDI could not draw text in " + font + " at " + std::to_string(raster) + " px");
             return false;
@@ -44,7 +44,7 @@ namespace headsup
     }
 
     void CombatPopupRender::Draw(IDirect3DDevice8* device, const std::vector<ShownCombatPopup>& popups, const std::string& font,
-        int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns)
+        int weight, int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns)
     {
         ++m_Frame;
         for (Texture& idle : m_Textures.TakeIdle(m_Frame, kIdleFrames))
@@ -57,8 +57,9 @@ namespace headsup
         {
             // Drawn at the height it shows on the screen, which the scene image is toY times.
             const int raster = RasterHeight(popup.lineHeight / toY, 0);
-            Texture& t       = m_Textures.Use(std::tuple{font, popup.words, popup.color, raster, edge, outlineColor}, m_Frame);
-            if (t.texture == nullptr && !Prepare(device, t, popup.words, popup.color, font, raster, edge, outlineColor)) break;
+            Texture& t       = m_Textures.Use(std::tuple{font, weight, popup.words, popup.color, raster, edge, outlineColor}, m_Frame);
+            if (t.texture == nullptr && !Prepare(device, t, popup.words, popup.color, font, weight, raster, edge, outlineColor))
+                break;
             textures.push_back(&t);
             quads.push_back(PlaceCombatPopupText(popup.center, popup.lineHeight, t.size, toX / toY, popup.across));
         }

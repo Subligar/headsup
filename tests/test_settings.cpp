@@ -3531,6 +3531,23 @@ TEST(combat_popups_are_on_in_their_default_font_at_43_pixels_until_changed)
     CHECK(LoadSettings(store).combatPopupFont.empty());
 }
 
+TEST(combat_popups_font_weight_is_regular_until_one_of_gdis_seven_is_picked)
+{
+    MapStore empty;
+    CHECK_EQ(LoadSettings(empty).combatPopupFontWeight, 400);
+    MapStore store;
+    store.values["combatPopupFontWeight"] = "700";
+    MapStore saved;
+    SaveSettings(LoadSettings(store), saved);
+    CHECK_EQ(LoadSettings(saved).combatPopupFontWeight, 700);
+    store.values["combatPopupFontWeight"] = "650";
+    CHECK_EQ(LoadSettings(store).combatPopupFontWeight, 400);
+    store.values["combatPopupFontWeight"] = "0";
+    CHECK_EQ(LoadSettings(store).combatPopupFontWeight, 100);
+    store.values["combatPopupFontWeight"] = "2000";
+    CHECK_EQ(LoadSettings(store).combatPopupFontWeight, 900);
+}
+
 TEST(each_combat_popup_type_takes_the_games_color_until_picked_and_its_pick_saves)
 {
     MapStore empty;

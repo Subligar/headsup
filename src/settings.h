@@ -185,6 +185,8 @@ namespace headsup
     constexpr int kMinCaseScale = 50, kDefaultCaseScale = 65, kMaxCaseScale = 200;         // percent
     // Pixels tall where the game's number is close up, smaller farther off as the game's: the default is 80% of the game's.
     constexpr int kMinCombatPopupSize = 10, kDefaultCombatPopupSize = 43, kMaxCombatPopupSize = 120;
+    constexpr int kPopupFontWeights[] = {100, 300, 400, 500, 600, 700, 900}; // GDI's, Thin to Black
+    constexpr int kDefaultPopupFontWeight = 400;
     // What a combat popup is, each with its own color pick, in the Combat Popups card's order.
     enum class PopupType : uint8_t { Dealt, Taken, Recovery, Miss, Critical, Burst, Skillchain, Spell, Buff, Debuff };
     constexpr int kPopupTypeCount = 10;
@@ -298,6 +300,7 @@ namespace headsup
         bool combatPopupRightAway = true; // popups start as their result arrives, not at the hit
         bool combatPopupStatuses = true; // and has the game pop each buff and debuff that lands, by name
         std::string combatPopupFont; // empty for Marcellus SC
+        int combatPopupFontWeight = kDefaultPopupFontWeight;
         int combatPopupSize         = kDefaultCombatPopupSize;
         PopupSides combatPopupSides = {PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right, PopupSide::Right,
             PopupSide::Right, PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right};

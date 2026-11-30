@@ -126,7 +126,7 @@ PIECES = Pieces(
         'cursor-style': Setting(options=5, nameless=frozenset({4})), 'width': Setting(), 'cursor-height': Setting(),
         'outline-thickness': Setting(), 'scale': Setting(), 'float': Setting(), 'cursor-vertical-offset': Setting(),
         'color': Setting(), 'edge-color': Setting(),
-        'combat-popup-font': Setting(), 'combat-popup-size': Setting(), 'combat-popup-words': Setting(), 'combat-popup-labels': Setting(),
+        'combat-popup-font': Setting(), 'combat-popup-font-weight': Setting(options=7), 'combat-popup-size': Setting(), 'combat-popup-words': Setting(), 'combat-popup-labels': Setting(),
         'combat-popup-skillchain-names': Setting(), 'combat-popup-timing': Setting(options=2), 'combat-popup-outline': Setting(),
         'combat-popup-duration': Setting(), 'combat-popup-fade': Setting(), 'combat-popup-columns': Setting(unnamed=True), 'combat-popup-height': Setting(),
         'combat-popup-spread': Setting(), 'combat-popup-y': Setting(), 'combat-popup-custom-colors': Setting(), 'combat-popup-dealt-color': Setting(),

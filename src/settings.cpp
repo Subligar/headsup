@@ -117,6 +117,8 @@ namespace headsup
             {"fishCaseDown", &Settings::fishCaseDown, kFishBarUnplaced, kCasePlaceWhole},
             {"fishCaseScale", &Settings::fishCaseScale, kMinCaseScale, kMaxCaseScale},
             {"combatPopupTextSize", &Settings::combatPopupSize, kMinCombatPopupSize, kMaxCombatPopupSize},
+            {"combatPopupFontWeight", &Settings::combatPopupFontWeight, std::ranges::min(kPopupFontWeights),
+                std::ranges::max(kPopupFontWeights)},
             {"combatPopupHeight", &Settings::combatPopupHeight, 0, kMaxCombatPopupHeight},
             {"combatPopupSpread", &Settings::combatPopupSpread, 0, kMaxCombatPopupSpread},
             {"combatPopupOutline", &Settings::combatPopupOutline, kMinCombatPopupOutline, kMaxCombatPopupOutline},
@@ -1388,6 +1390,8 @@ namespace headsup
         if (s.barTitleFont.size() > kMaxFontName) s.barTitleFont = d.barTitleFont;
         if (s.barTextFont.size() > kMaxFontName) s.barTextFont = d.barTextFont;
         if (s.combatPopupFont.size() > kMaxFontName) s.combatPopupFont = d.combatPopupFont;
+        if (std::ranges::find(kPopupFontWeights, s.combatPopupFontWeight) == std::end(kPopupFontWeights))
+            s.combatPopupFontWeight = d.combatPopupFontWeight;
         std::vector<uint8_t> keys;
         for (const uint8_t vk : s.keepPointerKeys)
         {

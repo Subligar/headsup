@@ -2451,6 +2451,22 @@ TEST(popup_timing_is_vanilla_or_instant_and_instant_starts_them_early)
     CHECK(w.settings.combatPopupRightAway);
 }
 
+TEST(popup_font_weight_picks_gdis_weight_thin_to_black)
+{
+    Window w;
+    w.state.page = Page::DamageNumbers;
+    const std::string weight = "damagenumbers-damage-appearance-combat-popup-font-weight";
+    CHECK(w.Pass({{weight, kClickEvent, ""}}).popup);
+    w.Pass({{weight + "-o-5", kClickEvent, ""}});
+    CHECK_EQ(w.settings.combatPopupFontWeight, 700);
+    w.Pass({{weight, kClickEvent, ""}});
+    w.Pass({{weight + "-o-0", kClickEvent, ""}});
+    CHECK_EQ(w.settings.combatPopupFontWeight, 100);
+    w.Pass({{weight, kClickEvent, ""}});
+    w.Pass({{weight + "-o-6", kClickEvent, ""}});
+    CHECK_EQ(w.settings.combatPopupFontWeight, 900);
+}
+
 namespace
 {
     const std::string kPopupCard = "damagenumbers-damage-placement";
