@@ -86,5 +86,7 @@ namespace headsup
         return static_cast<uint8_t>(day % stops);
     }
 
-    bool GuildPatternsDue(std::optional<int64_t> savedDay, int64_t unixMs) { return !savedDay || *savedDay != JstDay(unixMs); }
+    int64_t GuildPatternDay(int64_t unixMs) { return JstDay(unixMs - kGuildPatternsSettleMs); }
+
+    bool GuildPatternsDue(std::optional<int64_t> savedDay, int64_t unixMs) { return !savedDay || *savedDay != GuildPatternDay(unixMs); }
 }
