@@ -20,6 +20,11 @@
 #include <string_view>
 #include <vector>
 
+namespace Rml
+{
+    class Element;
+}
+
 namespace headsup
 {
     // The images the bar's documents name, drawn by the bar's own image code when RmlUi asks for them: an icon by
@@ -123,6 +128,9 @@ namespace headsup
     // A widget's inner markup: its icons, title and detail lines in their colors, and its progress bar.
     // columns: a widget of cells' column widths (CellColumns).
     std::string WidgetRml(const WidgetContent& content, const BarLook& look, const std::vector<float>& columns);
+    // Puts a widget's new figures into the cells it has, where its markup (WidgetRml) went from was to now only in them.
+    // False, and nothing changed, for any other change.
+    bool SetFigures(Rml::Element* widget, const std::string& was, const std::string& now);
     // A widget of cells' columns: each as wide as its widest cell, which width measures (title: on the first line).
     std::vector<float> CellColumns(const WidgetContent& content, FunctionRef<float(bool title, const Span&)> width);
     float CellsWidth(const std::vector<float>& columns, float gap);
