@@ -476,19 +476,26 @@ namespace headsup
         // The share of a popup's words left of its place, by side.
         constexpr float kStartsAt = 0.0f, kCentered = 0.5f, kEndsAt = 1.0f;
 
+        // How far a side column's words start from the middle of the game's place.
+        float Clear(std::optional<PopupBody> body, float lineHeight, float spread)
+        {
+            return (body && body->feet ? kPopupBodyReach * (*body->feet - body->nameBottom) : lineHeight) + spread;
+        }
+        // The row a body's first line goes on, before the nudge.
+        float StartRow(const PopupBody& body, float feet, float height) { return feet + height * (body.nameBottom - feet); }
+
         // Where a popup the game put at center goes, its line counted.
         ShownCombatPopup Place(ShownCombatPopup shown, uint8_t line, std::optional<PopupBody> body, PopupSide side,
             const PopupPlacing& placing)
         {
             const float lines = static_cast<float>(line) * shown.lineHeight;
-            const float clear =
-                (body && body->feet ? kPopupBodyReach * (*body->feet - body->nameBottom) : shown.lineHeight) + placing.spread;
+            const float clear = Clear(body, shown.lineHeight, placing.spread);
             if (side != PopupSide::Middle)
             {
                 shown.center.x += side == PopupSide::Right ? clear : -clear;
                 shown.across = side == PopupSide::Right ? kStartsAt : kEndsAt;
             }
-            if (body && body->feet) shown.center.y = *body->feet + placing.height * (body->nameBottom - *body->feet);
+            if (body && body->feet) shown.center.y = StartRow(*body, *body->feet, placing.height);
             shown.center.y += lines + placing.nudge;
             return shown;
         }
@@ -524,23 +531,16 @@ namespace headsup
         return SquareQuad{std::round(center.x - width * across), std::round(center.y - capitals * fit), width, text.height * fit};
     }
 
-    std::vector<SquareQuad> PopupColumnBacks(const std::vector<ShownCombatPopup>& shown, const std::vector<SquareQuad>& quads,
-        float pad)
+    std::vector<SquareQuad> PopupColumns(const PopupBody& body, float lineHeight, const PopupPlacing& placing, float gap)
     {
-        std::vector<std::pair<std::pair<uint32_t, PopupSide>, ScreenBox>> columns;
-        for (size_t i = 0; i < shown.size() && i < quads.size(); ++i)
-        {
-            const std::pair key{shown[i].target, shown[i].side};
-            const SquareQuad& q = quads[i];
-            auto column = std::ranges::find(columns, key, &decltype(columns)::value_type::first);
-            if (column == columns.end()) column = columns.insert(columns.end(), {key, ScreenBox{}});
-            column->second.Add(q.x, q.y);
-            column->second.Add(q.x + q.width, q.y + q.height);
-        }
-        std::vector<SquareQuad> backs;
-        for (const auto& [key, box] : columns)
-            backs.push_back(SquareQuad{box.minX - pad, box.minY - pad, box.Width() + 2.0f * pad, box.Height() + 2.0f * pad});
-        return backs;
+        if (!body.feet) return {};
+        const float clear = Clear(body, lineHeight, placing.spread), width = 2.0f * clear;
+        const float top    = StartRow(body, *body.feet, placing.height) + placing.nudge - lineHeight / 2.0f;
+        const float bottom = std::max(*body.feet + placing.nudge, top + lineHeight);
+        std::vector<SquareQuad> columns;
+        for (float left : {body.x - 3.0f * clear, body.x - clear, body.x + clear})
+            columns.push_back(SquareQuad{left + gap / 2.0f, top, width - gap, bottom - top});
+        return columns;
     }
 
     float CombatPopupScale(int textSize, float screenHeight)

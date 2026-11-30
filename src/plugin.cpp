@@ -1175,7 +1175,7 @@ public:
 #endif
         StartHooks();
         m_ModelHook.NewFrame();
-        m_CombatTextHook.NewFrame(Now(), !m_HeldPopups.Shown().empty());
+        m_CombatTextHook.NewFrame(Now(), !m_HeldPopups.Shown().empty() || PopupPreviewOn());
         m_CombatTextHook.SetLife(m_Settings.combatPopupDuration + m_Settings.combatPopupFade);
         m_CombatTextHook.SetRightAway(m_Settings.combatPopupRightAway);
         m_CombatTextHook.SetSides(m_Settings.combatPopupSides);
@@ -1596,8 +1596,7 @@ public:
         }
         if (m_RmlMenu.TakeDebugRequest()) m_DebugPending = true;
         if (m_RmlMenu.TakeCaseMove()) m_CaseMoving = true;
-        if (m_RmlMenu.DamageNumbersPageOpen() && m_Settings.enabled && m_Settings.combatPopups &&
-            m_CombatTextHook.CanStartPopups() && m_PopupTest.Over(now))
+        if (PopupPreviewOn() && m_CombatTextHook.CanStartPopups() && m_PopupTest.Over(now))
             m_PopupTest.Start(now);
         if (m_RmlMenu.TakeNoticeTest())
             if (const std::optional<headsup::NoticeKind> kind =
@@ -1986,27 +1985,37 @@ private:
     float PopupsToX() const { return static_cast<float>(m_CombatTextHook.TargetWidth()) / m_Names.BackBufferWidth(); }
     float PopupsToY() const { return static_cast<float>(m_CombatTextHook.TargetHeight()) / m_Names.BackBufferHeight(); }
 
-    // The frame's popups as HeadsUp draws them, each on its kind's side, at the start height and nudged as the settings
-    // say, beside each target's body from the game's name over it and its feet.
-    std::vector<headsup::ShownCombatPopup> ShownPopupsNow() const
+    // While the Damage Numbers page is open, its samples run and the columns they go in show.
+    bool PopupPreviewOn() const { return m_RmlMenu.DamageNumbersPageOpen() && m_Settings.enabled && m_Settings.combatPopups; }
+
+    // A target's body from the game's name over it and the steady camera's row of its feet, in the scene image's pixels.
+    std::optional<headsup::PopupBody> PopupBodyOf(uint32_t target, float toX, float toY) const
     {
-        const float toX = PopupsToX(), toY = PopupsToY();
-        const headsup::PopupPlacing placing{m_Settings.combatPopupSides,
+        const headsup::NameFrame* frame = m_NameHook.Drawn(static_cast<uint16_t>(target));
+        if (frame == nullptr) return std::nullopt;
+        const headsup::DrawnName name = headsup::NameFromFrame(*frame, m_Names.TargetScaleX(), m_Names.TargetScaleY());
+        headsup::PopupBody body{name.box.maxY * toY, std::nullopt, name.box.CenterX() * toX};
+        const headsup::ActorInfo* info = m_Tracker.FindIndex(static_cast<uint16_t>(target));
+        float feet                     = 0.0f;
+        if (info != nullptr && m_Names.SteadyCamera() != nullptr && headsup::RowAtHeight(*m_Names.SteadyCamera(), info->feet, 0.0f, feet))
+            body.feet = feet * toY;
+        return body;
+    }
+
+    // Each kind's side, the start height, Spread and the nudge as the settings say, and each target's body.
+    headsup::PopupPlacing PopupPlacingNow(float toX, float toY) const
+    {
+        return headsup::PopupPlacing{m_Settings.combatPopupSides,
             static_cast<float>(m_Settings.combatPopupHeight) / headsup::kPercent, static_cast<float>(m_Settings.combatPopupSpread) * toX,
             -static_cast<float>(m_Settings.combatPopupY) * toY,
-            [this, toY](uint32_t target) -> std::optional<headsup::PopupBody> {
-                const headsup::NameFrame* frame = m_NameHook.Drawn(static_cast<uint16_t>(target));
-                if (frame == nullptr) return std::nullopt;
-                const headsup::DrawnName name = headsup::NameFromFrame(*frame, m_Names.TargetScaleX(), m_Names.TargetScaleY());
-                headsup::PopupBody body{name.box.maxY * toY, std::nullopt};
-                const headsup::ActorInfo* info = m_Tracker.FindIndex(static_cast<uint16_t>(target));
-                float feet                     = 0.0f;
-                if (info != nullptr && m_Names.SteadyCamera() != nullptr && headsup::RowAtHeight(*m_Names.SteadyCamera(), info->feet, 0.0f, feet))
-                    body.feet = feet * toY;
-                return body;
-            }};
+            [this, toX, toY](uint32_t target) { return PopupBodyOf(target, toX, toY); }};
+    }
+
+    // The frame's popups as HeadsUp draws them.
+    std::vector<headsup::ShownCombatPopup> ShownPopupsNow() const
+    {
         return headsup::ShownCombatPopups(m_HeldPopups.Shown(), headsup::CombatPopupScale(m_Settings.combatPopupSize, m_Names.BackBufferHeight()),
-            m_Settings.combatPopupColors, placing, headsup::PopupSwitchesOf(m_Settings));
+            m_Settings.combatPopupColors, PopupPlacingNow(PopupsToX(), PopupsToY()), headsup::PopupSwitchesOf(m_Settings));
     }
 
     void DrawCombatPopupsBeforeSceneCopy()
@@ -2015,14 +2024,22 @@ private:
             m_Names.BackBufferHeight() <= 0.0f || !m_Names.DrawingToBackBuffer())
             return;
         m_PopupsDrawn = true;
-        if (m_HeldPopups.Update(m_CombatTextHook.Popups(), Now(), m_Settings.combatPopupDuration, m_Settings.combatPopupFade).empty())
+        const bool preview = PopupPreviewOn();
+        if (m_HeldPopups.Update(m_CombatTextHook.Popups(), Now(), m_Settings.combatPopupDuration, m_Settings.combatPopupFade).empty() &&
+            !preview)
             return;
         const float toX = PopupsToX(), toY = PopupsToY();
         const std::vector<headsup::ShownCombatPopup> shown = ShownPopupsNow();
+        // The page's samples pop over your own character only.
+        const std::optional<headsup::PopupBody> you = preview ? PopupBodyOf(m_SelfIndex, toX, toY) : std::nullopt;
+        const std::vector<headsup::SquareQuad> columns =
+            you ? headsup::PopupColumns(*you, static_cast<float>(m_Settings.combatPopupSize) * toY, PopupPlacingNow(toX, toY),
+                      headsup::kPopupColumnGap * toX)
+                : std::vector<headsup::SquareQuad>{};
         const bool saved = WithSavedState([&] {
             if (FAILED(m_Device->SetRenderTarget(m_CombatTextHook.Target(), m_CombatTextHook.Depth()))) return;
             m_CombatPopups.Draw(m_Device, shown, headsup::CombatPopupFont(m_Settings), m_Settings.combatPopupOutline,
-                headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, m_RmlMenu.DamageNumbersPageOpen());
+                headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, columns);
         });
         if (!saved) NotDrawn("combat popups are");
     }

@@ -12,6 +12,9 @@
 
 namespace headsup
 {
+    // Screen pixels between the Damage Numbers page's columns.
+    constexpr float kPopupColumnGap = 2.0f;
+
     // The combat popups' words as GDI text inside an edge, in textures shared by every popup that shows the same
     // words in the same font, color, height and edge, drawn at the game's depth. It is apart from NameplateRenderer, which lets
     // go of its textures while nameplates are off, so popups draw with nameplates off.
@@ -19,10 +22,9 @@ namespace headsup
     {
     public:
         // Into the scene image, toX by toY times the screen, inside the caller's saved states, the edge reaching edge
-        // screen pixels around the letters in outlineColor (opaque ARGB); with columns, a background behind each
-        // target's column of them.
+        // screen pixels around the letters in outlineColor (opaque ARGB), over columns in a faint white.
         void Draw(IDirect3DDevice8* device, const std::vector<ShownCombatPopup>& popups, const std::string& font,
-            int edge, uint32_t outlineColor, float toX, float toY, bool columns);
+            int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns);
         // Once GDI or Direct3D refused a texture: nothing more is drawn until HeadsUp reloads.
         bool Failed() const { return m_Failed; }
         // What was refused, once.
