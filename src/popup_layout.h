@@ -85,7 +85,7 @@ namespace headsup
         float thumb = 0.0f;  // the thumb's length in it
     };
 
-    // The title, or a section's card: a popup cut short keeps or drops each whole.
+    // The title, or a section's card.
     struct PopupLine
     {
         float bottom = 0.0f; // from the popup's top
@@ -111,6 +111,7 @@ namespace headsup
         float titleRow = 0.0f; // the title row's height, by which a pinned popup is dragged
         BarRect body{}; // where the settings go while they show: under the title, as wide as the popup's inside
         std::optional<PopupPreview> preview; // its cards are a preview beside the settings body (SettingsPreview::Cards)
+        BarRect view{}; // where its cards show while they scroll (ScrollPopup); none while they all fit
     };
 
     // What the settings body shows above itself: nothing, or the pop-out's own cards while its design is edited.
@@ -143,9 +144,10 @@ namespace headsup
     PopupLayout LayoutPopup(const PopupContent& content, const BarMetrics& metrics, bool pinned,
                             SpanMeasure measure, float room = std::numeric_limits<float>::infinity(), float least = 0.0f,
                             std::optional<SettingsRoom> settings = std::nullopt);
-    // A layout taller than height keeps the title and the cards that end padding or more above it, and shrinks to
-    // them with its padding under the lowest.
-    void CutPopup(PopupLayout& layout, float height, float padding);
+    // A layout taller than room is that tall, its cards scrolled up under its title by scrolled lines of a row's pitch
+    // (no further than their foot meets the view's), cut to the view and scrolled by key with a scrollbar down the
+    // right padding. With no room under the title, the title alone. A preview is left as it is.
+    void ScrollPopup(PopupLayout& layout, float room, const BarMetrics& metrics, size_t scrolled, std::string key);
     // The layout and the metrics it was laid out with: smaller than its own where it would not fit across.
     struct FittedPopup
     {

@@ -561,14 +561,17 @@ namespace headsup
     {
         const PopupPlace* place = PlaceAt(m_X, m_Y);
         if (place == nullptr) return false;
+        bool over = false;
         for (const BarScroll& scroll : place->scrolls)
             if (scroll.rect.Contains(m_X, m_Y))
             {
-                const long now = static_cast<long>(std::min(m_Scrolled[scroll.key], scroll.most)) + kLinesPerNotch * notches;
+                over             = true;
+                const size_t was = std::min(m_Scrolled[scroll.key], scroll.most);
+                const long now   = static_cast<long>(was) + kLinesPerNotch * notches;
                 m_Scrolled[scroll.key] = static_cast<size_t>(std::clamp(now, 0L, static_cast<long>(scroll.most)));
-                return true;
+                if (m_Scrolled[scroll.key] != was) return true;
             }
-        return false;
+        return over;
     }
 
     void BarInput::Move(float x, float y)
@@ -648,7 +651,7 @@ namespace headsup
         const PopupPlace* place = under ? nullptr : PlaceAt(x, y);
         if (place == nullptr) return true;
         for (const BarScroll& scroll : place->scrolls)
-            if (scroll.track.Contains(x, y) && scroll.most > 0)
+            if (scroll.track.Contains(x, y) && scroll.rect.Contains(x, y) && scroll.most > 0)
             {
                 const size_t now = std::min(m_Scrolled[scroll.key], scroll.most);
                 const float top  = scroll.track.y + (scroll.track.height - scroll.thumb) * static_cast<float>(now) /

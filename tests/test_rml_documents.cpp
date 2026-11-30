@@ -1798,6 +1798,53 @@ TEST(a_text_box_holds_its_fonts_descenders_in_every_bundled_window_font)
         }
 }
 
+// A pop-out whose cards scroll: each card's piece is drawn where the layout put it in the popup, and cut to the view
+// under the title, which itself is not.
+TEST(a_scrolling_pop_outs_cards_are_drawn_in_place_and_cut_to_its_view)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    PopupFaces faces;
+    for (PopupFace& face : faces)
+        face = PopupFace{look.detailFont, 14, 16, 0.0f, 9.0f};
+    PopupLayout layout;
+    layout.width = 200.0f, layout.height = 120.0f;
+    PopupPiece chip{PopupPiece::Kind::PinChip, 170.0f, 10.0f, 20.0f, 20.0f, {}};
+    PopupPiece card{PopupPiece::Kind::Card, 10.0f, 30.0f, 180.0f, 80.0f, {}};
+    card.line = 1;
+    // A time, each digit in a cell of its own: on one line, as anywhere in a popup that does not scroll.
+    PopupPiece time{PopupPiece::Kind::Text, 20.0f, 60.0f, 60.0f, 16.0f, {}};
+    time.span = Text("1:35:59"), time.font = PopupFont::Text, time.line = 1;
+    layout.pieces = {chip, card, time};
+    layout.view   = BarRect{0.0f, 48.0f, 200.0f, 62.0f};
+    test::RmlSession rml;
+    Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), "popups");
+    popups->Show();
+    Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    popup->SetProperty("left", "100px");
+    popup->SetProperty("top", "60px");
+    popup->SetInnerRML(PopupRml(layout, look, faces));
+    rml.context->Update();
+    Rml::ElementList tabs, cards;
+    popup->GetElementsByClassName(tabs, "tab");
+    popup->GetElementsByClassName(cards, "card");
+    CHECK(tabs.size() == 1 && cards.size() == 1);
+    if (tabs.size() != 1 || cards.size() != 1) return;
+    const Rml::Vector2f at = cards[0]->GetAbsoluteOffset(Rml::BoxArea::Border);
+    CHECK(at.x == 110.0f && at.y == 90.0f);
+    Rml::Rectanglei region;
+    CHECK(Rml::ElementUtilities::GetClippingRegion(cards[0], region));
+    CHECK(region.Left() == 100 && region.Top() == 108 && region.Width() == 200 && region.Height() == 62);
+    CHECK(!Rml::ElementUtilities::GetClippingRegion(tabs[0], region));
+    Rml::ElementList figures;
+    popup->GetElementsByClassName(figures, "fig");
+    CHECK(figures.size() == 5);
+    for (Rml::Element* figure : figures)
+        CHECK(figure->GetAbsoluteOffset(Rml::BoxArea::Border).y == figures[0]->GetAbsoluteOffset(Rml::BoxArea::Border).y);
+    CHECK_EQ(rml.Said(), "");
+}
+
 namespace
 {
     // Whether RmlUi hands the renderer a mask of its box's round corners to cut what an element draws to.

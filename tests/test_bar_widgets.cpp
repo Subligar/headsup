@@ -1011,7 +1011,7 @@ TEST(the_weather_popups_longest_element_fits_a_1080_screen_and_scrolls_through_i
     const std::string key = std::string("By Element/") + ElementName(most);
     PopupLayout l = LayoutPopup(BarPopupContent(BarWidget::Weather, state, settings), m, false, measure, room);
     const size_t all = l.pieces.size();
-    CutPopup(l, room, m.popupPadding);
+    ScrollPopup(l, room, m, 0, "body/of-weather");
     CHECK(l.height <= room + 0.01f && l.pieces.size() == all);
     CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == key);
     // Scrolled to its end, its last zone shows.

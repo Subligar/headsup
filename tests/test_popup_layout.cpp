@@ -296,10 +296,6 @@ TEST(a_card_with_tabs_shows_the_picked_ones_rows_under_its_tabs_at_one_width)
         for (size_t i = 0; i < 2; ++i)
             CHECK(l.chips[i].key == "Travel" && l.chips[i].tab == (i == 0 ? "Airships" : "Boats") &&
                   Near(l.chips[i].x, tabs[i]->x) && Near(l.chips[i].y, tabs[i]->y) && Near(l.chips[i].width, tabs[i]->width));
-        // A cut that drops the card drops its tabs.
-        PopupLayout cut = l;
-        CutPopup(cut, Of(l, PopupPiece::Kind::Card).front()->y - 0.5f, m.popupPadding);
-        CHECK(cut.chips.empty());
         // Only the picked tab's rows, under the tabs.
         CHECK((Find(l, "Jeuno to Bastok ") != nullptr) == (picked == 0));
         CHECK((Find(l, "Mhaura to Selbina ") != nullptr) == (picked == 1));
@@ -1077,53 +1073,9 @@ namespace
         return c;
     }
 
-    bool Inside(float x, float y, const PopupPiece& frame)
-    {
-        return x >= frame.x && x < frame.x + frame.width && y >= frame.y && y < frame.y + frame.height;
-    }
-
     bool SamePiece(const PopupPiece& a, const PopupPiece& b)
     {
         return a.kind == b.kind && a.x == b.x && a.y == b.y && a.width == b.width && a.span.text == b.span.text;
-    }
-
-    size_t Count(const PopupLayout& l, const PopupPiece& piece)
-    {
-        size_t n = 0;
-        for (const PopupPiece& p : l.pieces)
-            n += SamePiece(p, piece);
-        return n;
-    }
-
-    bool IsHeading(const PopupPiece& p)
-    {
-        return p.kind == PopupPiece::Kind::Text && p.font == PopupFont::Heading;
-    }
-
-    // What a cut keeps of full belongs together: a tag and the text inside it, an icon and the immune mark on it, a
-    // heading and its rule (at its middle, after it) go or stay together, and each heading kept has a row under it.
-    bool Whole(const PopupLayout& cut, const PopupLayout& full)
-    {
-        for (const PopupPiece& a : full.pieces)
-            for (const PopupPiece& b : full.pieces)
-            {
-                const bool tagText = a.kind == PopupPiece::Kind::Tag && b.kind == PopupPiece::Kind::Text &&
-                                     Inside(b.x + b.width / 2.0f, b.y + b.height / 2.0f, a);
-                const bool mark = a.kind == PopupPiece::Kind::Icon && b.kind == PopupPiece::Kind::ImmuneMark &&
-                                  Inside(b.x, b.y, a);
-                const bool rule = IsHeading(a) && b.kind == PopupPiece::Kind::Rule && b.x > a.x + a.width &&
-                                  b.y > a.y && b.y < a.y + a.height;
-                if ((tagText || mark || rule) && Count(cut, a) != Count(cut, b)) return false;
-            }
-        for (const PopupPiece& heading : cut.pieces)
-        {
-            if (!IsHeading(heading)) continue;
-            bool under = false;
-            for (const PopupPiece& p : cut.pieces)
-                under |= p.kind != PopupPiece::Kind::Rule && p.y >= heading.y + heading.height;
-            if (!under) return false;
-        }
-        return true;
     }
 
     float Bottom(const PopupPiece& p) { return p.y + p.height; }
@@ -1133,76 +1085,183 @@ namespace
     {
         return std::max(Bottom(*Of(l, PopupPiece::Kind::Icon).front()), Bottom(*Find(l, "Goblin")));
     }
+
+    constexpr const char* kBodyKey = "body/of-target";
+
+    // The body's own scrollbar is on the title's line, which no card's is.
+    bool BodyBar(const PopupPiece& p)
+    {
+        return p.line == 0 && (p.kind == PopupPiece::Kind::ScrollTrack || p.kind == PopupPiece::Kind::ScrollThumb);
+    }
+
+    std::vector<PopupPiece> WithoutBodyBar(const PopupLayout& l)
+    {
+        std::vector<PopupPiece> out;
+        for (const PopupPiece& p : l.pieces)
+            if (!BodyBar(p)) out.push_back(p);
+        return out;
+    }
+
+    // A row's pitch in whole pixels: the line the body scrolls by.
+    float Step(const BarMetrics& m) { return std::round(m.popupText + m.rowGap); }
+
+    // Where the cards start, in whole pixels: the top of the body that scrolls.
+    float CardsTop(const PopupLayout& l)
+    {
+        float top = l.height;
+        for (const PopupPiece& p : l.pieces)
+            if (p.line > 0) top = std::min(top, p.y);
+        return std::round(top);
+    }
+
+    bool NearRect(const BarRect& a, const BarRect& b)
+    {
+        return Near(a.x, b.x) && Near(a.y, b.y) && Near(a.width, b.width) && Near(a.height, b.height);
+    }
 }
 
-TEST(a_popup_that_fits_is_not_cut)
+TEST(a_popup_that_fits_does_not_scroll)
 {
     const BarMetrics m  = MetricsFor(36, BarShape::Ornate);
     const PopupLayout l = LayoutPopup(Tall(), m, true, Fake);
     for (const float room : {l.height, l.height + 100.0f})
     {
-        PopupLayout cut = l;
-        CutPopup(cut, room, m.popupPadding);
-        CHECK(Near(cut.height, l.height) && Near(cut.width, l.width) && cut.pieces.size() == l.pieces.size());
+        PopupLayout s = l;
+        ScrollPopup(s, room, m, 3, kBodyKey);
+        CHECK(Near(s.height, l.height) && Near(s.width, l.width) && s.pieces.size() == l.pieces.size());
+        CHECK(s.scrolls.empty() && s.view == BarRect{});
         for (size_t i = 0; i < l.pieces.size(); ++i)
-            CHECK(SamePiece(cut.pieces[i], l.pieces[i]));
+            CHECK(SamePiece(s.pieces[i], l.pieces[i]));
     }
 }
 
-// The screen's bottom cuts a tall popup: it keeps the title and whole cards, padding clear under the lowest, and
-// shrinks to them; a card it drops goes with everything on it.
-TEST(a_cut_popup_keeps_whole_cards_with_its_padding_under_them)
+// A popup taller than the room under the panel is that tall: its title stays, and its cards scroll under it by a
+// row's pitch a line, with a scrollbar down its right padding the view's share of the cards long.
+TEST(a_popup_taller_than_its_room_scrolls_its_cards_under_its_title)
 {
+    constexpr float kOver = 100.0f;
     for (const int h : {24, 36, 64})
         for (const BarShape shape : {BarShape::Pills, BarShape::Ornate})
         {
             const BarMetrics m  = MetricsFor(h, shape);
             const PopupLayout l = LayoutPopup(Tall(), m, true, Fake);
-            for (float room = TitleBottom(l) + m.popupPadding; room < l.height; room += 0.5f)
+            const float room = l.height - kOver, step = Step(m), top = CardsTop(l);
+            const float tall = room - m.popupPadding - top;
+            const auto most  = static_cast<size_t>(std::ceil(kOver / step));
+            CHECK(top > TitleBottom(l) && tall > 0.0f);
+            for (size_t scrolled = 0; scrolled <= most + 1; ++scrolled)
             {
-                PopupLayout cut = l;
-                CutPopup(cut, room, m.popupPadding);
-                CHECK(cut.height <= room + 0.01f && cut.height < l.height && Near(cut.width, l.width));
-                CHECK(!cut.pieces.empty() && cut.pieces.size() < l.pieces.size());
-                for (const PopupPiece& p : cut.pieces)
-                    CHECK(Bottom(p) <= cut.height - m.popupPadding + 0.01f && Count(l, p) == 1);
-                // Each line is kept whole or dropped whole.
-                for (size_t line = 0; line < l.lines.size(); ++line)
+                PopupLayout s = l;
+                ScrollPopup(s, room, m, scrolled, kBodyKey);
+                CHECK(Near(s.height, room) && Near(s.width, l.width));
+                CHECK(NearRect(s.view, BarRect{0.0f, top, l.width, tall}));
+                CHECK(s.pin == l.pin && s.cog == l.cog);
+                // Every piece kept: the title's where they were, the cards' up as far as the lines scrolled, and no
+                // further than the room is short.
+                const float offset = std::min(static_cast<float>(scrolled) * step, kOver);
+                const std::vector<PopupPiece> kept = WithoutBodyBar(s);
+                CHECK_EQ(kept.size(), l.pieces.size());
+                for (size_t i = 0; i < kept.size() && i < l.pieces.size(); ++i)
                 {
-                    size_t all = 0, kept = 0;
-                    for (const PopupPiece& p : l.pieces)
-                        all += p.line == line;
-                    for (const PopupPiece& p : cut.pieces)
-                        kept += p.line == line;
-                    CHECK(kept == 0 || kept == all);
-                    CHECK(line == 0 || (kept == all) == (l.lines[line].bottom <= room - m.popupPadding));
+                    const PopupPiece& was = l.pieces[i];
+                    CHECK(kept[i].kind == was.kind && kept[i].span.text == was.span.text && kept[i].x == was.x &&
+                          Near(kept[i].y, was.line > 0 ? was.y - offset : was.y) && kept[i].height == was.height);
                 }
-                CHECK(Whole(cut, l));
+                CHECK_EQ(s.scrolls.size(), static_cast<size_t>(1));
+                if (s.scrolls.empty()) continue;
+                const PopupScroll& body = s.scrolls.back();
+                CHECK(body.key == kBodyKey && body.most == most);
+                CHECK(NearRect(BarRect{body.x, body.y, body.width, body.height}, s.view));
+                CHECK(NearRect(body.grip, BarRect{l.width - m.popupPadding, top, m.popupPadding, tall}));
+                std::vector<const PopupPiece*> bar;
+                for (const PopupPiece& p : s.pieces)
+                    if (BodyBar(p)) bar.push_back(&p);
+                CHECK_EQ(bar.size(), static_cast<size_t>(2));
+                if (bar.size() != 2) continue;
+                const PopupPiece &track = *bar[0], &thumb = *bar[1];
+                CHECK(track.kind == PopupPiece::Kind::ScrollTrack && thumb.kind == PopupPiece::Kind::ScrollThumb);
+                CHECK(Near(track.y, top) && Near(track.height, tall));
+                CHECK(track.x > l.width - m.popupPadding && track.x + track.width < l.width && thumb.x == track.x);
+                CHECK(Near(thumb.height, tall * tall / (tall + kOver)) && Near(body.thumb, thumb.height));
+                CHECK(Near(thumb.y, top + (tall - thumb.height) * offset / kOver));
+                if (scrolled == 0) CHECK(Near(thumb.y, track.y));
+                if (scrolled < most) continue;
+                // At its end the thumb is at the track's foot, and the last card's foot at the view's.
+                CHECK(Near(Bottom(thumb), Bottom(track)));
+                float lowest = 0.0f;
+                for (const PopupPiece* card : Of(s, PopupPiece::Kind::Card))
+                    lowest = std::max(lowest, Bottom(*card));
+                CHECK(Near(lowest, top + tall));
             }
         }
 }
 
-TEST(a_cut_through_a_card_drops_the_card_whole)
+// A tab or a socket scrolled partly out of the view takes presses and the wheel only where it shows, and none once it
+// is wholly under the title; a socket's scrollbar keeps its whole track to drag along.
+TEST(what_scrolls_out_of_the_view_takes_presses_only_where_it_shows)
 {
-    const BarMetrics m      = MetricsFor(36, BarShape::Ornate);
-    const PopupLayout l     = LayoutPopup(Tall(), m, false, Fake);
-    const PopupPiece& spawn = *Find(l, "Spawn");
-    PopupLayout cut         = l;
-    CutPopup(cut, spawn.y + spawn.height + m.popupPadding + 0.5f, m.popupPadding);
-    CHECK(Find(cut, "Spawn") == nullptr && Find(cut, "Respawn 5:00") == nullptr);
-    CHECK(Of(cut, PopupPiece::Kind::Card).size() == Of(l, PopupPiece::Kind::Card).size() - 1);
-    CHECK(Whole(cut, l));
+    const BarMetrics m  = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = LayoutPopup(Zones(0), m, false, Fake);
+    CHECK(l.chips.size() == 1 && l.scrolls.size() == 1);
+    if (l.chips.size() != 1 || l.scrolls.size() != 1) return;
+    const PopupTabChip tab   = l.chips.front();
+    const PopupScroll socket = l.scrolls.front();
+    const float top = CardsTop(l), step = Step(m), tabFoot = tab.y + tab.height, socketFoot = socket.y + socket.height;
+    {
+        // The room short by the tab and a pixel more.
+        const float over = tabFoot - top + 1.0f, room = l.height - over, foot = room - m.popupPadding;
+        const auto most  = static_cast<size_t>(std::ceil(over / step));
+        // A line's scroll that puts the tab's top under the title and leaves its foot in view, and the socket's
+        // top in view and its foot under the view's.
+        const auto half      = static_cast<size_t>(std::ceil((tab.y - top + 1.0f) / step));
+        const float halfDown = static_cast<float>(half) * step;
+        CHECK(halfDown < tabFoot - top && tabFoot - halfDown < foot && socket.y - halfDown > top &&
+              socketFoot - halfDown > foot);
+        PopupLayout s = l;
+        ScrollPopup(s, room, m, half, kBodyKey);
+        CHECK_EQ(s.chips.size(), static_cast<size_t>(1));
+        if (!s.chips.empty())
+        {
+            const PopupTabChip& cut = s.chips.front();
+            CHECK(cut.key == tab.key && cut.tab == tab.tab && cut.x == tab.x && cut.width == tab.width);
+            CHECK(Near(cut.y, top) && Near(cut.height, tabFoot - halfDown - top));
+        }
+        // The socket moved up, cut at the view's foot; the body's scroll after it, so the wheel finds the socket first.
+        CHECK(s.scrolls.size() == 2 && s.scrolls.back().key == kBodyKey);
+        const PopupScroll& moved = s.scrolls.front();
+        CHECK(moved.key == socket.key && Near(moved.y, socket.y - halfDown) && Near(moved.y + moved.height, foot));
+        CHECK(NearRect(moved.grip, BarRect{socket.grip.x, socket.grip.y - halfDown, socket.grip.width, socket.grip.height}));
+        // At the end, the tab is wholly under the title.
+        s = l;
+        ScrollPopup(s, room, m, most, kBodyKey);
+        CHECK(s.chips.empty());
+    }
+    // The room short by all of the socket but its last pixel: at the end it shows that pixel, its track as it was,
+    // moved.
+    const float over = socketFoot - top - 1.0f, room = l.height - over;
+    const auto most  = static_cast<size_t>(std::ceil(over / step));
+    PopupLayout s    = l;
+    ScrollPopup(s, room, m, most, kBodyKey);
+    CHECK(s.scrolls.size() == 2 && s.scrolls.front().key == socket.key);
+    const PopupScroll& end = s.scrolls.front();
+    CHECK(Near(end.y, top) && Near(end.height, 1.0f) && Near(end.x, socket.x) && Near(end.width, socket.width));
+    CHECK(NearRect(end.grip, BarRect{socket.grip.x, socket.grip.y - over, socket.grip.width, socket.grip.height}));
+    // Two pixels shorter, the socket is wholly under the title: gone.
+    s = l;
+    ScrollPopup(s, room - 2.0f, m, most + 1, kBodyKey);
+    CHECK(s.scrolls.size() == 1 && s.scrolls.front().key == kBodyKey);
 }
 
-TEST(a_cut_above_the_first_row_keeps_the_title_alone)
+TEST(a_popup_with_no_room_under_its_title_keeps_the_title_alone)
 {
-    const BarMetrics m     = MetricsFor(36, BarShape::Ornate);
-    const PopupLayout l    = LayoutPopup(Tall(), m, true, Fake);
-    PopupLayout cut        = l;
-    CutPopup(cut, Bottom(*Find(l, "ID 220")) + m.popupPadding - 0.5f, m.popupPadding);
-    CHECK_EQ(cut.pieces.size(), static_cast<size_t>(6)); // the icon, the name, the pin's chip and picture, the cog's chip and cog
-    CHECK(Find(cut, "Goblin") != nullptr && Of(cut, PopupPiece::Kind::PinChip).size() == 1);
-    CHECK(Near(cut.height, TitleBottom(l) + m.popupPadding));
+    const BarMetrics m  = MetricsFor(36, BarShape::Ornate);
+    const PopupLayout l = LayoutPopup(Tall(), m, true, Fake);
+    PopupLayout s       = l;
+    ScrollPopup(s, CardsTop(l) + m.popupPadding - 0.5f, m, 0, kBodyKey);
+    CHECK_EQ(s.pieces.size(), static_cast<size_t>(6)); // the icon, the name, the pin's chip and picture, the cog's chip and cog
+    CHECK(Find(s, "Goblin") != nullptr && Of(s, PopupPiece::Kind::PinChip).size() == 1);
+    CHECK(s.chips.empty() && s.scrolls.empty() && s.view == BarRect{});
+    CHECK(Near(s.height, TitleBottom(l) + m.popupPadding));
 }
 
 TEST(a_grid_cell_sits_against_its_columns_left_middle_or_right_as_it_asks)
@@ -1611,8 +1670,7 @@ namespace
     }
 }
 
-// Stacked, Fishing's 10 shops over its turn-ins run past a screen Smithing fits, and the cut drops a card that does not
-// fit whole, its tabs too.
+// Stacked, Fishing's 10 shops over its turn-ins run past a screen Smithing fits.
 TEST(a_guilds_turn_ins_sit_beside_its_shops_so_fishing_is_no_taller_than_a_guild_that_fit_before)
 {
     const BarMetrics m  = MetricsFor(36, BarShape::Pills);
@@ -1632,13 +1690,6 @@ TEST(a_guilds_turn_ins_sit_beside_its_shops_so_fishing_is_no_taller_than_a_guild
     const PopupLayout smithingBefore = LayoutPopup(Guilds(kSmithing, false), m, false, Fake);
     CHECK(Near(cardHeight(smithingBefore) - cardHeight(fishing), titled(4.0f) + titled(9.0f) - titled(10.0f)));
     CHECK(cardHeight(fishing) < cardHeight(smithingBefore));
-    // On a screen Smithing's pop-out just fit, Fishing's keeps its card and its tabs.
-    PopupLayout cut = fishing;
-    CutPopup(cut, smithingBefore.height, m.popupPadding);
-    CHECK(Find(cut, "Guilds") != nullptr && Of(cut, PopupPiece::Kind::Tab).size() == 2);
-    PopupLayout cutBefore = stacked;
-    CutPopup(cutBefore, smithingBefore.height, m.popupPadding);
-    CHECK(Find(cutBefore, "Guilds") == nullptr);
     // The two sockets side by side from one top to one bottom, a card's gap apart, the turn-ins' to the card's right
     // padding; each title over its own.
     const std::vector<const PopupPiece*> sockets = Of(fishing, PopupPiece::Kind::Socket);
