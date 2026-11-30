@@ -94,6 +94,7 @@ namespace headsup
         const std::vector<FriendEntry>* friends = nullptr; // the game's friend list, as last read
         const DamageMeter* damage = nullptr; // your party's, with the plugin's clock at its last Add
         double damageNow = 0.0;
+        std::string update; // a newer HeadsUp release's version; empty for none
     };
 
     // What the panel reads of your character, which the game empties or fills partway while you change zones.

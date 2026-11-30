@@ -1360,6 +1360,7 @@
         {"name": "Home Point", "tip": "The zone your home point is in."},
         {"name": "Placeholder Timers", "tip": "The respawn timers of the NMs and placeholders that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under NM Placeholder Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
+        {"name": "Update", "tip": "Shows when a newer version of HeadsUp is out, with its version number. Click it to open the release on GitHub. Shows nothing while you have the newest."},
         {"name": "Custom Widget", "tip": "A widget you made. It can show any widget's buttons on the panel and any widget's sections in its pop-out."}
       ]
     },
@@ -1854,6 +1855,7 @@
     {"key": "sends-world-conquest", "tip": "Asks the server for conquest standings when zoning."},
     {"key": "sends-turn-ins", "tip": "Also asks the Phoenix website for guild turn-ins once per real world day."},
     {"key": "sends-currencies", "tip": "Asks the server for your currencies when logging in. Otherwise, tracks currency changes as they happen."},
+    {"key": "sends-update-check", "tip": "Asks GitHub for HeadsUp's newest release when HeadsUp loads and every 4 hours. A web request, not a packet."},
     {"key": "setup-warning", "name": "WARNING", "tip": "Setup changes your settings as you pick. Your settings are saved to {file} first, and Cancel puts them back."},
     {"key": "setup-step-welcome", "name": "Welcome to HeadsUp", "tip": "HeadsUp outlines mobs by whether they will attack you and draws its own nameplates over the game's. These steps set the main things, with a preview of each. Everything else is in the settings window: type /hu to open it."},
     {"key": "setup-step-theme", "name": "Theme", "tip": "Pick how the Top Panel looks. The settings window takes on the same look. Advanced has the fonts and sizes."},

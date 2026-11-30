@@ -266,6 +266,7 @@ barSettings=true
 barHomePoint=true
 barPhTimers=true
 barDps=true
+barUpdate=false
 barZoneLine2=true
 barZoneIcons=true
 barWeatherLine2=true
@@ -308,7 +309,7 @@ serverSeconds=true
 barPerformanceParts=16.0000
 barLeft=zone weather job party statusTimers world homePoint phTimers dps
 barCenter=
-barRight=target gil bags performance earthTime settings
+barRight=target gil bags performance earthTime update settings
 hideHelpBar=true
 hideNetstat=true
 screenshotKey=121.0000
@@ -1074,7 +1075,7 @@ TEST(each_theme_and_bar_widget_has_its_own_key)
         CHECK(saved.values["barTheme"] == t.name);
     }
     const char* const widgetKeys[] = {"barZone", "barWeather", "barTarget", "barGil", "barBags",
-        "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps"}; // in BarWidget's order, but a created widget's
+        "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate"}; // in BarWidget's order, but a created widget's
     static_assert(std::size(widgetKeys) == kBarWidgetCount - 1); // read only once made, as every copy's
     for (int w = 0; w < kBarWidgetCount - 1; ++w)
     {
