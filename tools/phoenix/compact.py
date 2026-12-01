@@ -24,7 +24,7 @@ import gen_rules  # noqa: E402
 MobFlag = schema.MobFlag
 MOBTYPE_NOTORIOUS = 0x02  # Phoenix data/enums/mob_type.yaml
 MOB_KEYS = {'id', 'zone', 'name', 'minLevel', 'maxLevel', 'respawn', 'aggro', 'alwaysAggro', 'noAggro', 'type', 'link',
-            'detects', 'trueDetection', 'expLevelMod', 'follows', 'placeholderOf', 'immunity', 'sdt', 'elementRanks',
+            'detects', 'trueDetection', 'expLevelMod', 'expBonus', 'follows', 'placeholderOf', 'immunity', 'sdt', 'elementRanks',
             'statusRanks', 'elementMeva', 'statusMeva', 'statusResist', 'stats', 'script', 'zoneName', 'jobs',
             'charmable', 'senses', 'addEffect', 'skillList', 'damageMods', 'absorb', 'traits'}
 # headsup_dump.cpp's kDamageMods and kTraitMods, in its order.
@@ -271,7 +271,9 @@ def dump_rules(raw, source):
     first, rows = trim(raw['firstDifference'], raw['baseExp'])
     return {'firstDifference': first, 'baseExp': rows,
             'difficulty': [{'minExp': step['minExp'], 'con': con_name(step['con'], source)} for step in raw['difficulty']],
-            'incrediblyEasyPrey': raw['incrediblyEasyPrey'], 'sittingAnimations': raw['sittingAnimations']}
+            'incrediblyEasyPrey': raw['incrediblyEasyPrey'], 'sittingAnimations': raw['sittingAnimations'],
+            **{key: raw[key] for key in ('expToNext', 'expCaps', 'chainBrackets', 'chainMultipliers', 'partyShare',
+                                         'partyShareSignet')}}
 
 
 def live_settings(text, source):

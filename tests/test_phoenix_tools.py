@@ -25,19 +25,20 @@ def dumped(mob):
 MOBS = [dumped(m) for m in [
     {'id': 17199648, 'zone': 103, 'name': 'Goblin_Bounty_Hunter', 'minLevel': 17, 'maxLevel': 20, 'respawn': 300,
      'aggro': True, 'alwaysAggro': 0, 'noAggro': 0, 'type': 0,
-     'link': True, 'detects': 0x001 | 0x002, 'trueDetection': False, 'expLevelMod': 0, 'follows': False,
+     'link': True, 'detects': 0x001 | 0x002, 'trueDetection': False, 'expLevelMod': 0, 'expBonus': 23, 'follows': False,
      'placeholderOf': 17199700, 'immunity': 0x1000 | 0x10, 'sdt': [0, 2500] + [0] * 10,
      'elementRanks': [-2] * 6 + [-3, 0], 'statusRanks': [0] * 10, 'dropList': 1,
      'elementMeva': [0, 10] + [0] * 6, 'statusMeva': [0] * 5 + [15, 15] + [0] * 3, 'statusResist': [5] * 10,
      'stats': [[30 + n, 28, 29, 27, 25, 24, 23, 70 + 2 * n] for n in range(4)]},
     {'id': 17199105, 'zone': 103, 'name': 'Stag_Crab', 'minLevel': 15, 'maxLevel': 17, 'respawn': 0,
      'aggro': True, 'alwaysAggro': 1, 'noAggro': 0, 'type': 0x04,
-     'link': False, 'detects': 0x002, 'trueDetection': False, 'expLevelMod': 0, 'follows': False, 'placeholderOf': 0,
-     'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10, 'dropList': 0,
+     'link': False, 'detects': 0x002, 'trueDetection': False, 'expLevelMod': 0, 'expBonus': 0, 'follows': False,
+     'placeholderOf': 0, 'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10, 'dropList': 0,
      'elementMeva': [0] * 8, 'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': []},
     {'id': 17272838, 'zone': 121, 'name': 'Guardian_Treant', 'minLevel': 32, 'maxLevel': 32, 'respawn': 960,
      'aggro': False, 'alwaysAggro': 0, 'noAggro': 1, 'type': 0x02 | 0x10,
-     'link': False, 'detects': 0x100, 'trueDetection': True, 'expLevelMod': -2, 'follows': True, 'placeholderOf': 0,
+     'link': False, 'detects': 0x100, 'trueDetection': True, 'expLevelMod': -2, 'expBonus': -100, 'follows': True,
+     'placeholderOf': 0,
      'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10,
      'elementMeva': [0] * 8, 'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [[40, 41, 42, 43, 44, 45, 46, 90]]},
 ]]
@@ -62,13 +63,17 @@ RULES = {'firstDifference': -3,
          'baseExp': [[0] * 20, [0] * 20, [50] * 20, [100] * 20, [120] * 20, [120] * 20, [120] * 20],
          'difficulty': [{'minExp': 120, 'con': 5}, {'minExp': 100, 'con': 4}],
          'incrediblyEasyPrey': {'minLevel': 255, 'minExp': 255},
-         'sittingAnimations': [33, 47]}
+         'sittingAnimations': [33, 47],
+         'expToNext': [0, 500, 750], 'expCaps': [{'maxLevel': 255, 'cap': 300}],
+         'chainBrackets': [{'maxLevel': 255, 'start': 300, 'windows': [300, 240, 180, 120, 60]}],
+         'chainMultipliers': [1.0, 1.2, 1.25, 1.3, 1.4, 1.5],
+         'partyShare': [1.0] + [0.5] * 17, 'partyShareSignet': [1.0] + [0.75] * 17}
 
 
 ZERO_LISTS = ['0', ','.join(['0'] * 12), ','.join(['0'] * 8), ','.join(['0'] * 10), ','.join(['0'] * 8),
               ','.join(['0'] * 10), ','.join(['0'] * 10), '']
 ZEROS_RECORD = {'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10, 'elementMeva': [0] * 8,
-                'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [], 'drops': 0}
+                'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [], 'drops': 0, 'expBonus': 0}
 
 
 # What live_settings.lua sets, as LIVE_SETTINGS_TEXT spells it and a dump writes it back.
@@ -129,14 +134,14 @@ class Compact(unittest.TestCase):
     def test_rows_are_sorted_by_id_with_display_names(self):
         self.assertEqual(self.rows[0], ['id', 'zone', 'name', 'minLevel', 'maxLevel', 'flags', 'respawn', 'detects',
                                         'expLevelMod', 'placeholderOf', 'immunity', 'sdt', 'elementRanks', 'statusRanks',
-                                        'elementMeva', 'statusMeva', 'statusResist', 'stats', 'drops'])
+                                        'elementMeva', 'statusMeva', 'statusResist', 'stats', 'drops', 'expBonus'])
         self.assertEqual([row[0] for row in self.rows[1:]], ['17199105', '17199648', '17272838'])
         self.assertEqual(self.rows[2], ['17199648', '103', 'Goblin Bounty Hunter', '17', '20', '33', '300', '3', '0',
                                         '17199700', '4112', '0,2500,0,0,0,0,0,0,0,0,0,0', '-2,-2,-2,-2,-2,-2,-3,0',
                                         '0,0,0,0,0,0,0,0,0,0', '0,10,0,0,0,0,0,0', '0,0,0,0,0,15,15,0,0,0',
                                         '5,5,5,5,5,5,5,5,5,5',
                                         '30,28,29,27,25,24,23,70;31,28,29,27,25,24,23,72;32,28,29,27,25,24,23,74;'
-                                        '33,28,29,27,25,24,23,76', '2'])
+                                        '33,28,29,27,25,24,23,76', '2', '23'])
         self.assertEqual(self.rows[1][17], '')  # a mob the dump never saw spawned has no stats
 
     def test_items_are_written_by_id(self):
@@ -157,18 +162,27 @@ class Compact(unittest.TestCase):
 
     def test_each_list_is_numbered_by_its_first_mob_and_a_mob_without_loot_has_0(self):
         # The crab, first by ID, has the dump's list 0 and the goblin its list 1; the treant has none.
-        self.assertEqual([row[-1] for row in self.rows[1:]], ['1', '2', '0'])
+        self.assertEqual([row[-2] for row in self.rows[1:]], ['1', '2', '0'])
         self.assertEqual(self.drops, DROPS_ROWS)
 
     def test_equal_lists_are_written_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             rows, _, _, drops = run_compact(tmp, dump([mob(), mob(id=16797855, dropList=1)], drop_lists=DROP_LISTS[:1] * 2))
-        self.assertEqual([row[-1] for row in rows[1:]], ['1', '1'])
+        self.assertEqual([row[-2] for row in rows[1:]], ['1', '1'])
         self.assertEqual(drops, DROPS_ROWS[:4])
 
     def test_the_table_keeps_one_of_each_clamped_end_row(self):
         self.assertEqual(self.rules['firstDifference'], -2)
         self.assertEqual([row[0] for row in self.rules['baseExp']], [0, 50, 100, 120])
+
+    def test_a_negative_exp_bonus_is_kept(self):
+        self.assertEqual(self.rows[3][-1], '-100')
+
+    def test_the_exp_tables_pass_through(self):
+        self.assertEqual({key: self.rules[key] for key in ('expToNext', 'expCaps', 'chainBrackets', 'chainMultipliers',
+                                                           'partyShare', 'partyShareSignet')},
+                         {key: RULES[key] for key in ('expToNext', 'expCaps', 'chainBrackets', 'chainMultipliers',
+                                                      'partyShare', 'partyShareSignet')})
 
     def test_cons_are_named(self):
         self.assertEqual(self.rules['difficulty'], [{'minExp': 120, 'con': 'Tough'}, {'minExp': 100, 'con': 'EvenMatch'}])
@@ -191,7 +205,7 @@ class Trim(unittest.TestCase):
 def mob(**fields):
     base = {'id': 16797854, 'zone': 5, 'name': 'Ice_Elemental', 'minLevel': 76, 'maxLevel': 77, 'respawn': 300,
             'aggro': False, 'alwaysAggro': 0, 'noAggro': 0, 'type': 0, 'link': False, 'detects': 0x020,
-            'trueDetection': False, 'expLevelMod': 0, 'follows': False, 'placeholderOf': 0, 'immunity': 0,
+            'trueDetection': False, 'expLevelMod': 0, 'expBonus': 0, 'follows': False, 'placeholderOf': 0, 'immunity': 0,
             'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10, 'dropList': 0,
             'elementMeva': [0] * 8, 'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': []}
     base.update(PLAIN)
@@ -244,7 +258,7 @@ class MergeSnapshots(unittest.TestCase):
         rows, _ = self.compact_rows([first], [later])
         self.assertEqual(rows[0], ['16797854', '5', 'Ice Elemental', '75', '78', '32', '300', '2', '-2', '16797860',
                                    '2048', ','.join(['0'] * 12), ','.join(['0'] * 8), '0,0,0,0,0,6,0,0,0,0',
-                                   ','.join(['0'] * 8), ','.join(['0'] * 10), ','.join(['0'] * 10), '', '1'])
+                                   ','.join(['0'] * 8), ','.join(['0'] * 10), ','.join(['0'] * 10), '', '1', '0'])
         self.assertEqual(self.drops, DROPS_ROWS[:4])
 
     def test_stats_cover_the_merged_range_level_by_level_or_are_left_out(self):
@@ -274,12 +288,12 @@ class MergeSnapshots(unittest.TestCase):
     def test_a_mob_without_loot_has_no_list(self):
         lootless = {field: value for field, value in mob(id=16797855).items() if field != 'dropList'}
         rows, _ = self.compact_rows([mob(), lootless])
-        self.assertEqual([r[-1] for r in rows], ['1', '0'])
+        self.assertEqual([r[-2] for r in rows], ['1', '0'])
         self.assertEqual(self.drops, DROPS_ROWS[:4])
 
     def test_a_group_keeps_its_rate_and_its_members_weights(self):
         rows, _ = self.compact_rows([mob(dropList=1)])
-        self.assertEqual(rows[0][-1], '1')
+        self.assertEqual(rows[0][-2], '1')
         self.assertEqual(self.drops[1:], [['1'] + row[1:] for row in DROPS_ROWS[4:]])
 
     def test_mobs_from_any_snapshot_are_kept_and_counted(self):
@@ -407,6 +421,8 @@ class Rules(unittest.TestCase):
         other = dict(RULES, sittingAnimations=[33])
         self.assertCompactFails('run-1.json: its rules differ from those of', dump([mob()]), dump([mob()], other))
         self.assertCompactFails('run-1.json: its items differ from those of', dump([mob()]), dump([mob()], items=ITEMS[:1]))
+        windows = dict(RULES, chainBrackets=[{'maxLevel': 255, 'start': 350, 'windows': [350, 280, 210, 140, 70]}])
+        self.assertCompactFails('run-1.json: its rules differ from those of', dump([mob()]), dump([mob()], windows))
 
     def test_an_unknown_difficulty_is_an_error(self):
         broken = dict(RULES, difficulty=[{'minExp': 1, 'con': 8}])
@@ -582,9 +598,9 @@ class Validate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / 'mobs.tsv'
             path.write_text('id\tzone\tname\tminLevel\tmaxLevel\tflags\trespawn\tdetects\texpLevelMod\tplaceholderOf'
-                            '\timmunity\tsdt\telementRanks\tstatusRanks\telementMeva\tstatusMeva\tstatusResist\tstats\tdrops\n'
-                            '17191194\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t17191196\t' + '\t'.join(ZERO_LISTS) +
-                            '\t0\n')
+                            '\timmunity\tsdt\telementRanks\tstatusRanks\telementMeva\tstatusMeva\tstatusResist\tstats\tdrops'
+                            '\texpBonus\n17191194\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t17191196\t' +
+                            '\t'.join(ZERO_LISTS) + '\t0\t0\n')
             self.assertEqual(validate.load(path), dict([record(17191194, 101, 'Carrion Worm', 4, 5, 0, 180, 2, 0, 17191196)]))
 
 
@@ -702,9 +718,15 @@ class ValidateDrops(unittest.TestCase):
 
 
 class ValidateRules(unittest.TestCase):
+    # Live's EXP tables (modules/era/lua/globals/toau_experience_points.lua) and experience.yaml's level 30.
     GOOD = {'firstDifference': -1, 'baseExp': [[0] * 20, [100] * 20, [120] * 20],
             'difficulty': [{'minExp': 100, 'con': 'EvenMatch'}], 'incrediblyEasyPrey': {'minLevel': 255, 'minExp': 255},
-            'sittingAnimations': [33, 47, 63]}
+            'sittingAnimations': [33, 47, 63], 'expToNext': [0] * 30 + [5800],
+            'expCaps': [{'maxLevel': 50, 'cap': 200}, {'maxLevel': 60, 'cap': 250}, {'maxLevel': 255, 'cap': 300}],
+            'chainBrackets': [{'maxLevel': 59, 'start': 300, 'windows': [300, 240, 180, 120, 60]},
+                              {'maxLevel': 255, 'start': 300, 'windows': [300, 240, 180, 120, 60]}],
+            'chainMultipliers': [1.0, 1.2, 1.25, 1.3, 1.4, 1.5],
+            'partyShare': [1.0] + [0.6] * 17, 'partyShareSignet': [1.0, 0.75] + [0.55] * 16}
 
     def test_known_rules_pass(self):
         self.assertEqual(validate.check_rules(self.GOOD), [])
@@ -715,6 +737,17 @@ class ValidateRules(unittest.TestCase):
                          [f'an even match should give 100 experience in every bracket, got {uneven}'])
         self.assertEqual(validate.check_rules(dict(self.GOOD, firstDifference=1)),  # no row for 0
                          ['an even match should give 100 experience in every bracket, got None'])
+
+    def test_live_exp_tables(self):
+        self.assertEqual(validate.check_rules(dict(self.GOOD, expCaps=[{'maxLevel': 255, 'cap': 600}])),
+                         ['the EXP cap at level 75 should be 300, got 600'])
+        stock = [{'maxLevel': 255, 'start': 350, 'windows': [350, 280, 210, 140, 70]}]
+        self.assertEqual(validate.check_rules(dict(self.GOOD, chainBrackets=stock)),
+                         ['the chain at level 75 should start at 300, got 350'])
+        self.assertEqual(validate.check_rules(dict(self.GOOD, partyShareSignet=[1.0] + [0.6] * 17)),
+                         ['two in a party should share 1.0 and 0.75 with Signet, got 1.0 and 0.6'])
+        self.assertEqual(validate.check_rules(dict(self.GOOD, expToNext=[0] * 31)),
+                         ['level 30 should need 5800 EXP, got 0'])
 
     def test_resting_and_sitting_must_count(self):
         self.assertEqual(validate.check_rules(dict(self.GOOD, sittingAnimations=[47, 63])),

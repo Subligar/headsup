@@ -3065,6 +3065,21 @@ TEST(the_job_widgets_text_alignments_and_bar_colors_are_kept_and_its_colors_star
     CHECK(read.percentAlign == Align::Left && !read.expBarFill);
 }
 
+TEST(the_job_widgets_rate_and_chain_alignments_are_kept)
+{
+    Settings s;
+    WidgetOptions& job = s.Widget(BarWidget::Job);
+    CHECK(job.perHourAlign == Align::Left && job.chainAlign == Align::Left);
+    job.perHourAlign = Align::Right;
+    job.chainAlign   = Align::Center;
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK(store.values["barPerHourAlign"] == "right" && store.values["barChainAlign"] == "center");
+    CHECK(LoadSettings(store).Widget(BarWidget::Job) == job);
+    store.values["barChainAlign"] = "justify";
+    CHECK(LoadSettings(store).Widget(BarWidget::Job).chainAlign == Align::Left);
+}
+
 TEST(the_world_info_widgets_supply_run_flags_are_on_and_kept_off)
 {
     Settings s;

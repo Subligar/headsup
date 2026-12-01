@@ -60,7 +60,7 @@ TEST(a_design_saves_as_text_and_loads_back)
 {
     CHECK_EQ(DesignText(BarWidget::Zone, DefaultDesign(BarWidget::Zone)), "name coordinates | region nation");
     CHECK_EQ(DesignText(BarWidget::EarthTime, DefaultDesign(BarWidget::EarthTime)), "time | -server -vana -date");
-    const char* const job = "-jobs tonext bar | -earned -percent";
+    const char* const job = "-jobs tonext bar | -earned -percent -perhour -chain";
     CHECK_EQ(DesignText(BarWidget::Job, DesignFrom(BarWidget::Job, job)), job);
     for (int k = 0; k < kBarWidgetCount; ++k)
     {
@@ -69,6 +69,14 @@ TEST(a_design_saves_as_text_and_loads_back)
     }
     // Nothing saved: the default.
     CHECK(DesignFrom(BarWidget::Weather, "") == DefaultDesign(BarWidget::Weather));
+}
+
+TEST(the_job_widgets_rate_and_chain_are_off_by_default_and_in_an_older_design)
+{
+    CHECK_EQ(DesignText(BarWidget::Job, DefaultDesign(BarWidget::Job)), "jobs | tonext bar -earned -percent -perhour -chain");
+    const WidgetDesign older = DesignFrom(BarWidget::Job, "jobs | tonext bar");
+    CHECK(HoldsPart(older, WidgetPart::JobPerHour) && !PartOn(older, WidgetPart::JobPerHour));
+    CHECK(HoldsPart(older, WidgetPart::JobChain) && !PartOn(older, WidgetPart::JobChain));
 }
 
 TEST(the_zone_widgets_coordinates_are_on_right_after_its_name)

@@ -3,6 +3,7 @@
 #include "bar_content.h"
 #include "bar_design.h"
 #include "bar_types.h"
+#include "exp.h"
 #include "settings.h"
 
 #include <cstdint>
@@ -68,6 +69,7 @@ namespace headsup
     {
         JobSample sample;
         std::optional<double> perHour;
+        std::optional<ChainNow> chain{};
         bool operator==(const JobReport&) const = default;
     };
 

@@ -120,6 +120,11 @@ MIN_NPC = {'NPCs': 20000, 'NPCs that take a trade': 300, '??? that take a trade'
            'shops': 120, 'links': 900, 'links live has off': 50, 'system calls': 300, 'key items': 300,
            'acts': 600, 'texts': 200}
 RESTING, SITTING = 33, 47  # xi::Animation Healing and Sit, which CBattleEntity::isSitting names
+# Live's EXP tables, which modules/era/lua/globals/toau_experience_points.lua puts over the stock ones, and
+# data/experience.yaml: at level 75 a kill gives at most 300 and a chain starts at 300 s.
+LIVE_LEVEL, LIVE_CAP, LIVE_CHAIN_START = 75, 300, 300
+LIVE_SHARES = (1.0, 0.75)  # one and two members with Signet, getExperienceShare
+TNL_LEVEL, TNL = 30, 5800
 
 
 def load(path):
@@ -271,6 +276,19 @@ def check_rules(rules):
         problems.append(f'an even match should give {EVEN_MATCH_EXP} experience in every bracket, got {even}')
     if not {RESTING, SITTING} <= set(rules['sittingAnimations']):
         problems.append(f"resting ({RESTING}) and /sit ({SITTING}) should count as sitting, got {rules['sittingAnimations']}")
+    cap = next((c['cap'] for c in rules['expCaps'] if LIVE_LEVEL <= c['maxLevel']), None)
+    if cap != LIVE_CAP:
+        problems.append(f'the EXP cap at level {LIVE_LEVEL} should be {LIVE_CAP}, got {cap}')
+    start = next((b['start'] for b in rules['chainBrackets'] if LIVE_LEVEL <= b['maxLevel']), None)
+    if start != LIVE_CHAIN_START:
+        problems.append(f'the chain at level {LIVE_LEVEL} should start at {LIVE_CHAIN_START}, got {start}')
+    shares = (rules['partyShare'][0], rules['partyShareSignet'][1])
+    if (rules['partyShareSignet'][0], shares[1]) != LIVE_SHARES or shares[0] != LIVE_SHARES[0]:
+        problems.append(f'two in a party should share {LIVE_SHARES[0]} and {LIVE_SHARES[1]} with Signet, got '
+                        f"{rules['partyShareSignet'][0]} and {rules['partyShareSignet'][1]}")
+    tnl = rules['expToNext'][TNL_LEVEL] if TNL_LEVEL < len(rules['expToNext']) else None
+    if tnl != TNL:
+        problems.append(f'level {TNL_LEVEL} should need {TNL} EXP, got {tnl}')
     return problems
 
 

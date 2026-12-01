@@ -56,6 +56,18 @@ namespace headsup
     };
     std::optional<LevelChange> ParseLevelMessage(const uint8_t* data, uint32_t size);
 
+    // Your EXP or limit points from a kill, in a 0x02D the server sends you alone (Phoenix's AddExperiencePoints):
+    // the points, and with "chain #N" the chain's number. Phoenix's msg_basic.h.
+    constexpr uint16_t kExpGainedMessage = 8, kExpChainMessage = 253, kLimitGainedMessage = 371, kLimitChainMessage = 372;
+    struct ExpGain
+    {
+        uint32_t points = 0;
+        int chain       = 0;
+        bool chained    = false; // 253 or 372
+        bool operator==(const ExpGain&) const = default;
+    };
+    std::optional<ExpGain> ParseExpGain(const uint8_t* data, uint32_t size);
+
     struct CharSyncUpdate
     {
         uint16_t index; // entity target index, yours included

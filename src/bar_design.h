@@ -23,7 +23,7 @@ namespace headsup
         CurrencyCoin, Currency1Name, Currency2Name, Currency1Amount, Currency2Amount, Currency1Icon, Currency2Icon,
         Bag1Count, Bag2Count, Bag1Name, Bag2Name, BagIcon,
         ClockTime, ClockServer, ClockVana, ClockIcon, ClockDate,
-        JobJobs, JobEarned, JobToNext, JobPercent, JobBar,
+        JobJobs, JobEarned, JobToNext, JobPercent, JobBar, JobPerHour, JobChain,
         PerfFps, PerfSent, PerfReceived, PerfPercent, PerfMemory, PerfMessages,
         PartyCount, PartyHealth, PartyIcon,
         StatusPin1, StatusPin2, StatusPin3, StatusPin4, StatusPin5, StatusPin6,

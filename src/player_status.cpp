@@ -42,7 +42,7 @@ namespace headsup
 
         constexpr uint8_t kSendModel       = 0x10; // the update carries the model
         constexpr size_t kOtherModel       = 0x48;
-        constexpr size_t kLevelIndex       = 0x0C, kLevelNumber = 0x10, kLevelMessageAt = 0x18;
+        constexpr size_t kLevelIndex       = 0x0C, kLevelNumber = 0x10, kLevelSecond = 0x14, kLevelMessageAt = 0x18;
         constexpr uint16_t kLevelUpMessage = 9, kLevelDownMessage = 11;
         constexpr uint32_t kMaxLevel       = 99;
 
@@ -114,6 +114,15 @@ namespace headsup
         const auto level   = ReadAt<uint32_t>(data, kLevelNumber);
         if ((message != kLevelUpMessage && message != kLevelDownMessage) || level == 0 || level > kMaxLevel) return std::nullopt;
         return LevelChange{ReadAt<uint16_t>(data, kLevelIndex), static_cast<uint8_t>(level)};
+    }
+
+    std::optional<ExpGain> ParseExpGain(const uint8_t* data, uint32_t size)
+    {
+        if (data == nullptr || size < kLevelMessageAt + sizeof(uint16_t)) return std::nullopt;
+        const auto message = ReadAt<uint16_t>(data, kLevelMessageAt);
+        const bool chained = message == kExpChainMessage || message == kLimitChainMessage;
+        if (!chained && message != kExpGainedMessage && message != kLimitGainedMessage) return std::nullopt;
+        return ExpGain{ReadAt<uint32_t>(data, kLevelNumber), static_cast<int>(ReadAt<uint32_t>(data, kLevelSecond)), chained};
     }
 
     std::optional<PlayerStatus> ParseOwnStatus(const uint8_t* data, uint32_t size)

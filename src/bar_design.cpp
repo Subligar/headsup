@@ -18,7 +18,8 @@ namespace headsup
             P::Currency1Icon, P::Currency2Icon};
         constexpr P kBags[]   = {P::Bag1Count, P::Bag2Count, P::Bag1Name, P::Bag2Name};
         constexpr P kClock[]  = {P::ClockTime, P::ClockServer, P::ClockVana, P::ClockDate};
-        constexpr P kJob[]    = {P::JobJobs, P::JobEarned, P::JobToNext, P::JobPercent, P::JobBar};
+        constexpr P kJob[]    = {P::JobJobs, P::JobEarned, P::JobToNext, P::JobPercent, P::JobBar, P::JobPerHour,
+            P::JobChain};
         constexpr P kPerf[]   = {P::PerfFps, P::PerfSent, P::PerfReceived, P::PerfPercent, P::PerfMemory,
             P::PerfMessages};
         constexpr P kParty[]  = {P::PartyCount, P::PartyHealth};
@@ -32,6 +33,7 @@ namespace headsup
         constexpr const char* kFileNames[kWidgetPartCount] = {"name", "region", "crest", "nation", "coordinates", "icon", "weather",
             "date", "day", "time", "moon", "season", "aggro", "name", "distance", "detection", "level", "player", "weak",
             "coin", "name1", "name2", "amount1", "amount2", "icon1", "icon2", "count1", "count2", "name1", "name2", "icon", "time", "server", "vana", "icon", "date", "jobs", "earned", "tonext", "percent", "bar",
+            "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
             "guild", "sandoria", "bastok", "windurst", "beastmen", "name", "icon", "you", "party", "name"};
@@ -39,7 +41,7 @@ namespace headsup
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
-            "jobs | tonext bar -earned -percent", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
+            "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
             "ship | -guild -sandoria -bastok -windurst -beastmen", "", "name |", "", "you | party", "", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';

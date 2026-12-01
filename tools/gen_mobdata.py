@@ -24,10 +24,11 @@ SPELLS_NAME = 'phoenix_spells.tsv'
 META_NAME = 'phoenix_mobs.meta'
 META_COMMIT_KEY = 'phoenix_commit'
 COLUMNS = ['id', 'zone', 'name', 'minLevel', 'maxLevel', 'flags', 'respawn', 'detects', 'expLevelMod', 'placeholderOf',
-           'immunity', 'sdt', 'elementRanks', 'statusRanks', 'elementMeva', 'statusMeva', 'statusResist', 'stats', 'drops']
+           'immunity', 'sdt', 'elementRanks', 'statusRanks', 'elementMeva', 'statusMeva', 'statusResist', 'stats', 'drops',
+           'expBonus']
 LIMITS = {'id': (1, 0xFFFFFFFF), 'zone': (0, 0xFFFF), 'minLevel': (0, 255), 'maxLevel': (0, 255), 'flags': (0, 0xFF),
           'respawn': (0, 0xFFFFFFFF), 'detects': (0, 0xFFFF), 'expLevelMod': (-0x8000, 0x7FFF),
-          'placeholderOf': (0, 0xFFFFFFFF), 'immunity': (0, 0xFFFFFFFF), 'drops': (0, 0xFFFF)}
+          'placeholderOf': (0, 0xFFFFFFFF), 'immunity': (0, 0xFFFFFFFF), 'drops': (0, 0xFFFF), 'expBonus': (-0x8000, 0x7FFF)}
 # The order of each list column, as headsup_dump.cpp writes it and the plugin reads it (mobflags.h).
 SDT_ORDER = ['Slashing', 'Piercing', 'Impact', 'H2H', 'Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark']
 ELEMENT_ORDER = ['Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark']
@@ -386,7 +387,7 @@ def c_resistances(key) -> str:
 def c_record(r, resistances: int, placeholders: int, placeholder_respawn: int, stats: int) -> str:
     return (f"    {{{r['id']}u, {c_string(r['name'])}, {r['minLevel']}, {r['maxLevel']}, {r['flags']}, {r['respawn']}u, "
             f"{r['detects']}, {r['expLevelMod']}, {r['placeholderOf']}u, {placeholders}, {resistances}, {r['drops']}, "
-            f"{placeholder_respawn}u, {stats}}},")
+            f"{placeholder_respawn}u, {stats}, {r['expBonus']}}},")
 
 
 def run_tables(levels, struct: str, table: str, runs_table: str, field: str):

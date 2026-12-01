@@ -553,6 +553,18 @@ TEST(a_level_up_or_down_seen_in_range_is_their_level_with_their_job_kept)
     CHECK(!Feed(game, Cut(LevelMessage(kOther, 50, kLevelUp), 0x18)).zonedIn && game.SyncOf(kOther).level == 37);
 }
 
+TEST(your_exp_gain_is_handed_on_and_a_level_up_is_not)
+{
+    GameState game;
+    constexpr uint16_t kExpChain = 253; // Phoenix's msg_basic.h, "EXP chain #N!"
+    const PacketFollowUp gained = Feed(game, LevelMessage(kSelf, 180, kExpChain).Put<uint32_t>(0x14, 2));
+    CHECK(gained.gained && gained.gained->points == 180 && gained.gained->chain == 2 && gained.gained->chained);
+    CHECK_EQ(int{game.SyncOf(kSelf).level}, 0);
+    const PacketFollowUp levelUp = Feed(game, LevelMessage(kSelf, 31, kLevelUp));
+    CHECK(!levelUp.gained);
+    CHECK_EQ(int{game.SyncOf(kSelf).level}, 31);
+}
+
 TEST(a_players_look_changing_is_told_once_and_their_first_look_is_no_change)
 {
     GameState game;

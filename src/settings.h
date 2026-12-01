@@ -90,6 +90,7 @@ namespace headsup
         bool syncedLevel     = false;                // and at the levels Level Sync holds you to, not your jobs' own
         // Where on its line each of its texts goes, against the widget's other lines.
         Align jobInfoAlign = Align::Left, earnedAlign = Align::Left, toNextAlign = Align::Left, percentAlign = Align::Left;
+        Align perHourAlign = Align::Left, chainAlign = Align::Left;
         uint32_t targetDetection = kDefaultDetection; // Target: the senses its Detection part shows, by DetectionBit
         uint8_t targetShows  = kAllTargetShows; // the targets it shows for, by TargetShowBit
         int worldRoute       = 0;                    // World Info: its Tracked Ship, by TravelRoutes

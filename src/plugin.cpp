@@ -138,6 +138,8 @@ namespace
     constexpr uint32_t kLockedOn             = 0x01; // ITarget::GetLockedOnFlags
     constexpr int kCaptureFrames             = 120;
     constexpr double kFrameTimeWeight        = 0.05;
+    constexpr double kGainFollowsDefeat      = 2.0;  // seconds from a mob's defeat message to the EXP it gives
+    constexpr double kDeadLevelKept          = 10.0; // seconds a dead mob's checked level waits for its EXP
     constexpr int32_t kChatMode              = 1; // the chat mode Ashita's own plugins print in
     constexpr float kWindowClearance         = 4.0f; // back buffer pixels between the help bar and a window it moved
     // The game's menu resolution, which its target window's arrow anchors are in, from its registry settings.
@@ -632,6 +634,9 @@ class HeadsUp final : public IPlugin
     double m_FrameMs     = 0.0;
     headsup::FrameStats m_FrameStats;
     headsup::ExpTracker m_Exp;
+    headsup::ChainTracker m_Chain;
+    std::optional<std::pair<uint32_t, double>> m_LastDefeat; // the mob of the last defeat message, and when
+    std::unordered_map<uint32_t, std::pair<int, double>> m_DeadLevels; // a dead mob's checked level, and when it died
 
 public:
     const char* GetName(void) const override { return kName; }
@@ -1099,6 +1104,9 @@ public:
             m_AutoCheck.Clear();
             m_Lookups.Zoned();
             m_PhTimers.Zoned();
+            m_Chain.Reset();
+            m_DeadLevels.clear();
+            m_LastDefeat.reset();
             m_Case.reset();
             m_CaseCaught.reset();
             m_CaseSound.Stop();
@@ -1111,9 +1119,59 @@ public:
         if (next.caught) m_CaseCaught = CaseCaught{*next.caught, AnglerNow()};
         if (next.check) OnCheckReply(*next.check);
         if (next.guardEvent) HeardOverseer(*next.guardEvent);
+        if (next.mobDied) m_LastDefeat = std::pair{*next.mobDied, Now()};
+        if (next.gained) GainedExp(*next.gained);
         if (next.mobDied && headsup::PhTimersRun(m_Settings))
             if (const auto mob = headsup::SightingOf(headsup::MobById(*next.mobDied))) m_PhTimers.Died(Now(), *mob);
         return (next.answer && m_AutoCheck.TakeAnswer(*next.answer, Now())) || kept;
+    }
+
+    // A mob's level for its EXP: checked (a check's level has the level mod), else its data's range.
+    headsup::MobExpLevel ExpLevelOf(uint32_t serverId, double now)
+    {
+        if (const auto dead = m_DeadLevels.find(serverId); dead != m_DeadLevels.end())
+            return {dead->second.first, dead->second.first};
+        if (const headsup::CheckResult* checked = m_Checks.Result(serverId, now)) return {checked->level, checked->level};
+        const headsup::MobRecord* record = headsup::MobById(serverId);
+        if (record == nullptr || record->maxLevel == 0) return {};
+        return {record->minLevel + record->expLevelMod, record->maxLevel + record->expLevelMod};
+    }
+
+    // Your party and alliance in your zone as the server counts them for a kill of mob, from what is in view.
+    headsup::ExpParty ExpPartyNow(const headsup::ActorInfo* mob)
+    {
+        IParty* party = m_AshitaCore->GetMemoryManager()->GetParty();
+        std::array<headsup::ExpMember, headsup::kPartyMembers> members{};
+        size_t count = 0;
+        for (uint32_t m = 0; m < headsup::kPartyMembers; ++m)
+        {
+            if (party->GetMemberIsActive(m) == 0 || party->GetMemberZone(m) != m_Zone) continue;
+            const headsup::ActorInfo* member = m_Tracker.FindIndex(static_cast<uint16_t>(party->GetMemberTargetIndex(m)));
+            int level = party->GetMemberMainJobLevel(m);
+            if (level == 0 && member != nullptr && member->jobs) level = member->jobs->mainLevel; // anonymous
+            std::optional<float> fromMob;
+            if (member != nullptr && mob != nullptr) fromMob = headsup::Distance(member->feet, mob->feet);
+            members[count++] = headsup::ExpMember{level, fromMob};
+        }
+        return headsup::PartyInRange(std::span(members.data(), count));
+    }
+
+    // The mob a gain is for: the one whose defeat came just before it, else your target.
+    void GainedExp(const headsup::ExpGain& gain)
+    {
+        const double now = Now();
+        uint32_t mob     = 0;
+        if (m_LastDefeat && now - m_LastDefeat->second <= kGainFollowsDefeat)
+            mob = m_LastDefeat->first;
+        else if (const headsup::ActorInfo* target = m_Tracker.FindIndex(m_CursorTargets.target);
+                 target != nullptr && target->kind == headsup::EntityKind::Mob)
+            mob = target->serverId;
+        const headsup::ActorInfo* info = nullptr;
+        for (const headsup::ActorPtr actor : m_Tracker.Actors())
+            if (const headsup::ActorInfo* seen = m_Tracker.Find(actor); mob != 0 && seen != nullptr && seen->serverId == mob)
+                info = seen;
+        m_Chain.Gained(now, gain, mob != 0 ? ExpLevelOf(mob, now) : headsup::MobExpLevel{}, ExpPartyNow(info).highestLevel);
+        m_DeadLevels.erase(mob);
     }
 
     void TrackStatuses(uint16_t id, const uint8_t* data, uint32_t size)
@@ -1242,6 +1300,7 @@ public:
             m_FriendWatch.Forget();
             m_Notices.EndInvite();
             m_GameState.LoggedIn(); // the currencies are asked for again once in the game
+            m_Chain.LoggedOut();
         }
         const bool mapShown = headsup::MapShown(m_OpenWindows);
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
@@ -3535,7 +3594,7 @@ private:
             if (sample.mainJob != 0)
             {
                 m_Exp.Update(now, sample, party->GetMemberServerId(0));
-                s.job = headsup::JobReport{sample, m_Exp.PerHour(now)};
+                s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now)};
             }
             else
                 m_Exp.Reset();
@@ -3899,6 +3958,12 @@ private:
             const uint32_t state    = entity->GetStatus(i);
             if (isMob && !alive)
             {
+                // The server sends a kill's EXP about a second after the mob dies, when its check is gone.
+                if (const headsup::CheckResult* last = m_Checks.Result(serverId, now))
+                {
+                    std::erase_if(m_DeadLevels, [&](const auto& dead) { return now - dead.second.second > kDeadLevelKept; });
+                    m_DeadLevels.try_emplace(serverId, last->level, now);
+                }
                 m_Checks.Forget(serverId); // the next spawn rolls a new level
                 m_AutoCheck.Forget(serverId);
             }

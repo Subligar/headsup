@@ -29,6 +29,7 @@ namespace headsup
         std::optional<uint16_t> caught;       // the item you just landed, when it reached your bag
         std::optional<PartyInvite> invited;   // you were invited to a party or an alliance
         bool inviteOver = false;              // the server called the invite off
+        std::optional<ExpGain> gained;        // your EXP or limit points from a kill
     };
 
     // A player's /check as the server answered it: the message, then the general part, kept until the next check of

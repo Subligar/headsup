@@ -7,19 +7,19 @@ from tooling import load
 gen = load('tools/gen_mobdata.py')
 
 HEADER = ('id\tzone\tname\tminLevel\tmaxLevel\tflags\trespawn\tdetects\texpLevelMod\tplaceholderOf\t'
-          'immunity\tsdt\telementRanks\tstatusRanks\telementMeva\tstatusMeva\tstatusResist\tstats\tdrops')
+          'immunity\tsdt\telementRanks\tstatusRanks\telementMeva\tstatusMeva\tstatusResist\tstats\tdrops\texpBonus')
 NEUTRAL = ('\t0\t' + ','.join(['0'] * 12) + '\t' + ','.join(['0'] * 8) + '\t' + ','.join(['0'] * 10) + '\t' +
-           ','.join(['0'] * 8) + '\t' + ','.join(['0'] * 10) + '\t' + ','.join(['0'] * 10) + '\t\t0')
+           ','.join(['0'] * 8) + '\t' + ','.join(['0'] * 10) + '\t' + ','.join(['0'] * 10) + '\t\t0\t0')
 DOMAN = ('\t12312\t0,2500,0,0,0,0,0,0,0,0,0,0\t-2,-2,-2,-2,-2,-2,-3,4\t0,0,0,0,0,6,6,0,0,0'
          '\t0,15,0,0,0,0,0,-20\t0,0,0,0,0,30,30,0,0,0\t0,0,0,0,0,25,25,0,0,0')
 # A level's STR, DEX, VIT, AGI, INT, MND, CHR and magic evasion.
 WORM_STATS = '7,6,7,5,4,4,4,16;8,7,8,6,5,5,5,19'
 GOBLIN_STATS = ';'.join(f'{20 + n},{18 + n},{19 + n},{17 + n},{15 + n},{15 + n},{14 + n},{60 + 3 * n}' for n in range(4))
 GOOD = (HEADER + '\n17190918\t101\tWild Rabbit\t1\t1\t0\t60\t257\t-2\t0' + NEUTRAL + '\n'
-        '17191194\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t17191196' + DOMAN + '\t' + WORM_STATS + '\t1\n'
-        '17199648\t103\tGoblin Bounty Hunter\t17\t20\t161\t300\t259\t0\t0' + DOMAN + '\t' + GOBLIN_STATS + '\t2\n')
+        '17191194\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t17191196' + DOMAN + '\t' + WORM_STATS + '\t1\t0\n'
+        '17199648\t103\tGoblin Bounty Hunter\t17\t20\t161\t300\t259\t0\t0' + DOMAN + '\t' + GOBLIN_STATS + '\t2\t-100\n')
 ZEROS = {'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10, 'elementMeva': [0] * 8,
-         'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [], 'drops': 0}
+         'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [], 'drops': 0, 'expBonus': 0}
 DROPS_HEADER = 'list\tkind\tgroup\tgroupRate\titem\trate'
 # The Carrion Worm's list (East Ronfaure) and a goblin's with a group, ids from Phoenix's sql/item_basic.sql.
 DROPS = (DROPS_HEADER + '\n1\tdrop\t0\t0\t768\t150\n1\tsteal\t0\t0\t17296\t0\n1\tdespoil\t0\t0\t640\t0\n'
@@ -37,10 +37,11 @@ class Parse(unittest.TestCase):
             dict({'id': 17190918, 'zone': 101, 'name': 'Wild Rabbit', 'minLevel': 1, 'maxLevel': 1, 'flags': 0,
                   'respawn': 60, 'detects': 257, 'expLevelMod': -2, 'placeholderOf': 0}, **ZEROS),
             dict({'id': 17191194, 'zone': 101, 'name': 'Carrion Worm', 'minLevel': 4, 'maxLevel': 5, 'flags': 0,
-                  'respawn': 180, 'detects': 2, 'expLevelMod': 0, 'placeholderOf': 17191196, 'drops': 1,
+                  'respawn': 180, 'detects': 2, 'expLevelMod': 0, 'placeholderOf': 17191196, 'drops': 1, 'expBonus': 0,
                   'stats': [[7, 6, 7, 5, 4, 4, 4, 16], [8, 7, 8, 6, 5, 5, 5, 19]]}, **DOMAN_VALUES),
             dict({'id': 17199648, 'zone': 103, 'name': 'Goblin Bounty Hunter', 'minLevel': 17, 'maxLevel': 20,
                   'flags': 161, 'respawn': 300, 'detects': 259, 'expLevelMod': 0, 'placeholderOf': 0, 'drops': 2,
+                  'expBonus': -100,
                   'stats': [[20 + n, 18 + n, 19 + n, 17 + n, 15 + n, 15 + n, 14 + n, 60 + 3 * n] for n in range(4)]},
                  **DOMAN_VALUES)])
 
@@ -51,7 +52,7 @@ class Parse(unittest.TestCase):
         self.assertIn(message, str(caught.exception))
 
     def test_bad_rows_name_their_line(self):
-        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0', 'expected 19 columns')
+        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0', 'expected 20 columns')
         self.assertBadRow('1\t103\t\t1\t2\t0\t0\t0\t0\t0' + NEUTRAL, 'empty name')
         self.assertBadRow('1\t103\tA\t1\t300\t0\t0\t0\t0\t0' + NEUTRAL, 'maxLevel must be')
         self.assertBadRow('1\t103\tA\t-1\t2\t0\t0\t0\t0\t0' + NEUTRAL, 'minLevel must be')
@@ -61,7 +62,9 @@ class Parse(unittest.TestCase):
         self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t-32769\t0' + NEUTRAL, 'expLevelMod must be')
         self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t--2\t0' + NEUTRAL, 'expLevelMod must be')
         self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0\t-1' + NEUTRAL, 'placeholderOf must be')
-        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0\t0' + NEUTRAL[:-1] + '65536', 'drops must be')
+        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0\t0' + NEUTRAL[:-3] + '65536\t0', 'drops must be')
+        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0\t0' + NEUTRAL[:-1] + '-32769', 'expBonus must be')
+        self.assertBadRow('1\t103\tA\t1\t2\t0\t0\t0\t0\t0' + NEUTRAL[:-1] + '32768', 'expBonus must be')
 
     def test_lists_must_have_their_length_and_fit_the_plugin(self):
         base = '1\t103\tA\t1\t2\t0\t0\t0\t0\t0'
@@ -72,11 +75,11 @@ class Parse(unittest.TestCase):
                           'sdt must be 12 whole numbers')
         meva = '\t' + ','.join(['0'] * 8) + '\t' + ','.join(['0'] * 10) + '\t' + ','.join(['0'] * 10) + '\t'
         self.assertBadRow(base + '\t0\t' + ','.join(['0'] * 12) + '\t' + ','.join(['0'] * 7) + ',128\t' +
-                          ','.join(['0'] * 10) + meva + '\t0', 'elementRanks must be 8 whole numbers from -128 to 127')
-        self.assertBadRow(base + '\t0\t' + ','.join(['0'] * 12) + '\t' + ','.join(['0'] * 8) + '\t0,,0' + meva + '\t0',
+                          ','.join(['0'] * 10) + meva + '\t0\t0', 'elementRanks must be 8 whole numbers from -128 to 127')
+        self.assertBadRow(base + '\t0\t' + ','.join(['0'] * 12) + '\t' + ','.join(['0'] * 8) + '\t0,,0' + meva + '\t0\t0',
                           'statusRanks must be 10 whole numbers')
         self.assertBadRow(base + '\t0\t' + ','.join(['0'] * 12) + '\t' + ','.join(['0'] * 8) + '\t' +
-                          ','.join(['0'] * 10) + '\t0,0\t' + ','.join(['0'] * 10) + '\t' + ','.join(['0'] * 10) + '\t\t0',
+                          ','.join(['0'] * 10) + '\t0,0\t' + ','.join(['0'] * 10) + '\t' + ','.join(['0'] * 10) + '\t\t0\t0',
                           'elementMeva must be 8 whole numbers from -32768 to 32767')
 
     def test_stats_hold_a_list_a_level_of_the_range(self):
@@ -106,16 +109,16 @@ class Output(unittest.TestCase):
     def test_record_line(self):
         records = gen.parse(GOOD)
         self.assertEqual(gen.c_record(records[2], 1, 0, 0, 2),
-                         '    {17199648u, "Goblin Bounty Hunter", 17, 20, 161, 300u, 259, 0, 0u, 0, 1, 2, 0u, 2},')
+                         '    {17199648u, "Goblin Bounty Hunter", 17, 20, 161, 300u, 259, 0, 0u, 0, 1, 2, 0u, 2, -100},')
         self.assertEqual(gen.c_record(records[0], 0, 3, 240, 0),
-                         '    {17190918u, "Wild Rabbit", 1, 1, 0, 60u, 257, -2, 0u, 3, 0, 0, 240u, 0},')
+                         '    {17190918u, "Wild Rabbit", 1, 1, 0, 60u, 257, -2, 0u, 3, 0, 0, 240u, 0, 0},')
 
     def test_an_nm_record_counts_the_mobs_that_are_its_placeholders(self):
         worm = '\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t17191196' + NEUTRAL + '\n'
         text = gen.generate(gen.parse(HEADER + '\n17191194' + worm + '17191195' + worm +
                                       '17191196\t101\tBigmouth Billy\t9\t9\t8\t0\t2\t0\t0' + NEUTRAL + '\n'), LISTS, 'abc')
-        self.assertIn('    {17191194u, "Carrion Worm", 4, 5, 0, 180u, 2, 0, 17191196u, 0, 0, 0, 0u, 0},', text)
-        self.assertIn('    {17191196u, "Bigmouth Billy", 9, 9, 8, 0u, 2, 0, 0u, 2, 0, 0, 180u, 0},', text)
+        self.assertIn('    {17191194u, "Carrion Worm", 4, 5, 0, 180u, 2, 0, 17191196u, 0, 0, 0, 0u, 0, 0},', text)
+        self.assertIn('    {17191196u, "Bigmouth Billy", 9, 9, 8, 0u, 2, 0, 0u, 2, 0, 0, 180u, 0, 0},', text)
 
     def test_an_nm_record_carries_the_shortest_respawn_of_its_placeholders_on_a_timer(self):
         def billy(*respawns):
@@ -124,9 +127,9 @@ class Output(unittest.TestCase):
             text = gen.generate(gen.parse(HEADER + '\n' + rows + '17191196\t101\tBigmouth Billy\t9\t9\t8\t0\t2\t0\t0' +
                                           NEUTRAL + '\n'), LISTS, 'abc')
             return next(line for line in text.splitlines() if '"Bigmouth Billy"' in line)
-        self.assertTrue(billy(900, 600).endswith(', 600u, 0},'))  # the earlier is the one not to miss
-        self.assertTrue(billy(0, 600).endswith(', 600u, 0},'))  # a placeholder off any timer brings no time
-        self.assertTrue(billy(0, 0).endswith(', 0u, 0},'))
+        self.assertTrue(billy(900, 600).endswith(', 600u, 0, 0},'))  # the earlier is the one not to miss
+        self.assertTrue(billy(0, 600).endswith(', 600u, 0, 0},'))  # a placeholder off any timer brings no time
+        self.assertTrue(billy(0, 0).endswith(', 0u, 0, 0},'))
 
     def test_more_placeholders_than_a_byte_holds_is_an_error(self):
         rows = ''.join(f'{1000 + i}\t101\tWorm\t1\t1\t0\t0\t0\t0\t5000' + NEUTRAL + '\n' for i in range(256))
@@ -142,21 +145,21 @@ class Output(unittest.TestCase):
                                  '    {12312u, {0, 2500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {-2, -2, -2, -2, -2, -2, -3, 4}, '
                                  '{0, 0, 0, 0, 0, 6, 6, 0, 0, 0}, {0, 15, 0, 0, 0, 0, 0, -20}, '
                                  '{0, 0, 0, 0, 0, 30, 30, 0, 0, 0}, {0, 0, 0, 0, 0, 25, 25, 0, 0, 0}},'])
-        self.assertIn('"Wild Rabbit", 1, 1, 0, 60u, 257, -2, 0u, 0, 0, 0, 0u, 0},', text)
-        self.assertIn('"Carrion Worm", 4, 5, 0, 180u, 2, 0, 17191196u, 0, 1, 1, 0u, 1},', text)
-        self.assertIn('"Goblin Bounty Hunter", 17, 20, 161, 300u, 259, 0, 0u, 0, 1, 2, 0u, 2},', text)
+        self.assertIn('"Wild Rabbit", 1, 1, 0, 60u, 257, -2, 0u, 0, 0, 0, 0u, 0, 0},', text)
+        self.assertIn('"Carrion Worm", 4, 5, 0, 180u, 2, 0, 17191196u, 0, 1, 1, 0u, 1, 0},', text)
+        self.assertIn('"Goblin Bounty Hunter", 17, 20, 161, 300u, 259, 0, 0u, 0, 1, 2, 0u, 2, -100},', text)
 
     def test_each_distinct_run_of_stats_is_stored_once_after_the_none(self):
-        worm = '\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t0' + DOMAN + '\t' + WORM_STATS + '\t0\n'
-        text = gen.generate(gen.parse(GOOD.replace('\t1\n', '\t0\n') + '17200000' + worm + '17200001' + worm), LISTS, 'abc')
+        worm = '\t101\tCarrion Worm\t4\t5\t0\t180\t2\t0\t0' + DOMAN + '\t' + WORM_STATS + '\t0\t0\n'
+        text = gen.generate(gen.parse(GOOD.replace('\t1\t0\n', '\t0\t0\n') + '17200000' + worm + '17200001' + worm), LISTS, 'abc')
         self.assertIn('const MobStats kMobStats[] = {\n'
                       '    {{7, 6, 7, 5, 4, 4, 4, 16}}, {{8, 7, 8, 6, 5, 5, 5, 19}},\n'
                       '    ' + ' '.join('{{' + ', '.join(str(v) for v in (20 + n, 18 + n, 19 + n, 17 + n, 15 + n, 15 + n,
                                                                          14 + n, 60 + 3 * n)) + '}},' for n in range(4)) +
                       '\n};\n', text)
         self.assertIn('const uint32_t kMobStatRuns[] = {\n    0u,\n    0u,\n    2u,\n};\n', text)
-        self.assertEqual([line.rsplit(', ', 1)[1] for line in text.split('const MobRecord kMobs[] = {\n')[1].splitlines()
-                          if line.startswith('    {')], ['0},', '1},', '2},', '1},', '1},'])
+        self.assertEqual([line.rsplit(', ', 2)[1] for line in text.split('const MobRecord kMobs[] = {\n')[1].splitlines()
+                          if line.startswith('    {')], ['0', '1', '2', '1', '1'])
 
     def test_the_plugin_gets_the_immunity_bits_and_the_list_orders(self):
         flags = gen.generate_flags()

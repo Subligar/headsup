@@ -2544,7 +2544,7 @@ TEST(a_designer_button_dropped_in_the_gap_between_two_buttons_goes_between_them)
     const Rml::Vector2f gap{(gapLeft + gapRight) / 2.0f, window.Center(top[0]->GetId()).y};
     CHECK(window.Drag(percent->GetId(), gap - window.Center(percent->GetId())));
     window.Frames(2);
-    CHECK_EQ(DesignText(BarWidget::Job, window.settings.Widget(job).design), "jobs percent earned tonext | bar");
+    CHECK_EQ(DesignText(BarWidget::Job, window.settings.Widget(job).design), "jobs percent earned tonext | bar -perhour -chain");
 }
 
 TEST(a_widget_dropped_on_a_buttons_bottom_half_goes_below_it_on_its_top_half_above_and_in_a_gap_between)
@@ -2612,7 +2612,7 @@ TEST(a_designer_button_dropped_on_a_buttons_right_half_goes_after_it)
         window.Center(jobs->GetId()).y};
     CHECK(window.Drag(bar->GetId(), at - window.Center(bar->GetId())));
     window.Frames(2);
-    CHECK_EQ(DesignText(BarWidget::Job, window.settings.Widget(job).design), "jobs bar earned tonext | percent");
+    CHECK_EQ(DesignText(BarWidget::Job, window.settings.Widget(job).design), "jobs bar earned tonext | percent -perhour -chain");
 }
 
 TEST(a_created_widgets_listed_button_dragged_onto_a_line_goes_in_and_one_dragged_off_the_lines_goes_back)

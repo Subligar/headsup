@@ -47,6 +47,7 @@ namespace headsup
         uint16_t drops = 0;     // index into the lists DropsOf reads; 0 is none
         uint32_t placeholderRespawn = 0; // an NM's: seconds its placeholder takes to return after it despawns; 0 if none
         uint16_t stats = 0;              // index into the runs StatsAt reads, a level each from minLevel; 0 is none
+        int16_t expBonus = 0;            // percent more EXP a kill gives (Phoenix's MobMod::ExpBonus)
     };
 
     // What a piece of equipment adds to magic accuracy: its own, each element's and each elemental staff bonus (ten
