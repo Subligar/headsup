@@ -266,6 +266,18 @@ TEST(a_name_in_an_area_spells_reach_tells_how_much_the_game_grew_it)
     CHECK_EQ(NameFromFrame(self, kToBackBuffer, kToBackBuffer).grown, 1.0f);
 }
 
+TEST(a_name_a_step_or_two_over_its_depths_size_is_not_grown)
+{
+    // 12 of 525 names in draw dumps came a step or two of an eightieth off their depth's size, in no spell's reach.
+    NameFrame off;
+    off.depth  = 0.993671f; // 30 eightieths at its depth
+    off.scaleY = 5.0625f;
+    off.size   = 32.0f / 80.0f;
+    CHECK_EQ(NameFromFrame(off, kToBackBuffer, kToBackBuffer).grown, 1.0f);
+    off.size = 33.0f / 80.0f;
+    CHECK(Near(NameFromFrame(off, kToBackBuffer, kToBackBuffer).grown, 33.0f / 30.0f, 1e-4f));
+}
+
 TEST(each_axis_is_scaled_by_its_own_factor)
 {
     NameFrame frame;

@@ -2178,6 +2178,12 @@ private:
         return (m_Screenshot || !typing) && KeyDown(static_cast<uint8_t>(m_Settings.screenshotKey));
     }
 
+    std::optional<headsup::SpellArea> PickedSpellArea() const
+    {
+        const ITarget* target = m_AshitaCore->GetMemoryManager()->GetTarget();
+        return headsup::PickedSpellArea(target->GetActionTargetActive() != 0, target->GetActionType(), target->GetActionId());
+    }
+
     // toX and toY: the bound render target's pixels per back-buffer pixel.
     void DrawNameplates(float toX, float toY, bool depthTest)
     {
@@ -2195,7 +2201,7 @@ private:
                 return headsup::NameFromFrame(*frame, m_Names.TargetScaleX(), m_Names.TargetScaleY(), picked);
             }};
         m_Nameplates.Update(m_Tracker, scene, m_Settings, toX, toY, m_CursorTargets, Now(), m_SelfIndex,
-            m_Settings.phTimers ? m_TimerLines : std::vector<headsup::TimerLine>{});
+            m_Settings.phTimers ? m_TimerLines : std::vector<headsup::TimerLine>{}, PickedSpellArea());
         m_Nameplates.Draw(depthTest);
         m_PlatesPlaced = true;
     }

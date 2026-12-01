@@ -4,7 +4,8 @@
 # data/phoenix_npc_shops.tsv, data/phoenix_npc_links.tsv, data/phoenix_npc_systems.tsv, data/phoenix_key_items.tsv,
 # data/phoenix_npc_acts.tsv and data/phoenix_npc_texts.tsv from Phoenix's own map server and its mob and NPC scripts,
 # and data/phoenix_zones.tsv, data/phoenix_weather.tsv, data/phoenix_titles.tsv, data/phoenix_statuses.tsv,
-# data/phoenix_travel.tsv, data/phoenix_guilds.tsv, data/phoenix_spell_durations.tsv and the five data/phoenix_fish*.tsv from its checkout; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
+# data/phoenix_travel.tsv, data/phoenix_guilds.tsv, data/phoenix_spell_durations.tsv and the five data/phoenix_fish*.tsv from its checkout, and
+# data/phoenix_spell_areas.tsv from the spell list the database holds once the era modules have changed it; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
 # submodules (not the staff-only phoenix_ac), builds the map server with the headsup_dump module, loads Phoenix's
 # database into a private MariaDB, runs the server with live's settings (live_settings.lua) until the module has dumped
 # every loaded mob, every NPC live has, every item with magic accuracy and the /check and aggro rules
@@ -34,6 +35,7 @@ MAP_TIMEOUT=1200 # seconds for one server run to write its dump
 # watchdog lets one tick take before it kills the server; a run is held to MAP_TIMEOUT instead.
 DUMP_WATCHDOG_MS=$((MAP_TIMEOUT * 1000))
 VANADIEL_DAY=3456 # real seconds in a Vana'diel day: 24 hours of 144 s
+AOE_RADIAL=1      # spell_list.AOE: a circle around the target, whatever the caster's statuses (xi.magic.aoe)
 DUMPS="${HEADSUP_PHOENIX_DUMPS:-5}"
 COMMIT="$(tr -d '[:space:]' < "$ROOT/tools/phoenix/PHOENIX_COMMIT")"
 PHOENIX_URL=https://github.com/phoenixffxi/Phoenix.git
@@ -209,8 +211,11 @@ python3 "$ROOT/tools/phoenix/statuses.py" "$SERVER" "$STAGE" ||
     fail "status effects; data/ left unchanged"
 luajit "$ROOT/tools/phoenix/durations.lua" "$SERVER" "$LIVE_SETTINGS" "$STAGE" ||
     fail "spell durations; data/ left unchanged"
+mariadb --no-defaults -S "$SOCKET" -u root -B -e "SELECT spellid AS spell, radius, validTargets AS targets \
+    FROM $DB_NAME.spell_list WHERE AOE = $AOE_RADIAL AND radius > 0 ORDER BY spellid" > "$STAGE/phoenix_spell_areas.tsv" ||
+    fail "spell areas; data/ left unchanged"
 python3 "$ROOT/tools/gen_durations.py" --check "$STAGE" ||
-    fail "spell durations the plugin cannot hold; data/ left unchanged"
+    fail "spell durations or areas the plugin cannot hold; data/ left unchanged"
 python3 "$ROOT/tools/phoenix/world.py" "$SERVER" "$STAGE" ||
     fail "ships, guild shops and turn-ins; data/ left unchanged"
 python3 "$ROOT/tools/gen_world.py" --check "$STAGE" ||
@@ -225,10 +230,10 @@ mkdir -p "$ROOT/data"
 cp "$STAGE/phoenix_mobs.tsv" "$STAGE/phoenix_mobs.meta" "$STAGE/phoenix_drops.tsv" "$STAGE/phoenix_items.tsv" \
     "$STAGE/phoenix_mob_info.tsv" "$STAGE/phoenix_skills.tsv" "$STAGE/phoenix_spells.tsv" "$STAGE/phoenix_blue_magic.tsv" \
     "$STAGE/phoenix_rules.json" "$STAGE/phoenix_zones.tsv" "$STAGE/phoenix_weather.tsv" "$STAGE/phoenix_titles.tsv" \
-    "$STAGE/phoenix_statuses.tsv" "$STAGE/phoenix_spell_durations.tsv" "$STAGE/phoenix_travel.tsv" "$STAGE/phoenix_guilds.tsv" "$STAGE/phoenix_turnin_hq.tsv" "$STAGE/phoenix_npcs.tsv" "$STAGE/phoenix_npc_shops.tsv" "$STAGE/phoenix_npc_links.tsv" \
+    "$STAGE/phoenix_statuses.tsv" "$STAGE/phoenix_spell_durations.tsv" "$STAGE/phoenix_spell_areas.tsv" "$STAGE/phoenix_travel.tsv" "$STAGE/phoenix_guilds.tsv" "$STAGE/phoenix_turnin_hq.tsv" "$STAGE/phoenix_npcs.tsv" "$STAGE/phoenix_npc_shops.tsv" "$STAGE/phoenix_npc_links.tsv" \
     "$STAGE/phoenix_npc_systems.tsv" "$STAGE/phoenix_key_items.tsv" "$STAGE/phoenix_npc_acts.tsv" \
     "$STAGE/phoenix_npc_texts.tsv" "$STAGE"/phoenix_fish*.tsv "$ROOT/data/"
 log "data/phoenix_mobs.tsv, .meta, phoenix_drops.tsv, phoenix_items.tsv, phoenix_mob_info.tsv, phoenix_skills.tsv," \
     "phoenix_spells.tsv, phoenix_blue_magic.tsv, phoenix_rules.json, phoenix_zones.tsv, phoenix_weather.tsv, phoenix_titles.tsv," \
-    "phoenix_statuses.tsv, phoenix_spell_durations.tsv, phoenix_travel.tsv, phoenix_guilds.tsv, phoenix_turnin_hq.tsv, the seven" \
+    "phoenix_statuses.tsv, phoenix_spell_durations.tsv, phoenix_spell_areas.tsv, phoenix_travel.tsv, phoenix_guilds.tsv, phoenix_turnin_hq.tsv, the seven" \
     "NPC files and the five fishing files updated"

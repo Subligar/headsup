@@ -30,6 +30,8 @@ namespace headsup
         // A name's depth is 1 - 0.1 / its yalms from the camera, and the game sizes it at 5.12 / yalms + 0.056 of full
         // size, to the nearest eightieth: 513 of 525 names in draw dumps exactly, the rest a step or two off.
         constexpr float kNearPlane = 0.1f, kSizePerYalm = 5.12f, kSizeFar = 0.056f, kSizeSteps = 80.0f;
+        // A name more than that off its depth's size is in an area spell's reach.
+        constexpr float kSizeSlack = 2.5f / kSizeSteps;
         // Names are drawn through a modulate-2x texture stage, so the frame's color is half what shows.
         constexpr uint32_t kNameModulate = 2;
     }
@@ -88,8 +90,9 @@ namespace headsup
         DrawnName name;
         const float x = frame.x * toBackBufferX, top = frame.y * toBackBufferY;
         float height = kLetterUnits * frame.scaleY * toBackBufferY;
-        if (picked && frame.size > 0.0f) height *= std::min(1.0f, NameSizeAtDepth(frame.depth) / frame.size);
-        else name.grown = std::max(1.0f, frame.size / NameSizeAtDepth(frame.depth));
+        const float atDepth = NameSizeAtDepth(frame.depth);
+        if (picked && frame.size > 0.0f) height *= std::min(1.0f, atDepth / frame.size);
+        else if (frame.size > atDepth + kSizeSlack) name.grown = frame.size / atDepth;
         name.box.Add(x, top);
         name.box.Add(x, top + height);
         name.depth = frame.depth;

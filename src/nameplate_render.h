@@ -12,6 +12,7 @@
 #include "settings.h"
 #include "plate_image.h"
 #include "plate_layout.h"
+#include "spell_reach.h"
 #include "tracker.h"
 
 #include <array>
@@ -56,9 +57,11 @@ namespace headsup
         };
 
         void SetDevice(IDirect3DDevice8* device);
-        // toX and toY turn back-buffer pixels into those of the image the nameplates are drawn into.
+        // toX and toY turn back-buffer pixels into those of the image the nameplates are drawn into. pickedArea: the
+        // area of the spell whose target is being picked, when it is known.
         void Update(const Tracker& tracker, const PlateScene& scene, const Settings& settings, float toX, float toY,
-            const CursorTargets& targets, double now, uint16_t selfIndex, const std::vector<TimerLine>& selfTimers);
+            const CursorTargets& targets, double now, uint16_t selfIndex, const std::vector<TimerLine>& selfTimers,
+            std::optional<SpellArea> pickedArea);
         void Clear();
         void ReleasePlates();
         // Changes render states.

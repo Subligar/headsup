@@ -105,7 +105,7 @@ namespace headsup
                 return std::nullopt;
             }};
         m_Plates.Update(m_Tracker, plates, WithGameNames(settings, m_Tracker, scene.player), closer, closer, scene.targets, now,
-            SampleIndex(SampleActor::You), {});
+            SampleIndex(SampleActor::You), {}, std::nullopt);
         m_Plates.Draw(false);
         Opaque();
         m_Drawn = true;
