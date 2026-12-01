@@ -36,7 +36,7 @@ namespace headsup
         constexpr const char* kEnabledKey = "enabled"; // in every file any build saved: what tells a file from none
         constexpr BoolKey kBools[] = {{kEnabledKey, &Settings::enabled}, {"autoSave", &Settings::autoSave}, {"phTimers", &Settings::phTimers},
             {"phTimersInvisible", &Settings::phTimersInvisible}, {"phTimersNameHidden", &Settings::phTimersNameHidden},
-            {"scaleWithDistance", &Settings::scaleWithDistance},
+            {"scaleWithDistance", &Settings::scaleWithDistance}, {"growInReach", &Settings::growInReach},
             {"fixPointer", &Settings::fixPointer}, {"lockCursor", &Settings::lockCursor}, {"countYourAccuracy", &Settings::countAccuracy}, {"showBar", &Settings::showBar},
             {"hideHelpBar", &Settings::hideHelpBar}, {"hideNetstat", &Settings::hideNetstat},
             {"screenshotHidesGame", &Settings::screenshotHidesGame},

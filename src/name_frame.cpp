@@ -89,6 +89,7 @@ namespace headsup
         const float x = frame.x * toBackBufferX, top = frame.y * toBackBufferY;
         float height = kLetterUnits * frame.scaleY * toBackBufferY;
         if (picked && frame.size > 0.0f) height *= std::min(1.0f, NameSizeAtDepth(frame.depth) / frame.size);
+        else name.grown = std::max(1.0f, frame.size / NameSizeAtDepth(frame.depth));
         name.box.Add(x, top);
         name.box.Add(x, top + height);
         name.depth = frame.depth;

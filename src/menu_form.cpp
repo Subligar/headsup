@@ -2171,6 +2171,10 @@ namespace headsup
                 form.SliderPercent(label.c_str(), e.piece == SettingPiece::MinSize ? s.scaleMin : s.scaleMax,
                     kMinSizePercent, kMaxSizePercent, tip);
                 break;
+            case SettingPiece::GrowInReach:
+                form.Fade(!plates);
+                form.Switch(label.c_str(), s.growInReach, tip);
+                break;
             case SettingPiece::VerticalOffset:
                 form.Fade(!plates);
                 form.SliderInt(label.c_str(), s.nameRaise, kMinNameRaise, kMaxNameRaise, Pixels, tip);

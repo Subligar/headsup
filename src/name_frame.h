@@ -37,6 +37,7 @@ namespace headsup
         ScreenBox box;
         float depth    = 0.0f;
         uint32_t color = 0; // as drawn, opaque
+        float grown    = 1.0f; // the game's size for it over its depth's: more in an area spell's reach while a pick is open
     };
     // The share of full size the game gives a name drawn at this depth, in the eightieths it steps by.
     float NameSizeAtDepth(float depth);
