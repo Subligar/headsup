@@ -57,7 +57,6 @@ namespace headsup
 
         constexpr uint32_t kGmLevelMask = 0x7;
 
-        constexpr int kLevelSyncEffect   = 269; // the status effect's ID, which its icon shares
         constexpr int kInvisibleEffect   = 69;
         constexpr int kNoStatus          = 255; // an empty slot: Phoenix's StatusEffect::None
         constexpr int kIconHighBits      = 2;   // per slot in a party member's icon mask, each worth 256

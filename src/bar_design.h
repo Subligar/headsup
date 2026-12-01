@@ -19,7 +19,7 @@ namespace headsup
     {
         ZoneName, ZoneRegion, ZoneCrest, ZoneNation, ZoneCoordinates,
         WeatherIcon, WeatherName, VanaDate, VanaDay, VanaTime, VanaMoon, VanaSeason,
-        TargetAggro, TargetName, TargetDistance, TargetDetection, TargetLevel, TargetPlayer, TargetWeak,
+        TargetAggro, TargetName, TargetDistance, TargetDetection, TargetLevel, TargetPlayer, TargetWeak, TargetExp,
         CurrencyCoin, Currency1Name, Currency2Name, Currency1Amount, Currency2Amount, Currency1Icon, Currency2Icon,
         Bag1Count, Bag2Count, Bag1Name, Bag2Name, BagIcon,
         ClockTime, ClockServer, ClockVana, ClockIcon, ClockDate,

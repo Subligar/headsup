@@ -612,6 +612,36 @@ namespace headsup
             return sections;
         }
 
+        constexpr int kStepPlaces = 2;
+        // A running figure: whole, or to two places.
+        std::string Figure(double value)
+        {
+            return value == std::floor(value) ? std::to_string(static_cast<int64_t>(value)) : Decimal(value, kStepPlaces);
+        }
+
+        std::string SignedPercent(int percent) { return (percent > 0 ? "+" : "") + std::to_string(percent) + "%"; }
+
+        // A kill's EXP step by step, each step shown where it changed the figure; a level known as a range, the figure.
+        std::vector<PopupRow> ExpRows(const ExpEstimate& e)
+        {
+            if (!(e.low == e.high)) return ListOf(Labeled("EXP", Text(KillExpText(e))));
+            const ExpSteps& s = e.low;
+            const ExpInputs& in = e.in;
+            std::vector<PopupRow> rows = ListOf(Labeled("Base EXP", Text(Figure(s.base))),
+                Labeled("Level Scale", Text(Figure(s.graded))),
+                Labeled("Party Share", Text(Figure(s.shared) + " (" + std::to_string(in.members) + " in range" +
+                                            (in.signet ? ", Signet)" : ")"))));
+            if (in.mobBonus != 0)
+                rows.push_back(Labeled("Mob Bonus", Text(Figure(s.withMob) + " (" + SignedPercent(in.mobBonus) + ")")));
+            if (s.capped < s.withMob) rows.push_back(Labeled("Cap", Text(Figure(s.capped))));
+            if (s.chained != s.capped)
+                rows.push_back(Labeled("Chain", Text(Figure(s.chained) + " (chain " + std::to_string(*in.chain + 1) + ")")));
+            if (in.bonus.percent != 0 || in.bonus.unsized)
+                rows.push_back(Labeled("Bonuses", Text(SignedPercent(in.bonus.percent) + (in.bonus.unsized ? " and more" : ""))));
+            rows.push_back(Labeled("EXP", Text(KillExpText(e))));
+            return rows;
+        }
+
         PopupContent TargetPopup(const BarState& state, const Settings& settings)
         {
             PopupContent popup;
@@ -703,6 +733,9 @@ namespace headsup
 
             PopupSection identityRows = Section(CardKind::TargetOverview, "", ListOf(std::move(identity), Tags(mob)));
             if (PopupRow traits = Traits(mob); !traits.cells.empty()) identityRows.rows.push_back(std::move(traits));
+            if (state.targetExp)
+                for (PopupRow& row : ExpRows(*state.targetExp))
+                    identityRows.rows.push_back(std::move(row));
             popup.sections = ListOf(std::move(identityRows), std::move(damageTaken),
                 Section(CardKind::TargetElements, "Elements", ListOf(std::move(elements))),
                 Section(CardKind::TargetStatuses, "Statuses", ListOf(std::move(statuses))),
@@ -1464,6 +1497,7 @@ namespace headsup
                         if (found.icons[i].badge == BadgeKind::Weak || found.icons[i].badge == BadgeKind::WeakRank)
                             weak.push_back(Mark(found.icons[i].icon));
                     parts.push_back({WidgetPart::TargetWeak, std::move(weak)});
+                    if (state.targetExp) parts.push_back({WidgetPart::TargetExp, ListOf(Text(KillExpText(*state.targetExp)))});
                 }
                 base.hasPopup = IsMob(state.target); // a mob the data lacks gets its name, level and con, no popup
             }
@@ -1900,6 +1934,9 @@ namespace headsup
             needs.mapSquare = needs.mapSquare || PartOn(o.design, WidgetPart::ZoneCoordinates);
         });
         needs.target     = either(BarWidget::Target);
+        EachShownCopy(settings, BarWidget::Target, [&](const WidgetOptions& o) {
+            needs.targetExp = needs.targetExp || PartOn(o.design, WidgetPart::TargetExp);
+        });
         needs.gil        = either(BarWidget::Currency);
         needs.strip      = shown(BarWidget::GameHelp);
         // The Performance widget reads what its copies show on the panel, and everything for its popup.

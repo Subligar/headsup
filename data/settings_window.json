@@ -1656,6 +1656,7 @@
         {"name": "Level", "tip": "A mob's level and how tough it is."},
         {"name": "Player Info", "tip": "A player's jobs and levels, once HeadsUp knows them: from your party, a check, or Look Up Players."},
         {"name": "Weaknesses", "tip": "What a mob is weak to."},
+        {"name": "EXP", "tip": "The EXP you'd get for killing the mob, at your chain, worked out the way Phoenix does it. A ~ before it means something on you changes it that HeadsUp can't size, like Corsair's Roll or Dedication. A level HeadsUp only knows as a range shows a range, like 95-140 EXP."},
         {"name": "Coin Icon", "tip": "Gil's coin, beside both lines, whichever currencies the widget shows."},
         {"name": "Currency 1 Name", "tip": "The first currency's name."},
         {"name": "Currency 2 Name", "tip": "The second currency's name."},
