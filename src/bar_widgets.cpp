@@ -636,8 +636,15 @@ namespace headsup
             if (s.capped < s.withMob) rows.push_back(Labeled("Cap", Text(Figure(s.capped))));
             if (s.chained != s.capped)
                 rows.push_back(Labeled("Chain", Text(Figure(s.chained) + " (chain " + std::to_string(*in.chain + 1) + ")")));
-            if (in.bonus.percent != 0 || in.bonus.unsized)
-                rows.push_back(Labeled("Bonuses", Text(SignedPercent(in.bonus.percent) + (in.bonus.unsized ? " and more" : ""))));
+            if (in.bonus.percent != 0 || in.bonus.unsized || in.bonus.dedicationPower != 0)
+            {
+                std::string said = in.bonus.percent != 0 || in.bonus.dedicationPower == 0 ? SignedPercent(in.bonus.percent) : "";
+                if (in.bonus.dedicationPower != 0)
+                    said += (said.empty() ? "" : ", ") + std::string("Dedication ") + SignedPercent(in.bonus.dedicationPower) +
+                            (in.bonus.dedicationLeft ? " (" + Grouped(*in.bonus.dedicationLeft) + " left)" : " (cap unknown)");
+                if (in.bonus.unsized) said += " and more";
+                rows.push_back(Labeled("Bonuses", Text(said)));
+            }
             rows.push_back(Labeled("EXP", Text(KillExpText(e))));
             return rows;
         }
