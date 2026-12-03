@@ -1074,24 +1074,70 @@ TEST(a_popup_is_text_size_tall_where_the_games_is_close_up_and_shrinks_with_it)
     CHECK(Near(CombatPopupScale(43, 720.0f), 2.0f * scale));
 }
 
-// While the Damage Numbers page is open, a background behind each column of each target shows how wide it is and how
-// far apart the columns sit.
-TEST(each_targets_column_has_one_background_around_its_numbers_with_a_margin)
+namespace
 {
-    std::vector<ShownCombatPopup> shown(4);
-    shown[0].target = 7, shown[0].side = PopupSide::Right;
-    shown[1].target = 7, shown[1].side = PopupSide::Right;
-    shown[2].target = 7, shown[2].side = PopupSide::Left;
-    shown[3].target = 9, shown[3].side = PopupSide::Right;
-    const std::vector<SquareQuad> quads = {{100, 50, 40, 20}, {100, 70, 60, 20}, {10, 50, 30, 20}, {500, 50, 40, 20}};
-    const std::vector<SquareQuad> backs = PopupColumnBacks(shown, quads, 2.0f);
-    CHECK_EQ(backs.size(), size_t{3});
-    const auto has = [&](SquareQuad want) {
-        return std::ranges::any_of(backs, [&](const SquareQuad& b) {
-            return Near(b.x, want.x) && Near(b.y, want.y) && Near(b.width, want.width) && Near(b.height, want.height);
-        });
-    };
-    CHECK(has({98, 48, 64, 44}));  // target 7's Right: both its lines, as wide as the wider
-    CHECK(has({8, 48, 34, 24}));   // its Left
-    CHECK(has({498, 48, 44, 24})); // another target's Right is its own
+    // kMobBody with the game's name centered on x 127, where the game puts the popup Placed draws.
+    constexpr PopupBody kYourBody{140.0f, 540.0f, 127.0f};
+    constexpr float kLine = 81.0f;
+
+    // Whether there are three columns, each with these left and right edges and top and bottom rows.
+    bool Spans(const std::vector<SquareQuad>& columns, const std::array<std::array<float, 4>, kPopupSideCount>& want)
+    {
+        if (columns.size() != want.size()) return false;
+        for (size_t i = 0; i < want.size(); ++i)
+        {
+            const SquareQuad& q = columns[i];
+            if (!Near(q.x, want[i][0]) || !Near(q.x + q.width, want[i][1]) || !Near(q.y, want[i][2]) ||
+                !Near(q.y + q.height, want[i][3]))
+                return false;
+        }
+        return true;
+    }
+
+    std::vector<SquareQuad> YourColumns(float spread = 0.0f, float nudge = 0.0f, float height = kHeadHeight, float gap = 0.0f)
+    {
+        return PopupColumns(kYourBody, kLine, Placing(Each(PopupSide::Middle), kYourBody, spread, nudge, height), gap);
+    }
+}
+
+// While the Damage Numbers page is open, the three columns show where each kind of popup goes. The middle reaches a
+// quarter of the 400-row body to each side of the name's middle, and Left and Right are as wide again beside it; each
+// runs from half a line above the start row (180) down to the feet.
+TEST(the_three_columns_tile_from_half_a_line_over_the_start_row_down_to_the_feet)
+{
+    CHECK(Spans(YourColumns(), {{{-173.0f, 27.0f, 139.5f, 540.0f}, {27.0f, 227.0f, 139.5f, 540.0f}, {227.0f, 427.0f, 139.5f, 540.0f}}}));
+}
+
+TEST(the_spread_widens_the_middle_column_and_the_nudge_moves_all_three)
+{
+    CHECK(Spans(YourColumns(20.0f), {{{-233.0f, 7.0f, 139.5f, 540.0f}, {7.0f, 247.0f, 139.5f, 540.0f}, {247.0f, 487.0f, 139.5f, 540.0f}}}));
+    CHECK(Spans(YourColumns(0.0f, -20.0f),
+        {{{-173.0f, 27.0f, 119.5f, 520.0f}, {27.0f, 227.0f, 119.5f, 520.0f}, {227.0f, 427.0f, 119.5f, 520.0f}}}));
+}
+
+TEST(columns_starting_at_the_feet_are_one_line_tall)
+{
+    CHECK(Spans(YourColumns(0.0f, 0.0f, 0.0f),
+        {{{-173.0f, 27.0f, 499.5f, 580.5f}, {27.0f, 227.0f, 499.5f, 580.5f}, {227.0f, 427.0f, 499.5f, 580.5f}}}));
+}
+
+TEST(the_gap_between_columns_is_split_between_their_sides)
+{
+    CHECK(Spans(YourColumns(0.0f, 0.0f, kHeadHeight, 4.0f),
+        {{{-171.0f, 25.0f, 139.5f, 540.0f}, {29.0f, 225.0f, 139.5f, 540.0f}, {229.0f, 425.0f, 139.5f, 540.0f}}}));
+}
+
+TEST(a_body_whose_feet_are_not_known_has_no_columns)
+{
+    const PopupBody body{140.0f, std::nullopt, 127.0f};
+    CHECK(PopupColumns(body, kLine, Placing(Each(PopupSide::Middle), body), 0.0f).empty());
+}
+
+TEST(popups_beside_your_body_start_and_end_where_the_columns_do)
+{
+    const std::vector<SquareQuad> columns = YourColumns();
+    CHECK_EQ(columns.size(), size_t{kPopupSideCount});
+    if (columns.size() != kPopupSideCount) return;
+    CHECK(Near(Placed(PopupSide::Right, kYourBody).center.x, columns[2].x));
+    CHECK(Near(Placed(PopupSide::Left, kYourBody).center.x, columns[0].x + columns[0].width));
 }

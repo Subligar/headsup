@@ -274,11 +274,12 @@ namespace headsup
     };
 
     // A target's body on screen, in the scene image's pixels: the rows of the bottom of the game's name over its head
-    // and of its feet where the camera gives them.
+    // and of its feet where the camera gives them, and the middle of that name across.
     struct PopupBody
     {
         float nameBottom = 0.0f;
         std::optional<float> feet;
+        float x = 0.0f;
     };
     // A body beside which a popup goes is taken to reach this share of its height to either side of its middle.
     constexpr float kPopupBodyReach = 0.25f;
@@ -339,9 +340,10 @@ namespace headsup
     SquareQuad PlaceCombatPopupText(ScreenPoint center, float lineHeight, const CombatTextSize& text, float pixelShape,
         float across);
 
-    // A background behind each target's column of popups, around their quads (by shown) and pad pixels more.
-    std::vector<SquareQuad> PopupColumnBacks(const std::vector<ShownCombatPopup>& shown, const std::vector<SquareQuad>& quads,
-        float pad);
+    // Where a body's popups go, by PopupSide: the Middle as wide as the clearance either side of x, Left and Right as
+    // wide again beside it, each from half a line over the start row down to the feet (nudged), a line tall at least,
+    // gap / 2 in from its sides. None while the feet are not known.
+    std::vector<SquareQuad> PopupColumns(const PopupBody& body, float lineHeight, const PopupPlacing& placing, float gap);
 
     // One line each for the draw dump: what the game's call drew, and what HeadsUp drew.
     std::string DescribeCombatPopup(const CombatPopup& popup);

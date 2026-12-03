@@ -11,9 +11,8 @@ namespace headsup
     namespace
     {
         constexpr const char* kCapital = "H"; // its ink is a font's capitals'
-        // While the Damage Numbers page is open, behind each column: a faint white, its margin in screen pixels.
+        // While the Damage Numbers page is open, the columns' faint white.
         constexpr uint32_t kColumnBack = 0x40FFFFFF;
-        constexpr float kColumnPad     = 4.0f;
     }
 
     void CombatPopupRender::Fail(std::string what)
@@ -45,13 +44,13 @@ namespace headsup
     }
 
     void CombatPopupRender::Draw(IDirect3DDevice8* device, const std::vector<ShownCombatPopup>& popups, const std::string& font,
-        int edge, uint32_t outlineColor, float toX, float toY, bool columns)
+        int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns)
     {
         ++m_Frame;
         for (Texture& idle : m_Textures.TakeIdle(m_Frame, kIdleFrames))
             ReleaseTexture(idle.texture);
         m_Text.Sweep();
-        if (m_Failed || popups.empty() || toY <= 0.0f) return;
+        if (m_Failed || toY <= 0.0f || (popups.empty() && columns.empty())) return;
         std::vector<Texture*> textures;
         std::vector<SquareQuad> quads;
         for (const ShownCombatPopup& popup : popups)
@@ -64,13 +63,13 @@ namespace headsup
             quads.push_back(PlaceCombatPopupText(popup.center, popup.lineHeight, t.size, toX / toY, popup.across));
         }
         SetQuadStates(device, true);
-        if (columns && m_White == nullptr)
+        if (!columns.empty() && m_White == nullptr)
         {
             const uint32_t white = kWhite;
             m_White = CreateTexture(device, &white, 1, 1, m_WhiteU, m_WhiteV);
         }
-        if (columns && m_White != nullptr)
-            for (const SquareQuad& b : PopupColumnBacks(popups, quads, kColumnPad * toY))
+        if (m_White != nullptr)
+            for (const SquareQuad& b : columns)
                 DrawQuad(device, GpuQuad{m_White, b.x, b.y, b.width, b.height, 0.0f, m_WhiteU, m_WhiteV, 0.0f, kColumnBack}, false);
         for (size_t i = 0; i < quads.size(); ++i)
         {
