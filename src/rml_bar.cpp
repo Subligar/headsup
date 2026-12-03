@@ -406,9 +406,11 @@ namespace headsup
             if (widget.kind == BarWidget::Target) shown.element->SetClass(kTargetClass, backed);
             const WidgetContent& content = widgets.contents[w];
             if (shown.marked && shown.drawn == content) continue;
+            std::string markup = WidgetRml(content, LookOf(look, widgets, w), shown.columns);
+            if (!shown.marked || !SetFigures(shown.element, shown.markup, markup)) shown.element->SetInnerRML(markup);
             shown.drawn  = content;
+            shown.markup = std::move(markup);
             shown.marked = true;
-            shown.element->SetInnerRML(WidgetRml(content, LookOf(look, widgets, w), shown.columns));
         }
         const auto diamond = static_cast<float>(WholePixels(m.diamond));
         for (size_t d = 0; d < m_Dividers.size(); ++d)

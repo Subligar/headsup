@@ -4,6 +4,7 @@
 #include "bar_job.h"
 #include "bar_widgets.h"
 #include "menu_document.h"
+#include "tracker.h"
 #include "window_skin.h"
 #include "rml_session.h"
 #include "test.h"
@@ -55,6 +56,12 @@ namespace
     }
 
     float LeftOf(Rml::Element* e) { return e->GetAbsoluteOffset(Rml::BoxArea::Border).x; }
+
+    // Whether RmlUi will lay a document out again at its next update, which it keeps to itself.
+    struct LayoutPeek : Rml::Element
+    {
+        static bool Due(Rml::Element* document) { return (document->*(&LayoutPeek::IsLayoutDirty))(); }
+    };
 
     // An element's text without its markup: a figure is drawn in an element of its own.
     std::string Words(Rml::Element* e)
@@ -1236,6 +1243,85 @@ TEST(a_targets_distance_keeps_its_room_as_it_changes_so_the_text_around_it_stand
     for (const float yalms : {8.8f, 11.1f, 44.4f, 99.9f, 0.0f, 17.5f})
         CHECK(drawn(yalms) == first);
     CHECK(first[2] > first[1] && first[1] > first[0]);
+    CHECK_EQ(rml.Said(), "");
+}
+
+// A text set the usual way lays out RmlUi's whole document again, which a distance would every frame.
+TEST(a_targets_distance_changing_sets_its_figures_in_place_without_laying_out_the_panel)
+{
+    const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},
+        BarLinePlace{17, 13.0f, 1.0f}, BarLinePlace{14, 23.0f, 3.0f}, {}, {}};
+    Settings settings;
+    settings.Widget(BarWidget::Target).design = DesignFrom(BarWidget::Target, "name distance | player");
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    test::RmlSession rml;
+    // The panel, and one drawing each distance the usual way, as RmlUi lays it out.
+    std::array<Rml::Element*, 2> widgets{};
+    std::array<Rml::ElementDocument*, 2> bars{};
+    for (size_t i = 0; i < bars.size(); ++i)
+    {
+        bars[i] = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+        bars[i]->Show();
+        widgets[i] = bars[i]->GetElementById(WidgetId(BarWidget::Target));
+        widgets[i]->SetClass(kHiddenClass, false);
+        widgets[i]->SetProperty(Rml::PropertyId::Width, Rml::Property(400.0f, Rml::Unit::PX));
+    }
+    Rml::Element* const widget = widgets[0];
+    ActorInfo player;
+    player.kind = player.state.kind = EntityKind::Player;
+    std::snprintf(player.name, sizeof(player.name), "%s", "Tanyrus");
+    player.jobs = PlayerJobs{3, 75, 4, 37};
+    BarState state;
+    state.target = &player;
+    const auto markup = [&](float yalms) {
+        state.targetDistance = yalms;
+        WidgetContent c      = BarWidgetContent(BarWidget::Target, state, settings);
+        Steady(c, look);
+        return WidgetRml(c, look, {});
+    };
+    // Each text the widget draws, its lines and where it is.
+    const auto drawn = [](Rml::Element* e) {
+        std::vector<std::tuple<std::string, float, float>> texts;
+        const auto walk = [&](const auto& self, Rml::Element* at) -> void {
+            if (const auto* text = rmlui_dynamic_cast<Rml::ElementText*>(at))
+            {
+                std::string lines;
+                for (const Rml::ElementText::Line& line : text->GetLines())
+                    lines += line.text + "|";
+                const Rml::Vector2f where = at->GetAbsoluteOffset(Rml::BoxArea::Border);
+                texts.emplace_back(lines, where.x, where.y);
+            }
+            for (int i = 0; i < at->GetNumChildren(); ++i)
+                self(self, at->GetChild(i));
+        };
+        walk(walk, e);
+        return texts;
+    };
+    std::string was = markup(12.3f);
+    for (Rml::Element* e : widgets)
+        e->SetInnerRML(was);
+    rml.context->Update();
+    for (const float yalms : {12.4f, 13.9f, 47.0f, 99.9f, 10.0f, 11.1f})
+    {
+        const std::string now = markup(yalms);
+        CHECK(SetFigures(widget, was, now));
+        CHECK(!LayoutPeek::Due(bars[0]));
+        widgets[1]->SetInnerRML(now);
+        rml.context->Update();
+        CHECK(Words(widget).find(DistanceText(yalms)) != std::string::npos);
+        CHECK(drawn(widget) == drawn(widgets[1]));
+        was = now;
+    }
+    // Another count of figures, or any other change, is the widget's to draw again.
+    CHECK(!SetFigures(widget, was, markup(9.9f)));
+    std::snprintf(player.name, sizeof(player.name), "%s", "Tanyrux");
+    CHECK(!SetFigures(widget, was, markup(11.2f)));
+    CHECK(Words(widget).find(DistanceText(11.1f)) != std::string::npos);
+    // The texts set in place come out the same from a layout of RmlUi's own.
+    for (Rml::Element* e : widgets)
+        e->SetProperty(Rml::PropertyId::Width, Rml::Property(401.0f, Rml::Unit::PX));
+    rml.context->Update();
+    CHECK(drawn(widget) == drawn(widgets[1]));
     CHECK_EQ(rml.Said(), "");
 }
 

@@ -8,6 +8,9 @@
 #include "markup.h"
 #include "menu_document.h"
 
+#include <RmlUi/Core/ElementText.h>
+#include <RmlUi/Core/ElementUtilities.h>
+
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -35,6 +38,9 @@ namespace headsup
         constexpr uint32_t kLitTab         = 0x40; // the picked tab's fill: its accent at a quarter
         constexpr uint32_t kScrollTrack    = 0x1AFFFFFF, kScrollThumb = 0x73FFFFFF; // white, faint and less so
         constexpr float kSignArm = 0.5f, kSignBar = 0.12f; // a collapse chip's sign: its bars' length and width, of its side
+        // A steady span's figures, a digit each, centered in a cell of the widest digit's width.
+        constexpr std::string_view kFigureOpen = "<span class=\"fig\" style=\"width:";
+        constexpr const char* kFigureCells     = ".steady .fig";
         // The accent's alpha in the target's frame as it breathes, from and to, and in a lit title's glow.
         constexpr uint32_t kBreatheLow = 0x59, kBreatheHigh = 0xCC, kLitGlow = 0x80;
         // How a widget eases into its lit look.
@@ -140,7 +146,7 @@ namespace headsup
             std::string rml;
             for (const std::string_view piece : FigurePieces(text))
                 if (IsDigit(piece.front()))
-                    rml += "<span class=\"fig\" style=\"width:" + Px(digit) + ";\">" + std::string(piece) + "</span>";
+                    rml += std::string(kFigureOpen) + Px(digit) + ";\">" + std::string(piece) + "</span>";
                 else if (piece.find_first_not_of(' ') == std::string_view::npos)
                     for (size_t i = 0; i < piece.size(); ++i) rml += "&nbsp;";
                 else
@@ -628,7 +634,7 @@ namespace headsup
         css += ".cell{display:inline-block;white-space:pre;}";
         // Only a figure in its steady box: the second line of figures is a .fig too, and must stay a block as wide as
         // the text, or its runs line up against its own width (Job & EXP's earned EXP short of the bar's end).
-        css += ".steady{display:inline-block;white-space:pre;text-align:right;}.steady .fig{display:inline-block;text-align:center;}";
+        css += ".steady{display:inline-block;white-space:pre;text-align:right;}" + std::string(kFigureCells) + "{display:inline-block;text-align:center;}";
         css += ".line-icon{margin-left:" + Px(kLineIconGap) + ";}";
         css += ".smark{position:relative;}"; // a status's icon and its background, placed inside it
         css += ".line-icon.pic{margin-left:" + Px(kPictureGap) + ";}";
@@ -985,5 +991,43 @@ namespace headsup
         rml += "</div>";
         if (content.iconsRight) rml += icons;
         return rml + "</div>";
+    }
+
+    bool SetFigures(Rml::Element* widget, const std::string& was, const std::string& now)
+    {
+        if (was.size() != now.size()) return false;
+        std::vector<std::pair<size_t, char>> changed; // by the cell's place among the widget's
+        size_t cell = 0, from = 0;
+        for (size_t at = now.find(kFigureOpen); at != std::string::npos; at = now.find(kFigureOpen, at + 1), ++cell)
+        {
+            const size_t digit = now.find('>', at) + 1;
+            if (now.compare(from, digit - from, was, from, digit - from) != 0) return false;
+            if (was[digit] != now[digit]) changed.emplace_back(cell, now[digit]);
+            from = digit + 1;
+        }
+        if (now.compare(from, std::string::npos, was, from, std::string::npos) != 0) return false;
+        Rml::ElementList cells;
+        widget->QuerySelectorAll(cells, kFigureCells);
+        if (cells.size() != cell) return false;
+        for (const auto& [at, digit] : changed)
+        {
+            auto* text = rmlui_dynamic_cast<Rml::ElementText*>(cells[at]->GetFirstChild());
+            if (text == nullptr || text->GetLines().size() != 1) return false;
+        }
+        // Set as RmlUi's text inputs set theirs: a text set the usual way lays the whole document out again.
+        for (const auto& [at, digit] : changed)
+        {
+            auto* text = rmlui_dynamic_cast<Rml::ElementText*>(cells[at]->GetFirstChild());
+            const std::string glyph(1, digit);
+            const float shift = static_cast<float>(Rml::ElementUtilities::GetStringWidth(text, text->GetText()) -
+                                                   Rml::ElementUtilities::GetStringWidth(text, glyph)) / 2.0f;
+            const Rml::Vector2f line = text->GetLines().front().position;
+            text->SuppressAutoLayout();
+            text->SetText(glyph);
+            text->ClearLines();
+            text->AddLine(line, glyph);
+            text->SetOffset(text->GetRelativeOffset(Rml::BoxArea::Border) + Rml::Vector2f(shift, 0.0f), text->GetOffsetParent());
+        }
+        return true;
     }
 }

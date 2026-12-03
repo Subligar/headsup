@@ -72,6 +72,7 @@ namespace headsup
             std::vector<float> columns; // a widget of cells', as measured
             bool measured = false;
             WidgetContent drawn; // as its markup was made from: the target's is cut to its room
+            std::string markup;  // drawn's
             bool marked = false; // its markup is drawn's
             // The values RmlUi was last given, so each is given only when it changes.
             std::optional<float> left, width, marginLeft, marginRight, paddingLeft, paddingRight;
