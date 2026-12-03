@@ -66,10 +66,12 @@ namespace headsup
         return percent;
     }
 
-    bool UnsizedBonus(const StatusList& statuses, int level, int ownLevel)
+    uint32_t Paid(double before, int percent, int dedicationPower, std::optional<uint32_t> dedicationLeft)
     {
-        return statuses.Has(kDedicationEffect) || statuses.Has(kCorsairsRollEffect) || statuses.Has(kBustEffect) ||
-               (statuses.Has(kLevelSyncEffect) && ownLevel - level > kSyncPenaltyGrace);
+        double dedication = std::max(std::floor(before * dedicationPower / kPercent), 0.0);
+        if (dedicationLeft) dedication = std::min(dedication, static_cast<double>(*dedicationLeft));
+        const double bonus = dedication + std::floor(before * percent / kPercent);
+        return static_cast<uint32_t>(std::floor(std::max(before + bonus, 0.0)));
     }
 
     ExpSteps ExpFor(const ExpInputs& in)
@@ -100,8 +102,7 @@ namespace headsup
         s.chained = s.capped;
         if (in.chain && Difficulty(in.highestLevel, in.mobLevel) > Con::DecentChallenge)
             s.chained *= kChainMultipliers[std::min<size_t>(*in.chain + 1, std::size(kChainMultipliers) - 1)];
-        const double bonus = std::floor(s.chained * in.bonus.percent / kPercent);
-        s.exp              = static_cast<uint32_t>(std::floor(std::max(s.chained + bonus, 0.0)));
+        s.exp = Paid(s.chained, in.bonus.percent, in.bonus.dedicationPower, in.bonus.dedicationLeft);
         return s;
     }
 
@@ -119,11 +120,14 @@ namespace headsup
     {
         ExpParty party;
         for (const ExpMember& member : inZone)
+        {
+            party.allSeen = party.allSeen && member.fromMob.has_value();
             if (!member.fromMob || *member.fromMob < kExpRange)
             {
                 ++party.members;
                 party.highestLevel = std::max(party.highestLevel, member.level);
             }
+        }
         return party;
     }
 

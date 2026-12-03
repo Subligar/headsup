@@ -18,6 +18,7 @@
 #include "cursor_picture.h"
 #include "d3d_util.h"
 #include "debug_report.h"
+#include "exp_bonuses.h"
 #include "fish_case.h"
 #include "fonts.h"
 #include "game_font.h"
@@ -125,6 +126,8 @@ namespace
     constexpr const char* kNoteLog           = "headsup";  // the log's name in HeadsUp's logs folder, before its time
     constexpr const char* kThemesFolder      = "themes";  // and their saved top panel themes
     constexpr const char* kOutpostsFile      = "outposts.txt"; // every character's supply runs, as overseers told them
+    constexpr const char* kDedicationFile    = "dedication.txt"; // every character's Dedication cap left (exp_bonuses.h)
+    constexpr uint8_t kCorsairJob            = 17;               // Phoenix's JOB_COR
     constexpr const char* kIncludedFile      = "friends_excluded.txt"; // Friends Included, for every character alike
     constexpr const char* kTurnInsFile       = "guild_turnins.txt"; // today's guild point turn-ins, as Phoenix's site gave them
     constexpr const char* kTopPanelPage      = "toppanel"; // the settings window's page and card the Settings widget opens
@@ -635,6 +638,10 @@ class HeadsUp final : public IPlugin
     headsup::FrameStats m_FrameStats;
     headsup::ExpTracker m_Exp;
     headsup::ChainTracker m_Chain;
+    headsup::ExpBonuses m_Bonuses;
+    uint32_t m_BonusesOf    = 0;     // the character m_Bonuses is of
+    bool m_DedicationLoaded = false; // their saved Dedication was looked at
+    std::optional<headsup::DedicationSave> m_DedicationSaved;
     std::optional<std::pair<uint32_t, double>> m_LastDefeat; // the mob of the last defeat message, and when
     std::unordered_map<uint32_t, std::pair<int, double>> m_DeadLevels; // a dead mob's checked level, and when it died
 
@@ -739,6 +746,7 @@ public:
     {
         const headsup::CNumbers numbers;
         SavePending();
+        SaveDedication();
         SetScreenshot(false);
         HoldGameKeys(false);
         LockCursor(false);
@@ -1097,6 +1105,7 @@ public:
                 if (!injected) m_DamageMeter.Add(Now(), sent->actor, sent->damage);
             }
         if (!injected) TrackStatuses(id, data, size);
+        if (!injected && id == headsup::kActionPacket) BonusAction(data, size);
         const headsup::PacketFollowUp next = m_GameState.Received(id, data, size);
         if (next.zonedIn)
         {
@@ -1105,6 +1114,7 @@ public:
             m_Lookups.Zoned();
             m_PhTimers.Zoned();
             m_Chain.Reset();
+            SaveDedication();
             m_DeadLevels.clear();
             m_LastDefeat.reset();
             m_Case.reset();
@@ -1156,15 +1166,53 @@ public:
         return headsup::PartyInRange(std::span(members.data(), count));
     }
 
-    // What on you changes a kill's EXP: your gear, your Rhapsodies, and whether a bonus HeadsUp cannot size is on.
-    headsup::ExpBonus ExpBonusNow(const headsup::StatusList& statuses, int level, int ownLevel) const
+    std::array<uint16_t, headsup::kEquipSlotCount> EquippedItems() const
     {
-        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
         std::array<uint16_t, headsup::kEquipSlotCount> equipped{};
         for (uint32_t slot = 0; slot < headsup::kEquipSlotCount; ++slot) equipped[slot] = EquippedItem(slot);
+        return equipped;
+    }
+
+    // The percent HeadsUp reads straight off you: your gear's and your Rhapsodies'.
+    int KnownExpPercent() const
+    {
+        IPlayer* player       = m_AshitaCore->GetMemoryManager()->GetPlayer();
         const auto rhapsodies = std::ranges::count_if(headsup::kRhapsodyKeyItems, [&](uint16_t key) { return player->HasKeyItem(key); });
-        return headsup::ExpBonus{headsup::GearExpPercent(equipped) + headsup::kRhapsodyPercent * static_cast<int>(rhapsodies),
-            headsup::UnsizedBonus(statuses, level, ownLevel)};
+        return headsup::GearExpPercent(EquippedItems()) + headsup::kRhapsodyPercent * static_cast<int>(rhapsodies);
+    }
+
+    // The level you play at: while synced your party slot has the level first, as JobSample takes it.
+    int PlayedLevel() const
+    {
+        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
+        const bool synced = headsup::LevelSyncInBuffs(player->GetBuffs()) && party->GetMemberMainJobLevel(0) != 0;
+        return synced ? party->GetMemberMainJobLevel(0) : player->GetMainJobLevel();
+    }
+
+    int OwnLevel() const
+    {
+        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        return player->GetJobLevel(player->GetMainJob());
+    }
+
+    // What a kill of a mob gives you depends on, but its level, your chain and your bonuses.
+    headsup::ExpInputs ExpInputsFor(const headsup::ActorInfo* mob, uint32_t serverId, headsup::ExpParty& party)
+    {
+        IPlayer* player                    = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        const headsup::StatusList statuses = headsup::BuffIcons(player->GetBuffs());
+        headsup::ExpInputs in;
+        in.level        = PlayedLevel();
+        in.ownLevel     = OwnLevel();
+        party           = ExpPartyNow(mob);
+        in.highestLevel = std::max(party.highestLevel, in.level);
+        in.members      = std::max(party.members, 1);
+        const headsup::MobRecord* record = headsup::MobById(serverId);
+        in.mobBonus                      = record != nullptr ? record->expBonus : 0;
+        const headsup::ZoneRecord* zone  = headsup::KnownZone(m_Zone);
+        in.signet = statuses.Has(headsup::kSignetEffect) && zone != nullptr && zone->region <= headsup::kJeunoRegion;
+        in.cappedZone = headsup::LevelCappedZone(m_Zone) && statuses.Has(headsup::kLevelRestrictionEffect) && in.level < in.ownLevel;
+        return in;
     }
 
     // A kill of mob's EXP for you now, at each end of its level; none while its level is unknown.
@@ -1172,24 +1220,10 @@ public:
     {
         const headsup::MobExpLevel level = ExpLevelOf(mob.serverId, now);
         if (level.low == 0) return std::nullopt;
-        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
-        IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
-        const int16_t* buffs                = player->GetBuffs();
-        const headsup::StatusList statuses = headsup::BuffIcons(buffs);
-        // While synced your party slot has the level first, as JobSample takes it.
-        const bool synced = headsup::LevelSyncInBuffs(buffs) && party->GetMemberMainJobLevel(0) != 0;
-        headsup::ExpInputs in;
-        in.level                     = synced ? party->GetMemberMainJobLevel(0) : player->GetMainJobLevel();
-        in.ownLevel                  = player->GetJobLevel(player->GetMainJob());
-        const headsup::ExpParty seen = ExpPartyNow(&mob);
-        in.highestLevel              = std::max(seen.highestLevel, in.level);
-        in.members                   = std::max(seen.members, 1);
-        in.mobBonus                  = mob.mob != nullptr ? mob.mob->expBonus : 0;
-        const headsup::ZoneRecord* zone = headsup::KnownZone(m_Zone);
-        in.signet = statuses.Has(headsup::kSignetEffect) && zone != nullptr && zone->region <= headsup::kJeunoRegion;
-        in.cappedZone = headsup::LevelCappedZone(m_Zone) && statuses.Has(headsup::kLevelRestrictionEffect) && in.level < in.ownLevel;
+        headsup::ExpParty party;
+        headsup::ExpInputs in = ExpInputsFor(&mob, mob.serverId, party);
         if (const std::optional<headsup::ChainNow> chain = m_Chain.Now(now)) in.chain = chain->number;
-        in.bonus               = ExpBonusNow(statuses, in.level, in.ownLevel);
+        in.bonus               = m_Bonuses.Now(KnownExpPercent());
         in.mobLevel            = level.low;
         headsup::ExpInputs top = in;
         top.mobLevel           = level.high;
@@ -1199,9 +1233,10 @@ public:
     // The mob a gain is for: the one whose defeat came just before it, else your target.
     void GainedExp(const headsup::ExpGain& gain)
     {
-        const double now = Now();
-        uint32_t mob     = 0;
-        if (m_LastDefeat && now - m_LastDefeat->second <= kGainFollowsDefeat)
+        const double now     = Now();
+        uint32_t mob         = 0;
+        const bool defeated = m_LastDefeat && now - m_LastDefeat->second <= kGainFollowsDefeat;
+        if (defeated)
             mob = m_LastDefeat->first;
         else if (const headsup::ActorInfo* target = m_Tracker.FindIndex(m_CursorTargets.target);
                  target != nullptr && target->kind == headsup::EntityKind::Mob)
@@ -1210,8 +1245,92 @@ public:
         for (const headsup::ActorPtr actor : m_Tracker.Actors())
             if (const headsup::ActorInfo* seen = m_Tracker.Find(actor); mob != 0 && seen != nullptr && seen->serverId == mob)
                 info = seen;
-        m_Chain.Gained(now, gain, mob != 0 ? ExpLevelOf(mob, now) : headsup::MobExpLevel{}, ExpPartyNow(info).highestLevel);
+        const headsup::MobExpLevel level = mob != 0 ? ExpLevelOf(mob, now) : headsup::MobExpLevel{};
+        headsup::ExpParty party;
+        headsup::ExpInputs in = ExpInputsFor(info, mob, party);
+        // The EXP before bonuses at each level the mob could be, with the multiplier the message's chain had.
+        if (gain.chained) in.chain = gain.chain - 1;
+        std::vector<double> before;
+        for (int at = level.low; at > 0 && at <= level.high; ++at)
+        {
+            in.mobLevel = at;
+            before.push_back(headsup::ExpFor(in).chained);
+        }
+        m_Bonuses.Gained(before, KnownExpPercent(), gain.points, defeated && party.allSeen);
+        m_Chain.Gained(now, gain, level, party.highestLevel);
         m_DeadLevels.erase(mob);
+    }
+
+    // An action that changes your EXP bonuses: a ring used, a Corsair's Roll on you, a bust.
+    void BonusAction(const uint8_t* data, uint32_t size)
+    {
+        IParty* party      = m_AshitaCore->GetMemoryManager()->GetParty();
+        const uint32_t you = party->GetMemberServerId(0);
+        const std::optional<headsup::BonusAction> action = headsup::ParseBonusAction(data, size, you);
+        if (!action) return;
+        const int yourLevel = PlayedLevel();
+        // The Corsair's level counts as their main job's when it is COR, else as their subjob's.
+        int corLevel = yourLevel;
+        for (uint32_t m = 0; m < headsup::kPartyMembers; ++m)
+            if (party->GetMemberIsActive(m) != 0 && party->GetMemberServerId(m) == action->actor)
+                corLevel = party->GetMemberMainJob(m) == kCorsairJob ? party->GetMemberMainJobLevel(m) : party->GetMemberSubJobLevel(m);
+        const int phantom = headsup::PhantomRollOf(EquippedItems());
+        switch (action->kind)
+        {
+        case headsup::BonusAction::Kind::ItemUsed: m_Bonuses.ItemUsed(action->item); break;
+        case headsup::BonusAction::Kind::Rolled: m_Bonuses.Rolled(action->total, action->actor == you, phantom, corLevel, yourLevel); break;
+        case headsup::BonusAction::Kind::Bust: m_Bonuses.Bust(phantom, corLevel, yourLevel); break;
+        case headsup::BonusAction::Kind::RollLost: m_Bonuses.RollLost(); break;
+        }
+    }
+
+    // Each frame in game: what is on you. Once a character is loaded, a Dedication on them takes their saved cap if the
+    // save still holds; the save follows every change but its clock.
+    void UpdateBonuses()
+    {
+        IPlayer* player          = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
+        if (character != m_BonusesOf)
+        {
+            m_Bonuses.Reset();
+            m_BonusesOf        = character;
+            m_DedicationLoaded = false;
+            m_DedicationSaved.reset();
+        }
+        if (character == 0 || m_GameState.Loading() || player->GetIsZoning() != 0) return; // your buffs may be partway sent
+        const std::vector<headsup::ActiveStatus> statuses = headsup::ActiveStatuses(player->GetBuffs(),
+            player->GetStatusIcons(), player->GetStatusTimers(), UnixMsOf(std::chrono::system_clock::now()));
+        m_Bonuses.Seen(statuses, OwnLevel() - PlayedLevel());
+        if (!std::exchange(m_DedicationLoaded, true))
+        {
+            headsup::DedicationFile file = headsup::DedicationFileFrom(ReadText(DedicationPath()));
+            const auto on   = std::ranges::find(statuses, headsup::kDedicationEffect, &headsup::ActiveStatus::id);
+            const auto line = file.find(character);
+            if (on != statuses.end() && on->secondsLeft && line != file.end() && !m_Bonuses.Dedication() &&
+                headsup::SaveHolds(line->second, *on->secondsLeft))
+                m_Bonuses.Restore(line->second);
+            m_DedicationSaved = m_Bonuses.Dedication();
+            if (on == statuses.end() && line != file.end()) SaveDedication();
+            return;
+        }
+        const std::optional<headsup::DedicationSave> now = m_Bonuses.Dedication();
+        const auto key = [](const std::optional<headsup::DedicationSave>& s) {
+            return s ? std::optional(std::pair{s->item, s->left}) : std::nullopt;
+        };
+        if (key(now) != key(m_DedicationSaved)) SaveDedication();
+    }
+
+    // Writes this character's line of dedication.txt as the Dedication now is, with its seconds last seen.
+    void SaveDedication()
+    {
+        if (m_BonusesOf == 0 || !m_DedicationLoaded) return;
+        headsup::DedicationFile file = headsup::DedicationFileFrom(ReadText(DedicationPath()));
+        m_DedicationSaved            = m_Bonuses.Dedication();
+        if (m_DedicationSaved)
+            file[m_BonusesOf] = *m_DedicationSaved;
+        else
+            file.erase(m_BonusesOf);
+        if (!WriteText(DedicationPath(), headsup::DedicationFileText(file))) Note("could not save Dedication to " + DedicationPath() + ".");
     }
 
     void TrackStatuses(uint16_t id, const uint8_t* data, uint32_t size)
@@ -1341,7 +1460,11 @@ public:
             m_Notices.EndInvite();
             m_GameState.LoggedIn(); // the currencies are asked for again once in the game
             m_Chain.LoggedOut();
+            SaveDedication();
+            m_BonusesOf = 0;
         }
+        else
+            UpdateBonuses();
         const bool mapShown = headsup::MapShown(m_OpenWindows);
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
         StartRml();
@@ -2971,6 +3094,7 @@ private:
     }
 
     std::string OutpostsPath() { return ConfigPath(kOutpostsFile); }
+    std::string DedicationPath() { return ConfigPath(kDedicationFile); }
     std::string TurnInsPath() { return ConfigPath(kTurnInsFile); }
 
     // The saved turn-ins at first, a fetch's answer as it comes, and a fetch when the pattern day has moved on from

@@ -71,6 +71,9 @@ TEST(the_party_in_range_is_under_100_yalms_with_members_out_of_view_counted)
     const ExpParty party = PartyInRange(members);
     CHECK_EQ(party.members, 3);
     CHECK_EQ(party.highestLevel, 32);
+    CHECK(!party.allSeen);
+    const ExpMember seen[] = {{30, 10.0f}, {35, 100.0f}};
+    CHECK(PartyInRange(seen).allSeen);
 }
 
 TEST(a_plain_gain_from_an_even_match_starts_chain_0)
@@ -287,24 +290,6 @@ TEST(exp_gear_adds_its_percent)
     CHECK_EQ(GearExpPercent(worn), 1);
     const uint16_t none[] = {0, 12345};
     CHECK_EQ(GearExpPercent(none), 0);
-}
-
-TEST(a_bonus_headsup_cannot_size_makes_the_figure_rough)
-{
-    const auto with = [](uint16_t status) {
-        StatusList list;
-        list.Add(status);
-        return list;
-    };
-    CHECK(UnsizedBonus(with(kDedicationEffect), 30, 30));
-    CHECK(UnsizedBonus(with(kCorsairsRollEffect), 30, 30));
-    CHECK(UnsizedBonus(with(kBustEffect), 30, 30));
-    // Level Sync takes a share off past 10 levels under your own.
-    CHECK(UnsizedBonus(with(kLevelSyncEffect), 30, 41));
-    CHECK(!UnsizedBonus(with(kLevelSyncEffect), 30, 40));
-    constexpr uint16_t kSanction = 256, kSignet = 253; // Phoenix gives Sanction no bonus
-    CHECK(!UnsizedBonus(with(kSanction), 30, 30));
-    CHECK(!UnsizedBonus(with(kSignet), 30, 30));
 }
 
 TEST(the_figure_reads_exact_rough_or_as_a_range)

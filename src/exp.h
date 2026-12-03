@@ -29,6 +29,7 @@ namespace headsup
     struct ExpParty
     {
         int members = 0, highestLevel = 0;
+        bool allSeen = true; // every member's distance was known
     };
     // The members in your zone, you included, as the server counts them for a kill: a member out of view counts.
     ExpParty PartyInRange(std::span<const ExpMember> inZone);
@@ -50,17 +51,18 @@ namespace headsup
     // shortcut: the one item Phoenix's item_mods.sql gives EXP_BONUS (382), by hand; dump it with the items if more appear.
     constexpr GearPercent kExpBonusGear[] = {{27727, 1}};
     int GearExpPercent(std::span<const uint16_t> equipped);
-    // The one place that decides "~": Dedication, Corsair's Roll or Bust on you, or Level Sync more than
-    // kSyncPenaltyGrace levels under your own. Sanction gives nothing on Phoenix.
-    bool UnsizedBonus(const StatusList& statuses, int level, int ownLevel);
-
-    // The bonuses on you. unsized: one is on that HeadsUp cannot size, so the figure reads "~".
+    // The bonuses on you. unsized: one is on that HeadsUp has not sized yet, so the figure reads "~" (ExpBonuses).
     struct ExpBonus
     {
         int percent  = 0;
         bool unsized = false;
+        int dedicationPower = 0;                // percent
+        std::optional<uint32_t> dedicationLeft; // of its cap; none while unknown, taken as uncapped
         bool operator==(const ExpBonus&) const = default;
     };
+    // A kill's EXP from before, the EXP before bonuses: Dedication's share up to what is left of its cap, and the
+    // percents, each floored as Lua floors, the whole never below 0.
+    uint32_t Paid(double before, int percent, int dedicationPower, std::optional<uint32_t> dedicationLeft);
     struct ExpInputs
     {
         int level        = 0;     // the level you play at (synced or capped)

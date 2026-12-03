@@ -218,6 +218,27 @@ TEST(the_target_pop_out_lists_the_exps_steps_that_changed_it)
     CHECK(said.back().ends_with("95-140 EXP"));
 }
 
+TEST(the_target_pop_out_names_a_dedication_and_what_is_left_of_its_cap)
+{
+    Settings settings;
+    const ActorInfo goblin = Goblin();
+    BarState state;
+    state.target    = &goblin;
+    state.targetExp = Solo140();
+    const auto lines = [&] { return Lines(BarPopupContent(BarWidget::Target, state, settings).sections[0]); };
+    const size_t plain = lines().size();
+    // 140 + 70 at 50%, 1,930 of its cap left.
+    ExpEstimate dedicated              = Solo140();
+    dedicated.in.bonus.dedicationPower = 50;
+    dedicated.in.bonus.dedicationLeft  = 1930;
+    dedicated.low = dedicated.high = ExpFor(dedicated.in);
+    state.targetExp                    = dedicated;
+    std::vector<std::string> said      = lines();
+    CHECK_EQ(said.size(), plain + 1);
+    CHECK(said[said.size() - 2].find("1,930") != std::string::npos);
+    CHECK(said.back().ends_with("210 EXP"));
+}
+
 TEST(the_targets_exp_is_worked_out_only_while_a_shown_target_widget_shows_it)
 {
     Settings settings;
