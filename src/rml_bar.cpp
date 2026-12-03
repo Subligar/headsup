@@ -31,6 +31,7 @@ namespace headsup
         constexpr int kFewLetters = 3;     // the least of the target's name worth its room on the bar
         constexpr const char* kCapital = "H"; // its ink is a font's capitals'
         constexpr const char* kDocumentName      = "top panel";
+        constexpr const char* kBodyScrollKey     = "body/"; // before a popup's scope: what its cards are scrolled by
 
         void Set(Rml::Element* element, Rml::PropertyId property, std::optional<float>& was, float value)
         {
@@ -622,10 +623,13 @@ namespace headsup
         if (preview == SettingsPreview::Cards) room->cardsLeft = anchor->x + anchor->width / 2.0f > screenWidth / 2.0f;
         // Inside the clear space PlacePopup keeps either side; a popup with settings keeps their width.
         const float across = settings ? std::numeric_limits<float>::infinity() : screenWidth - 2.0f * (m.gap + out);
+        const std::string bodyKey = kBodyScrollKey + PopupScope(open);
+        const auto scrolled       = input.Scrolled().find(bodyKey);
         PopupKey key{preview == SettingsPreview::Cards ? PreviewPopupContent(open, state, look.settings)
                                                        : PanelPopupContent(open, state, look.settings),
             pinned, m.height, m.popupText,
-            PopupRoom(barBottom, screenHeight, m.gap, out), std::min(popup.widest, across), room, across};
+            PopupRoom(barBottom, screenHeight, m.gap, out), std::min(popup.widest, across), room, across,
+            scrolled == input.Scrolled().end() ? 0 : scrolled->second};
         bool fresh                = false;
         const FittedPopup& fitted = popup.layout.Get(std::move(key), [&](const PopupKey& k) {
             fresh           = true;
@@ -633,7 +637,7 @@ namespace headsup
                 sized.metrics = at;
                 return LayoutPopup(k.content, at, k.pinned, measure, k.room, k.least, k.settings);
             });
-            CutPopup(fit.layout, k.room, fit.metrics.popupPadding);
+            ScrollPopup(fit.layout, k.room, fit.metrics, k.scrolled, bodyKey);
             return fit;
         });
         const PopupLayout& pl = fitted.layout;

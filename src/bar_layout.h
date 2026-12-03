@@ -128,7 +128,8 @@ namespace headsup
     // drawn ring pixels around it stays gap from the bar and the screen's edges.
     BarRect PlacePopup(const BarRect& widget, float barHeight, float width, float height, float screenWidth,
                        float screenHeight, float gap, float ring);
-    // The height PlacePopup cuts a popup to: negative when the screen has no room under the bar.
+    // The room under the bar PlacePopup keeps a popup in, which a taller one's cards scroll in: negative when the
+    // screen has none.
     float PopupRoom(float barHeight, float screenHeight, float gap, float ring);
     // The longest start of text that fits width, with "..." when it was cut; empty when no start of it fits with "...".
     std::string FitText(const std::string& text, float width, FunctionRef<float(const std::string&)> measure);
@@ -182,7 +183,8 @@ namespace headsup
         // The popups to draw, the last on top: each pinned one in the order it was pinned, then the hovered one.
         std::vector<PanelWidget> Shown() const;
         // The wheel turned notches toward the player: true when the pointer, where it last moved, is over a part of a
-        // popup that scrolls, which then scrolls kLinesPerNotch lines a notch, no further than its ends.
+        // popup that scrolls, which then scrolls kLinesPerNotch lines a notch, no further than its ends; one at its end
+        // that way leaves it to the next part under the pointer, the cards around a socket.
         bool Wheel(int notches);
         // A left press on a scrollbar's track drags its thumb, from where it was pressed on it or, off it, from its
         // middle, which jumps there; moves drag it, held, until the button goes up.

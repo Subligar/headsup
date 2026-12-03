@@ -431,6 +431,34 @@ TEST(a_previewed_pop_outs_cards_are_drawn_in_one_box_scaled_about_the_titles_foo
     CHECK(plain.find(kPreviewClass) == std::string::npos && !plain.ends_with("</div></div>"));
 }
 
+TEST(a_scrolling_pop_outs_cards_are_clipped_to_its_view_and_its_title_and_scrollbar_are_not)
+{
+    Settings settings;
+    const BarLook look = LookOf(BarTheme::PhoenixGold, settings);
+    PopupLayout layout;
+    layout.width = 220.0f, layout.height = 120.0f;
+    PopupPiece title;
+    title.kind = PopupPiece::Kind::Text, title.x = 16.0f, title.y = 16.0f, title.width = 80.0f, title.height = 24.0f;
+    title.span = Text("Mule"), title.font = PopupFont::Title;
+    PopupPiece track;
+    track.kind = PopupPiece::Kind::ScrollTrack, track.x = 210.0f, track.y = 48.0f, track.width = 4.0f, track.height = 56.0f;
+    PopupPiece card;
+    card.kind = PopupPiece::Kind::Card, card.x = 16.0f, card.y = 30.0f, card.width = 100.0f, card.height = 90.0f, card.line = 1;
+    PopupPiece value = title;
+    value.span = Text("50%"), value.font = PopupFont::Text, value.y = 60.0f, value.line = 1;
+    layout.pieces = {title, track, card, value};
+    layout.view   = BarRect{0.0f, 48.0f, 220.0f, 56.0f};
+    const std::string rml = PopupRml(layout, look, PopupFaces{});
+    // Clipped to the view, then moved back up by its top: each card's piece where the layout put it in the popup.
+    const size_t at = rml.find("<div class=\"p\" style=\"left:0px;top:48px;width:220px;height:56px;clip:always;\">"
+                               "<div class=\"p\" style=\"left:0px;top:-48px;width:220px;height:120px;\">");
+    CHECK(at != std::string::npos && rml.find("Mule") < at && rml.find("class=\"p track\"") < at);
+    CHECK(rml.find("<div class=\"p card\" style=\"left:16px;top:30px;") > at && rml.find("50%") > at);
+    CHECK(rml.ends_with("</div></div></div>")); // the value's own close, then the two boxes'
+    layout.view = BarRect{};
+    CHECK(PopupRml(layout, look, PopupFaces{}).find("clip:") == std::string::npos);
+}
+
 TEST(the_popup_document_styles_its_faces_and_boxes_from_the_look)
 {
     Settings settings;

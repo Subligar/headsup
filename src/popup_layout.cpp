@@ -942,20 +942,56 @@ namespace headsup
         return l;
     }
 
-    void CutPopup(PopupLayout& layout, float height, float padding)
+    void ScrollPopup(PopupLayout& layout, float room, const BarMetrics& metrics, size_t scrolled, std::string key)
     {
-        if (layout.height <= height) return;
-        std::vector<bool> kept(layout.lines.size());
-        float bottom = padding;
-        for (size_t i = 0; i < layout.lines.size(); ++i)
+        if (layout.height <= room || layout.preview) return;
+        const auto inCards = [](const auto& part) { return part.line > 0; };
+        float top = layout.height;
+        for (const PopupPiece& piece : layout.pieces)
+            if (inCards(piece)) top = std::min(top, piece.y);
+        // In whole pixels, as the pieces are drawn: the view's box takes it back off them.
+        top              = std::round(top);
+        const float pad  = metrics.popupPadding, tall = room - pad - top;
+        if (tall <= 0.0f)
         {
-            kept[i] = i == 0 || layout.lines[i].bottom <= height - padding;
-            if (kept[i]) bottom = std::max(bottom, layout.lines[i].bottom);
+            std::erase_if(layout.pieces, inCards);
+            std::erase_if(layout.chips, inCards);
+            std::erase_if(layout.scrolls, inCards);
+            layout.height = layout.lines[0].bottom + pad;
+            return;
         }
-        std::erase_if(layout.pieces, [&](const PopupPiece& piece) { return !kept[piece.line]; });
-        std::erase_if(layout.chips, [&](const PopupTabChip& chip) { return !kept[chip.line]; });
-        std::erase_if(layout.scrolls, [&](const PopupScroll& scroll) { return !kept[scroll.line]; });
-        layout.height = bottom + padding;
+        const float over = layout.height - room, step = std::round(metrics.popupText + metrics.rowGap);
+        const float down = std::min(static_cast<float>(scrolled) * step, over);
+        // What is moved out of the view takes no press there.
+        const auto cut = [&](float& y, float& height) {
+            const float from = std::max(y - down, top);
+            height           = std::min(y - down + height, top + tall) - from;
+            y                = from;
+        };
+        for (PopupPiece& piece : layout.pieces)
+            if (inCards(piece)) piece.y -= down;
+        for (PopupTabChip& chip : layout.chips)
+            if (inCards(chip)) cut(chip.y, chip.height);
+        for (PopupScroll& scroll : layout.scrolls)
+            if (inCards(scroll))
+            {
+                cut(scroll.y, scroll.height);
+                scroll.grip.y -= down;
+            }
+        std::erase_if(layout.chips, [](const PopupTabChip& chip) { return chip.height <= 0.0f; });
+        std::erase_if(layout.scrolls, [](const PopupScroll& scroll) { return scroll.height <= 0.0f; });
+        // A scrollbar down the right padding beside the cards, its thumb the view's share of them.
+        const float bar   = std::max(1.0f, std::round(metrics.popupText * kScrollbar));
+        const float thumb = tall * tall / (tall + over);
+        const float x     = layout.width - (pad + bar) / 2.0f;
+        const auto first  = std::ranges::find_if(layout.pieces, inCards);
+        layout.pieces.insert(first, {PopupPiece{PopupPiece::Kind::ScrollTrack, x, top, bar, tall, {}},
+                                        PopupPiece{PopupPiece::Kind::ScrollThumb, x, top + (tall - thumb) * down / over, bar, thumb, {}}});
+        // Last, so the wheel finds a socket under the pointer first.
+        layout.view = BarRect{0.0f, top, layout.width, tall};
+        layout.scrolls.push_back(PopupScroll{std::move(key), 0.0f, top, layout.width, tall, 0,
+            static_cast<size_t>(std::ceil(over / step)), BarRect{layout.width - pad, top, pad, tall}, thumb});
+        layout.height = room;
     }
 
     FittedPopup FitPopupAcross(const BarMetrics& metrics, float across, FunctionRef<PopupLayout(const BarMetrics&)> layOut)

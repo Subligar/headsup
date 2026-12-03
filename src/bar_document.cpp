@@ -819,9 +819,19 @@ namespace headsup
         rml += "<div id=\"panel\" style=\"" + size(layout.width, layout.height) + "\">" + kArtRml + "</div>";
         // Previewed cards keep their places inside one box the popup's size, scaled about the title's foot and moved to
         // the middle; the pieces come line by line, so every card's are in it.
-        bool boxed = false;
+        bool boxed = false, clipped = false;
         for (const PopupPiece& piece : layout.pieces)
         {
+            // Scrolling cards are cut to the view inside a box the popup's size moved back by the view's corner, so
+            // each keeps its place. Overflow alone clips only what passes a box's right or foot: what scrolled up
+            // would cover the title. A box of no width would wrap its text at every figure.
+            if (layout.view.height > 0.0f && !clipped && piece.line > 0)
+            {
+                clipped = true;
+                rml += "<div class=\"p\" style=\"" + BoxAt(layout.view.x, layout.view.y, layout.view.width, layout.view.height) +
+                       "clip:always;\"><div class=\"p\" style=\"left:" + Px(-std::round(layout.view.x)) + ";top:" +
+                       Px(-std::round(layout.view.y)) + ";" + size(layout.width, layout.height) + "\">";
+            }
             if (layout.preview && !boxed && piece.line > 0)
             {
                 boxed = true;
@@ -926,6 +936,7 @@ namespace headsup
             }
         }
         if (boxed) rml += "</div>";
+        if (clipped) rml += "</div></div>";
         return rml;
     }
 

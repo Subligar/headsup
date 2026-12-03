@@ -114,7 +114,7 @@ namespace headsup
             bool operator==(const HelpBarKey&) const = default;
         };
         // A popup's layout follows its content, its pin, the bar's height and its text size, which pick its sizes,
-        // the room below the bar, which cuts it, and the room across the screen, which shrinks it.
+        // the room below the bar, which its cards scroll in, and the room across the screen, which shrinks it.
         struct HelpBarFit
         {
             HelpBarText text;
@@ -130,6 +130,7 @@ namespace headsup
             float least     = 0.0f;
             std::optional<SettingsRoom> settings;
             float across = 0.0f;
+            size_t scrolled = 0; // the lines its cards are scrolled
             bool operator==(const PopupKey&) const = default;
         };
         // A font's line as GDI draws it, which the popups are laid out by (its height, and its ink's top and bottom

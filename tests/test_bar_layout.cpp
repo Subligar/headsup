@@ -1031,6 +1031,48 @@ TEST(the_wheel_over_a_popups_scrolling_area_scrolls_it_three_lines_a_notch)
     CHECK(!wheel(1) && c.input.Scrolled().at("By Element/Dark") == 4);
 }
 
+// A socket inside a popup whose cards scroll: the wheel scrolls the socket, then the cards once the socket is at its end
+// that way, and the cards alone where the socket is not.
+TEST(the_wheel_scrolls_a_popups_cards_once_the_socket_under_it_is_at_its_end)
+{
+    Clicks c;
+    CHECK(!c.Take(WM_MOUSEMOVE, kOnBarY));
+    SetPopup(c.input, BarRect{760.0f, 44.0f, 400.0f, 300.0f}, {},
+        {BarScroll{"By Element/Dark", BarRect{770.0f, 150.0f, 380.0f, 120.0f}, 4, BarRect{1140.0f, 155.0f, 10.0f, 110.0f}, 30.0f},
+            BarScroll{"body/of-target", BarRect{760.0f, 80.0f, 400.0f, 250.0f}, 20, BarRect{1150.0f, 80.0f, 10.0f, 250.0f}, 100.0f}});
+    const auto wheel = [&](int notches) {
+        return c.clicks.Take(WM_MOUSEWHEEL, static_cast<uint32_t>(static_cast<uint16_t>(-notches * 120)) << 16, 0.0f, 0.0f,
+            true, false, false);
+    };
+    const auto scrolled = [&](const char* key) { return c.input.Scrolled().count(key) ? c.input.Scrolled().at(key) : 0; };
+    CHECK(!c.Take(WM_MOUSEMOVE, 200.0f)); // over the socket
+    CHECK(wheel(1) && scrolled("By Element/Dark") == 3 && scrolled("body/of-target") == 0);
+    CHECK(wheel(1) && scrolled("By Element/Dark") == 4 && scrolled("body/of-target") == 0);
+    CHECK(wheel(1) && scrolled("By Element/Dark") == 4 && scrolled("body/of-target") == 3);
+    CHECK(wheel(-2) && scrolled("By Element/Dark") == 0 && scrolled("body/of-target") == 3);
+    CHECK(wheel(-1) && scrolled("By Element/Dark") == 0 && scrolled("body/of-target") == 0);
+    CHECK(wheel(-1) && scrolled("body/of-target") == 0); // both at their tops: still the popup's wheel
+    CHECK(!c.Take(WM_MOUSEMOVE, 100.0f)); // the cards above the socket
+    CHECK(wheel(1) && scrolled("By Element/Dark") == 0 && scrolled("body/of-target") == 3);
+}
+
+// A socket scrolled partly under a popup's title keeps its whole track to drag along, but only the part that shows
+// takes a press.
+TEST(a_press_on_a_sockets_track_where_it_is_under_the_title_starts_no_drag)
+{
+    Clicks c;
+    CHECK(!c.Take(WM_MOUSEMOVE, kOnBarY));
+    SetPopup(c.input, BarRect{760.0f, 44.0f, 400.0f, 300.0f}, {},
+        {BarScroll{"By Element/Dark", BarRect{770.0f, 90.0f, 380.0f, 180.0f}, 30, BarRect{950.0f, 50.0f, 20.0f, 200.0f}, 50.0f}});
+    CHECK(!c.Take(WM_MOUSEMOVE, 75.0f));
+    CHECK(c.Take(WM_LBUTTONDOWN, 75.0f)); // on its thumb, under the title: the popup's, but no drag
+    CHECK(!c.input.Dragging());
+    CHECK(c.Take(WM_LBUTTONUP, 75.0f));
+    CHECK(c.Take(WM_LBUTTONDOWN, 150.0f)); // on its track in view: a jump and a drag
+    CHECK(c.input.Dragging() && c.input.Scrolled().at("By Element/Dark") > 0);
+    CHECK(c.Take(WM_LBUTTONUP, 150.0f));
+}
+
 TEST(a_closed_popup_opens_again_scrolled_to_its_top)
 {
     Clicks c;
