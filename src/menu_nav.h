@@ -30,18 +30,20 @@ namespace headsup
     constexpr int kNoList = -1;
 
     // A selectable element of a window, in the screen's pixels. list: which list it is an entry of, or kNoList; shown:
-    // whether an entry is inside its list's scrolled view.
+    // whether an entry is inside its list's scrolled view; listTop and listBottom: an entry's list's own edges, none
+    // when both are 0.
     struct NavBox
     {
         float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
         int list   = kNoList;
         bool shown = true;
+        float listTop = 0.0f, listBottom = 0.0f;
     };
 
     // The element a move goes to from current, by its index in boxes; none when nothing lies that way. Up and Down in a
-    // list step through its entries in their order, from its last to its first and back. Anything else goes to the
-    // nearest box wholly past current's edge that way, the one nearest across preferred, and never to another list's
-    // entry scrolled out of view.
+    // list step through its entries in their order, and past its first or last go on from the list's own edge as from
+    // any box. Anything else goes to the nearest box wholly past current's edge that way, the one nearest across
+    // preferred, and never to another list's entry scrolled out of view.
     std::optional<size_t> NextFocus(std::span<const NavBox> boxes, size_t current, MenuAction move);
 
     // Where an input came from, as Ashita hands it over.
@@ -97,9 +99,13 @@ namespace headsup
         std::map<std::pair<InputSource, uint32_t>, bool> m_Down; // the keys and buttons down: whether their press was kept
     };
 
-    // Whether a key goes to the windows' input rather than to the text box that has the keyboard (typing): Enter and
-    // Escape do in a game window's box (windowsBox), so they act once a press there too, however long they are held.
-    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox);
+    // Whether a key goes to the windows' input rather than to the text box that has the keyboard (typing) or the game's
+    // chat line (chatOpen): Enter and Escape do in a game window's box (windowsBox), so they act once a press there too,
+    // however long they are held.
+    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox, bool chatOpen);
+    // Whether an open window holds the whole keyboard from the game's DirectInput: not while the game's chat line is
+    // open or a key that opens it is down (keyDown, by its virtual key), which the game must read.
+    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown);
 
     // The actions inputs ask for, a held d-pad repeating its move.
     class MenuInput

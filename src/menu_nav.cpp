@@ -4,6 +4,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <tuple>
 
 namespace headsup
 {
@@ -31,17 +32,14 @@ namespace headsup
 
         std::optional<size_t> StepInList(std::span<const NavBox> boxes, size_t current, bool down)
         {
-            const size_t count = boxes.size();
-            for (size_t step = 1; step < count; ++step)
-            {
-                const size_t at = down ? (current + step) % count : (current + count - step) % count;
+            for (size_t at = current; down ? ++at < boxes.size() : at-- > 0;)
                 if (boxes[at].list == boxes[current].list) return at;
-            }
             return std::nullopt;
         }
 
         // Windows' virtual keys, which a pure file cannot take from its headers.
         constexpr uint32_t kKeyLeft = 0x25, kKeyUp = 0x26, kKeyRight = 0x27, kKeyDown = 0x28, kKeyEnter = 0x0D, kKeyEscape = 0x1B;
+        constexpr std::array kChatKeys{uint32_t{0x20}, uint32_t{0xBF}}; // Space and '/': each opens the game's chat line
         // Ashita's XInput numbers: a button is its bit's place in XINPUT_GAMEPAD's wButtons, then the triggers (16, 17)
         // and the sticks' axes.
         constexpr uint32_t kPadUp = 0, kPadDown = 1, kPadLeft = 2, kPadRight = 3, kPadStart = 4, kPadBack = 5, kPadLeftThumb = 6,
@@ -175,18 +173,24 @@ namespace headsup
     std::optional<size_t> NextFocus(std::span<const NavBox> boxes, size_t current, MenuAction move)
     {
         if (current >= boxes.size() || !(Vertical(move) || Across(move))) return std::nullopt;
-        const NavBox& from = boxes[current];
-        if (Vertical(move) && from.list != kNoList) return StepInList(boxes, current, move == MenuAction::Down);
+        NavBox from = boxes[current];
+        if (Vertical(move) && from.list != kNoList)
+        {
+            if (const std::optional<size_t> next = StepInList(boxes, current, move == MenuAction::Down)) return next;
+            if (from.listTop != 0.0f || from.listBottom != 0.0f) std::tie(from.top, from.bottom) = std::pair(from.listTop, from.listBottom);
+        }
         std::optional<size_t> best;
-        float bestScore = 0.0f;
+        std::pair bestScore{0.0f, 0.0f};
         for (size_t i = 0; i < boxes.size(); ++i)
         {
             const NavBox& to = boxes[i];
             const float gap  = GapFrom(from, to, move);
-            if (i == current || !to.shown || gap < -kTouching) continue;
-            const float across = Vertical(move) ? std::abs((to.left + to.right) - (from.left + from.right)) / 2.0f
-                                                : std::abs((to.top + to.bottom) - (from.top + from.bottom)) / 2.0f;
-            const float score = gap + kCrossWeight * across;
+            if (i == current || !to.shown || gap < -kTouching || (to.list != kNoList && to.list == from.list)) continue;
+            const float middles = Vertical(move) ? std::abs((to.left + to.right) - (from.left + from.right)) / 2.0f
+                                                 : std::abs((to.top + to.bottom) - (from.top + from.bottom)) / 2.0f;
+            // Up and down count a box reaching over or under it as in line, however wide; the middles settle a tie.
+            const float across = Vertical(move) ? std::max({0.0f, to.left - from.right, from.left - to.right}) : middles;
+            const std::pair score{gap + kCrossWeight * across, middles};
             if (!best || score < bestScore)
             {
                 best      = i;
@@ -262,10 +266,15 @@ namespace headsup
         return pressed ? action : MenuAction::None;
     }
 
-    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox)
+    bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox, bool chatOpen)
     {
         const MenuAction action = KeyAction(vk);
-        return !typing || (windowsBox && (action == MenuAction::Confirm || action == MenuAction::Cancel));
+        return (!typing && !chatOpen) || (windowsBox && (action == MenuAction::Confirm || action == MenuAction::Cancel));
+    }
+
+    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown)
+    {
+        return open && !chatOpen && std::none_of(kChatKeys.begin(), kChatKeys.end(), keyDown);
     }
 
     MenuAction MenuInput::Feed(const MenuEvent& event, double now)

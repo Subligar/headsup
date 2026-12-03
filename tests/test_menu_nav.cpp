@@ -35,20 +35,30 @@ namespace
     };
 }
 
-TEST(down_and_up_step_through_a_list_and_wrap_at_its_ends)
+TEST(down_and_up_step_through_a_list_and_stop_at_its_ends)
 {
     CHECK(NextFocus(kWindow, kEntry0, MenuAction::Down) == kEntry1);
     CHECK(NextFocus(kWindow, kEntry1, MenuAction::Up) == kEntry0);
     // Its own entries scrolled out of view are still reached: the list scrolls to them.
     CHECK(NextFocus(kWindow, kEntry2, MenuAction::Down) == kEntry3);
-    CHECK(NextFocus(kWindow, kEntry3, MenuAction::Down) == kEntry0);
-    CHECK(NextFocus(kWindow, kEntry0, MenuAction::Up) == kEntry3);
+    // Nothing is past its ends.
+    CHECK(!NextFocus(kWindow, kEntry3, MenuAction::Down));
+    CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Up));
 }
 
-TEST(a_list_of_one_entry_has_nowhere_to_wrap_to)
+TEST(past_a_lists_end_the_move_goes_to_what_lies_past_the_list_itself)
+{
+    // A list from 0 to 200 of two entries, a button beside its second entry and one under the list.
+    const std::vector<NavBox> boxes{{0, 0, 100, 20, 0, true, 0, 200}, {0, 25, 100, 45, 0, true, 0, 200}, {120, 50, 200, 70}, {0, 220, 100, 240},
+        {0, -40, 100, -20}};
+    CHECK(NextFocus(boxes, 1, MenuAction::Down) == size_t{3});
+    CHECK(NextFocus(boxes, 0, MenuAction::Up) == size_t{4});
+}
+
+TEST(a_list_of_one_entry_moves_past_it_both_ways)
 {
     const std::vector<NavBox> boxes{{0, 0, 100, 20, 0}, {0, 40, 100, 60}};
-    CHECK(!NextFocus(boxes, 0, MenuAction::Down));
+    CHECK(NextFocus(boxes, 0, MenuAction::Down) == size_t{1});
     CHECK(!NextFocus(boxes, 0, MenuAction::Up));
 }
 
@@ -86,6 +96,16 @@ TEST(nothing_that_way_moves_nowhere)
     CHECK(!NextFocus(kWindow, kOtherShown, MenuAction::Right));
     CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Left));
     CHECK(!NextFocus(kWindow, kEntry0, MenuAction::Confirm));
+}
+
+TEST(up_and_down_take_the_nearest_box_over_or_under_it_however_wide)
+{
+    // A search bar across the window just over a narrow list's entry, and a tab further up in line with the entry.
+    const std::vector<NavBox> boxes{{0, 100, 50, 120}, {0, 60, 400, 80}, {0, 0, 60, 20}};
+    CHECK(NextFocus(boxes, 0, MenuAction::Up) == size_t{1});
+    // Of two as near that both reach over it, the one whose middle is nearer its own wins.
+    const std::vector<NavBox> two{{100, 100, 150, 120}, {0, 60, 140, 80}, {110, 60, 400, 80}};
+    CHECK(NextFocus(two, 0, MenuAction::Up) == size_t{1});
 }
 
 TEST(only_a_box_wholly_past_the_edge_counts)
@@ -342,8 +362,31 @@ TEST(while_a_game_windows_text_box_has_the_keyboard_only_enter_and_escape_go_to_
     constexpr uint32_t kEnter = 0x0D, kEscape = 0x1B, kLeft = 0x25, kDown = 0x28; // Windows' virtual keys
     for (const uint32_t key : {kEnter, kEscape, kLeft, kDown, uint32_t{'C'}})
     {
-        CHECK(WindowsHearKey(key, false, false));  // no text box has it
-        CHECK(!WindowsHearKey(key, true, false)); // the settings window's
-        CHECK_EQ(WindowsHearKey(key, true, true), key == kEnter || key == kEscape);
+        CHECK(WindowsHearKey(key, false, false, false));  // no text box has it
+        CHECK(!WindowsHearKey(key, true, false, false)); // the settings window's
+        CHECK_EQ(WindowsHearKey(key, true, true, false), key == kEnter || key == kEscape);
     }
+}
+
+TEST(while_the_games_chat_line_is_open_every_key_goes_to_the_game_but_a_game_windows_box_keeps_enter_and_escape)
+{
+    constexpr uint32_t kEnter = 0x0D, kEscape = 0x1B, kLeft = 0x25, kDown = 0x28; // Windows' virtual keys
+    for (const uint32_t key : {kEnter, kEscape, kLeft, kDown, uint32_t{'C'}})
+    {
+        CHECK(!WindowsHearKey(key, false, false, true));
+        CHECK_EQ(WindowsHearKey(key, true, true, true), key == kEnter || key == kEscape); // clicked into after
+    }
+}
+
+TEST(an_open_game_window_holds_the_keyboard_from_the_game_but_not_while_its_chat_line_is_open_or_space_or_slash_is_down)
+{
+    constexpr uint32_t kSpace = 0x20, kSlash = 0xBF, kEnter = 0x0D; // Windows' virtual keys, '/' on a US keyboard
+    const auto down = [](std::optional<uint32_t> held) { return [held](uint32_t key) { return key == held; }; };
+    CHECK(WindowsHoldKeyboard(true, false, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(false, false, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(true, true, down(std::nullopt)));
+    CHECK(!WindowsHoldKeyboard(true, false, down(kSpace)));
+    CHECK(!WindowsHoldKeyboard(true, false, down(kSlash)));
+    CHECK(WindowsHoldKeyboard(true, false, down(kEnter))); // the windows' Confirm
+    CHECK(WindowsHoldKeyboard(true, false, down(uint32_t{'C'})));
 }

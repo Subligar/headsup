@@ -125,6 +125,13 @@ namespace headsup
                EscapedRml(title) + "\">!</span>";
     }
 
+    std::string TipMarkup(std::string_view title, std::string_view text)
+    {
+        return (title.empty() ? std::string() : std::string("<div class=\"") + kTipTitleClass + "\"><span class=\"" + kSendsPacketsClass + "\">!</span>" +
+                                                    EscapedRml(title) + "</div>") +
+               EscapedRml(text);
+    }
+
     std::string Form::Id(std::string_view name)
     {
         std::string id = Named(name);

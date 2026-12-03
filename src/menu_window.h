@@ -3,6 +3,7 @@
 #include "menu_document.h"
 #include "menu_nav.h"
 #include "native_locate.h"
+#include "plate_image.h"
 
 #include <RmlUi/Core.h>
 
@@ -19,58 +20,93 @@ namespace headsup
         std::string name, rml;
     };
 
-    // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs), the markup
-    // under them, and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
+    // One of HeadsUp's game windows: its title, its tabs from left to right (a window of one shows no tabs; one with no
+    // title shows them in the title bar), its bar's markup (kGameBarId: a box under the window, as wide, shown while it
+    // holds anything), and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
-    // press of kGameCancelId, and Cancel closes nothing.
+    // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
+    // text, its tip scale the details it shows.
     struct GameWindowSpec
     {
         std::string id, title;
         std::vector<GameTab> tabs;
-        std::string footer;
+        std::string bar;
         std::string settingsPage, settingsCard;
         std::string style{};
         bool ownsCancel = false;
+        float scale = 1.0f, tipScale = 1.0f;
     };
 
     // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a picked one is
-    // lit as the selection is, wherever the selection is. Its picture, an image's source, stands before the first cell
-    // and is loaded as its row comes near the view, then kept (kGamePicturesKept); none when empty. Its details are
-    // markup, as GameDetailsAttribute's.
+    // lit as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
+    // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
+    // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
+    // GameDetailsAttribute's. Its look is a class of its window's own style, GameLookStyle's for a color. With a star, a star stands at its right,
+    // filled when true and under the pointer; a click on it is a press of StarPress and not of the entry.
     struct GameEntry
     {
         std::vector<std::string> cells;
         bool dim = false, picked = false;
         std::string picture{};
         std::string details{};
+        std::optional<std::string> lead{};
+        std::string look{};
+        std::optional<bool> star{};
     };
 
-    // A window's content. A list's entries are "<id>-<n>" from 0; a row's parts stand side by side, a column's one
-    // under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; selected,
-    // it has the keyboard, and Enter in it is a press of its id. One that takes the arrows keeps the selection on them:
-    // each is a press of ArrowPress (the keyboard's Left and Right still move its caret).
+    // A window's content. A list shows its rows before it scrolls, and its entries are "<id>-<n>" from 0; a row's parts
+    // stand side by side, a column's one under another. A picked button shows as in effect. A text box shows its hint dimmed while it is empty; the
+    // pointer selects it only by a click; selected,
+    // it has the keyboard and keeps it as the pointer passes over the window, until a click elsewhere, and Enter in it is
+    // a press of its id. A clearable one shows a cross at its left while it holds
+    // text, and a click on the cross empties it. A key box holds no text: selected, it has the
+    // keyboard, each digit, Backspace, Tab and Space is a press of TypedPress, each arrow of ArrowPress, and Enter of its id.
     std::string GameButtonRml(const std::string& id, const std::string& label, bool picked = false);
-    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries);
+    constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
+    std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
-    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool takesArrows = false);
+    // A window's style for an entry's look of a color (ARGB): its text in it, selected too, the selection's bold copy as well.
+    std::string GameLookStyle(const std::string& look, uint32_t color);
+    std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable = false);
+    std::string GameKeysRml(const std::string& id);
+    constexpr char kGameBackspace = '\b', kGameTab = '\t';
+    std::string TypedPress(const std::string& id, char key); // a digit, kGameBackspace, kGameTab or a space
     std::string ArrowPress(const std::string& id, MenuAction arrow);
+    std::string StarPress(const std::string& entry);
+    // A mark drawn in the window's text color, for a lead.
+    std::string GameMarkRml(DrawnMark mark);
+    constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
+    // Parts standing right of the window, one under another, the first level with where the aside stands in the markup.
+    std::string GameAsideRml(const std::string& rml);
+    // A box in the window's own look in every theme, its ground, edge, corners and padding as the window's, for a part
+    // that stands apart from it, as an aside's; with no ground, its parts stand bare, with no ground, edge or padding.
+    std::string GameBoxRml(const std::string& rml, bool ground = true);
     std::string GameRowRml(const std::string& rml);
     std::string GameColumnRml(const std::string& rml);
-    std::string GameTextRml(const std::string& text, const std::string& id = {});
+    std::string GameTextRml(const std::string& text, const std::string& id = {}, bool bold = false);
     // An attribute for any element of a window's markup, leading space and all: its details, markup shown in the
     // settings window's tip while the pointer is over it, and beside its window, level with it, while the keys or the
     // pad have it selected.
     std::string GameDetailsAttribute(const std::string& details);
+    // An attribute, leading space and all, for an element of a window's markup that a click presses as press, and not
+    // what holds it.
+    std::string GamePressAttribute(const std::string& press);
 
     // Every game window's own: its cog, and its tabs by number ("tab-0"). Its close button is the settings window's,
     // kMenuCloseId.
     constexpr const char* kGameCogId    = "cog";
     constexpr const char* kGameCancelId = "cancel"; // pressed by Cancel on a window that owns it
     constexpr const char* kGameTabId    = "tab-";
+    constexpr const char* kGameBarId    = "game-bar";
+    constexpr const char* kGamePaneClass = "game-pane"; // a tab's content, its parts in its middle unless its window's style says
     constexpr const char* kGameNavClass = "selectable"; // what the selection can be on
     constexpr const char* kGameSelClass = "selected";   // where it is
     constexpr const char* kGameGroundClass = "ground";  // inside each: what lights it, drawn larger behind its text
     constexpr const char* kGamePictureClass = "pic";    // a list entry's picture
+    constexpr const char* kGameLeadClass = "lead";      // and its lead
+    constexpr const char* kGameStarClass = "star", *kGameStarOnClass = "on";
+    constexpr const char* kGameClearClass = "clear"; // a clearable text box's cross
+    constexpr const char* kGameRoundClass = "rounded"; // a box of a window's own markup, rounded as its controls are
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;
@@ -101,14 +137,19 @@ namespace headsup
         // and the next arrow selects the shown tab's first part.
         void SetText(const std::string& window, const std::string& id, const std::string& text);
         void SetRml(const std::string& window, const std::string& id, const std::string& rml);
-        // One cell of a list's entry, from 0, in place: the list keeps its selection and scroll.
-        void SetCell(const std::string& window, const std::string& entry, size_t cell, const std::string& text);
+        // A list entry's lead's markup and its look, in place: the list keeps its selection and scroll. An entry made
+        // without a lead keeps none.
+        void SetLead(const std::string& window, const std::string& entry, const std::string& rml);
+        void SetLook(const std::string& window, const std::string& entry, const std::string& look);
         // A text box's text; empty for anything else.
         std::string TextOf(const std::string& window, const std::string& id) const;
         void SetValue(const std::string& window, const std::string& id, const std::string& text);
-        // Shows a tab, or selects an element, as the keys would.
+        // A window's scale and tip scale, as its spec's.
+        void SetScale(const std::string& window, float scale);
+        void SetTipScale(const std::string& window, float scale);
+        // Shows a tab, or selects an element, as the keys would; a list's entry at the top scrolls its list to stand first.
         void ShowTab(const std::string& window, size_t tab);
-        void Select(const std::string& window, const std::string& id);
+        void Select(const std::string& window, const std::string& id, bool atTop = false);
         // Once each: the elements pressed by a click or Confirm, by id, but for the tabs, close buttons and cogs; and
         // the settings page and card a cog asked for.
         std::vector<std::string> TakePressed() { return std::exchange(m_Pressed, {}); }
@@ -132,6 +173,7 @@ namespace headsup
             bool byKeys            = false; // the selection was made by the keys or the pad, not the pointer
             bool ownsCancel        = false;
             bool picturesDue       = true; // what its lists show may have changed, or rows near the view wait for pictures
+            float scale = 1.0f, tipScale = 1.0f;
         };
         void ProcessEvent(Rml::Event& event) override;
         const Window* Find(const std::string& id) const;
@@ -146,7 +188,7 @@ namespace headsup
         // The details of what the pointer is over, else of the newest window's selection while the keys chose it.
         void ShowTip();
         void HideTip();
-        void Select(Window& window, Rml::Element* element, bool byKeys);
+        void Select(Window& window, Rml::Element* element, bool byKeys, bool atTop = false);
         void Activate(Window& window, Rml::Element* element);
         void ShowTab(Window& window, size_t tab, bool selectContent);
         // The shown tab's first part, else its name, else the close button.
@@ -166,6 +208,7 @@ namespace headsup
         std::string m_TipShown;
         std::optional<Rml::Vector2f> m_TipAt;
         bool m_TipUp = false;
+        float m_TipScale = 1.0f; // what the tip's style is at
         Rml::Vector2f m_Pointer; // where it last moved over a window
     };
 }

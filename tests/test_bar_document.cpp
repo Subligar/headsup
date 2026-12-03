@@ -95,6 +95,12 @@ TEST(image_names_round_trip_to_their_images)
     CHECK(cog && cog->width == 32 && cog->height == 32);
     CHECK_EQ(cog->argb[(16 - 9) * 32 + 16], 0xFF8C7270u);
     CHECK_EQ(cog->argb[16 * 32 + 16], 0u);
+    // A drawn mark the same way: the filled star's middle is that color, the hollow one's clear.
+    const std::optional<Image> star = HostImage(DrawnMarkSource(DrawnMark::Star, 0xFF8C7270u, 32)), hollow = HostImage(DrawnMarkSource(DrawnMark::StarOutline, 0xFF8C7270u, 32));
+    CHECK(star && star->width == 32 && hollow && hollow->height == 32);
+    CHECK_EQ(star->argb[18 * 32 + 16], 0xFF8C7270u);
+    CHECK_EQ(hollow->argb[18 * 32 + 16], 0u);
+    CHECK(!HostImage("hu:mark/9/ff8c7270/32") && !HostImage("hu:mark/0/32"));
 }
 
 TEST(the_document_holds_the_strip_the_caps_the_dividers_and_every_placed_widget)

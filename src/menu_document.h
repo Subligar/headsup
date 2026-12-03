@@ -37,6 +37,9 @@ namespace headsup
     constexpr MenuColors kAuroraMenuColors{0xEB0B111B, 0xB3162031, 0xFF1F2B40, 0xFF2A3A55, 0xFF080C13, 0x2EB8D8FF,
         0x4DB8D8FF, 0xFFEAF2FF, 0xFFEAF2FF, 0xFFC2D0E6, 0xFF7F92AE, 0xFF5EE6FF, 0xFF9AF0FF, 0x385EE6FF, 0xFFB48CFF};
 
+    // The text on the accent's gradient: a picked choice or tab, and an accent button.
+    uint32_t OnAccent(const MenuColors& c);
+
     struct MenuLook
     {
         MenuTheme theme = MenuTheme::Phoenix;
@@ -101,4 +104,8 @@ namespace headsup
     std::string MenuViewStyle(const MenuLook& look);
     // The style of every control the kit writes, sized in ems of the window's text.
     std::string MenuStyle(const MenuLook& look);
+    // The window's own fill, edge and corners for a box, in every look: Aurora's glass, and the game's art drawn in
+    // art, a child of the box whose own child is kArtRml.
+    std::string WindowFrameRules(const MenuLook& look, const std::string& box, const std::string& art);
+    float WindowEdgePixels(const MenuLook& look); // that edge's width
 }

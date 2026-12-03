@@ -315,6 +315,8 @@ namespace headsup
 
     std::string SkinFillRules(const SkinFrame& f) { return "decorator:" + Fill(f) + ";"; }
 
+    int SkinEdgePixels(const SkinFrame& f) { return f.edge != 0 ? f.width : 0; }
+
     std::string SkinEdgeRules(const SkinFrame& f)
     {
         return "box-sizing:border-box;" + (f.edge != 0 ? "border:" + RcssNumber(static_cast<float>(f.width)) + "px " + RcssColor(f.edge) + ";"

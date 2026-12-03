@@ -461,6 +461,38 @@ TEST(the_cog_is_a_ring_with_eight_teeth_and_a_clear_middle)
     }
 }
 
+TEST(the_drawn_marks_are_a_star_hollow_or_filled_a_checkmark_and_an_arrow_up_down_left_or_right)
+{
+    for (const int size : {16, 24, 32})
+    {
+        const auto mark = [&](DrawnMark kind) {
+            const Image image = DrawnMarkImage(kind, size, 0xFFFFFFFFu);
+            CHECK(image.width == size && image.height == size);
+            // A point at these shares of the side from the top-left.
+            return [image, size](float x, float y) { return Alpha(image, static_cast<int>(x * static_cast<float>(size)), static_cast<int>(y * static_cast<float>(size))); };
+        };
+        // Five points from straight up; the filled one is solid in its middle, the hollow one only on its edge.
+        const auto star = mark(DrawnMark::Star), hollow = mark(DrawnMark::StarOutline);
+        CHECK(star(0.5f, 0.55f) > 200 && hollow(0.5f, 0.55f) < 60);
+        CHECK(star(0.5f, 0.25f) > 200 && star(0.25f, 0.45f) > 200 && star(0.75f, 0.45f) > 200);
+        CHECK(star(0.5f, 0.9f) < 60 && star(0.02f, 0.98f) == 0 && star(0.98f, 0.02f) == 0);
+        // Its left point, outside the hollow.
+        CHECK(hollow(0.2f, 0.45f) > 128);
+        // A short stroke down to the bottom, then a long one up to the right.
+        const auto check = mark(DrawnMark::Check);
+        CHECK(check(0.4f, 0.72f) > 200 && check(0.8f, 0.3f) > 200 && check(0.22f, 0.52f) > 128);
+        CHECK(check(0.2f, 0.2f) == 0 && check(0.6f, 0.9f) < 60);
+        // Wide at one end, a point at the other.
+        const auto up = mark(DrawnMark::ArrowUp), down = mark(DrawnMark::ArrowDown);
+        CHECK(up(0.5f, 0.4f) > 200 && up(0.3f, 0.6f) > 128 && up(0.25f, 0.3f) == 0);
+        CHECK(down(0.5f, 0.6f) > 200 && down(0.3f, 0.4f) > 128 && down(0.25f, 0.7f) == 0);
+        // Left and right: the up arrow turned on its side.
+        const auto left = mark(DrawnMark::ArrowLeft), right = mark(DrawnMark::ArrowRight);
+        CHECK(left(0.4f, 0.5f) > 200 && left(0.6f, 0.3f) > 128 && left(0.3f, 0.25f) == 0);
+        CHECK(right(0.6f, 0.5f) > 200 && right(0.4f, 0.3f) > 128 && right(0.7f, 0.25f) == 0);
+    }
+}
+
 namespace
 {
     int RowInk(const Coverage& c, int y)

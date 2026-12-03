@@ -23,4 +23,5 @@ namespace headsup
     // Its border alone, and its fill alone.
     std::string SkinEdgeRules(const SkinFrame& frame);
     std::string SkinFillRules(const SkinFrame& frame);
+    int SkinEdgePixels(const SkinFrame& frame); // its border's width
 }

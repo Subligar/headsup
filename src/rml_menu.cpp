@@ -538,8 +538,7 @@ namespace headsup
         if (text.empty()) return;
         if (title + text != m_TipShown || tip != m_TipIn)
         {
-            tip->SetInnerRML((title.empty() ? std::string() : std::string("<div class=\"") + kTipTitleClass + "\"><span class=\"" +
-                                 kSendsPacketsClass + "\">!</span>" + EscapedRml(title) + "</div>") + EscapedRml(text));
+            tip->SetInnerRML(TipMarkup(title, text));
             m_TipShown = title + text;
             m_TipIn    = tip;
         }

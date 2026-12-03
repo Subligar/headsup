@@ -1,4 +1,5 @@
 #include "menu_window.h"
+#include "bar_document.h"
 #include "fonts.h"
 #include "markup.h"
 #include "menu_sizes.h"
@@ -82,9 +83,10 @@ namespace
             return Element(window, id)->IsVisible(true);
         }
         // Takes an element by its middle and lets it go moved by this many pixels.
-        void Drag(const std::string& window, const std::string& id, int byX, int byY)
+        void Drag(const std::string& window, const std::string& id, int byX, int byY) { DragFrom(PointAt(window, id), byX, byY); }
+        void DragFrom(Rml::Vector2i from, int byX, int byY)
         {
-            const Rml::Vector2i from = PointAt(window, id);
+            rml.context->ProcessMouseMove(from.x, from.y, 0);
             rml.context->ProcessMouseButtonDown(kLeftButton, 0);
             rml.context->ProcessMouseMove(from.x + byX / 2, from.y + byY / 2, 0);
             rml.context->ProcessMouseMove(from.x + byX, from.y + byY, 0);
@@ -123,6 +125,15 @@ namespace
         const Rml::Vector2f at = element->GetAbsoluteOffset(Rml::BoxArea::Border), size = element->GetBox().GetSize(Rml::BoxArea::Border);
         Rml::Vector2f corner = at + size;
         return element->Project(corner) && corner.x < at.x + size.x - 0.1f && corner.y < at.y + size.y - 0.1f;
+    }
+
+    // How much wider than its element's inside a ground stands, in pixels, checking it stands about the same middle.
+    float Widened(Rml::Element* element, Rml::Element* ground)
+    {
+        const float own = element->GetBox().GetSize(Rml::BoxArea::Padding).x, wide = ground->GetBox().GetSize(Rml::BoxArea::Border).x;
+        const float middle = element->GetAbsoluteOffset(Rml::BoxArea::Padding).x + own / 2.0f;
+        CHECK(std::abs(ground->GetAbsoluteOffset(Rml::BoxArea::Border).x + wide / 2.0f - middle) < 0.5f);
+        return wide - own;
     }
 
     // What lights a selectable element and is drawn larger behind its text.
@@ -206,7 +217,7 @@ TEST(hovering_an_element_selects_it)
     CHECK_EQ(w.windows.Selected(), std::string("items-3"));
 }
 
-TEST(down_through_a_list_scrolls_it_and_wraps_back_to_its_top)
+TEST(down_through_a_list_scrolls_it_and_stops_at_its_end_with_nothing_under_it)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -217,13 +228,25 @@ TEST(down_through_a_list_scrolls_it_and_wraps_back_to_its_top)
     CHECK(list->GetScrollTop() > 0.0f);
     CHECK(InView(w.Element("bag", "items-7"), list));
     w.Acts(MenuAction::Down, 3);
-    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
-    w.rml.context->Update();
-    CHECK_EQ(list->GetScrollTop(), 0.0f);
-    w.Acts(MenuAction::Up);
     CHECK_EQ(w.windows.Selected(), std::string("items-9"));
     w.rml.context->Update();
     CHECK(InView(w.Element("bag", "items-9"), list));
+    // Up from its top is the tab over it.
+    w.Acts(MenuAction::Up, 9);
+    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    w.Acts(MenuAction::Up);
+    CHECK(w.windows.Selected().starts_with(kGameTabId));
+}
+
+TEST(down_past_a_lists_end_goes_to_the_button_under_the_list_not_one_beside_it)
+{
+    Windows w;
+    std::vector<GameEntry> items{{{"One"}}, {{"Two"}}};
+    w.windows.Open({"short", "Short", {{"", GameColumnRml(GameRowRml(GameListRml("items", items) + GameButtonRml("beside", "Beside")) +
+                                                      GameButtonRml("under", "Under"))}}, "", "", ""});
+    w.windows.Select("short", "items-0");
+    w.Acts(MenuAction::Down, 2);
+    CHECK_EQ(w.windows.Selected(), std::string("under"));
 }
 
 TEST(an_entry_selected_as_soon_as_its_list_is_set_scrolls_into_view)
@@ -243,18 +266,12 @@ TEST(left_and_right_go_between_a_list_and_the_buttons_nearest_up_and_down)
 {
     // Entries 1.8 em tall a quarter em apart, buttons 1.6 em tall half an em apart, both from the same top: entry 0's
     // middle is nearest Use's, entry 1's Sort's, and entry 2's and every one after Drop's.
-    // The pointer passing over an entry leaves none kept, so Left goes to the nearest.
     Windows w;
     w.windows.Open(Bag());
-    const auto keepNone = [&](const std::string& button) {
-        w.PointAt("bag", "items-4");
-        w.PointAt("bag", button);
-    };
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("use"));
     w.Acts(MenuAction::Down);
     CHECK_EQ(w.windows.Selected(), std::string("sort"));
-    keepNone("sort");
     w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     w.Acts(MenuAction::Right);
@@ -263,7 +280,6 @@ TEST(left_and_right_go_between_a_list_and_the_buttons_nearest_up_and_down)
     w.Acts(MenuAction::Down, 2);
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("drop"));
-    keepNone("drop");
     w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-2"));
     // Nothing is right of the buttons.
@@ -410,27 +426,117 @@ TEST(a_right_click_over_a_window_cancels)
     CHECK(!w.windows.AnyOpen());
 }
 
+TEST(with_window_rounding_set_every_rounded_part_of_a_window_takes_it)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.tabs[0].rml += GameTextBoxRml("find", "Find") + "<div class=\"" + kGameRoundClass + "\" id=\"own\"></div>";
+    w.windows.Open(spec);
+    w.Settle();
+    // Without it, a window's own rounded box takes its controls' look.
+    CHECK_EQ(w.Element("bag", "own")->GetComputedValues().border_top_left_radius(), w.Element("bag", "items-0")->GetComputedValues().border_top_left_radius());
+    MenuLook look = kLook;
+    look.rounding = 3;
+    w.windows.Update(w.rml.context, look, {});
+    w.Settle();
+    for (const char* id : {"use", "items", "items-0", "find", "own", "tab-0", kGameCogId, kMenuCloseId})
+        CHECK_EQ(w.Element("bag", id)->GetComputedValues().border_top_left_radius(), 3.0f);
+    CHECK_EQ(w.Element("bag", kGameBarId)->GetParentNode()->GetComputedValues().border_top_left_radius(), 3.0f);
+    // A tab stands square on its rule.
+    CHECK_EQ(w.Element("bag", "tab-0")->GetComputedValues().border_bottom_left_radius(), 0.0f);
+}
+
+TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.bar.clear();
+    w.windows.Open(spec);
+    CHECK(!w.Shown("bag", kGameBarId));
+    w.windows.SetText("bag", kGameBarId, "Loading...");
+    CHECK(w.Shown("bag", kGameBarId));
+    Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+    Rml::Element* bar = w.Element("bag", kGameBarId)->GetParentNode(); // its box
+    const Rml::Vector2f at = window->GetAbsoluteOffset(Rml::BoxArea::Border), size = window->GetBox().GetSize(Rml::BoxArea::Border);
+    const Rml::Vector2f barAt = bar->GetAbsoluteOffset(Rml::BoxArea::Border), barSize = bar->GetBox().GetSize(Rml::BoxArea::Border);
+    CHECK_EQ(barAt.x, at.x);
+    CHECK_EQ(barSize.x, size.x);
+    // Under it with a gap, in a box of the window's own ground.
+    CHECK(barAt.y > at.y + size.y);
+    CHECK(SameColor(bar->GetComputedValues().background_color(), kLook.colors.background));
+    w.windows.SetText("bag", kGameBarId, "");
+    CHECK(!w.Shown("bag", kGameBarId));
+}
+
+// "The new secondary windows should match the set theme properly ... However, also include an option with these
+// secondary windows to have no window background at all."
+TEST(a_windows_boxes_take_its_ground_edge_corners_and_art_in_every_theme_and_a_bare_one_has_none)
+{
+    const SkinFrame frame{0, 1.0f, 0.5f, 1.0f, 0xFF808080u};
+    MenuLook aurora = kLook, skinned = kLook;
+    aurora.theme  = MenuTheme::Aurora;
+    aurora.colors = kAuroraMenuColors;
+    skinned.theme = MenuTheme::GameWindow;
+    skinned.skin  = frame;
+    MenuLook rounded = skinned;
+    rounded.rounding = 14;
+    for (const MenuLook& look : {kLook, aurora, skinned, rounded})
+    {
+        Windows w;
+        w.windows.Update(w.rml.context, look, {});
+        const std::string aside = GameAsideRml(GameBoxRml(GameListRml("first", {{{"One"}}})) + GameBoxRml(GameListRml("second", {{{"Two"}}}), false));
+        w.windows.Open({"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}}) + aside)}}, "Loading...", "", ""});
+        w.windows.Update(w.rml.context, look, {});
+        w.Settle();
+        Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+        const Rml::ComputedValues& own = window->GetComputedValues();
+        Rml::Element* windowArt = window->GetElementById(kMenuArtId)->GetChild(0);
+        for (Rml::Element* box : {w.Element("bag", "first")->GetParentNode(), w.Element("bag", kGameBarId)->GetParentNode()})
+        {
+            const Rml::ComputedValues& its = box->GetComputedValues();
+            CHECK(its.background_color() == own.background_color());
+            CHECK_EQ(its.border_top_width(), own.border_top_width());
+            CHECK(its.border_top_color() == own.border_top_color());
+            CHECK_EQ(its.border_top_left_radius(), own.border_top_left_radius());
+            CHECK_EQ(its.has_decorator(), own.has_decorator());
+            CHECK_EQ(its.padding_top().value, own.padding_top().value);
+            Rml::ElementList arts;
+            box->GetElementsByClassName(arts, kArtClass);
+            CHECK_EQ(arts.size(), size_t{1});
+            CHECK_EQ(arts.front()->GetComputedValues().has_decorator(), windowArt->GetComputedValues().has_decorator());
+            CHECK_EQ(arts.front()->GetBox().GetSize(Rml::BoxArea::Border).x, box->GetBox().GetSize(Rml::BoxArea::Padding).x);
+        }
+        // The bar's box as wide as the window, its edges in line with the window's.
+        Rml::Element* bar = w.Element("bag", kGameBarId)->GetParentNode();
+        CHECK_EQ(bar->GetAbsoluteOffset(Rml::BoxArea::Border).x, window->GetAbsoluteOffset(Rml::BoxArea::Border).x);
+        CHECK_EQ(bar->GetBox().GetSize(Rml::BoxArea::Border).x, window->GetBox().GetSize(Rml::BoxArea::Border).x);
+        Rml::Element* bare = w.Element("bag", "second")->GetParentNode();
+        const Rml::ComputedValues& its = bare->GetComputedValues();
+        CHECK(its.background_color().alpha == 0 && its.border_top_width() == 0.0f && !its.has_decorator() && its.padding_top().value == 0.0f);
+        Rml::ElementList arts;
+        bare->GetElementsByClassName(arts, kArtClass);
+        CHECK(arts.empty());
+        CHECK_EQ(w.rml.Said(), "");
+    }
+}
+
+TEST(a_windows_words_may_stand_bold_in_their_own_color)
+{
+    Windows w;
+    w.windows.Open({"notes", "Notes", {{"", GameTextRml("Plain", "plain") + GameTextRml("Bold", "bold", true)}}, "", "", ""});
+    w.Settle();
+    const Rml::ComputedValues& plain = w.Element("notes", "plain")->GetComputedValues();
+    const Rml::ComputedValues& bold  = w.Element("notes", "bold")->GetComputedValues();
+    CHECK(!plain.has_font_effect() && bold.has_font_effect());
+    CHECK(bold.color() == plain.color());
+}
+
 TEST(set_text_writes_into_a_windows_element)
 {
     Windows w;
     w.windows.Open(Bag());
     w.windows.SetText("bag", "foot", "A < B");
     CHECK_EQ(w.Element("bag", "foot")->GetInnerRML(), EscapedRml("A < B"));
-}
-
-TEST(set_cell_writes_one_cell_of_an_entry_in_place_and_keeps_the_selection)
-{
-    Windows w;
-    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {{{"Ring", "1"}}, {{"Earring", "2"}}})}}, "", "", ""});
-    w.windows.Select("bag", "items-1");
-    Rml::Element* entry = w.Element("bag", "items-1");
-    Rml::Element* first = entry->GetChild(1); // after its ground
-    w.windows.SetCell("bag", "items-1", 1, "3 < 4");
-    CHECK(w.Element("bag", "items-1") == entry && entry->GetChild(1) == first);
-    CHECK_EQ(first->GetInnerRML(), std::string("Earring"));
-    CHECK_EQ(entry->GetChild(2)->GetInnerRML(), EscapedRml("3 < 4"));
-    CHECK_EQ(w.Element("bag", "items-0")->GetChild(2)->GetInnerRML(), std::string("1"));
-    CHECK_EQ(w.windows.Selected(), std::string("items-1"));
 }
 
 TEST(a_new_look_restyles_the_open_windows_and_keeps_where_they_are)
@@ -473,15 +579,66 @@ TEST(the_selection_follows_the_pointer_only_as_it_moves)
 
 namespace
 {
-    struct Span
+    struct Sides
     {
         float left, right;
     };
-    Span Across(Rml::Element* element)
+    Sides Across(Rml::Element* element)
     {
         const float left = element->GetAbsoluteOffset(Rml::BoxArea::Border).x;
         return {left, left + element->GetBox().GetSize(Rml::BoxArea::Border).x};
     }
+}
+
+TEST(tabs_in_the_title_bar_are_bold_and_a_little_larger_than_the_windows_text_as_tall_as_others)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    GameWindowSpec spec = Bag();
+    spec.id = "top";
+    spec.title.clear();
+    w.windows.Open(spec);
+    w.Settle();
+    const auto tab = [&](const std::string& window, int at) { return w.Element(window, kGameTabId + std::to_string(at)); };
+    // The first is the one shown, the second another; the selection is in the tab's content.
+    for (const int at : {0, 1})
+    {
+        const Rml::ComputedValues& top = tab("top", at)->GetComputedValues();
+        CHECK(top.font_size() > static_cast<float>(kLook.fontPixels));
+        CHECK(top.has_font_effect());
+        CHECK(!tab("bag", at)->GetComputedValues().has_font_effect());
+        CHECK(std::abs(tab("top", at)->GetBox().GetSize(Rml::BoxArea::Border).y - tab("bag", at)->GetBox().GetSize(Rml::BoxArea::Border).y) < 0.5f);
+    }
+}
+
+TEST(a_window_with_no_title_shows_its_tabs_in_the_title_bar_left_of_the_cog)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.title.clear();
+    w.windows.Open(spec);
+    w.rml.context->Update();
+    const auto box = [&](const std::string& id) {
+        Rml::Element* element = w.Element("bag", id);
+        const Rml::Vector2f at = element->GetAbsoluteOffset(Rml::BoxArea::Border), size = element->GetBox().GetSize(Rml::BoxArea::Border);
+        return std::pair(at, at + size);
+    };
+    const auto [cogTop, cogBottom] = box(kGameCogId);
+    for (const std::string& tab : {std::string(kGameTabId) + "0", std::string(kGameTabId) + "2"})
+    {
+        const auto [top, bottom] = box(tab);
+        // Level with the cog, and wholly left of it.
+        CHECK(top.y < cogBottom.y && bottom.y > cogTop.y);
+        CHECK(bottom.x <= cogTop.x);
+    }
+    // The tab's content starts under the title bar, as a titled window's does, the gap between a row's parts under the
+    // tabs.
+    w.Acts(MenuAction::Down);
+    CHECK(box("items-0").first.y >= cogBottom.y);
+    CHECK(std::abs(box("items").first.y - box(std::string(kGameTabId) + "0").second.y - kControlGap * static_cast<float>(kLook.fontPixels)) < 1.0f);
+    // A click on a tab still shows it.
+    w.Click("bag", std::string(kGameTabId) + "1");
+    CHECK_EQ(w.windows.TabShown("bag"), size_t{1});
 }
 
 TEST(a_tabs_parts_stand_side_by_side_in_the_windows_middle)
@@ -494,7 +651,7 @@ TEST(a_tabs_parts_stand_side_by_side_in_the_windows_middle)
         Rml::ElementDocument* document = w.windows.DocumentOf("bag");
         const float from = document->GetAbsoluteOffset(Rml::BoxArea::Content).x;
         const float to   = from + document->GetBox().GetSize(Rml::BoxArea::Content).x;
-        const Span a = Across(w.Element("bag", first)), b = Across(w.Element("bag", last));
+        const Sides a = Across(w.Element("bag", first)), b = Across(w.Element("bag", last));
         CHECK(b.left - a.right <= gap + 0.5f);
         CHECK(std::abs((a.left - from) - (to - b.right)) <= 1.0f);
     };
@@ -530,7 +687,7 @@ TEST(after_the_keys_choose_the_pointer_lights_nothing_until_it_moves)
     CHECK_EQ(w.windows.Selected(), std::string("items-2"));
 }
 
-TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving_or_scaling_it)
+TEST(the_selection_lights_a_ground_eight_pixels_wider_and_bolds_its_text_without_moving_or_scaling_it)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -540,18 +697,80 @@ TEST(the_selection_lights_and_grows_its_ground_and_bolds_its_text_without_moving
         Rml::Element* element    = w.Element("bag", id);
         Rml::Element* ground     = GroundOf(element);
         const Rml::Vector2f text = element->GetAbsoluteOffset(Rml::BoxArea::Content);
-        CHECK(!element->GetComputedValues().has_font_effect() && !DrawnLarger(ground));
+        CHECK(!element->GetComputedValues().has_font_effect() && ground->GetComputedValues().background_color().alpha == 0);
         w.PointAt("bag", id);
         w.Settle();
         CHECK_EQ(w.windows.Selected(), id);
         CHECK(SameColor(ground->GetComputedValues().background_color(), kPhoenixLit));
-        CHECK(DrawnLarger(ground));
+        // Eight pixels wider however wide it is (the card's number), and no taller.
+        CHECK(std::abs(Widened(element, ground) - 8.0f) < 0.01f);
+        CHECK_EQ(ground->GetBox().GetSize(Rml::BoxArea::Border).y, element->GetBox().GetSize(Rml::BoxArea::Padding).y);
         CHECK(element->GetComputedValues().has_font_effect());
         // Its text stays where it was, at its own size: a text drawn larger is blurred.
         CHECK(element->GetAbsoluteOffset(Rml::BoxArea::Content) == text);
         CHECK(!DrawnLarger(element));
     }
     CHECK_EQ(w.rml.Said(), "");
+}
+
+TEST(a_selected_entry_is_lit_by_its_ground_alone_so_a_faded_look_shows_one_ground)
+{
+    Windows w;
+    GameEntry faded{{"Earring"}};
+    faded.look = "faded";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameListRml("items", {{{"Ring"}}, faded})}}, "", "", ""};
+    spec.style = ".faded{opacity:0.5;}";
+    w.windows.Open(spec);
+    for (const std::string& id : {std::string("items-0"), std::string("items-1")})
+    {
+        w.PointAt("bag", id);
+        w.Settle();
+        CHECK_EQ(w.Element("bag", id)->GetComputedValues().background_color().alpha, uint8_t{0});
+        CHECK(SameColor(GroundOf(w.Element("bag", id))->GetComputedValues().background_color(), kPhoenixLit));
+    }
+}
+
+// The selection's own text color hid a look's color on the entry the pointer was over.
+TEST(an_entrys_look_colors_its_text_and_the_selections_bold_copy_of_it)
+{
+    constexpr uint32_t kGold = 0xFFFFE066;
+    Windows w;
+    GameEntry gold{{"Earring"}};
+    gold.look = "gold";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameListRml("items", {{{"Ring"}}, gold})}}, "", "", ""};
+    spec.style = GameLookStyle(gold.look, kGold);
+    w.windows.Open(spec);
+    w.PointAt("bag", "items-0");
+    w.Settle();
+    Rml::Element* text = w.Element("bag", "items-1")->GetLastChild(); // the cell holding its name
+    CHECK_EQ(text->GetInnerRML(), std::string("Earring"));
+    CHECK(SameColor(text->GetComputedValues().color(), kGold));
+    w.PointAt("bag", "items-1");
+    w.Settle();
+    CHECK(SameColor(text->GetComputedValues().color(), kGold));
+    const Rml::String bold = w.Element("bag", "items-1")->GetProperty("font-effect")->ToString();
+    CHECK(bold.find(RcssColor(kGold)) != Rml::String::npos);
+}
+
+TEST(a_button_the_pointer_leaves_never_shows_through_as_it_eases_back)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    w.Settle();
+    for (const std::string& id : {std::string("use"), std::string("items-3")})
+    {
+        Rml::Element* element = w.Element("bag", id);
+        w.PointAt("bag", id);
+        w.Settle();
+        w.PointAt("bag", "drop");
+        for (int step = 0; step < 20; ++step)
+        {
+            w.rml.context->Update();
+            const uint8_t own = element->GetComputedValues().background_color().alpha, lit = GroundOf(element)->GetComputedValues().background_color().alpha;
+            CHECK_EQ(std::max(own, lit), uint8_t{255});
+            w.rml.complaints.seconds += 0.02;
+        }
+    }
 }
 
 TEST(a_lists_entry_drawn_larger_stays_inside_its_list)
@@ -567,12 +786,38 @@ TEST(a_lists_entry_drawn_larger_stays_inside_its_list)
         w.PointAt("bag", id);
         w.Settle();
         Rml::Element* ground = GroundOf(w.Element("bag", id));
-        const Rml::Vector2f at = ground->GetAbsoluteOffset(Rml::BoxArea::Border), size = ground->GetBox().GetSize(Rml::BoxArea::Border);
-        // The list's sides, as the grown ground's own points: past its edges when the ground is drawn inside them.
-        const float middle = at.y + size.y / 2.0f;
-        Rml::Vector2f from{left, middle}, to{right, middle};
-        CHECK(ground->Project(from) && ground->Project(to));
-        CHECK(from.x <= at.x && to.x >= at.x + size.x);
+        const float at = ground->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        CHECK(at >= left && at + ground->GetBox().GetSize(Rml::BoxArea::Border).x <= right);
+    }
+}
+
+namespace
+{
+    // Every element's place and size in a window, as its layout left them.
+    void Boxes(Rml::Element* element, std::vector<Rml::Vector2f>& boxes)
+    {
+        boxes.push_back(element->GetAbsoluteOffset(Rml::BoxArea::Border));
+        boxes.push_back(element->GetBox().GetSize(Rml::BoxArea::Border));
+        for (int i = 0; i < element->GetNumChildren(); ++i)
+            Boxes(element->GetChild(i), boxes);
+    }
+}
+
+// A long list laid out again for each row the pointer crossed made scrolling it as the pointer moved stutter.
+TEST(a_new_selection_moves_and_sizes_nothing_so_the_window_is_not_laid_out_again)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    std::vector<Rml::Vector2f> before;
+    for (const std::string& id : {std::string("items-0"), std::string("items-1"), std::string("use")})
+    {
+        w.PointAt("bag", id);
+        w.Settle();
+        CHECK_EQ(w.windows.Selected(), id);
+        std::vector<Rml::Vector2f> now;
+        Boxes(w.windows.DocumentOf("bag"), now);
+        CHECK(before.empty() || now == before);
+        before = now;
     }
 }
 
@@ -586,62 +831,21 @@ namespace
     }
 }
 
-TEST(an_entry_the_keys_chose_stays_lit_when_the_selection_leaves_its_list_until_another_entry_is_chosen)
+TEST(an_entry_the_keys_leave_is_let_go_and_they_come_back_into_the_list_at_the_nearest_entry)
 {
+    // From Sort the nearest entry is items-1, though the keys left the list from items-2.
     Windows w;
     w.windows.Open(Bag());
     w.Acts(MenuAction::Down, 2);
     w.Acts(MenuAction::Right);
     CHECK_EQ(w.windows.Selected(), std::string("drop"));
     w.Settle();
-    Rml::Element* kept = w.Element("bag", "items-2");
-    CHECK(KeptLit(kept));
-    CHECK(!KeptLit(w.Element("bag", "items-1")));
-    // Among the buttons it stays lit.
-    w.Acts(MenuAction::Up);
-    w.Settle();
-    CHECK(KeptLit(kept));
-    // Another entry chosen by the keys lets it go.
-    w.Acts(MenuAction::Left);
-    w.Acts(MenuAction::Down);
-    w.Settle();
-    CHECK(SameColor(kept->GetComputedValues().background_color(), kLook.colors.control));
-    // So does one the pointer chooses.
-    w.Acts(MenuAction::Right);
-    w.PointAt("bag", "items-4");
-    w.Settle();
-    CHECK(SameColor(w.Element("bag", "items-3")->GetComputedValues().background_color(), kLook.colors.control));
-    CHECK_EQ(w.rml.Said(), "");
-}
-
-TEST(the_keys_come_back_into_a_list_on_its_kept_entry)
-{
-    // From Sort the nearest entry is items-1; the kept one is items-2.
-    Windows w;
-    w.windows.Open(Bag());
-    w.Acts(MenuAction::Down, 2);
-    w.Acts(MenuAction::Right);
+    CHECK(SameColor(w.Element("bag", "items-2")->GetComputedValues().background_color(), kLook.colors.control));
     w.Acts(MenuAction::Up);
     CHECK_EQ(w.windows.Selected(), std::string("sort"));
     w.Acts(MenuAction::Left);
-    CHECK_EQ(w.windows.Selected(), std::string("items-2"));
-    // With none kept, the nearest.
-    w.PointAt("bag", "items-5");
-    w.PointAt("bag", "use");
-    w.Acts(MenuAction::Down);
-    w.Acts(MenuAction::Left);
     CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     CHECK_EQ(w.rml.Said(), "");
-}
-
-TEST(an_entry_the_pointer_chose_is_not_kept_lit_when_it_leaves_the_list)
-{
-    Windows w;
-    w.windows.Open(Bag());
-    w.PointAt("bag", "items-3");
-    w.PointAt("bag", "use");
-    w.Settle();
-    CHECK(SameColor(w.Element("bag", "items-3")->GetComputedValues().background_color(), kLook.colors.control));
 }
 
 TEST(a_window_dragged_by_its_title_tells_where_it_was_let_go_and_opens_there_next_time)
@@ -668,6 +872,37 @@ TEST(a_window_dragged_by_its_title_tells_where_it_was_let_go_and_opens_there_nex
     const Rml::Vector2i screen = w.rml.context->GetDimensions();
     CHECK(w.Corner("other") == Rml::Vector2f(std::round((static_cast<float>(screen.x) - size.x) / 2.0f),
                                     std::round((static_cast<float>(screen.y) - size.y) / 2.0f)));
+}
+
+TEST(a_window_with_its_tabs_in_the_title_bar_drags_by_the_bar_or_a_tab_and_its_aside_and_bar_go_with_it)
+{
+    Windows w;
+    const std::string aside = GameAsideRml(GameBoxRml(GameListRml("side", {{{"One"}}})));
+    GameWindowSpec spec{"bag", "", {{"Items", GameRowRml(GameListRml("items", {{{"Ring"}}}) + aside)}, {"Keys", GameButtonRml("key", "Key")}}, "Loading...", "", ""};
+    w.windows.Open(spec);
+    w.rml.context->Update();
+    const auto place = [&](Rml::Element* element) { return element->GetAbsoluteOffset(Rml::BoxArea::Border) - w.Corner("bag"); };
+    Rml::Element* side = w.Element("bag", "side");
+    Rml::Element* bar  = w.Element("bag", kGameBarId);
+    const Rml::Vector2f sideAt = place(side), barAt = place(bar);
+    // A few pixels under the window's top, over the first tab: the edge of the bar, outside the tabs.
+    constexpr int kUnderTop = 4;
+    const Rml::Vector2f from = w.Corner("bag");
+    w.DragFrom({static_cast<int>(w.PointAt("bag", std::string(kGameTabId) + "0").x), static_cast<int>(from.y) + kUnderTop}, 40, 30);
+    CHECK(w.Corner("bag") == from + Rml::Vector2f(40.0f, 30.0f));
+    CHECK(place(side) == sideAt);
+    CHECK(place(bar) == barAt);
+    const std::vector<WindowPlace> moved = w.windows.TakeMoved();
+    CHECK((moved == std::vector<WindowPlace>{{"bag", static_cast<int>(from.x) + 40, static_cast<int>(from.y) + 30}}));
+    // A tab taken and moved drags it too.
+    w.Drag("bag", std::string(kGameTabId) + "0", -20, -10);
+    CHECK(w.Corner("bag") == from + Rml::Vector2f(20.0f, 20.0f));
+    CHECK_EQ(w.windows.TakeMoved().size(), size_t{1});
+    // A click on a tab still shows it, and is no move.
+    w.Click("bag", std::string(kGameTabId) + "1");
+    CHECK_EQ(w.windows.TabShown("bag"), size_t{1});
+    CHECK(w.windows.TakeMoved().empty());
+    CHECK_EQ(w.rml.Said(), "");
 }
 
 TEST(a_window_left_past_a_smaller_screens_edge_opens_with_a_fifth_of_it_on)
@@ -754,7 +989,7 @@ TEST(set_rml_drops_a_selection_inside_what_it_replaces)
     CHECK_EQ(w.windows.Selected(), std::string("items-0"));
     CHECK(w.Element("bag", "items-0")->GetInnerRML().find("Ring") != std::string::npos);
     w.Acts(MenuAction::Down, 2);
-    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    CHECK_EQ(w.windows.Selected(), std::string("items-1"));
     CHECK_EQ(w.rml.Said(), "");
 }
 
@@ -846,6 +1081,51 @@ TEST(a_selected_text_box_has_the_keyboard_and_loses_it_when_the_selection_leaves
     CHECK(w.rml.context->GetFocusElement() == w.Element("finder", "find"));
 }
 
+TEST(a_text_box_keeps_the_keyboard_as_the_pointer_passes_over_the_window_until_a_click_elsewhere)
+{
+    Windows w;
+    w.windows.Open(Finder());
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    w.PointAt("finder", "found-1");
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    w.rml.context->ProcessTextInput("ces");
+    CHECK_EQ(w.windows.TextOf("finder", "find"), std::string("ces"));
+    w.Click("finder", "found-1");
+    CHECK_EQ(w.windows.Selected(), std::string("found-1"));
+    CHECK(w.rml.context->GetFocusElement() != w.Element("finder", "find"));
+}
+
+TEST(the_pointer_passing_over_a_text_box_leaves_it_be_and_a_click_gives_it_the_keyboard)
+{
+    Windows w;
+    w.windows.Open(Finder());
+    w.windows.Select("finder", "found-1");
+    w.PointAt("finder", "find");
+    CHECK_EQ(w.windows.Selected(), std::string("found-1"));
+    CHECK(!w.windows.Typing());
+    w.Click("finder", "find");
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    CHECK(w.windows.Typing());
+}
+
+TEST(a_clearable_text_boxs_cross_and_text_stand_in_its_middle)
+{
+    Windows w;
+    MenuLook look = kLook;
+    look.textLift = 3;
+    w.windows.Update(w.rml.context, look, {});
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", true))}}, "", "", ""});
+    w.windows.SetValue("finder", "find", "cesti");
+    w.windows.Update(w.rml.context, look, {});
+    w.rml.context->Update();
+    Rml::Element* box   = w.Element("finder", "find");
+    Rml::Element* cross = box->GetParentNode()->GetChild(1);
+    const auto middle = [](Rml::Element* e) { return e->GetAbsoluteOffset(Rml::BoxArea::Border).y + e->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f; };
+    CHECK(std::abs(middle(cross) - middle(box)) < 0.5f);
+    // Its line is shorter than its inside by twice the lift, so its capitals stand in the middle as a button's do.
+    CHECK_EQ(box->GetLineHeight(), box->GetBox().GetSize(Rml::BoxArea::Content).y - 2.0f * static_cast<float>(look.textLift));
+}
+
 TEST(what_is_typed_in_a_text_box_reads_back_and_set_value_replaces_it)
 {
     Windows w;
@@ -900,7 +1180,7 @@ TEST(a_held_enter_in_a_text_box_presses_it_once_and_its_repeats_once_the_box_let
     // As the plugin's keyboard hook hands Enter on: to the windows' input, or to the text box with the keyboard.
     const auto enter = [&](bool down) {
         const bool typing = w.windows.Typing();
-        if (WindowsHearKey(kEnter, typing, typing))
+        if (WindowsHearKey(kEnter, typing, typing, false))
             w.windows.Act(input.Feed({InputSource::Keyboard, kEnter, down ? 1 : 0}, 0.0));
         else if (down)
             w.rml.context->ProcessKeyDown(Rml::Input::KI_RETURN, 0);
@@ -920,22 +1200,6 @@ TEST(a_held_enter_in_a_text_box_presses_it_once_and_its_repeats_once_the_box_let
     enter(false);
     enter(true);
     CHECK(w.windows.TakePressed() == std::vector<std::string>{"found-0"});
-}
-
-TEST(a_text_box_that_takes_the_arrows_hears_each_as_a_press_and_keeps_the_selection)
-{
-    Windows w;
-    w.windows.Open({"counter", "Count", {{"", GameColumnRml(GameTextBoxRml("count", "Count", true) + GameButtonRml("ok", "OK"))}}, "", "", ""});
-    CHECK_EQ(w.windows.Selected(), std::string("count"));
-    for (const MenuAction arrow : {MenuAction::Left, MenuAction::Right, MenuAction::Up, MenuAction::Down})
-        w.Acts(arrow);
-    // The keyboard's Up while it types, too.
-    w.rml.context->ProcessKeyDown(Rml::Input::KI_UP, 0);
-    CHECK_EQ(w.windows.Selected(), std::string("count"));
-    CHECK(w.windows.TakePressed() == (std::vector<std::string>{ArrowPress("count", MenuAction::Left), ArrowPress("count", MenuAction::Right),
-                                         ArrowPress("count", MenuAction::Up), ArrowPress("count", MenuAction::Down),
-                                         ArrowPress("count", MenuAction::Up)}));
-    CHECK(ArrowPress("count", MenuAction::Up) != ArrowPress("count", MenuAction::Down) && ArrowPress("count", MenuAction::Up) != "count");
 }
 
 namespace
@@ -1090,18 +1354,6 @@ TEST(entries_set_in_place_get_their_pictures_at_the_next_frame)
     Frame(w);
     CHECK_EQ(LoadsOf(w, PictureOf(13495)), size_t{1});
     CHECK_EQ(LoadsOf(w, PictureOf(13358)), size_t{1});
-}
-
-TEST(set_cell_skips_an_entrys_picture)
-{
-    Windows w;
-    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {{{"Ring", "1"}, false, false, PictureOf(13495)}})}}, "", "", ""});
-    w.windows.SetCell("bag", "items-0", 1, "2");
-    Rml::Element* entry = w.Element("bag", "items-0");
-    std::vector<std::string> cells;
-    for (int i = 0; i < entry->GetNumChildren(); ++i)
-        if (!entry->GetChild(i)->IsClassSet(kGamePictureClass) && !entry->GetChild(i)->IsClassSet(kGameGroundClass)) cells.push_back(entry->GetChild(i)->GetInnerRML());
-    CHECK((cells == std::vector<std::string>{"Ring", "2"}));
 }
 
 TEST(a_picture_stays_loaded_after_its_window_closes_and_shows_again_without_loading)
@@ -1261,6 +1513,33 @@ TEST(the_details_of_what_the_keys_chose_stand_beside_its_window_over_none_of_its
     CHECK(tip.Left() >= window.Right() || tip.Right() <= window.Left());
 }
 
+TEST(an_asides_boxes_stand_right_of_the_window_one_under_another_level_with_where_it_stands)
+{
+    Windows w;
+    std::vector<GameEntry> items{{{"Ring"}, false, false, {}, "<div id=\"ring\">A ring.</div>"}, {{"Earring"}}};
+    const std::string aside = GameAsideRml(GameBoxRml(GameListRml("first", {{{"One"}}})) + GameBoxRml(GameListRml("second", {{{"Two"}}})));
+    w.windows.Open({"bag", "Bag", {{"", GameColumnRml(GameButtonRml("top", "Top") + GameRowRml(GameListRml("items", items) + aside))}}, "", "", ""});
+    w.rml.context->Update();
+    Rml::ElementDocument* window = w.windows.DocumentOf("bag");
+    const float right = window->GetAbsoluteOffset(Rml::BoxArea::Border).x + window->GetBox().GetSize(Rml::BoxArea::Border).x;
+    Rml::Element* first  = w.Element("bag", "first")->GetParentNode();
+    Rml::Element* second = w.Element("bag", "second")->GetParentNode();
+    CHECK(BoxOf(first).Left() > right);
+    CHECK_EQ(BoxOf(first).Top(), BoxOf(w.Element("bag", "items")).Top());
+    CHECK(BoxOf(second).Top() > BoxOf(first).Bottom());
+    CHECK(SameColor(first->GetComputedValues().background_color(), kLook.colors.background));
+    // The keys reach it from the list beside it.
+    w.windows.Select("bag", "items-0");
+    w.Acts(MenuAction::Right);
+    CHECK_EQ(w.windows.Selected(), std::string("first-0"));
+    // The details of what the keys chose stand clear of it.
+    w.windows.Select("bag", "items-0");
+    CHECK_EQ(TipHolds(w), std::string("ring"));
+    const Rml::Rectanglef tip = BoxOf(Tip(w));
+    for (Rml::Element* box : {first, second})
+        CHECK(!tip.Intersects(BoxOf(box)));
+}
+
 TEST(any_part_of_a_window_with_details_shows_them_under_the_pointer)
 {
     Windows w;
@@ -1280,4 +1559,333 @@ TEST(closing_a_window_puts_its_details_away)
     w.windows.Close("notes");
     w.rml.context->Update();
     CHECK(!Tip(w)->IsVisible(true));
+}
+
+TEST(a_windows_tip_scale_sizes_its_details_text_and_box_together_and_changes_while_it_is_open)
+{
+    constexpr float kLarger = 1.5f;
+    Windows w;
+    GameWindowSpec notes = Notes();
+    notes.tipScale       = kLarger;
+    w.windows.Open(notes);
+    CHECK_EQ(TipHolds(w), std::string("about-0"));
+    const auto text  = [&] { return Tip(w)->GetComputedValues().font_size(); };
+    const auto width = [&] { return Tip(w)->GetBox().GetSize(Rml::BoxArea::Border).x; };
+    CHECK_EQ(text(), kLarger * static_cast<float>(kLook.fontPixels));
+    const float large = width();
+    w.windows.SetTipScale("notes", 1.0f);
+    CHECK_EQ(TipHolds(w), std::string("about-0"));
+    CHECK_EQ(text(), static_cast<float>(kLook.fontPixels));
+    constexpr float kPixels = 2.0f; // the box's edge and padding round apart
+    CHECK(std::abs(large - kLarger * width()) < kPixels);
+    CHECK_EQ(w.rml.Said(), "");
+}
+
+TEST(a_windows_scale_sizes_the_whole_of_it_keeps_through_a_new_look_and_changes_while_it_is_open)
+{
+    constexpr float kLarger = 1.5f, kPixels = 4.0f; // its edges and its list's stay a pixel wide
+    Windows w;
+    const auto size = [&](const std::string& id) {
+        w.rml.context->Update();
+        Rml::Element* element = id.empty() ? w.windows.DocumentOf("bag") : w.Element("bag", id);
+        return element->GetBox().GetSize(Rml::BoxArea::Border);
+    };
+    w.windows.Open(Bag());
+    const Rml::Vector2f window = size(""), entry = size("items-0"), button = size("use");
+    w.windows.Close("bag");
+    GameWindowSpec bag = Bag();
+    bag.scale          = kLarger;
+    w.windows.Open(bag);
+    const auto scaled = [&](Rml::Vector2f was, const std::string& id) {
+        const Rml::Vector2f now = size(id);
+        return std::abs(now.x - kLarger * was.x) < kPixels && std::abs(now.y - kLarger * was.y) < kPixels;
+    };
+    CHECK(scaled(window, "") && scaled(entry, "items-0") && scaled(button, "use"));
+    MenuLook look = kLook;
+    look.colors   = kAuroraMenuColors;
+    w.windows.Update(w.rml.context, look, {});
+    CHECK(scaled(window, "") && scaled(entry, "items-0"));
+    w.windows.SetScale("bag", 1.0f);
+    CHECK(size("") == window && size("items-0") == entry);
+    CHECK_EQ(w.rml.Said(), "");
+}
+
+TEST(a_scaled_windows_row_scrolled_into_view_gets_its_picture)
+{
+    Windows w;
+    GameWindowSpec shelf = Shelf();
+    shelf.scale          = 2.0f;
+    w.windows.Open(shelf);
+    Frame(w);
+    ScrollTo(w, "shelf", "items-300");
+    Frame(w);
+    CHECK_EQ(LoadsOf(w, PictureOf(301)), size_t{1});
+}
+
+TEST(a_list_of_more_rows_shows_them_all_without_scrolling_at_any_scale)
+{
+    constexpr int kRows = 10;
+    std::vector<GameEntry> items;
+    for (int i = 0; i < kRows; ++i)
+        items.push_back({{"Item " + std::to_string(i)}});
+    for (const float scale : {1.0f, 1.5f})
+    {
+        Windows w;
+        GameWindowSpec bag{"bag", "Bag", {{"", GameRowRml(GameListRml("short", items) + GameListRml("tall", items, kRows))}}, "", "", ""};
+        bag.scale = scale;
+        w.windows.Open(bag);
+        w.rml.context->Update();
+        const auto scrolls = [&](const char* list) { return w.Element("bag", list)->GetScrollHeight() > w.Element("bag", list)->GetClientHeight(); };
+        CHECK(scrolls("short") && !scrolls("tall"));
+        w.windows.SetRml("bag", "tall", GameEntriesRml("tall", items));
+        w.windows.SetScale("bag", scale + 0.5f);
+        w.rml.context->Update();
+        CHECK(!scrolls("tall"));
+    }
+}
+
+TEST(a_list_of_more_rows_gets_the_pictures_of_every_row_in_view_at_once)
+{
+    constexpr int kRows = 20;
+    Windows w;
+    w.windows.Open({"shelf", "Shelf", {{"", GameListRml("items", ShelfItems(1), kRows)}}, "", "", ""});
+    Frame(w);
+    CHECK(HasPicture(w, "shelf", "items-" + std::to_string(kRows - 1)));
+}
+
+TEST(the_pointer_over_a_settings_tip_such_as_a_sends_packets_mark_shows_its_title_and_text)
+{
+    constexpr std::string_view kTitle = "SENDS PACKETS", kSays = "Asks the server for the list.";
+    const std::string marked = std::string("<span ") + kMenuTipAttribute + "=\"" + std::string(kSays) + "\" " + kMenuTipTitleAttribute + "=\"" +
+                             std::string(kTitle) + "\">!</span>";
+    Windows w;
+    w.windows.Open({"notes", "Notes", {{"", GameRowRml(GameTextRml("List") + "<div id=\"mark\">" + marked + "</div>")}}, "", "", ""});
+    w.rml.context->Update();
+    Rml::Element* mark = w.Element("notes", "mark")->GetChild(0);
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    Frame(w);
+    Rml::Element* tip = Tip(w);
+    CHECK(tip->IsVisible(true) && tip->GetNumChildren() > 0);
+    CHECK(tip->GetChild(0)->IsClassSet(kTipTitleClass) && tip->GetChild(0)->GetInnerRML().find(kTitle) != std::string::npos);
+    CHECK(tip->GetInnerRML().find(kSays) != std::string::npos);
+    w.rml.context->ProcessMouseMove(1, 1, 0);
+    Frame(w);
+    CHECK(!tip->IsVisible(true));
+}
+
+TEST(a_lead_stands_bold_before_the_picture_at_one_width_and_written_in_place_keeps_the_scroll_and_selection)
+{
+    Windows w;
+    std::vector<GameEntry> items = ShelfItems(1);
+    for (size_t i = 0; i < items.size(); ++i)
+        items[i].lead = i == 0 ? std::string("1000") : std::to_string(i % 10);
+    items[2].lead = "";
+    w.windows.Open({"shelf", "Shelf", {{"", GameListRml("items", items)}}, "", "", ""});
+    w.windows.Select("shelf", "items-30");
+    Frame(w);
+    Rml::Element* list = w.Element("shelf", "items");
+    const float scroll = list->GetScrollTop();
+    CHECK(scroll > 0.0f);
+    const auto lead = [&](const char* id) {
+        Rml::Element* entry = w.Element("shelf", id);
+        Rml::Element* found = entry->GetChild(1); // after its ground
+        CHECK(found->IsClassSet(kGameLeadClass) && entry->GetChild(2)->IsClassSet(kGamePictureClass));
+        return found;
+    };
+    Rml::Element* entry = w.Element("shelf", "items-30");
+    w.windows.SetLead("shelf", "items-30", "42");
+    Frame(w);
+    CHECK_EQ(lead("items-30")->GetInnerRML(), std::string("42"));
+    CHECK(w.Element("shelf", "items-30") == entry && w.windows.Selected() == "items-30" && list->GetScrollTop() == scroll);
+    w.windows.Select("shelf", "items-0");
+    Frame(w);
+    CHECK(lead("items-0")->GetComputedValues().has_font_effect() && lead("items-2")->GetComputedValues().has_font_effect());
+    // Pictures line up behind leads of any length, an empty one too.
+    const auto pictureAt = [&](const char* id) { return w.Element("shelf", id)->GetChild(2)->GetAbsoluteOffset(Rml::BoxArea::Border).x; };
+    CHECK(pictureAt("items-0") == pictureAt("items-1") && pictureAt("items-2") == pictureAt("items-1"));
+}
+
+TEST(an_entry_without_a_lead_has_none_and_writing_one_in_place_does_nothing)
+{
+    Windows w;
+    w.windows.Open(Shelf());
+    w.windows.SetLead("shelf", "items-0", "5");
+    CHECK(w.Element("shelf", "items-0")->QuerySelector(std::string(".") + kGameLeadClass) == nullptr);
+}
+
+TEST(an_entrys_look_is_a_class_of_its_windows_style_and_one_set_in_place_takes_the_last_ones_place)
+{
+    Windows w;
+    GameEntry sold{{"Earring"}};
+    sold.look = "sold";
+    GameWindowSpec spec{"bag", "Bag", {{"", GameRowRml(GameListRml("items", {{{"Ring"}}, sold}) + GameButtonRml("use", "Use"))}}, "", "", ""};
+    spec.style = ".sold{color:#FF0000;}.fresh{color:#00FF00;}";
+    w.windows.Open(spec);
+    w.windows.Select("bag", "use");
+    w.Settle();
+    const auto color = [&](const char* id) { return w.Element("bag", id)->GetComputedValues().color(); };
+    CHECK(SameColor(color("items-1"), 0xFFFF0000u) && !SameColor(color("items-0"), 0xFFFF0000u));
+    w.windows.SetLook("bag", "items-1", "fresh");
+    w.windows.SetLook("bag", "items-0", "sold");
+    w.Settle();
+    CHECK(SameColor(color("items-1"), 0xFF00FF00u) && SameColor(color("items-0"), 0xFFFF0000u));
+    w.windows.SetLook("bag", "items-1", "");
+    w.Settle();
+    CHECK(!w.Element("bag", "items-1")->IsClassSet("fresh") && !w.Element("bag", "items-1")->IsClassSet("sold"));
+}
+
+TEST(a_starred_entry_shows_its_star_at_its_right_filled_when_on_and_a_click_on_it_presses_the_star_not_the_entry)
+{
+    Windows w;
+    GameEntry ring{{"Ring", "3"}}, earring{{"Earring"}};
+    ring.star    = false;
+    earring.star = true;
+    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {ring, earring, {{"Necklace"}}})}}, "", "", ""});
+    w.Settle();
+    const auto star = [&](const char* id) { return w.Element("bag", id)->QuerySelector(std::string(".") + kGameStarClass); };
+    CHECK(star("items-0") != nullptr && star("items-1") != nullptr && star("items-2") == nullptr);
+    CHECK(!star("items-0")->IsClassSet(kGameStarOnClass) && star("items-1")->IsClassSet(kGameStarOnClass));
+    CHECK(star("items-0")->GetAbsoluteOffset(Rml::BoxArea::Border).x > w.Element("bag", "items-0")->GetChild(2)->GetAbsoluteOffset(Rml::BoxArea::Border).x);
+    const auto loaded = [&](DrawnMark mark, uint32_t color) {
+        return LoadsOf(w, DrawnMarkSource(mark, color, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0;
+    };
+    CHECK(loaded(DrawnMark::StarOutline, kLook.colors.muted) && loaded(DrawnMark::Star, kLook.colors.accent));
+    // Under the pointer, on or off, it is filled in the text's color.
+    CHECK(!loaded(DrawnMark::Star, kLook.colors.text));
+    w.rml.context->Update();
+    const Rml::Vector2f off = star("items-0")->GetAbsoluteOffset(Rml::BoxArea::Border) + star("items-0")->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(off.x), static_cast<int>(off.y), 0);
+    w.Settle();
+    CHECK(loaded(DrawnMark::Star, kLook.colors.text));
+    const auto drawn = [&](const char* id) { return star(id)->GetProperty("decorator")->ToString(); };
+    const std::string hovered = drawn("items-0");
+    w.rml.context->Update();
+    Rml::Element* mark = star("items-1");
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    w.rml.context->ProcessMouseButtonDown(kLeftButton, 0);
+    w.rml.context->ProcessMouseButtonUp(kLeftButton, 0);
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{StarPress("items-1")});
+    w.Settle();
+    CHECK_EQ(drawn("items-1"), hovered);
+    CHECK(StarPress("items-1") != "items-1");
+    w.Click("bag", "items-0");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"items-0"});
+}
+
+TEST(a_drawn_mark_in_a_lead_takes_the_windows_text_color_at_its_size)
+{
+    Windows w;
+    GameEntry checked{{"Stacks Only"}};
+    checked.lead = GameMarkRml(DrawnMark::Check);
+    w.windows.Open({"bag", "Bag", {{"", GameListRml("items", {checked})}}, "", "", ""});
+    w.Settle();
+    CHECK(LoadsOf(w, DrawnMarkSource(DrawnMark::Check, kLook.colors.text, static_cast<int>(std::lround(kGameMarkSide * static_cast<float>(kLook.fontPixels))))) > 0);
+    CHECK_EQ(w.rml.Said(), "");
+}
+
+TEST(a_clearable_text_box_shows_a_cross_at_its_left_only_while_it_holds_text_and_a_click_on_it_empties_the_box)
+{
+    Windows w;
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", true) + GameRowRml(GameTextBoxRml("plain", "Name")) +
+                                                           GameButtonRml("ok", "OK"))}}, "", "", ""});
+    Frame(w);
+    const auto cross = [&](const char* box) { return w.Element("finder", box)->GetParentNode()->QuerySelector(std::string(".") + kGameClearClass); };
+    CHECK(cross("find") != nullptr && cross("plain") == nullptr);
+    CHECK(!cross("find")->IsVisible(true));
+    w.windows.Select("finder", "find");
+    w.rml.context->ProcessTextInput("ring");
+    Frame(w);
+    CHECK(cross("find")->IsVisible(true));
+    CHECK(cross("find")->GetAbsoluteOffset(Rml::BoxArea::Border).x < w.Element("finder", "find")->GetAbsoluteOffset(Rml::BoxArea::Content).x);
+    w.windows.Select("finder", "ok");
+    w.rml.context->Update();
+    Rml::Element* mark = cross("find");
+    const Rml::Vector2f middle = mark->GetAbsoluteOffset(Rml::BoxArea::Border) + mark->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    w.rml.context->ProcessMouseMove(static_cast<int>(middle.x), static_cast<int>(middle.y), 0);
+    w.rml.context->ProcessMouseButtonDown(kLeftButton, 0);
+    w.rml.context->ProcessMouseButtonUp(kLeftButton, 0);
+    CHECK_EQ(w.windows.TextOf("finder", "find"), std::string());
+    CHECK(w.windows.TakePressed().empty());
+    Frame(w);
+    CHECK(!cross("find")->IsVisible(true));
+    w.windows.SetValue("finder", "find", "earring");
+    Frame(w);
+    CHECK(cross("find")->IsVisible(true));
+}
+
+TEST(a_key_box_has_the_keyboard_while_selected_and_turns_digits_backspace_tab_space_and_the_arrows_into_presses_holding_no_text)
+{
+    Windows w;
+    w.windows.Open({"price", "Price", {{"", GameColumnRml(GameKeysRml("digits") + GameButtonRml("ok", "OK"))}}, "", "", ""});
+    w.windows.Select("price", "digits");
+    CHECK(w.windows.Typing());
+    const auto key = [&](Rml::Input::KeyIdentifier identifier, const char* typed = nullptr) {
+        w.rml.context->ProcessKeyDown(identifier, 0);
+        if (typed != nullptr) w.rml.context->ProcessTextInput(typed);
+        w.rml.context->ProcessKeyUp(identifier, 0);
+    };
+    key(Rml::Input::KI_5, "5");
+    key(Rml::Input::KI_BACK);
+    key(Rml::Input::KI_TAB);
+    key(Rml::Input::KI_SPACE, " ");
+    key(Rml::Input::KI_NUMPAD7, "7");
+    key(Rml::Input::KI_LEFT);
+    key(Rml::Input::KI_UP);
+    key(Rml::Input::KI_A, "a");
+    CHECK(w.windows.TakePressed() == (std::vector<std::string>{TypedPress("digits", '5'), TypedPress("digits", kGameBackspace), TypedPress("digits", kGameTab),
+                                         TypedPress("digits", ' '), TypedPress("digits", '7'), ArrowPress("digits", MenuAction::Left), ArrowPress("digits", MenuAction::Up)}));
+    CHECK_EQ(w.windows.TextOf("price", "digits"), std::string());
+    CHECK_EQ(w.windows.Selected(), std::string("digits"));
+    // The pad's arrows, and Enter.
+    w.Acts(MenuAction::Right);
+    w.Acts(MenuAction::Confirm);
+    CHECK(w.windows.TakePressed() == (std::vector<std::string>{ArrowPress("digits", MenuAction::Right), "digits"}));
+    CHECK(TypedPress("digits", '5') != TypedPress("digits", '7') && TypedPress("digits", kGameTab) != ArrowPress("digits", MenuAction::Right));
+    w.windows.Select("price", "ok");
+    CHECK(!w.windows.Typing());
+}
+
+TEST(a_click_on_a_part_with_a_press_of_its_own_presses_that_and_not_what_holds_it)
+{
+    Windows w;
+    const std::string part = "<div id=\"part\"" + GamePressAttribute("box:part") + ">P</div>";
+    w.windows.Open({"bag", "Bag", {{"", GameColumnRml(GameKeysRml("box") + part + GameButtonRml("use", "Use"))}}, "", "", ""});
+    w.Click("bag", "part");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"box:part"});
+    w.Click("bag", "use");
+    CHECK(w.windows.TakePressed() == std::vector<std::string>{"use"});
+}
+
+TEST(a_key_box_with_the_keyboard_draws_no_caret_where_a_text_box_does)
+{
+    Windows w;
+    w.windows.Open({"price", "Price", {{"", GameColumnRml(GameKeysRml("digits") + GameTextBoxRml("note", "Note"))}}, "", "", ""});
+    // The caret RmlUi draws in a text box with the keyboard takes caret-color, else the text's color.
+    const auto caretSeen = [&](const char* id) {
+        w.windows.Select("price", id);
+        w.rml.context->Update();
+        Rml::Element* box          = w.Element("price", id);
+        const Rml::Property* caret = box->GetProperty(Rml::PropertyId::CaretColor);
+        const Rml::Colourb color   = caret != nullptr && caret->unit == Rml::Unit::COLOUR ? caret->Get<Rml::Colourb>() : box->GetComputedValues().color();
+        return box->IsPseudoClassSet("focus") && color.alpha > 0;
+    };
+    CHECK(!caretSeen("digits"));
+    CHECK(caretSeen("note"));
+}
+
+TEST(an_entry_selected_at_the_top_scrolls_its_list_to_stand_first_in_view)
+{
+    Windows w;
+    w.windows.Open(Shelf());
+    Frame(w);
+    w.windows.Select("shelf", "items-40", true);
+    Frame(w);
+    Rml::Element* list = w.Element("shelf", "items");
+    const float top = list->GetAbsoluteOffset(Rml::BoxArea::Padding).y;
+    const float at  = w.Element("shelf", "items-40")->GetAbsoluteOffset(Rml::BoxArea::Border).y;
+    CHECK(at >= top && at - top < w.Element("shelf", "items-40")->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f);
+    CHECK(w.Element("shelf", "items-39")->GetAbsoluteOffset(Rml::BoxArea::Border).y < top);
+    CHECK_EQ(w.windows.Selected(), std::string("items-40"));
 }

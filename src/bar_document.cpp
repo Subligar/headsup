@@ -25,7 +25,7 @@ namespace headsup
     {
         constexpr std::string_view kIconKind = "icon", kStripKind = "strip",
                                    kResetKind = "reset", kCogKind = "cog", kGameKind = "game",
-                                   kItemKind = "item", kStatusKind = "status";
+                                   kItemKind = "item", kStatusKind = "status", kMarkKind = "mark";
         // A separator's, by DashMark.
         constexpr std::string_view kSeparatorKinds[kDashMarkCount] = {"dash", "dot", "square", "diamond", "blank"};
         // RmlUi blurs a glow by a Gaussian of this share of its width; the bar's shadow is a CSS blur radius, twice
@@ -397,6 +397,12 @@ namespace headsup
         return std::string(kHostSource) + std::string(kCogKind) + kSeparator + Hex(argb) + kSeparator + std::to_string(pixels);
     }
 
+    std::string DrawnMarkSource(DrawnMark mark, uint32_t argb, int pixels)
+    {
+        return std::string(kHostSource) + std::string(kMarkKind) + kSeparator + std::to_string(static_cast<int>(mark)) + kSeparator + Hex(argb) +
+               kSeparator + std::to_string(pixels);
+    }
+
     std::optional<Image> HostImage(std::string_view name)
     {
         if (name.substr(0, kHostSource.size()) != kHostSource) return std::nullopt;
@@ -439,6 +445,12 @@ namespace headsup
             if (separator != std::end(kSeparatorKinds))
                 return SeparatorImage(static_cast<DashMark>(separator - std::begin(kSeparatorKinds)), size, *color);
             return kind == kResetKind ? ResetArrow(size, *color) : Cog(size, *color);
+        }
+        if (kind == kMarkKind && parts.size() == 4)
+        {
+            const std::optional<uint32_t> mark = number(1), color = number(2, kHexBase), pixels = number(3);
+            if (!mark || *mark >= static_cast<uint32_t>(kDrawnMarkCount) || !color || !pixels) return std::nullopt;
+            return DrawnMarkImage(static_cast<DrawnMark>(*mark), static_cast<int>(*pixels), *color);
         }
         return std::nullopt;
     }
