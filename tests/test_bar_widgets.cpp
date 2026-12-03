@@ -3894,6 +3894,24 @@ TEST(the_placeholder_timers_widget_shows_your_timers_on_two_lines_and_takes_no_r
     CHECK(HasCopies(BarWidget::PhTimers) && Combines(BarWidget::PhTimers) && Aligns(BarWidget::PhTimers));
 }
 
+TEST(the_update_widget_shows_a_newer_releases_version_beside_its_icon_and_takes_no_room_without_one)
+{
+    Settings settings;
+    BarState state;
+    const PanelWidget update{BarWidget::Update};
+    WidgetContent w = Content(update, state, settings);
+    CHECK(w.shown && w.idle && !w.hasPopup); // on on a new install
+    CHECK(!TakesRoom(w, update, std::nullopt) && TakesRoom(w, update, update)); // only while its settings show
+    state.update = "0.6.1";
+    w = Content(update, state, settings);
+    CHECK(!w.idle && !w.hasPopup && TakesRoom(w, update, std::nullopt));
+    CHECK(w.icons == std::vector<Icon>{Icon::Update});
+    CHECK_EQ(Joined(w.title), "0.6.1");
+    CHECK(w.subtitle.empty());
+    CHECK(BarPopupContent(update, state, settings).sections.empty());
+    CHECK(HasCopies(BarWidget::Update) && Combines(BarWidget::Update) && Aligns(BarWidget::Update));
+}
+
 TEST(the_dps_widget_shows_your_dps_over_your_partys_with_each_member_in_its_pop_out)
 {
     Settings settings;

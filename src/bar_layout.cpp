@@ -628,6 +628,11 @@ namespace headsup
             m_Presses.push_back(kOpenSettingsPress);
             return true;
         }
+        if (under && under->kind == BarWidget::Update)
+        {
+            m_Presses.push_back(kOpenUpdatePress);
+            return true;
+        }
         // With nothing to pop out, it opens its popup on its settings, or closes them.
         if (under && !m_HasPopup[SlotOf(*under)])
         {

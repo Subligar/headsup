@@ -1584,7 +1584,8 @@ namespace headsup
             }
             case BarWidget::World: return WorldParts(state, o, base);
             case BarWidget::Settings: base.cog = true; return {};
-            case BarWidget::PhTimers: return {};
+            case BarWidget::PhTimers:
+            case BarWidget::Update: return {};
             case BarWidget::Dps: return DpsParts(DpsRowsOf(state, o), state.damage != nullptr && state.damage->InParty(), base);
             case BarWidget::HomePoint:
                 base.wrap = o.wrapText;
@@ -1648,6 +1649,13 @@ namespace headsup
                 base.idle     = lines[0].empty();
                 base.title    = base.idle ? ListOf(Text("-")) : std::move(lines[0]);
                 base.subtitle = std::move(lines[1]);
+                return base;
+            }
+            if (widget.kind == BarWidget::Update)
+            {
+                base.idle  = state.update.empty();
+                base.icons = {Icon::Update};
+                if (!base.idle) base.title = ListOf(Text(state.update));
                 return base;
             }
             // The widget's icon goes beside both lines, where its Icon setting puts it.
@@ -2290,7 +2298,8 @@ namespace headsup
         case BarWidget::World:
             return WorldPopup(state, o);
         case BarWidget::Settings:
-        case BarWidget::PhTimers: break;
+        case BarWidget::PhTimers:
+        case BarWidget::Update: break;
         case BarWidget::Dps: return DpsPopup(DpsRowsOf(state, o));
         case BarWidget::HomePoint:
             popup.title = ListOf(Text("Home Point")); // its settings pop-out's

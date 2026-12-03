@@ -211,7 +211,7 @@ namespace headsup
         constexpr BarWidget kWhere[]{BarWidget::Zone, BarWidget::Weather, BarWidget::World, BarWidget::HomePoint, BarWidget::PhTimers};
         constexpr BarWidget kTime[]{BarWidget::EarthTime};
         constexpr BarWidget kYou[]{BarWidget::Job, BarWidget::Currency, BarWidget::Bags, BarWidget::Party, BarWidget::Target, BarWidget::Dps};
-        constexpr BarWidget kSystem[]{BarWidget::Performance, BarWidget::GameHelp, BarWidget::StatusTimers, BarWidget::Settings};
+        constexpr BarWidget kSystem[]{BarWidget::Performance, BarWidget::GameHelp, BarWidget::StatusTimers, BarWidget::Settings, BarWidget::Update};
         const SetupWidgetGroup kWidgetGroups[]{{"where", kWhere}, {"time", kTime}, {"you", kYou}, {"system", kSystem}};
 
         constexpr int kFirstAgain              = 2; // the number a second backup of the same second takes

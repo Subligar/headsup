@@ -168,6 +168,8 @@ namespace headsup
 
     // What a press on the Settings widget tells the plugin (BarInput::TakePresses): open the settings window.
     constexpr const char* kOpenSettingsPress = "open settings";
+    // And on the Update widget: open the releases page.
+    constexpr const char* kOpenUpdatePress = "open update";
 
     // Which popups show. Hovering a widget that has one opens it; leaving both the widget and its popup, hovering a
     // widget without one, or the widget losing its popup, closes it, and the pointer crossing the gap between them does

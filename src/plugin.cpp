@@ -11,6 +11,7 @@
 #include "bar_fps.h"
 #include "bar_job.h"
 #include "bar_memory.h"
+#include "bar_update.h"
 #include "check.h"
 #include "commands.h"
 #include "copy_state.h"
@@ -72,6 +73,8 @@
 #include "testmenu.h"
 #include "window_file.h"
 #endif
+
+#include <shellapi.h>
 
 #include <algorithm>
 #include <atomic>
@@ -488,6 +491,9 @@ class HeadsUp final : public IPlugin
     headsup::ConnectionMeter m_Connection;
     headsup::WebGet m_TurnInFetch;                 // Phoenix's site, for today's guild point turn-ins
     headsup::WebGet m_FeedbackPost;                // the Feedback page's, to the team's feedback service
+    headsup::WebGet m_UpdateFetch;                 // GitHub's newest HeadsUp release, for the Update widget
+    std::string m_Update;                          // its version while newer than this build's
+    double m_UpdateCheckAt = 0.0;
     std::optional<headsup::GuildPatterns> m_TurnIns;
     std::optional<int64_t> m_TurnInsDay;           // the day in Japan they are for
     bool m_TurnInsRead = false, m_TurnInsFailed = false;
@@ -756,6 +762,7 @@ public:
         m_Search.Stop();
         m_TurnInFetch.Stop();
         m_FeedbackPost.Stop();
+        m_UpdateFetch.Stop();
         m_Nameplates.Release();
         m_SetupPreview.Release();
         g_AfterGui = nullptr;
@@ -1326,6 +1333,8 @@ public:
                                             ? std::optional(headsup::Panel(m_Settings).group[headsup::SlotOf(*next)])
                                             : std::nullopt);
             }
+            else if (press == headsup::kOpenUpdatePress)
+                ShellExecuteW(nullptr, L"open", headsup::kReleasePage, nullptr, nullptr, SW_SHOWNORMAL);
             else if (headsup::ApplyPopupPress(m_Settings, press, NationNow()))
                 m_SettingsChangedAt = now;
         if (const bool fishing = m_Settings.enabled && m_Settings.fishStamina == headsup::FishBarShown::HeadsUp; m_Rml.Running() &&
@@ -2885,6 +2894,20 @@ private:
         }
     }
 
+    // Takes a fetch's answer, keeping the version known when the answer reads as no release, and fetches again every
+    // kUpdateCheckSeconds.
+    void KeepUpdate(double now)
+    {
+        if (const std::optional<headsup::WebGet::Answer> answer = m_UpdateFetch.Take(); answer && answer->ok)
+            if (const std::optional<std::string> version = headsup::ReleaseVersion(answer->body))
+                m_Update = headsup::NewerVersion(*version, kVersion) ? *version : std::string();
+        if (now >= m_UpdateCheckAt)
+        {
+            m_UpdateFetch.Start(headsup::kReleaseHost, headsup::kReleasePath);
+            m_UpdateCheckAt = now + headsup::kUpdateCheckSeconds;
+        }
+    }
+
     headsup::FriendsIncluded& Included()
     {
         if (!m_FriendsIncluded) m_FriendsIncluded = headsup::IncludedFrom(ReadText(ConfigPath(kIncludedFile)));
@@ -3466,6 +3489,11 @@ private:
             s.turnIns       = m_TurnIns && m_TurnInsDay == headsup::JstDay(s.unixMs) ? &*m_TurnIns : nullptr;
             s.turnInsFailed = m_TurnInsFailed;
             s.crafts        = m_GameState.Crafts();
+        }
+        if (headsup::AnyCopyShown(m_Settings, headsup::BarWidget::Update))
+        {
+            KeepUpdate(now);
+            s.update = m_Update;
         }
         if (needs.zone) s.zone = m_Zone;
         if (needs.mapSquare && m_Zone != 0 && PlayerLoaded())
