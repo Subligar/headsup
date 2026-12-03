@@ -67,10 +67,10 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16785771	2	qm	???	-340.425,-100.249,135.520,0						0			
 16785772	2	Anguenet	Anguenet	214.672,-2.013,-527.561,45	1683					0	71		
 16785773	2	Lourdaude	Lourdaude	215.597,-1.689,-526.021,70						0			
-16785774	2	Logging_Point	Logging Point	198.770,-6.850,-559.960,0						0		7,8	
-16785775	2	Logging_Point	Logging Point	198.770,-6.850,-559.960,0						0		7,8	
-16785776	2	Logging_Point	Logging Point	82.780,-6.860,-480.730,0						0		7,8	
-16785777	2	Logging_Point	Logging Point	-198.440,-14.830,-524.790,0						0		7,8	
+16785774	2	Logging_Point	Logging Point	-198.440,-14.830,-524.790,0						0		7,8	
+16785775	2	Logging_Point	Logging Point	117.130,-6.500,-405.530,0						0		7,8	
+16785776	2	Logging_Point	Logging Point	117.130,-6.500,-405.530,0						0		7,8	
+16785777	2	Logging_Point	Logging Point	-203.980,-6.850,-118.980,0						0		7,8	
 16785778	2	Cofisephe	Cofisephe	210.327,-2.885,-532.511,177						0		9,10	
 16785779	2	Coupulie	Coupulie	-313.585,-2.628,490.944,131						0		9,11	
 16785780	2	Echanie	Echanie	-148.424,-2.948,45.675,139						0		9,12	
@@ -371,12 +371,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16806367	7	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16806368	7	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16806369	7	Moogle	Moogle	0.000,0.000,0.000,0						0			
-16806370	7	Excavation_Point	Excavation Point	-545.850,-3.630,-7.520,0						0		23,24	
-16806371	7	Excavation_Point	Excavation Point	-559.630,-13.110,-88.860,0						0		23,24	
-16806372	7	Excavation_Point	Excavation Point	-556.530,-11.910,-55.450,0						0		23,24	
-16806373	7	Excavation_Point	Excavation Point	-533.140,-3.490,-1.230,0						0		23,24	
-16806374	7	Excavation_Point	Excavation Point	-346.840,-11.490,41.400,0						0		23,24	
-16806375	7	Excavation_Point	Excavation Point	-378.860,-3.720,342.840,0						0		23,24	
+16806370	7	Excavation_Point	Excavation Point	-556.530,-11.910,-55.450,0						0		23,24	
+16806371	7	Excavation_Point	Excavation Point	-346.840,-11.490,41.400,0						0		23,24	
+16806372	7	Excavation_Point	Excavation Point	-375.400,-3.260,356.470,0						0		23,24	
+16806373	7	Excavation_Point	Excavation Point	-375.400,-3.260,356.470,0						0		23,24	
+16806374	7	Excavation_Point	Excavation Point	-328.480,-12.000,68.200,0						0		23,24	
+16806375	7	Excavation_Point	Excavation Point	-400.850,-3.060,338.890,0						0		23,24	
 16806376	7	Jakaka	Jakaka	-144.711,7.246,-250.309,255	1778	1777	678	678		0			
 16806392	7	blank		0.000,0.000,0.000,0						0			
 16810000	8	qm	???	-565.000,2.999,-431.000,64						0			
@@ -557,7 +557,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16814555	9	blank		163.048,-41.120,337.897,209						0			
 16814556	9	Ramblix	Ramblix	355.118,0.000,-22.453,223						0			
 16814557	9	Goblin_Footprint	Goblin Footprint	355.118,0.000,-22.453,223						0			
-16814558	9	Treasure_Chest	Treasure Chest	-322.799,32.000,-276.970,161						0		25,26,27	
+16814558	9	Treasure_Chest	Treasure Chest	-349.915,32.247,-169.891,64						0		25,26,27	
 16814559	9	NPC[1df]		0.000,0.000,0.000,0						0			
 16814560	9	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16814561	9	Moogle	Moogle	0.000,0.000,0.000,0						0			
@@ -689,13 +689,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16822523	11	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16822524	11	Ramblix	Ramblix	-281.026,0.023,-101.725,180						0			
 16822525	11	Goblin_Footprint	Goblin Footprint	-281.026,0.023,-101.725,180						0			
-16822526	11	Mining_Point	Mining Point	-29.410,13.200,-15.270,0						0		30,31	
-16822527	11	Mining_Point	Mining Point	-27.350,11.400,-141.640,0						0		30,31	
-16822528	11	Mining_Point	Mining Point	-177.500,2.550,216.200,0						0		30,31	
-16822529	11	Mining_Point	Mining Point	-27.350,11.400,-141.640,0						0		30,31	
-16822530	11	Mining_Point	Mining Point	-328.980,-1.980,297.550,0						0		30,31	
-16822531	11	Mining_Point	Mining Point	-27.350,11.400,-141.640,0						0		30,31	
-16822532	11	Treasure_Chest	Treasure Chest	156.833,14.000,-86.775,192						0		26,27	
+16822526	11	Mining_Point	Mining Point	-27.350,11.400,-141.640,0						0		30,31	
+16822527	11	Mining_Point	Mining Point	-136.900,6.970,56.040,0						0		30,31	
+16822528	11	Mining_Point	Mining Point	-136.900,6.970,56.040,0						0		30,31	
+16822529	11	Mining_Point	Mining Point	-261.960,0.170,105.880,0						0		30,31	
+16822530	11	Mining_Point	Mining Point	-98.910,7.450,98.010,0						0		30,31	
+16822531	11	Mining_Point	Mining Point	-136.900,6.970,56.040,0						0		30,31	
+16822532	11	Treasure_Chest	Treasure Chest	-236.521,12.001,32.003,0						0		26,27	
 16822533	11	Pawnpix	Pawnpix	-341.000,-8.000,395.000,192						0			
 16822534	11	Stufstix	Stufstix	-339.000,-8.023,395.000,192						0			
 16822535	11	Twinkbrix	Twinkbrix	-292.779,7.999,-263.153,189	1781		676,707	676,707		0		32	
@@ -768,13 +768,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16826621	12	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16826622	12	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16826623	12	Moogle	Moogle	0.000,0.000,0.000,0						0			
-16826624	12	Mining_Point	Mining Point	26.600,15.200,21.930,0						0		31,33	
-16826625	12	Mining_Point	Mining Point	-103.570,15.110,91.210,0						0		31,33	
-16826626	12	Mining_Point	Mining Point	-103.570,15.110,91.210,0						0		31,33	
+16826624	12	Mining_Point	Mining Point	64.520,14.840,-135.910,0						0		31,33	
+16826625	12	Mining_Point	Mining Point	69.430,19.220,185.250,0						0		31,33	
+16826626	12	Mining_Point	Mining Point	-40.400,15.130,223.670,0						0		31,33	
 16826627	12	Mining_Point	Mining Point	-103.220,15.320,-193.580,0						0		31,33	
 16826628	12	Mining_Point	Mining Point	-40.400,15.130,223.670,0						0		31,33	
-16826629	12	Mining_Point	Mining Point	26.600,15.200,21.930,0						0		31,33	
-16826630	12	Treasure_Coffer	Treasure Coffer	140.090,20.000,-44.821,60						0		26,27	
+16826629	12	Mining_Point	Mining Point	37.080,15.150,-23.570,0						0		31,33	
+16826630	12	Treasure_Coffer	Treasure Coffer	212.428,19.825,-21.050,0						0		26,27	
 16830502	13	Armoury_Crate	Armoury Crate	-460.004,121.532,19.475,64						0			
 16830504	13	Armoury_Crate	Armoury Crate	19.982,2.000,21.937,64						0			
 16830506	13	Armoury_Crate	Armoury Crate	499.951,-118.000,21.941,64						0			
@@ -1420,12 +1420,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16875881	24	Ramblix	Ramblix	426.378,-0.866,-28.312,170						0			
 16875882	24	Goblin_Footprint	Goblin Footprint	426.378,-0.866,-28.312,170						0			
 16875883	24	Travonce	Travonce	-397.880,-0.314,-220.872,9						0			
-16875884	24	Logging_Point	Logging Point	-218.850,-16.140,286.810,0						0		8,42	
-16875885	24	Logging_Point	Logging Point	120.030,-8.610,-9.430,0						0		8,42	
-16875886	24	Logging_Point	Logging Point	-238.050,-15.980,257.770,0						0		8,42	
-16875887	24	Logging_Point	Logging Point	-428.250,-8.430,34.780,0						0		8,42	
-16875888	24	Logging_Point	Logging Point	-176.230,-16.290,294.010,0						0		8,42	
-16875889	24	Logging_Point	Logging Point	-428.250,-8.430,34.780,0						0		8,42	
+16875884	24	Logging_Point	Logging Point	-428.250,-8.430,34.780,0						0		8,42	
+16875885	24	Logging_Point	Logging Point	-218.850,-16.140,286.810,0						0		8,42	
+16875886	24	Logging_Point	Logging Point	-212.220,-16.400,316.260,0						0		8,42	
+16875887	24	Logging_Point	Logging Point	-408.360,-8.010,64.170,0						0		8,42	
+16875888	24	Logging_Point	Logging Point	-176.260,-16.210,254.000,0						0		8,42	
+16875889	24	Logging_Point	Logging Point	-176.260,-16.210,254.000,0						0		8,42	
 16875890	24	qm_bitter_past	???	58.067,-7.314,27.483,70			602	602	16875775,16875776	0	391		
 16875891	24	qm_baumesel	???	-210.470,-16.165,288.909,125			679		16875777	0	398		
 16875892	24	Chemioue	Chemioue	-221.343,-14.714,309.831,13						0			
@@ -1505,12 +1505,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16879970	25	Ramblix	Ramblix	602.142,17.348,-262.622,208						0			
 16879971	25	Goblin_Footprint	Goblin Footprint	602.142,17.348,-262.622,208						0			
 16879972	25	qm_bloody_coffin	???	641.281,0.273,-516.568,185			603		16879896	0	392		
-16879973	25	Logging_Point	Logging Point	-288.730,-32.060,140.840,0						0		8,44	
-16879974	25	Logging_Point	Logging Point	-323.740,-32.940,203.950,0						0		8,44	
-16879975	25	Logging_Point	Logging Point	-288.730,-32.060,140.840,0						0		8,44	
-16879976	25	Logging_Point	Logging Point	-66.370,-24.960,535.170,0						0		8,44	
-16879977	25	Logging_Point	Logging Point	-213.360,-32.310,150.470,0						0		8,44	
-16879978	25	Logging_Point	Logging Point	-260.170,-32.660,174.640,0						0		8,44	
+16879973	25	Logging_Point	Logging Point	-94.740,-24.930,653.230,0						0		8,44	
+16879974	25	Logging_Point	Logging Point	306.850,23.680,-330.010,0						0		8,44	
+16879975	25	Logging_Point	Logging Point	-94.740,-24.930,653.230,0						0		8,44	
+16879976	25	Logging_Point	Logging Point	-213.360,-32.310,150.470,0						0		8,44	
+16879977	25	Logging_Point	Logging Point	-170.300,-32.190,94.230,0						0		8,44	
+16879978	25	Logging_Point	Logging Point	306.850,23.680,-330.010,0						0		8,44	
 16879979	25	qm_alsha	???	-155.805,-15.704,644.617,0			713	709	16879898	0	402		
 16879980	25	Fardimant	Fardimant	-141.162,-17.347,654.191,113						0			
 16879981	25	Enaremand	Enaremand	-151.009,-15.575,645.105,141						0			
@@ -1873,7 +1873,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16892181	28	Moogle	Moogle	0.000,0.000,0.000,0						0			
 16892182	28	Ramblix	Ramblix	-222.727,-12.000,57.520,220						0			
 16892183	28	Goblin_Footprint	Goblin Footprint	-222.727,-12.000,57.520,220						0			
-16892184	28	Treasure_Chest	Treasure Chest	8.974,-2.179,-133.075,190				605		0	393	26,27,62	
+16892184	28	Treasure_Chest	Treasure Chest	111.451,-2.000,-100.159,65				605		0	393	26,27,62	
 16892185	28	qm_tavnazian_cookbook	???	11.722,-3.999,99.221,45			622	622		0	397		
 16896174	29	NPC[ae]		0.000,0.000,0.000,0						0			
 16896175	29	qm_unstable_cluster	???	309.500,-1.500,-706.500,0	1880				16896155	0			
@@ -2415,8 +2415,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16916944	34	Home_Point_#4	Home Point #4	0.000,0.000,0.000,0						0			
 16916945	34	Home_Point_#5	Home Point #5	0.000,0.000,0.000,0						0			
 16921026	35	NPC[1c2]		0.000,0.000,0.000,0						0			
-16921027	35	qm_jailer_of_fortitude	???	-580.000,0.000,43.000,192	1872				16921015,16921016,16921017	0			
-16921028	35	qm_ixaern_drk	???	-560.000,5.000,239.000,224					16921018,16921019,16921020	0			
+16921027	35	qm_jailer_of_fortitude	???	-260.000,0.000,44.821,192	1872				16921015,16921016,16921017	0			
+16921028	35	qm_ixaern_drk	???	-600.000,5.000,440.000,224					16921018,16921019,16921020	0			
 16921029	35	qm_jailer_of_faith	???	-260.000,0.000,-643.000,64	1899				16921021	0			
 16921031	35	NPC[1c7]		0.000,0.000,0.000,0						0			
 16921032	35	Unity_Master	Unity Master	0.000,0.000,0.000,0						0			
@@ -3176,7 +3176,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16974390	48	Ugahar	Ugahar	52.262,0.000,123.185,3						0			
 16974391	48	Eumoa-Tajimoa	Eumoa-Tajimoa	19.275,0.000,55.182,90						0			
 16974392	48	Truffle	Truffle	18.306,0.000,53.761,208						0			
-16974393	48	Najaaj	Najaaj	40.548,0.000,36.430,129						0		45	
+16974393	48	Najaaj	Najaaj	57.220,0.000,36.427,127						0		45	
 16974395	48	Talruf	Talruf	100.878,-6.000,14.291,165						0			
 16974396	48	Gadaana	Gadaana	18.596,0.000,-29.891,255						0			
 16974397	48	Hadibal	Hadibal	-34.345,0.000,-38.842,228						0			
@@ -3313,7 +3313,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16982145	50	Nijaom	Nijaom	-93.410,-6.500,60.065,141						0			
 16982146	50	Zubyahn	Zubyahn	82.978,-6.000,-137.881,55						0			
 16982147	50	Amajal	Amajal	123.368,0.000,20.683,13						0			
-16982148	50	Hashayra	Hashayra	89.676,-6.000,-107.387,17						0		45	
+16982148	50	Hashayra	Hashayra	96.107,-6.000,-110.238,17						0		45	
 16982149	50	Kamnahb	Kamnahb	94.699,-6.000,-82.374,2						0			
 16982150	50	Drahbah	Drahbah	-85.918,0.000,82.753,192						0		96	
 16982151	50	Kazween	Kazween	-129.855,-6.250,95.102,67						0			
@@ -3817,9 +3817,9 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16986614	51	NPC[1f6]		257.462,-23.433,120.741,187						0			
 16986615	51	NPC[1f7]		-339.551,-31.525,675.203,186						0			
 16986616	51	Peculiar_Bud	Peculiar Bud	-428.000,-24.000,-677.000,0						0			
-16986617	51	Warhorse_Hoofprint	Warhorse Hoofprint	236.660,-20.783,75.478,0						0	508,510		
-16986618	51	Warhorse_Hoofprint	Warhorse Hoofprint	143.603,-35.382,200.064,0						0	508,510		
-16986619	51	Warhorse_Hoofprint	Warhorse Hoofprint	77.850,-28.588,332.635,0						0	508,510		
+16986617	51	Warhorse_Hoofprint	Warhorse Hoofprint	-54.876,-24.089,-465.507,0						0	508,510		
+16986618	51	Warhorse_Hoofprint	Warhorse Hoofprint	-4.634,-16.333,-286.720,0						0	508,510		
+16986619	51	Warhorse_Hoofprint	Warhorse Hoofprint	-526.004,-8.678,42.840,0						0	508,510		
 16986620	51	NPC[1fc]		0.000,0.000,0.000,0						0			
 16986621	51	qm1	???	-695.558,-7.500,-126.721,252	2580				16986428	0			
 16986622	51	qm2	???	257.462,-23.433,120.741,187	2577				16986429	0			
@@ -3941,12 +3941,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16986742	51	Pephredo_Hive	Pephredo Hive	-689.396,-10.006,-152.228,121		5562				0	470		
 16986743	51	Pephredo_Hive	Pephredo Hive	-677.952,-10.196,-161.811,70		5562				0	470		
 16986744	51	Pephredo_Hive	Pephredo Hive	-320.421,-10.107,-518.941,65		5562				0	470		
-16986745	51	Harvesting_Point	Harvesting Point	-58.600,-17.250,-328.940,0	1020			776		0	499	128,129	
-16986746	51	Harvesting_Point	Harvesting Point	240.070,-16.000,81.870,0	1020			776		0	499	128,129	
-16986747	51	Harvesting_Point	Harvesting Point	-522.890,-12.280,-107.960,0	1020			776		0	499	128,129	
-16986748	51	Harvesting_Point	Harvesting Point	-173.290,-20.250,-390.350,0	1020			776		0	499	128,129	
-16986749	51	Harvesting_Point	Harvesting Point	-69.460,-15.750,-563.270,0	1020			776		0	499	128,129	
-16986750	51	Harvesting_Point	Harvesting Point	157.230,-26.000,134.430,0	1020			776		0	499	128,129	
+16986745	51	Harvesting_Point	Harvesting Point	-525.800,-7.820,-26.990,0	1020			776		0	499	128,129	
+16986746	51	Harvesting_Point	Harvesting Point	-69.460,-15.750,-563.270,0	1020			776		0	499	128,129	
+16986747	51	Harvesting_Point	Harvesting Point	157.230,-26.000,134.430,0	1020			776		0	499	128,129	
+16986748	51	Harvesting_Point	Harvesting Point	-520.830,-7.500,18.280,0	1020			776		0	499	128,129	
+16986749	51	Harvesting_Point	Harvesting Point	-663.640,-8.500,-110.990,0	1020			776		0	499	128,129	
+16986750	51	Harvesting_Point	Harvesting Point	1.260,-16.400,-327.110,0	1020			776		0	499	128,129	
 16986751	51	blank		0.000,0.000,0.000,0						0			
 16986752	51	blank		0.000,0.000,0.000,0						0			
 16986753	51	Mythralline_Wellspring	Mythralline Wellspring	-92.495,-15.139,-339.004,128						0	509		
@@ -4046,9 +4046,9 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16986854	51	Marolith	Marolith	-260.092,-23.884,-11.025,134						0			
 16990599	52	NPC[187]		1.000,0.000,0.000,0						0			
 16990600	52	NPC[188]		331.456,-10.000,182.845,104						0			
-16990601	52	Warhorse_Hoofprint	Warhorse Hoofprint	459.271,-16.032,259.642,0						0	508,510		
-16990602	52	Warhorse_Hoofprint	Warhorse Hoofprint	399.665,-19.132,378.415,0						0	508,510		
-16990603	52	Warhorse_Hoofprint	Warhorse Hoofprint	261.504,-26.855,447.254,0						0	508,510		
+16990601	52	Warhorse_Hoofprint	Warhorse Hoofprint	188.820,-19.428,295.135,0						0	508,510		
+16990602	52	Warhorse_Hoofprint	Warhorse Hoofprint	312.041,-13.582,265.190,0						0	508,510		
+16990603	52	Warhorse_Hoofprint	Warhorse Hoofprint	0.000,0.000,0.000,0						0	508,510		
 16990604	52	qm1	???	331.456,-10.000,182.845,104	2578				16990506	0			
 16990605	52	qm2	???	-32.405,-32.529,484.546,208	2576				16990507	0			
 16990607	52	NPC[18f]		0.000,0.000,0.000,0						0			
@@ -4091,12 +4091,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16990646	52	Ramblix	Ramblix	566.851,-7.823,156.368,120						0			
 16990647	52	Goblin_Footprint	Goblin Footprint	566.851,-7.823,156.368,120						0			
 16990648	52	Ahmibi_Watchtower	Ahmibi Watchtower	-15.453,-28.497,140.072,103						0			
-16990649	52	Harvesting_Point	Harvesting Point	292.000,-20.300,402.710,0						0		129,136	
-16990650	52	Harvesting_Point	Harvesting Point	292.000,-20.300,402.710,0						0		129,136	
-16990651	52	Harvesting_Point	Harvesting Point	292.810,-28.260,508.030,0						0		129,136	
-16990652	52	Harvesting_Point	Harvesting Point	146.060,-16.500,338.640,0						0		129,136	
+16990649	52	Harvesting_Point	Harvesting Point	336.930,-18.190,393.130,0						0		129,136	
+16990650	52	Harvesting_Point	Harvesting Point	336.930,-18.190,393.130,0						0		129,136	
+16990651	52	Harvesting_Point	Harvesting Point	336.930,-18.190,393.130,0						0		129,136	
+16990652	52	Harvesting_Point	Harvesting Point	292.000,-20.300,402.710,0						0		129,136	
 16990653	52	Harvesting_Point	Harvesting Point	177.030,-18.210,313.230,0						0		129,136	
-16990654	52	Harvesting_Point	Harvesting Point	177.030,-18.210,313.230,0						0		129,136	
+16990654	52	Harvesting_Point	Harvesting Point	335.560,-25.110,448.900,0						0		129,136	
 16990655	52	blank		-173.264,-7.086,-825.648,64						0			
 16990657	52	Mythralline_Wellspring	Mythralline Wellspring	180.813,-15.188,373.560,223						0	509		
 16990658	52	qm9	???	-173.264,-7.086,-825.648,64						0			
@@ -4155,7 +4155,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 16994358	53	Kyokyoroon	Kyokyoroon	18.020,-6.000,10.467,165	5595					0	503		
 16994359	53	Leleroon	Leleroon	-14.687,0.000,25.114,10						0	482,967		trade
 16994360	53	Yuyuroon	Yuyuroon	-21.076,0.000,62.722,47						0			
-16994361	53	Chuchuroon	Chuchuroon	-20.826,0.000,-44.997,81						0		45	
+16994361	53	Chuchuroon	Chuchuroon	-15.006,0.000,-40.220,228						0		45	
 16994362	53	Tsotsoroon	Tsotsoroon	20.282,0.000,-31.351,50						0			
 16994363	53	Sisiroon	Sisiroon	-29.636,-6.000,56.263,4						0			
 16994364	53	Loloroon	Loloroon	-30.947,-6.000,20.329,184						0			
@@ -4537,8 +4537,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17027508	61	NPC[1b4]		0.000,0.000,0.000,0						0			
 17027509	61	NPC[1b5]		0.000,0.000,0.000,0						0			
 17027510	61	Peculiar_Seed	Peculiar Seed	858.000,-15.000,223.000,0						0			
-17027511	61	Warhorse_Hoofprint	Warhorse Hoofprint	-422.468,-14.586,351.467,0						0	508,510		
-17027512	61	Warhorse_Hoofprint	Warhorse Hoofprint	-284.034,-14.675,238.076,0						0	508,510		
+17027511	61	Warhorse_Hoofprint	Warhorse Hoofprint	276.104,-14.680,-273.888,0						0	508,510		
+17027512	61	Warhorse_Hoofprint	Warhorse Hoofprint	162.935,-14.261,-184.320,0						0	508,510		
 17027513	61	Warhorse_Hoofprint	Warhorse Hoofprint	1.000,0.000,0.000,0						0	508,510		
 17027514	61	NPC[1ba]		0.000,0.000,0.000,0						0			
 17027515	61	qm1	???	402.600,-27.513,121.544,162	2590				17027471	0			
@@ -4575,7 +4575,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17027550	61	qm11	???	-608.573,-10.474,-183.494,143						0			
 17027551	61	Sprightly_Footsteps	Sprightly Footsteps	822.026,-17.956,176.317,205						0	496		
 17027552	61	Withered_Petals	Withered Petals	857.153,-14.539,248.601,238	2729					0	496		
-17027553	61	qm6	???	850.894,-15.732,318.294,0			774			0			
+17027553	61	qm6	???	180.847,-13.512,-173.366,0			774			0			
 17027554	61	Ramblix	Ramblix	882.295,-8.613,177.069,193						0			
 17027555	61	Goblin_Footprint	Goblin Footprint	882.295,-8.613,177.069,193						0			
 17027556	61	qm7	???	841.000,-14.000,247.000,164						0			
@@ -4584,12 +4584,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17027559	61	Zurtermor	Zurtermor	0.000,0.000,0.000,0						0			
 17027560	61	Warsowok	Warsowok	0.000,0.000,0.000,0						0			
 17027561	61	Waudeen	Waudeen	673.882,-23.995,367.604,25			797	764,775,797,831		0	478,639,640		
-17027562	61	Mining_Point	Mining Point	106.320,-18.440,150.850,0						0		31,151	
-17027563	61	Mining_Point	Mining Point	507.470,-8.490,52.550,0						0		31,151	
-17027564	61	Mining_Point	Mining Point	285.170,-24.480,-95.370,0						0		31,151	
-17027565	61	Mining_Point	Mining Point	106.320,-18.440,150.850,0						0		31,151	
-17027566	61	Mining_Point	Mining Point	140.940,-26.260,177.120,0						0		31,151	
-17027567	61	Mining_Point	Mining Point	339.500,-24.950,-98.660,0						0		31,151	
+17027562	61	Mining_Point	Mining Point	285.170,-24.480,-95.370,0						0		31,151	
+17027563	61	Mining_Point	Mining Point	6.970,-7.550,144.620,0						0		31,151	
+17027564	61	Mining_Point	Mining Point	671.020,-30.460,213.680,0						0		31,151	
+17027565	61	Mining_Point	Mining Point	94.960,-14.110,-50.330,0						0		31,151	
+17027566	61	Mining_Point	Mining Point	94.960,-14.110,-50.330,0						0		31,151	
+17027567	61	Mining_Point	Mining Point	6.970,-7.550,144.620,0						0		31,151	
 17027568	61	blank		0.000,0.000,0.000,0						0			
 17027569	61	qm8	???	760.798,-14.972,1.656,53			844	844		0	486		
 17027570	61	blank		0.000,0.000,0.000,0						0			
@@ -4761,12 +4761,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17031713	62	qm5	???	103.016,13.999,20.867,72						0			
 17031714	62	Ramblix	Ramblix	496.788,-0.174,242.075,220						0			
 17031715	62	Goblin_Footprint	Goblin Footprint	496.788,-0.174,242.075,220						0			
-17031716	62	Mining_Point	Mining Point	61.100,-13.420,271.720,0						0		31,152	
-17031717	62	Mining_Point	Mining Point	228.230,-6.210,244.970,0						0		31,152	
-17031718	62	Mining_Point	Mining Point	228.230,13.760,234.500,0						0		31,152	
-17031719	62	Mining_Point	Mining Point	170.740,3.440,91.990,0						0		31,152	
-17031720	62	Mining_Point	Mining Point	111.610,-11.710,148.000,0						0		31,152	
-17031721	62	Mining_Point	Mining Point	111.610,-11.710,148.000,0						0		31,152	
+17031716	62	Mining_Point	Mining Point	206.170,13.660,269.510,0						0		31,152	
+17031717	62	Mining_Point	Mining Point	269.170,3.430,228.110,0						0		31,152	
+17031718	62	Mining_Point	Mining Point	205.690,13.610,194.980,0						0		31,152	
+17031719	62	Mining_Point	Mining Point	151.600,-1.580,308.110,0						0		31,152	
+17031720	62	Mining_Point	Mining Point	151.830,-11.620,215.430,0						0		31,152	
+17031721	62	Mining_Point	Mining Point	228.200,-6.230,154.500,0						0		31,152	
 17031722	62	blank		0.000,0.000,0.000,0						0			
 17031723	62	qm6	???	306.992,10.190,16.771,164						0			
 17031724	62	qm7	???	-11.610,7.935,-185.469,136			855			0	491		
@@ -4938,12 +4938,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17044012	65	Viscous_Liquid	Viscous Liquid	-19.386,12.515,-145.235,0					17043871	0	475		
 17044013	65	Viscous_Liquid	Viscous Liquid	-20.184,3.882,-61.086,0					17043871	0	475		
 17044014	65	Viscous_Liquid	Viscous Liquid	-260.184,3.882,-141.086,0					17043871	0	475		
-17044015	65	Logging_Point	Logging Point	188.220,13.800,-240.880,0						0		8,153	
-17044016	65	Logging_Point	Logging Point	39.060,13.620,-243.200,0						0		8,153	
-17044017	65	Logging_Point	Logging Point	40.260,13.760,-165.210,0						0		8,153	
-17044018	65	Logging_Point	Logging Point	39.060,13.620,-243.200,0						0		8,153	
-17044019	65	Logging_Point	Logging Point	206.730,13.880,-186.950,0						0		8,153	
-17044020	65	Logging_Point	Logging Point	214.880,13.880,-285.520,0						0		8,153	
+17044015	65	Logging_Point	Logging Point	88.320,14.010,-208.750,0						0		8,153	
+17044016	65	Logging_Point	Logging Point	188.220,13.800,-240.880,0						0		8,153	
+17044017	65	Logging_Point	Logging Point	243.240,13.640,-236.200,0						0		8,153	
+17044018	65	Logging_Point	Logging Point	154.680,13.630,-328.040,0						0		8,153	
+17044019	65	Logging_Point	Logging Point	-112.610,13.940,-161.760,0						0		8,153	
+17044020	65	Logging_Point	Logging Point	-172.320,13.850,-163.970,0						0		8,153	
 17044021	65	blank		0.000,0.000,0.000,0						0			
 17044022	65	qm6	???	-99.467,6.298,-181.480,33						0			
 17044023	65	qm7	???	216.861,-26.141,-94.554,69						0	487		
@@ -5795,8 +5795,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17101285	79	NPC[1e5]		0.000,0.000,0.000,0						0			
 17101286	79	NPC[1e6]		0.000,0.000,0.000,0						0			
 17101287	79	Peculiar_Plant	Peculiar Plant	182.000,-12.000,-120.000,0						0			
-17101288	79	Warhorse_Hoofprint	Warhorse Hoofprint	-605.481,9.431,-144.059,0						0	508,510		
-17101289	79	Warhorse_Hoofprint	Warhorse Hoofprint	401.294,-8.381,-282.228,0						0	508,510		
+17101288	79	Warhorse_Hoofprint	Warhorse Hoofprint	359.425,-20.819,-371.227,0						0	508,510		
+17101289	79	Warhorse_Hoofprint	Warhorse Hoofprint	187.178,-8.272,-362.947,0						0	508,510		
 17101290	79	Warhorse_Hoofprint	Warhorse Hoofprint	318.261,-13.501,-416.551,0						0	508,510		
 17101291	79	NPC[1eb]		0.000,0.000,0.000,0						0			
 17101292	79	qm1	???	417.795,-19.631,-74.338,0	2599				17101198	0			
@@ -5869,12 +5869,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17101363	79	Nahshib	Nahshib	-274.334,-8.287,-64.255,163			797	765,775,797,830,860		0	478,639,640,666		
 17101364	79	Nareema	Nareema	518.387,-23.707,-467.297,61			797	762,775,797,833		0	478,639,640		
 17101365	79	qm8	???	125.686,-7.792,-186.036,250		2219				0			
-17101366	79	Logging_Point	Logging Point	-376.310,-7.240,-183.310,0						0		8,209	
-17101367	79	Logging_Point	Logging Point	407.600,-8.810,-277.940,0						0		8,209	
-17101368	79	Logging_Point	Logging Point	329.580,-17.540,-381.540,0						0		8,209	
-17101369	79	Logging_Point	Logging Point	-493.130,1.030,-195.770,0						0		8,209	
-17101370	79	Logging_Point	Logging Point	237.260,-8.850,-367.310,0						0		8,209	
-17101371	79	Logging_Point	Logging Point	491.850,-11.000,-316.530,0						0		8,209	
+17101366	79	Logging_Point	Logging Point	310.480,-9.880,-430.680,0						0		8,209	
+17101367	79	Logging_Point	Logging Point	237.260,-8.850,-367.310,0						0		8,209	
+17101368	79	Logging_Point	Logging Point	237.260,-8.850,-367.310,0						0		8,209	
+17101369	79	Logging_Point	Logging Point	145.300,-10.930,-153.630,0						0		8,209	
+17101370	79	Logging_Point	Logging Point	514.170,-16.620,-273.860,0						0		8,209	
+17101371	79	Logging_Point	Logging Point	407.600,-8.810,-277.940,0						0		8,209	
 17101372	79	blank		0.000,0.000,0.000,0						0			
 17101373	79	qm9	???	128.882,1.407,-631.431,247					17101145	0	484		
 17101374	79	qm10	???	473.271,-31.778,75.525,196		15602				0	485		
@@ -7589,8 +7589,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17187488	100	NPC[2a0]		0.000,0.000,0.000,0						0			
 17187489	100	NPC[2a1]		0.000,0.000,0.000,0						0			
 17187490	100	Aaveleon	Aaveleon	-433.253,-45.942,342.290,248	600					0	1,4		
-17187491	100	Palcomondau	Palcomondau	-497.164,-47.000,378.661,195						0	4	45,217	
-17187492	100	Zovriace	Zovriace	-358.527,-35.000,-13.117,79						0	4	45,217	
+17187491	100	Palcomondau	Palcomondau	-476.644,-47.000,340.690,129						0	4	45,217	
+17187492	100	Zovriace	Zovriace	-306.881,-36.262,36.085,120						0	4	45,217	
 17187493	100	Esca	Esca	-624.231,-51.499,278.369,130	578					0	4,60		
 17187494	100	Gachemage	Gachemage	-176.000,-61.999,382.425,128						0	4		
 17187495	100	Adalefont	Adalefont	-176.000,-61.999,377.460,128						0	4		
@@ -7731,12 +7731,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17191525	101	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17191526	101	Stone_Monument	Stone Monument	77.277,-2.894,-517.376,0	571	570				0	375		
 17191529	101	blank		0.000,0.000,0.000,0						0			
-17191530	101	Logging_Point	Logging Point	278.350,-40.000,-37.680,0						0		8,218	
-17191531	101	Logging_Point	Logging Point	278.350,-40.000,-37.680,0						0		8,218	
-17191532	101	Logging_Point	Logging Point	510.330,-20.230,-218.520,0						0		8,218	
-17191533	101	Logging_Point	Logging Point	238.230,-49.900,165.670,0						0		8,218	
-17191534	101	Logging_Point	Logging Point	310.260,-48.440,113.880,0						0		8,218	
-17191535	101	Logging_Point	Logging Point	393.230,-19.030,-187.140,0						0		8,218	
+17191530	101	Logging_Point	Logging Point	393.230,-19.030,-187.140,0						0		8,218	
+17191531	101	Logging_Point	Logging Point	337.640,-49.940,122.060,0						0		8,218	
+17191532	101	Logging_Point	Logging Point	278.350,-40.000,-37.680,0						0		8,218	
+17191533	101	Logging_Point	Logging Point	302.060,-49.940,197.000,0						0		8,218	
+17191534	101	Logging_Point	Logging Point	462.470,-19.820,-290.360,0						0		8,218	
+17191535	101	Logging_Point	Logging Point	443.470,-19.980,-182.760,0						0		8,218	
 17191536	101	EFFECTER	EFFECTER	-299.672,-77.910,119.113,92						0			
 17191537	101	Carbuncle	Carbuncle	-299.672,-77.910,119.113,92						0			
 17191538	101	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
@@ -7840,7 +7840,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17195579	102	NPC[23b]		0.000,0.000,0.000,0						0			
 17195580	102	NPC[23c]		0.000,0.000,0.000,0						0			
 17195581	102	qm1	???	345.677,24.101,-31.757,0						0			
-17195582	102	FallenEgg	Fallen Egg	533.000,25.000,-368.000,0		4570			17195475	0			
+17195582	102	FallenEgg	Fallen Egg	579.000,40.000,-444.000,0		4570			17195475	0			
 17195583	102	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
 17195584	102	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
 17195585	102	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
@@ -8295,12 +8295,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17203861	104	Conquest_Banner		571.973,-2.098,553.809,148						0			
 17203862	104	Conquest_Banner		570.732,-1.637,553.508,152						0			
 17203863	104	blank		0.000,0.000,0.000,0						0			
-17203864	104	Logging_Point	Logging Point	-353.620,-0.680,249.560,0						0		8,228	
-17203865	104	Logging_Point	Logging Point	-363.040,-0.160,278.720,0						0		8,228	
-17203866	104	Logging_Point	Logging Point	-363.040,-0.160,278.720,0						0		8,228	
-17203867	104	Logging_Point	Logging Point	236.690,0.920,333.900,0						0		8,228	
-17203868	104	Logging_Point	Logging Point	165.150,0.280,308.850,0						0		8,228	
-17203869	104	Logging_Point	Logging Point	-349.600,-0.310,208.740,0						0		8,228	
+17203864	104	Logging_Point	Logging Point	165.150,0.280,308.850,0						0		8,228	
+17203865	104	Logging_Point	Logging Point	-309.810,-0.280,-180.620,0						0		8,228	
+17203866	104	Logging_Point	Logging Point	199.080,-7.660,-429.230,0						0		8,228	
+17203867	104	Logging_Point	Logging Point	-353.620,-0.680,249.560,0						0		8,228	
+17203868	104	Logging_Point	Logging Point	267.130,-2.670,307.630,0						0		8,228	
+17203869	104	Logging_Point	Logging Point	330.800,-15.400,-429.120,0						0		8,228	
 17203870	104	Semih_Lafihna	Semih Lafihna	-18.620,0.930,318.100,232						0			
 17203871	104	Shikaree_M	Shikaree M	-8.460,0.070,314.743,220						0			
 17203872	104	qm2	???	-10.946,-1.000,313.810,154						0	224		
@@ -8599,7 +8599,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17212043	106	NPC[28b]		0.000,0.000,0.000,0						0			
 17212044	106	NPC[28c]		0.000,0.000,0.000,0						0			
 17212045	106	NPC[28d]		0.000,0.000,0.000,0						0			
-17212046	106	qm1	???	310.445,1.511,323.755,136		576				0			
+17212046	106	qm1	???	290.113,1.877,319.272,136		576				0			
 17212047	106	Monument	Monument	300.000,-62.803,498.200,63				23		0	83		
 17212048	106	Waterfall_Base	Waterfall Base	-217.594,98.644,464.722,170	493	492				0	108		
 17212049	106	Stone_Monument	Stone Monument	-199.635,96.106,505.624,13	571	570				0	375		
@@ -9124,7 +9124,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17224343	109	EFFECTER	EFFECTER	-295.861,-60.392,-49.440,57						0			
 17224344	109	Carbuncle	Carbuncle	-295.861,-60.392,-49.440,57						0			
 17224345	109	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
-17224346	109	Beastmens_Banner	Beastmen's Banner	-447.851,24.305,-219.899,113						0		223	
+17224346	109	Beastmens_Banner	Beastmen's Banner	140.080,23.971,-411.951,112						0		223	
 17224347	109	Ramblix	Ramblix	-516.364,24.999,-612.827,160						0			
 17224348	109	Goblin_Footprint	Goblin Footprint	-516.364,24.999,-612.827,160						0			
 17224349	109	NPC[29d]		0.000,0.000,0.000,0						0			
@@ -9320,7 +9320,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17232233	111	Torino-Samarino	Torino-Samarino	106.090,-20.249,142.194,85				171,172		0	215,715		
 17232234	111	Potete	Potete	104.907,-20.249,141.391,242						0	715		
 17232235	111	Leigon-Moigon	Leigon-Moigon	106.567,-20.249,140.770,178						0	715		
-17232236	111	Beastmens_Banner	Beastmen's Banner	-173.299,-81.847,150.200,246						0		223	
+17232236	111	Beastmens_Banner	Beastmen's Banner	255.402,0.072,382.940,110						0		223	
 17232237	111	EFFECTER	EFFECTER	-359.964,-161.725,79.542,56						0			
 17232238	111	Carbuncle	Carbuncle	-359.964,-161.725,79.542,56						0			
 17232239	111	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
@@ -9611,7 +9611,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17240498	113	Cermet_Headstone	Cermet Headstone	-109.584,-8.841,453.989,190	949			242		0	450,626		
 17240499	113	Guardian	Guardian	-113.273,-8.000,450.474,233						0			
 17240500	113	blank		-109.712,-7.645,452.168,236						0			
-17240501	113	Beastmens_Banner	Beastmen's Banner	162.059,-0.740,250.538,139						0		223	
+17240501	113	Beastmens_Banner	Beastmen's Banner	-29.071,-9.694,224.300,46						0		223	
 17240502	113	Ramblix	Ramblix	-210.831,-0.346,-295.756,156						0			
 17240503	113	Goblin_Footprint	Goblin Footprint	-210.831,-0.346,-295.756,156						0			
 17240504	113	relic		73.006,4.151,-174.469,193	1454,1583,1589,18347	1453,18348				0			
@@ -9729,7 +9729,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17244649	114	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17244650	114	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17244651	114	qm2	???	47.852,-7.808,403.391,76			460		17244524,17244525	0			
-17244652	114	Beastmens_Banner	Beastmen's Banner	-63.319,-10.629,408.180,77						0		223	
+17244652	114	Beastmens_Banner	Beastmen's Banner	329.054,6.684,-330.958,201						0		223	
 17244653	114	NPC[1ed]		0.000,0.000,0.000,0						0			
 17244654	114	Eulaclaire	Eulaclaire	-55.715,3.949,232.524,119						0		81,82,83	
 17244655	114	blank		-56.281,3.949,233.872,110						0			
@@ -9830,12 +9830,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17248843	115	Conquest_Banner		398.504,-25.115,728.874,63						0			
 17248844	115	Conquest_Banner		399.450,-24.858,727.545,68						0			
 17248845	115	blank		0.000,0.000,0.000,0						0			
-17248846	115	Harvesting_Point	Harvesting Point	-156.730,-17.050,-103.260,0						0		129,230	
-17248847	115	Harvesting_Point	Harvesting Point	-156.730,-17.050,-103.260,0						0		129,230	
-17248848	115	Harvesting_Point	Harvesting Point	-392.600,-28.170,372.700,0						0		129,230	
-17248849	115	Harvesting_Point	Harvesting Point	-130.990,-16.440,361.050,0						0		129,230	
-17248850	115	Harvesting_Point	Harvesting Point	-356.120,-20.540,212.240,0						0		129,230	
-17248851	115	Harvesting_Point	Harvesting Point	-121.240,-24.000,239.590,0						0		129,230	
+17248846	115	Harvesting_Point	Harvesting Point	-232.520,-17.020,373.240,0						0		129,230	
+17248847	115	Harvesting_Point	Harvesting Point	-388.170,-27.530,402.670,0						0		129,230	
+17248848	115	Harvesting_Point	Harvesting Point	-430.560,-27.930,325.680,0						0		129,230	
+17248849	115	Harvesting_Point	Harvesting Point	-403.960,-16.000,318.510,0						0		129,230	
+17248850	115	Harvesting_Point	Harvesting Point	-73.260,-16.000,36.100,0						0		129,230	
+17248851	115	Harvesting_Point	Harvesting Point	-423.940,-27.250,321.940,0						0		129,230	
 17248852	115	EFFECTER	EFFECTER	-30.873,-57.000,285.545,197						0			
 17248853	115	Carbuncle	Carbuncle	-30.873,-57.000,285.545,197						0			
 17248854	115	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
@@ -10182,12 +10182,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17257052	117	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17257053	117	Stone_Monument	Stone Monument	-499.189,12.600,373.592,195	571	570				0	375		
 17257054	117	blank		0.000,0.000,0.000,0						0			
-17257055	117	Excavation_Point	Excavation Point	335.760,39.900,509.370,0						0		24,231	
-17257056	117	Excavation_Point	Excavation Point	-247.140,16.380,-577.240,0						0		24,231	
-17257057	117	Excavation_Point	Excavation Point	384.410,44.860,517.710,0						0		24,231	
-17257058	117	Excavation_Point	Excavation Point	379.120,43.250,480.090,0						0		24,231	
-17257059	117	Excavation_Point	Excavation Point	-442.180,16.570,426.200,0						0		24,231	
-17257060	117	Excavation_Point	Excavation Point	326.710,39.920,473.420,0						0		24,231	
+17257055	117	Excavation_Point	Excavation Point	-270.930,16.220,-574.700,0						0		24,231	
+17257056	117	Excavation_Point	Excavation Point	401.860,48.360,508.770,0						0		24,231	
+17257057	117	Excavation_Point	Excavation Point	425.140,47.860,487.600,0						0		24,231	
+17257058	117	Excavation_Point	Excavation Point	359.170,40.740,504.590,0						0		24,231	
+17257059	117	Excavation_Point	Excavation Point	197.750,8.360,51.190,0						0		24,231	
+17257060	117	Excavation_Point	Excavation Point	379.120,43.250,480.090,0						0		24,231	
 17257061	117	Pucotte	Pucotte	101.591,39.999,360.898,144						0		81,82,83	
 17257062	117	blank		101.999,39.999,359.587,141						0			
 17257063	117	EFFECTER	EFFECTER	-180.168,-30.000,24.372,108						0			
@@ -10365,16 +10365,16 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17261172	118	z024_Warp	z024_Warp	-360.030,0.000,-319.991,0						0			
 17261173	118	blank		-360.030,0.000,-319.991,0						0			
 17261174	118	blank		0.000,0.000,0.000,0						0			
-17261175	118	Logging_Point	Logging Point	387.950,0.190,318.020,0						0		8,218	
-17261176	118	Logging_Point	Logging Point	509.740,-0.030,-222.800,0						0		8,218	
+17261175	118	Logging_Point	Logging Point	317.930,0.200,211.090,0						0		8,218	
+17261176	118	Logging_Point	Logging Point	460.060,0.710,-7.470,0						0		8,218	
 17261177	118	Logging_Point	Logging Point	419.630,0.710,231.940,0						0		8,218	
-17261178	118	Logging_Point	Logging Point	92.600,0.140,-167.800,0						0		8,218	
-17261179	118	Logging_Point	Logging Point	434.620,-0.040,-210.530,0						0		8,218	
-17261180	118	Logging_Point	Logging Point	387.050,0.270,242.030,0						0		8,218	
+17261178	118	Logging_Point	Logging Point	501.380,0.850,-274.950,0						0		8,218	
+17261179	118	Logging_Point	Logging Point	53.150,-0.690,-215.230,0						0		8,218	
+17261180	118	Logging_Point	Logging Point	53.150,-0.690,-215.230,0						0		8,218	
 17261181	118	EFFECTER	EFFECTER	-258.730,-58.655,101.983,197						0			
 17261182	118	Carbuncle	Carbuncle	-258.730,-58.655,101.983,197						0			
 17261183	118	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
-17261184	118	Beastmens_Banner	Beastmen's Banner	527.885,0.486,-40.241,157						0		223	
+17261184	118	Beastmens_Banner	Beastmen's Banner	315.895,-0.025,361.453,17						0		223	
 17261185	118	Ramblix	Ramblix	-608.395,-40.625,166.305,36						0			
 17261186	118	Goblin_Footprint	Goblin Footprint	-608.395,-40.625,166.305,36						0			
 17261187	118	qm1	???	-87.154,20.410,-336.405,0						0		233,234,235	
@@ -10536,7 +10536,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17265284	119	Conquest_Banner		-121.291,-25.041,-591.673,84						0			
 17265285	119	Conquest_Banner		-120.393,-24.822,-592.604,74						0			
 17265286	119	blank		0.000,0.000,0.000,0						0			
-17265287	119	Beastmens_Banner	Beastmen's Banner	592.850,-16.741,-518.802,227						0		223	
+17265287	119	Beastmens_Banner	Beastmen's Banner	342.918,-1.109,529.219,226						0		223	
 17265288	119	EFFECTER	EFFECTER	-30.873,-57.000,285.545,197						0			
 17265289	119	Carbuncle	Carbuncle	-30.873,-57.000,285.545,197						0			
 17265290	119	Talking_Doll	Talking Doll	-252.162,-5.319,-307.011,113						0			
@@ -10963,15 +10963,15 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17281627	123	OpoopoB	OpoopoB	0.000,0.000,0.000,0						0			
 17281628	123	OpoopoC	OpoopoC	0.000,0.000,0.000,0						0			
 17281629	123	blank		0.000,0.000,0.000,0						0			
-17281630	123	Logging_Point	Logging Point	-107.940,-3.010,-128.150,0	1021	1192				0	141	8,236	
-17281631	123	Logging_Point	Logging Point	-270.070,8.270,0.670,0	1021	1192				0	141	8,236	
-17281632	123	Logging_Point	Logging Point	-502.270,0.250,241.810,0	1021	1192				0	141	8,236	
-17281633	123	Logging_Point	Logging Point	-24.200,2.510,-495.980,0	1021	1192				0	141	8,236	
-17281634	123	Logging_Point	Logging Point	-534.010,-0.090,168.880,0	1021	1192				0	141	8,236	
-17281635	123	Logging_Point	Logging Point	-302.990,10.740,-14.070,0	1021	1192				0	141	8,236	
+17281630	123	Logging_Point	Logging Point	-302.990,10.740,-14.070,0	1021	1192				0	141	8,236	
+17281631	123	Logging_Point	Logging Point	-102.580,4.530,-74.260,0	1021	1192				0	141	8,236	
+17281632	123	Logging_Point	Logging Point	-24.200,2.510,-495.980,0	1021	1192				0	141	8,236	
+17281633	123	Logging_Point	Logging Point	-504.600,0.670,185.760,0	1021	1192				0	141	8,236	
+17281634	123	Logging_Point	Logging Point	-112.820,-2.520,-88.820,0	1021	1192				0	141	8,236	
+17281635	123	Logging_Point	Logging Point	-502.270,0.250,241.810,0	1021	1192				0	141	8,236	
 17281636	123	Harvesting_Point	Harvesting Point	-650.920,11.990,-59.150,0						0		129,237	
-17281637	123	Harvesting_Point	Harvesting Point	-370.950,12.430,-99.090,0						0		129,237	
-17281638	123	Harvesting_Point	Harvesting Point	179.160,7.990,509.120,0						0		129,237	
+17281637	123	Harvesting_Point	Harvesting Point	-60.690,8.120,308.920,0						0		129,237	
+17281638	123	Harvesting_Point	Harvesting Point	-60.690,8.120,308.920,0						0		129,237	
 17281639	123	Beastmens_Banner	Beastmen's Banner	381.229,3.908,148.721,115						0		223	
 17281640	123	Peddlestox	Peddlestox	-103.286,0.601,434.866,171						0		238,239,240	
 17281641	123	Casket	Casket	0.000,0.000,0.000,0						0			
@@ -11099,15 +11099,15 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17285672	124	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17285673	124	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17285674	124	blank		0.000,0.000,0.000,0						0			
-17285675	124	Logging_Point	Logging Point	-304.050,2.350,15.830,0	1021	1192				0	141	8,244	
-17285676	124	Logging_Point	Logging Point	-341.290,4.740,16.390,0	1021	1192				0	141	8,244	
-17285677	124	Logging_Point	Logging Point	-341.290,4.740,16.390,0	1021	1192				0	141	8,244	
+17285675	124	Logging_Point	Logging Point	-463.950,4.710,-179.320,0	1021	1192				0	141	8,244	
+17285676	124	Logging_Point	Logging Point	-22.870,0.250,-44.010,0	1021	1192				0	141	8,244	
+17285677	124	Logging_Point	Logging Point	-262.100,4.660,56.440,0	1021	1192				0	141	8,244	
 17285678	124	Logging_Point	Logging Point	-142.240,8.860,45.000,0	1021	1192				0	141	8,244	
 17285679	124	Logging_Point	Logging Point	-6.340,-3.130,-118.920,0	1021	1192				0	141	8,244	
-17285680	124	Logging_Point	Logging Point	-341.290,4.740,16.390,0	1021	1192				0	141	8,244	
-17285681	124	Harvesting_Point	Harvesting Point	140.240,12.320,-108.470,0						0		129,245	
-17285682	124	Harvesting_Point	Harvesting Point	140.240,12.320,-108.470,0						0		129,245	
-17285683	124	Harvesting_Point	Harvesting Point	108.880,8.260,-579.220,0						0		129,245	
+17285680	124	Logging_Point	Logging Point	-117.260,11.020,51.880,0	1021	1192				0	141	8,244	
+17285681	124	Harvesting_Point	Harvesting Point	-61.480,8.480,-210.410,0						0		129,245	
+17285682	124	Harvesting_Point	Harvesting Point	108.880,8.260,-579.220,0						0		129,245	
+17285683	124	Harvesting_Point	Harvesting Point	540.000,7.960,-348.330,0						0		129,245	
 17285684	124	qm3	???	203.332,0.000,82.045,64			470	470	17285544,17285545,17285546	0	444		
 17285685	124	Beastmens_Banner	Beastmen's Banner	-289.835,0.000,-357.025,5						0		223	
 17285686	124	Peddlestox	Peddlestox	-499.914,1.465,-109.039,39						0		238,239,240	
@@ -11328,7 +11328,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17293749	126	blank		0.000,0.000,0.000,0						0			
 17293750	126	blank		0.000,0.000,0.000,0						0			
 17293751	126	blank		0.000,0.000,0.000,0						0			
-17293752	126	Beastmens_Banner	Beastmen's Banner	-339.785,-19.984,33.289,171						0		223	
+17293752	126	Beastmens_Banner	Beastmen's Banner	-72.247,-20.055,353.529,140						0		223	
 17293753	126	Ramblix	Ramblix	144.701,14.467,-458.089,249						0			
 17293754	126	Goblin_Footprint	Goblin Footprint	144.701,14.467,-458.089,249						0			
 17293755	126	Luck_Rune	Luck Rune	-612.948,12.573,461.963,18						0			
@@ -11506,7 +11506,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17310018	130	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
 17310019	130	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
 17310020	130	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
-17310021	130	Treasure_Coffer	Treasure Coffer	277.521,-8.200,357.018,86						0		26,27	
+17310021	130	Treasure_Coffer	Treasure Coffer	-306.824,-24.000,230.783,155						0		26,27	
 17310023	130	NPC[147]		0.000,0.000,0.000,0						0			
 17310025	130	Treasure_Chest	Treasure Chest	0.000,0.000,0.000,0						0			
 17310027	130	NPC[14b]		0.000,0.000,0.000,0						0			
@@ -12219,10 +12219,10 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17350972	140	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17350973	140	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17350974	140	blank		0.000,0.000,0.000,0						0			
-17350975	140	Logging_Point	Logging Point	-50.380,0.000,32.010,0						0		8,248	
-17350976	140	Logging_Point	Logging Point	16.450,-0.030,-4.690,0						0		8,248	
-17350977	140	Logging_Point	Logging Point	12.460,-0.450,89.660,0						0		8,248	
-17350978	140	Logging_Point	Logging Point	-3.789,-0.131,42.638,0						0		8,248	
+17350975	140	Logging_Point	Logging Point	-2.500,-0.370,-21.350,0						0		8,248	
+17350976	140	Logging_Point	Logging Point	-2.500,-0.370,-21.350,0						0		8,248	
+17350977	140	Logging_Point	Logging Point	-27.180,-0.380,65.120,0						0		8,248	
+17350978	140	Logging_Point	Logging Point	-7.440,-0.570,67.800,0						0		8,248	
 17350979	140	EVENTER	EVENTER	-163.775,-11.672,78.155,8						0			
 17350980	140	Trion	Trion	-160.293,-10.000,91.790,49						0			
 17350981	140	Kishi01	Kishi01	-161.886,-10.000,93.005,48						0			
@@ -12292,7 +12292,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17355010	141	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17355011	141	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17355012	141	blank		0.000,0.000,0.000,0						0			
-17355013	141	Treasure_Chest	Treasure Chest	177.589,-84.118,47.830,77						0		26,27	
+17355013	141	Treasure_Chest	Treasure Chest	165.383,-32.000,139.055,135						0		26,27	
 17359037	142	NPC[bd]		0.000,0.000,0.000,0						0			
 17359040	142	NPC[c0]		0.000,-0.699,0.000,0						0			
 17359041	142	NPC[c1]		0.000,-0.699,0.000,0						0			
@@ -12307,13 +12307,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17359050	142	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17359051	142	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17359052	142	blank		0.000,0.000,0.000,0						0			
-17359053	142	Treasure_Chest	Treasure Chest	363.764,-24.250,167.509,170						0		26,27	
-17359054	142	Mining_Point	Mining Point	140.840,-13.270,131.470,0						0		31,249	
-17359055	142	Mining_Point	Mining Point	15.090,-1.350,-41.580,0						0		31,249	
-17359056	142	Mining_Point	Mining Point	-245.620,-1.350,-86.980,0						0		31,249	
-17359057	142	Mining_Point	Mining Point	-137.270,-0.940,-75.200,0						0		31,249	
-17359058	142	Mining_Point	Mining Point	164.250,-12.950,38.000,0						0		31,249	
-17359059	142	Mining_Point	Mining Point	315.730,-25.200,214.940,0						0		31,249	
+17359053	142	Treasure_Chest	Treasure Chest	-151.230,-0.359,-21.489,253						0		26,27	
+17359054	142	Mining_Point	Mining Point	-25.500,-1.450,31.160,0						0		31,249	
+17359055	142	Mining_Point	Mining Point	-203.670,-1.040,-118.720,0						0		31,249	
+17359056	142	Mining_Point	Mining Point	315.730,-25.200,214.940,0						0		31,249	
+17359057	142	Mining_Point	Mining Point	-143.060,-1.540,-5.510,0						0		31,249	
+17359058	142	Mining_Point	Mining Point	1.130,-1.610,35.520,0						0		31,249	
+17359059	142	Mining_Point	Mining Point	24.830,-1.150,20.550,0						0		31,249	
 17359060	142	qm	???	0.000,0.000,0.000,0						0			
 17359061	142	blank		0.000,0.000,0.000,0						0			
 17359062	142	blank		0.000,0.000,0.000,0						0			
@@ -12391,12 +12391,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17363367	143	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17363368	143	blank		0.000,0.000,0.000,0						0			
 17363369	143	Mining_Point	Mining Point	-69.450,-16.910,250.950,0						0		31,250	
-17363370	143	Mining_Point	Mining Point	216.460,-1.620,112.440,0						0		31,250	
-17363371	143	Mining_Point	Mining Point	302.150,-16.570,48.970,0						0		31,250	
-17363372	143	Mining_Point	Mining Point	282.240,-16.390,177.980,0						0		31,250	
-17363373	143	Mining_Point	Mining Point	-69.450,-16.910,250.950,0						0		31,250	
-17363374	143	Mining_Point	Mining Point	23.460,-32.630,79.950,0						0		31,250	
-17363375	143	Treasure_Chest	Treasure Chest	241.950,-31.769,59.927,255				493		0	148	26,27,251	
+17363370	143	Mining_Point	Mining Point	23.460,-32.630,79.950,0						0		31,250	
+17363371	143	Mining_Point	Mining Point	22.910,-32.470,-109.980,0						0		31,250	
+17363372	143	Mining_Point	Mining Point	23.460,-32.630,79.950,0						0		31,250	
+17363373	143	Mining_Point	Mining Point	302.150,-16.570,48.970,0						0		31,250	
+17363374	143	Mining_Point	Mining Point	256.590,-33.190,190.810,0						0		31,250	
+17363375	143	Treasure_Chest	Treasure Chest	259.068,-31.625,-71.901,190				493		0	148	26,27,251	
 17363376	143	qm_talekeeper	???	15.312,-32.406,-93.543,157					17363318	0	132		
 17363377	143	Ramblix	Ramblix	20.000,-0.020,58.500,192						0			
 17363378	143	Goblin_Footprint	Goblin Footprint	20.000,-0.020,58.500,192						0			
@@ -12569,13 +12569,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17371609	145	Ramblix	Ramblix	-97.278,-0.479,393.819,119						0			
 17371610	145	Goblin_Footprint	Goblin Footprint	-97.278,-0.479,393.819,119						0			
 17371611	145	blank		0.000,0.000,0.000,0						0			
-17371612	145	Treasure_Chest	Treasure Chest	63.712,-0.900,-254.442,235						0		26,27	
-17371613	145	Harvesting_Point	Harvesting Point	95.660,-1.440,-197.240,0						0		129,252	
-17371614	145	Harvesting_Point	Harvesting Point	120.190,1.000,-123.560,0						0		129,252	
-17371615	145	Harvesting_Point	Harvesting Point	-56.830,0.970,-64.070,0						0		129,252	
-17371616	145	Harvesting_Point	Harvesting Point	120.190,1.000,-123.560,0						0		129,252	
-17371617	145	Harvesting_Point	Harvesting Point	89.600,-0.590,-134.790,0						0		129,252	
-17371618	145	Harvesting_Point	Harvesting Point	64.680,1.040,-91.840,0						0		129,252	
+17371612	145	Treasure_Chest	Treasure Chest	-103.777,-0.900,-254.271,150						0		26,27	
+17371613	145	Harvesting_Point	Harvesting Point	-48.670,0.210,-131.660,0						0		129,252	
+17371614	145	Harvesting_Point	Harvesting Point	-130.180,1.000,-223.770,0						0		129,252	
+17371615	145	Harvesting_Point	Harvesting Point	64.680,1.040,-91.840,0						0		129,252	
+17371616	145	Harvesting_Point	Harvesting Point	-48.670,0.210,-131.660,0						0		129,252	
+17371617	145	Harvesting_Point	Harvesting Point	107.260,1.000,-242.140,0						0		129,252	
+17371618	145	Harvesting_Point	Harvesting Point	-27.670,1.000,-118.470,0						0		129,252	
 17371619	145	Huge_Crystal	Huge Crystal	-265.849,-1.888,-262.093,217						0			
 17371625	145	blank		0.000,0.000,0.000,0						0			
 17371626	145	blank		0.000,0.000,0.000,0						0			
@@ -12748,8 +12748,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17379840	147	Serafin	Serafin	37.420,3.478,-37.937,249						0			
 17379841	147	Evrard	Evrard	42.499,3.535,-42.525,183						0			
 17379842	147	_43b	Jail Door	53.728,-0.528,-26.271,0	495			94		0	379		
-17379843	147	Treasure_Chest	Treasure Chest	274.491,-3.249,45.577,210						0		25,26,27	
-17379844	147	Treasure_Coffer	Treasure Coffer	216.974,39.702,68.790,135						0	282,283,287,289	25,26,27,253,254	
+17379843	147	Treasure_Chest	Treasure Chest	161.465,-3.000,-58.075,139						0		25,26,27	
+17379844	147	Treasure_Coffer	Treasure Coffer	414.430,23.859,91.361,210						0	282,283,287,289	25,26,27,253,254	
 17379845	147	qm2	???	-238.811,0.362,106.874,118						0			
 17379846	147	Haggleblix	Haggleblix	-255.847,1.595,106.485,100						0		255,256,257,258	
 17379847	147	Ramblix	Ramblix	-279.212,0.999,92.813,182						0			
@@ -12839,7 +12839,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17387988	149	Sedal-Godjal	Sedal-Godjal	187.438,-3.445,-117.257,145	17437			275,276,279		0	617,618,968		
 17387989	149	_45f		177.895,-4.848,-123.544,0						0			
 17387990	149	Bernal	Bernal	175.496,-2.663,-125.777,45						0			
-17387991	149	Quemaricond	Quemaricond	22.598,-0.116,-22.798,124						0	557	45,259,260,261,262	
+17387991	149	Quemaricond	Quemaricond	39.089,-0.509,-21.098,251						0	557	45,259,260,261,262	
 17387992	149	_45g	Groaning Pond	105.681,1.355,59.079,0						0	968		
 17387993	149	_45h	Howling Pond	22.151,1.209,-254.755,0						0	968		
 17387994	149	_45i	Wailing Pond	385.553,1.519,-181.083,0						0	968		
@@ -12870,13 +12870,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17388019	149	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17388020	149	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17388021	149	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17388022	149	Jar	Jar	275.770,3.160,-204.120,0		13012				0	381		
+17388022	149	Jar	Jar	171.750,-3.300,-111.800,0		13012				0	381		
 17388023	149	blank		0.000,0.000,0.000,0						0			
 17388024	149	Hide_Flap_1	Hide Flap	265.594,4.065,-249.519,0						0	131		
 17388025	149	Hide_Flap_2	Hide Flap	-127.641,4.250,20.402,0						0	129		
 17388026	149	Storage_Hole	Storage Hole	-21.260,3.859,-197.125,0	1103		196	196		0	49		
 17388027	149	Village_Well	Village Well	-33.000,4.000,-217.000,229	1095		221	220,221	17387970,17387971	0			
-17388028	149	Treasure_Chest	Treasure Chest	-59.163,-0.459,69.200,64						0		25,26,27	
+17388028	149	Treasure_Chest	Treasure Chest	65.686,0.628,-347.556,176						0		25,26,27	
 17388029	149	Talking_Doll	Talking Doll	216.080,-0.105,-26.730,10						0			
 17388030	149	Rochefogne	Rochefogne	219.376,2.749,-60.398,197						0			
 17388031	149	Vauderame	Vauderame	221.757,2.517,-55.520,185						0			
@@ -12937,7 +12937,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17391848	150	Ulrich	Ulrich	342.397,0.118,-333.645,76						0			
 17391849	150	Francmage	Francmage	98.315,-24.000,33.859,61						0			
 17391850	150	Courisaille	Courisaille	95.642,-24.000,24.953,0						0			
-17391851	150	Treasure_Coffer	Treasure Coffer	106.335,-0.829,-106.411,148						0	284,286,288,291	25,26,27,253,254,263	
+17391851	150	Treasure_Coffer	Treasure Coffer	60.765,-0.333,-93.267,45						0	284,286,288,291	25,26,27,253,254,263	
 17391852	150	qm1	???	167.836,-2.066,-21.340,0			336	336		0	350		
 17391853	150	Ramblix	Ramblix	33.452,-15.445,-374.603,77						0			
 17391854	150	Goblin_Footprint	Goblin Footprint	33.452,-15.445,-374.603,77						0			
@@ -12947,7 +12947,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17391858	150	Overlord_Bakgodek	Overlord Bakgodek	0.000,0.000,0.000,0						0			
 17391859	150	Ironhand_Gadzradd	Ironhand Gadzradd	0.000,0.000,0.000,0						0			
 17391860	150	Cryptexphere	Cryptexphere	-147.493,-8.268,-26.562,246						0			
-17396142	151	Tebhi	Tebhi	-140.117,24.250,-52.493,64	13121					0	298	45	
+17396142	151	Tebhi	Tebhi	-139.431,24.250,-49.996,197	13121					0	298	45	
 17396145	151	NPC[1b1]		0.000,0.000,0.000,0						0			
 17396147	151	NPC[1b3]		0.000,0.000,0.000,0						0			
 17396150	151	NPC[1b6]		0.000,0.000,0.000,0						0			
@@ -13011,8 +13011,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17396208	151	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17396209	151	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17396210	151	blank		0.000,0.000,0.000,0						0			
-17396211	151	Treasure_Chest	Treasure Chest	-107.048,24.218,-67.696,223						0	298	25,26,27,264	
-17396212	151	Treasure_Coffer	Treasure Coffer	-13.623,-39.834,-184.540,160						0	285,286,288,290	25,26,27,253	
+17396211	151	Treasure_Chest	Treasure Chest	-206.721,-16.000,85.103,192						0	298	25,26,27,264	
+17396212	151	Treasure_Coffer	Treasure Coffer	-15.114,-39.745,-134.880,100						0	285,286,288,290	25,26,27,253	
 17396213	151	qm_truestrength	???	-99.879,-75.046,-129.351,138	1,4558				17396140	0	130		
 17396214	151	Kaa_Toru_the_Just	Kaa Toru the Just	-100.188,-61.125,145.422,64						0	614		
 17396215	151	Daa_Bola_the_Seer	Daa Bola the Seer	-157.978,-17.179,193.458,103	1663					0	413		
@@ -13146,7 +13146,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17404395	153	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17404396	153	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17404397	153	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17404398	153	Treasure_Coffer	Treasure Coffer	-54.426,6.755,100.306,158						0	293,294	25,26,27,254,263	
+17404398	153	Treasure_Coffer	Treasure Coffer	136.706,10.572,26.312,128						0	293,294	25,26,27,254,263	
 17404399	153	Zonpa-Zippa	Zonpa-Zippa	113.789,8.531,139.662,132						0			
 17404400	153	Karaha-Baruha	Karaha-Baruha	145.058,12.999,-15.836,34						0			
 17404401	153	Spare_Zero	Spare Zero	0.417,-4.101,-24.964,64						0			
@@ -13393,7 +13393,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17420674	157	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17420675	157	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17420676	157	blank		0.000,0.000,0.000,0						0			
-17420677	157	Treasure_Chest	Treasure Chest	-499.848,-127.601,20.397,65				232		0	297	25,26,27,265	
+17420677	157	Treasure_Chest	Treasure Chest	-504.196,-112.000,55.353,247				232		0	297	25,26,27,265	
 17420678	157	Ramblix	Ramblix	-30.755,-47.805,81.222,195						0			
 17420679	157	Goblin_Footprint	Goblin Footprint	-30.755,-47.805,81.222,195						0			
 17424517	158	NPC[85]		0.000,0.000,0.000,0						0			
@@ -13437,7 +13437,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17424562	158	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17424563	158	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17424564	158	blank		0.000,0.000,0.000,0						0			
-17424565	158	Treasure_Chest	Treasure Chest	-250.738,-144.019,72.633,231				232		0	297	25,26,27,265	
+17424565	158	Treasure_Chest	Treasure Chest	-333.356,-144.016,-0.481,255				232		0	297	25,26,27,265	
 17424570	158	NPC[ba]		0.000,0.000,0.000,0						0			
 17424571	158	NPC[bb]		0.000,0.000,0.000,0						0			
 17428857	159	NPC[179]		0.000,0.000,0.000,0						0			
@@ -13582,7 +13582,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17429005	159	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17429006	159	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17429007	159	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17429008	159	Treasure_Coffer	Treasure Coffer	-99.999,0.000,-15.989,255						0	292,295	25,26,27,253,263	
+17429008	159	Treasure_Coffer	Treasure Coffer	-130.001,0.000,32.935,65						0	292,295	25,26,27,253,263	
 17429009	159	Ramblix	Ramblix	177.000,-5.499,26.000,253						0			
 17429010	159	Goblin_Footprint	Goblin Footprint	177.000,-5.499,26.000,253						0			
 17429011	159	GoalPoint	GoalPoint	219.331,-8.078,207.333,172						0			
@@ -13660,7 +13660,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17433075	160	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17433076	160	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17433077	160	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17433078	160	Treasure_Coffer	Treasure Coffer	460.201,5.092,331.775,65						0		25,26,27	
+17433078	160	Treasure_Coffer	Treasure Coffer	122.006,15.312,-56.013,62						0		25,26,27	
 17433079	160	GoalPoint	GoalPoint	-22.902,35.384,-163.317,214						0			
 17433080	160	GoalPoint	GoalPoint	95.423,22.327,11.482,163						0			
 17433081	160	GoalPoint	GoalPoint	95.157,16.061,-145.273,25						0			
@@ -13698,7 +13698,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17436996	161	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17436997	161	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17436998	161	Treasure_Chest	Treasure Chest	-19.920,-20.010,-29.472,65				339		0	139	25,26,27,266	
-17436999	161	Treasure_Coffer	Treasure Coffer	-59.511,0.137,10.051,65				219		0	281,286,290	25,26,27,253,254,263,267	
+17436999	161	Treasure_Coffer	Treasure Coffer	-72.899,0.137,19.549,125				219		0	281,286,290	25,26,27,253,254,263,267	
 17437000	161	Switchstix	Switchstix	386.091,-12.000,-17.399,36						0			trade,gives
 17437001	161	qm1	???	0.000,0.000,0.000,0						0			
 17437002	161	qm2	???	19.400,-24.141,19.185,213			634		17436966,17436967,17436968,17436969,17436970	0	414		
@@ -14196,7 +14196,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17461508	167	NPC[104]		0.000,0.000,0.000,0						0			
 17461509	167	NPC[105]		0.000,0.000,0.000,0						0			
 17461510	167	NPC[106]		0.000,0.000,0.000,0						0			
-17461511	167	Novalmauge	Novalmauge	23.727,-24.011,19.792,127	930,959,16793			344,345		0	28,35,64	45	
+17461511	167	Novalmauge	Novalmauge	41.827,-24.000,19.866,127	930,959,16793			344,345		0	28,35,64	45	
 17461512	167	Chumia	Chumia	102.420,-24.001,70.457,131						0			
 17461513	167	_4n0	Wooden Door	16.049,-25.500,20.000,0						0			
 17461514	167	_4n1	Cell Door	19.999,-25.500,10.050,0						0			
@@ -14673,12 +14673,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17481842	172	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17481843	172	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17481844	172	blank		0.000,0.000,0.000,0						0			
-17481845	172	Mining_Point	Mining Point	55.870,7.610,-273.600,0						0		31,269	
-17481846	172	Mining_Point	Mining Point	52.260,6.910,-107.850,0						0		31,269	
-17481847	172	Mining_Point	Mining Point	132.920,6.900,-208.970,0						0		31,269	
-17481848	172	Mining_Point	Mining Point	-88.650,6.230,-212.180,0						0		31,269	
-17481849	172	Mining_Point	Mining Point	68.980,7.310,-253.230,0						0		31,269	
-17481850	172	Mining_Point	Mining Point	-53.320,7.820,-103.500,0						0		31,269	
+17481845	172	Mining_Point	Mining Point	13.900,7.430,-291.890,0						0		31,269	
+17481846	172	Mining_Point	Mining Point	-53.320,7.820,-103.500,0						0		31,269	
+17481847	172	Mining_Point	Mining Point	68.980,7.310,-253.230,0						0		31,269	
+17481848	172	Mining_Point	Mining Point	68.980,7.310,-253.230,0						0		31,269	
+17481849	172	Mining_Point	Mining Point	-11.100,6.490,-180.760,0						0		31,269	
+17481850	172	Mining_Point	Mining Point	140.940,6.510,-217.220,0						0		31,269	
 17481851	172	Iron_Eater	Iron Eater	0.000,0.000,0.000,0						0			
 17481852	172	Gavergo	Gavergo	-65.886,0.000,17.955,149						0			
 17481853	172	Ramblix	Ramblix	-6.568,0.012,6.602,69						0			
@@ -14703,7 +14703,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17481874	172	Ayame	Ayame	0.000,0.000,0.000,0						0			
 17486214	173	NPC[186]		0.000,0.000,0.000,0						0			
 17486215	173	NPC[187]		0.000,0.000,0.000,0						0			
-17486216	173	qm1	???	-55.289,-5.358,89.501,0	643				17486190	0			
+17486216	173	qm1	???	277.190,-9.778,105.653,0	643				17486190	0			
 17486217	173	blank		0.000,0.000,0.000,0						0			
 17486218	173	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
 17486219	173	Treasure_Casket	Treasure Casket	0.000,0.000,0.000,0						0		214,215,216	
@@ -14741,12 +14741,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17486254	173	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17486255	173	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17486256	173	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17486257	173	Excavation_Point	Excavation Point	-254.400,-7.400,82.650,0						0		24,270	
-17486258	173	Excavation_Point	Excavation Point	-344.860,0.110,132.840,0						0		24,270	
-17486259	173	Excavation_Point	Excavation Point	61.890,0.010,90.300,0						0		24,270	
-17486260	173	Excavation_Point	Excavation Point	-30.440,-8.500,111.210,0						0		24,270	
-17486261	173	Excavation_Point	Excavation Point	-30.440,-8.500,111.210,0						0		24,270	
-17486262	173	Excavation_Point	Excavation Point	-30.440,-8.500,111.210,0						0		24,270	
+17486257	173	Excavation_Point	Excavation Point	26.190,0.490,-53.480,0						0		24,270	
+17486258	173	Excavation_Point	Excavation Point	-223.230,-2.330,-16.980,0						0		24,270	
+17486259	173	Excavation_Point	Excavation Point	-335.080,-6.030,-55.400,0						0		24,270	
+17486260	173	Excavation_Point	Excavation Point	3.900,-2.080,24.020,0						0		24,270	
+17486261	173	Excavation_Point	Excavation Point	-254.400,-7.400,82.650,0						0		24,270	
+17486262	173	Excavation_Point	Excavation Point	-393.830,-2.540,103.420,0						0		24,270	
 17486263	173	qm3	???	-413.666,-0.446,120.294,0						0			
 17486264	173	blank		0.000,0.000,0.000,0						0			
 17486265	173	Ramblix	Ramblix	462.758,-38.734,165.410,102						0			
@@ -14760,7 +14760,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17486279	173	Naji	Naji	0.000,0.000,0.000,0						0			
 17490251	174	NPC[14b]		0.000,0.000,0.000,0						0			
 17490252	174	NPC[14c]		0.000,0.000,0.000,0						0			
-17490253	174	qm1	???	75.569,29.563,134.547,0	1,645				17490233	0			
+17490253	174	qm1	???	75.943,29.969,110.854,0	1,645				17490233	0			
 17490254	174	qm2	???	-25.238,-12.785,-148.393,0	4514				17490231,17490232	0			
 17490255	174	qm3	???	200.608,11.249,99.380,0			345	344,345	17490235	0	445		
 17490256	174	NPC[150]		0.000,0.000,0.000,0						0			
@@ -14809,7 +14809,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17490302	174	blank		0.000,0.000,0.000,0						0			
 17490303	174	blank		0.000,0.000,0.000,0						0			
 17490304	174	Hawk_Nose	Hawk Nose	0.000,0.000,0.000,0						0			
-17490305	174	Treasure_Coffer	Treasure Coffer	-14.067,-11.940,-132.941,192				298,471		0	292	25,26,27,254,271,272	
+17490305	174	Treasure_Coffer	Treasure Coffer	126.990,-1.319,49.802,181				298,471		0	292	25,26,27,254,271,272	
 17490306	174	Ramblix	Ramblix	-33.459,-20.000,-228.462,121						0			
 17490307	174	Goblin_Footprint	Goblin Footprint	-33.459,-20.000,-228.462,121						0			
 17490308	174	GoalPoint	GoalPoint	25.100,-13.708,264.544,18						0			
@@ -14960,8 +14960,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17498623	176	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17498624	176	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17498625	176	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17498626	176	Treasure_Chest	Treasure Chest	292.495,28.200,209.096,254				340		0	139	25,26,27,273	
-17498627	176	Treasure_Coffer	Treasure Coffer	-130.961,29.207,19.947,4						0	293,295	25,26,27,253,254	
+17498626	176	Treasure_Chest	Treasure Chest	259.991,28.488,173.653,64				340		0	139	25,26,27,273	
+17498627	176	Treasure_Coffer	Treasure Coffer	-259.927,8.705,-133.028,191						0	293,295	25,26,27,253,254	
 17498628	176	qm2	???	295.276,27.129,213.043,23			296	296		0	435		
 17498629	176	Ren	Ren	0.000,0.000,0.000,0						0			
 17498630	176	blank		0.000,0.000,0.000,0						0			
@@ -15005,7 +15005,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17498677	176	blank		0.000,0.000,0.000,0						0			
 17498678	176	qm8	???	0.000,0.000,0.000,0						0			
 17502580	177	NPC[174]		0.000,0.000,0.000,0						0			
-17502581	177	qm1	???	-389.990,16.016,-274.531,0		16575				0			
+17502581	177	qm1	???	370.070,16.010,-274.472,0		16575				0			
 17502582	177	qm2	???	0.003,-1.566,-281.353,0	16575				17502568	0			
 17502583	177	qm3	???	0.003,-1.566,-321.341,0	17622	17623				0			
 17502584	177	NPC[178]		0.000,0.000,0.000,0						0			
@@ -15121,7 +15121,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17502697	177	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17502698	177	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17502699	177	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17502700	177	Treasure_Coffer	Treasure Coffer	459.977,16.000,74.027,65						0		26,27	
+17502700	177	Treasure_Coffer	Treasure Coffer	-380.368,15.700,-220.126,128						0		26,27	
 17506691	178	NPC[183]		0.000,0.000,0.000,0						0			
 17506692	178	qm1	???	849.743,0.000,90.460,0	1,1195				17506667	0			
 17506693	178	qm2	???	-79.066,32.574,0.000,0	1404,1405,1406,1407				17506670	0			
@@ -15750,7 +15750,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17556012	190	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17556013	190	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17556014	190	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17556015	190	Treasure_Chest	Treasure Chest	150.304,0.000,193.493,250						0		26,27	
+17556015	190	Treasure_Chest	Treasure Chest	150.304,0.000,245.834,250						0		26,27	
 17556016	190	EVENTER	EVENTER	0.999,-3.648,-103.863,61						0			
 17556017	190	Rochefogne	Rochefogne	-5.096,0.000,-10.234,89						0			
 17556018	190	Vauderame	Vauderame	-3.102,0.000,-91.398,35						0			
@@ -15808,7 +15808,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17559922	191	Grasswix	Grasswix	-375.395,-2.213,444.909,82						0			
 17559923	191	Eggblix	Eggblix	-465.308,-8.933,-142.158,251						0			
 17559924	191	blank		0.000,0.000,0.000,0						0			
-17559925	191	Treasure_Chest	Treasure Chest	-419.957,3.876,335.875,195						0		26,27	
+17559925	191	Treasure_Chest	Treasure Chest	-198.482,4.000,506.684,190						0		26,27	
 17559926	191	Ken	Ken	-11.569,-0.188,-1.197,79						0			
 17559927	191	Marin	Marin	-19.701,-0.173,-6.325,220						0			
 17559928	191	Ramblix	Ramblix	-17.684,-0.161,4.191,24						0			
@@ -15945,7 +15945,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17568190	193	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17568191	193	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17568192	193	blank		0.000,0.000,0.000,0						0			
-17568193	193	Treasure_Chest	Treasure Chest	-112.788,-0.035,230.281,194				178,626		0	70,279	25,26,27,280,281	
+17568193	193	Treasure_Chest	Treasure Chest	-167.160,0.068,289.223,62				178,626		0	70,279	25,26,27,280,281	
 17568194	193	Ramblix	Ramblix	-88.184,-0.197,656.355,183						0			
 17568195	193	Goblin_Footprint	Goblin Footprint	-88.184,-0.197,656.355,183						0			
 17568196	193	qm8	???	44.011,30.009,429.940,0						0			
@@ -16021,7 +16021,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17572288	194	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17572289	194	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17572290	194	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17572291	194	Treasure_Chest	Treasure Chest	-207.965,-0.021,657.945,128						0		26,27	
+17572291	194	Treasure_Chest	Treasure Chest	-423.066,0.000,567.124,0						0		26,27	
 17572292	194	THE_TOWER	THE TOWER	-291.966,0.000,50.628,30						0			
 17572293	194	Ajido-Marujido	Ajido-Marujido	418.774,0.398,-52.515,0						0			
 17572294	194	Semih_Lafihna	Semih Lafihna	-455.531,0.002,620.000,126						0			
@@ -16114,7 +16114,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17576355	195	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17576356	195	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17576357	195	Treasure_Chest	Treasure Chest	-518.830,-8.000,500.082,1						0		25,26,27	
-17576358	195	Treasure_Coffer	Treasure Coffer	299.967,0.000,69.413,63						0	281,284,285,287,288	25,26,27,254,263	
+17576358	195	Treasure_Coffer	Treasure Coffer	300.082,0.000,-29.448,194						0	281,284,285,287,288	25,26,27,254,263	
 17576359	195	qm1	???	-19.624,-1.631,60.368,75				175		0	216		
 17576360	195	Balpah	Balpah	-417.707,6.500,499.950,129						0			
 17576361	195	Tebhi	Tebhi	0.000,0.000,0.000,0						0			
@@ -16239,13 +16239,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17580395	196	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17580396	196	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17580397	196	blank		0.000,0.000,0.000,0						0			
-17580398	196	Mining_Point	Mining Point	-24.340,-60.810,-169.120,0						0		30,31	
-17580399	196	Mining_Point	Mining Point	-62.270,-41.570,252.860,0						0		30,31	
-17580400	196	Mining_Point	Mining Point	-170.460,-1.430,300.430,0						0		30,31	
-17580401	196	Mining_Point	Mining Point	155.750,-20.680,216.860,0						0		30,31	
-17580402	196	Mining_Point	Mining Point	-136.170,-41.770,149.450,0						0		30,31	
-17580403	196	Mining_Point	Mining Point	-107.370,-0.380,256.980,0						0		30,31	
-17580404	196	Treasure_Chest	Treasure Chest	47.547,-34.100,112.365,124				178		0	279	25,26,27,280	
+17580398	196	Mining_Point	Mining Point	155.750,-20.680,216.860,0						0		30,31	
+17580399	196	Mining_Point	Mining Point	-170.460,-1.430,300.430,0						0		30,31	
+17580400	196	Mining_Point	Mining Point	-62.270,-41.570,252.860,0						0		30,31	
+17580401	196	Mining_Point	Mining Point	-136.170,-41.770,149.450,0						0		30,31	
+17580402	196	Mining_Point	Mining Point	155.750,-20.680,216.860,0						0		30,31	
+17580403	196	Mining_Point	Mining Point	145.350,-40.450,24.710,0						0		30,31	
+17580404	196	Treasure_Chest	Treasure Chest	18.671,-40.100,192.986,63				178		0	279	25,26,27,280	
 17580405	196	qm3	???	-167.857,0.955,312.760,23				177		0	47		
 17580406	196	qm4	???	-177.553,-0.418,371.719,106					17580337	0	128		trade
 17580407	196	Degga	Degga	40.224,-68.105,-257.831,64				473		0	142		
@@ -16304,7 +16304,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17584474	197	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17584475	197	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17584476	197	Treasure_Chest	Treasure Chest	35.373,-0.586,264.295,148				201		0	50	25,26,27,286	
-17584477	197	Treasure_Coffer	Treasure Coffer	-113.889,-0.449,255.583,22						0	281,282,283,289,290,291	25,26,27,253,254,263	
+17584477	197	Treasure_Coffer	Treasure Coffer	-45.265,-0.477,224.265,150						0	281,282,283,289,290,291	25,26,27,253,254,263	
 17584478	197	NPC[15e]		0.000,0.000,0.000,0						0			
 17584479	197	Olavia	Olavia	379.638,-32.051,-0.533,178						0			
 17584480	197	Ramblix	Ramblix	384.400,-32.706,-10.285,245						0			
@@ -16388,12 +16388,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17588771	198	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17588772	198	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17588773	198	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17588774	198	Treasure_Chest	Treasure Chest	290.287,20.238,-138.060,9				178		0	279	25,26,27,280	
-17588775	198	Excavation_Point	Excavation Point	-189.050,0.710,-0.590,0	605	1159				0		24,289	
-17588776	198	Excavation_Point	Excavation Point	236.290,0.000,-10.500,0	605	1159				0		24,289	
-17588777	198	Excavation_Point	Excavation Point	233.930,0.310,31.800,0	605	1159				0		24,289	
-17588778	198	Excavation_Point	Excavation Point	-95.070,0.410,-27.890,0	605	1159				0		24,289	
-17588779	198	Excavation_Point	Excavation Point	-208.530,0.500,0.370,0	605	1159				0		24,289	
+17588774	198	Treasure_Chest	Treasure Chest	219.757,18.799,-63.968,19				178		0	279	25,26,27,280	
+17588775	198	Excavation_Point	Excavation Point	-104.360,-0.000,-18.310,0	605	1159				0		24,289	
+17588776	198	Excavation_Point	Excavation Point	82.320,0.940,57.510,0	605	1159				0		24,289	
+17588777	198	Excavation_Point	Excavation Point	-37.040,-4.160,8.710,0	605	1159				0		24,289	
+17588778	198	Excavation_Point	Excavation Point	-104.360,-0.000,-18.310,0	605	1159				0		24,289	
+17588779	198	Excavation_Point	Excavation Point	180.730,0.000,-102.380,0	605	1159				0		24,289	
 17588780	198	Excavation_Point	Excavation Point	-104.360,-0.000,-18.310,0	605	1159				0		24,289	
 17588781	198	Ramblix	Ramblix	-337.589,-12.248,-178.081,151						0			
 17588782	198	Goblin_Footprint	Goblin Footprint	-337.589,-12.248,-178.081,151						0		219,220,221	
@@ -16475,8 +16475,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17596810	200	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17596811	200	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17596812	200	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17596813	200	Treasure_Chest	Treasure Chest	-142.400,0.000,328.437,128						0		25,26,27	
-17596814	200	Treasure_Coffer	Treasure Coffer	-20.570,-3.250,296.848,193						0	282,283,284,285,287,289,291	25,26,27,254,263	
+17596813	200	Treasure_Chest	Treasure Chest	-352.798,15.602,266.998,124						0		25,26,27	
+17596814	200	Treasure_Coffer	Treasure Coffer	-20.193,5.144,85.064,65						0	282,283,284,285,287,289,291	25,26,27,254,263	
 17596815	200	qm1	???	-282.339,0.000,261.707,41			173	173,174		0	126		
 17596816	200	Oaken_Box	Oaken Box	-161.883,-1.000,224.462,128	1094				17596643	0	51		
 17596817	200	Rainemard	Rainemard	0.000,0.000,0.000,0						0			
@@ -16704,7 +16704,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17613239	204	blank		0.000,0.000,0.000,0						0			
 17613240	204	Rukususu	Rukususu	-194.133,0.014,191.077,111						0			
 17613241	204	blank		-195.500,0.000,189.902,0						0			
-17613242	204	Treasure_Chest	Treasure Chest	-116.587,-16.000,29.954,2				179		0	48	25,26,27,292	
+17613242	204	Treasure_Chest	Treasure Chest	-190.058,-16.000,3.435,193				179		0	48	25,26,27,292	
 17613243	204	Dalzakk	Dalzakk	0.000,0.000,0.000,0						0			
 17613244	204	Dry_Fountain	Dry Fountain	-17.453,-16.525,66.987,160	1093					0	51		
 17613245	204	Rainemard	Rainemard	-16.626,-16.250,68.191,32						0			
@@ -16792,13 +16792,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17617222	205	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17617223	205	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17617224	205	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17617225	205	Treasure_Coffer	Treasure Coffer	24.680,20.033,-38.530,74						0	293,294	25,26,27,253,254	
-17617226	205	Mining_Point	Mining Point	96.820,8.640,141.280,0						0		31,293	
-17617227	205	Mining_Point	Mining Point	69.250,-3.430,28.770,0						0		31,293	
-17617228	205	Mining_Point	Mining Point	96.030,12.200,220.810,0						0		31,293	
-17617229	205	Mining_Point	Mining Point	-1.210,7.970,94.330,0						0		31,293	
-17617230	205	Mining_Point	Mining Point	-23.190,26.180,126.290,0						0		31,293	
-17617231	205	Mining_Point	Mining Point	92.540,17.740,-8.720,0						0		31,293	
+17617225	205	Treasure_Coffer	Treasure Coffer	-67.099,0.000,-0.796,255						0	293,294	25,26,27,253,254	
+17617226	205	Mining_Point	Mining Point	-67.720,-1.160,-92.100,0						0		31,293	
+17617227	205	Mining_Point	Mining Point	-109.430,16.820,25.500,0						0		31,293	
+17617228	205	Mining_Point	Mining Point	50.900,-3.280,-28.910,0						0		31,293	
+17617229	205	Mining_Point	Mining Point	-228.200,37.720,130.320,0						0		31,293	
+17617230	205	Mining_Point	Mining Point	-139.710,15.340,-171.070,0						0		31,293	
+17617231	205	Mining_Point	Mining Point	96.820,8.640,141.280,0						0		31,293	
 17617232	205	relic		-18.489,40.397,16.731,56	1451,1582,1589,18329	1450,18330				0			
 17617233	205	Capacucu	Capacucu	0.000,0.000,0.000,0						0			
 17617234	205	Putori-Tutori	Putori-Tutori	0.000,0.000,0.000,0						0			
@@ -16830,12 +16830,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17617260	205	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17617261	205	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17617285	205	blank		0.000,0.000,0.000,0						0			
-17617286	205	Mining_Point	Mining Point	137.170,3.250,-64.680,0						0		31,293	
-17617287	205	Mining_Point	Mining Point	-19.710,2.490,176.240,0						0		31,293	
-17617288	205	Mining_Point	Mining Point	-179.900,2.840,-183.610,0						0		31,293	
-17617289	205	Mining_Point	Mining Point	96.030,12.200,220.810,0						0		31,293	
-17617290	205	Mining_Point	Mining Point	137.170,3.250,-64.680,0						0		31,293	
-17617291	205	Mining_Point	Mining Point	92.540,17.740,-8.720,0						0		31,293	
+17617286	205	Mining_Point	Mining Point	-19.710,2.490,176.240,0						0		31,293	
+17617287	205	Mining_Point	Mining Point	-228.200,37.720,130.320,0						0		31,293	
+17617288	205	Mining_Point	Mining Point	-64.820,-1.150,61.400,0						0		31,293	
+17617289	205	Mining_Point	Mining Point	-23.190,26.180,126.290,0						0		31,293	
+17617290	205	Mining_Point	Mining Point	-99.340,-2.590,-16.140,0						0		31,293	
+17617291	205	Mining_Point	Mining Point	96.820,8.640,141.280,0						0		31,293	
 17617292	205	blank		0.000,0.000,0.000,0						0			
 17621068	206	Armoury_Crate	Armoury Crate	-400.000,-202.125,400.000,192						0			
 17621072	206	Armoury_Crate	Armoury Crate	0.000,-2.125,0.000,192						0			
@@ -17090,7 +17090,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17629745	208	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17629746	208	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17629747	208	qm6	???	-469.393,-1.000,619.933,0					17629187,17629188,17629189	0	592		
-17629748	208	Treasure_Coffer	Treasure Coffer	429.401,-16.890,-739.502,255						0	292,294	25,26,27,253,263	
+17629748	208	Treasure_Coffer	Treasure Coffer	677.287,3.220,-581.735,192						0	292,294	25,26,27,253,263	
 17629749	208	qm7	???	-506.764,17.375,-420.372,115			451		17629642	0	633		
 17629750	208	Ramblix	Ramblix	943.154,-11.356,-337.309,83						0			
 17629751	208	Goblin_Footprint	Goblin Footprint	943.154,-11.356,-337.309,83						0			
@@ -17548,7 +17548,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17649898	213	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17649899	213	Moogle	Moogle	0.000,0.000,0.000,0						0			
 17649900	213	Moogle	Moogle	0.000,0.000,0.000,0						0			
-17649901	213	Treasure_Chest	Treasure Chest	-52.487,13.674,-68.977,206				341		0	139	25,26,27,294	
+17649901	213	Treasure_Chest	Treasure Chest	49.899,9.577,53.460,67				341		0	139	25,26,27,294	
 17649902	213	qm2	???	-179.259,9.325,-58.013,14			462	461,462	17649860	0	440		
 17658349	215	NPC[1ed]		0.000,0.000,0.000,0						0			
 17658350	215	NPC[1ee]		0.000,0.000,0.000,0						0			
@@ -17952,9 +17952,9 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17719323	230	Fulchia	Fulchia	158.522,-1.999,164.928,84						0		301	
 17719324	230	Nenne	Nenne	-114.575,-6.949,105.181,51			155	154		0	18,23		
 17719325	230	Raminel_Event	Raminel	-116.063,-7.000,93.453,188						0			
-17719326	230	Raminel	Raminel	-61.566,2.000,-17.978,27						0	351	45,217,302	trade
+17719326	230	Raminel	Raminel	-108.494,-2.000,16.458,5						0	351	45,217,302	trade
 17719327	230	Amaura	Amaura	-84.367,-6.949,91.148,99	642,846,920		154	147,148,153,154		0	18,23,537,539,682		
-17719328	230	Glenne	Glenne	-124.572,-2.000,14.493,128	601					0	1	45	trade
+17719328	230	Glenne	Glenne	-123.647,-2.000,14.493,0	601					0	1	45	trade
 17719329	230	Luthiaque	Luthiaque	-86.107,1.999,-21.989,87						0			
 17719330	230	Deraquien	Deraquien	-98.698,-2.000,32.056,93						0	68,74		
 17719331	230	Phillone	Phillone	-208.832,-2.949,67.189,127						0	68		
@@ -17963,10 +17963,10 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17719334	230	Vijartal	Vijartal	0.000,0.000,0.000,0						0			
 17719335	230	Halver	Halver	0.000,0.000,0.000,0						0			
 17719336	230	Millechairale	Millechairale	0.000,0.000,0.000,0						0			
-17719337	230	Ferdoulemiont	Ferdoulemiont	10.886,2.200,-95.739,192						25		45	
-17719338	230	Chocobo_1	Chocobo	11.358,2.201,-87.631,179						0		303	
-17719339	230	Chocobo_2	Chocobo	27.576,1.999,-90.514,8						0		303	
-17719340	230	Chocobo_3	Chocobo	13.350,1.999,-100.356,127						0		303	
+17719337	230	Ferdoulemiont	Ferdoulemiont	10.886,2.200,-95.739,224						25		45	
+17719338	230	Chocobo_1	Chocobo	17.342,2.201,-91.224,22						0		303	
+17719339	230	Chocobo_2	Chocobo	24.620,1.999,-91.245,77						0		303	
+17719340	230	Chocobo_3	Chocobo	13.350,1.999,-100.356,0						0		303	
 17719341	230	Tarotta	Tarotta	3.048,2.000,-83.990,43						0			
 17719342	230	Chocobo	Chocobo	2.975,1.999,-84.811,231						0			
 17719343	230	Camereine	Camereine	-8.595,1.548,-101.450,192						0		81,82,83	
@@ -18043,7 +18043,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17719416	230	Open1	Open1	-84.609,-7.398,-20.584,122						0			
 17719417	230	Open2	Open2	-84.609,-7.398,-20.584,122						0			
 17719418	230	Open3	Open3	-84.609,-7.398,-20.584,122						0			
-17719419	230	Clainomille	Clainomille	-74.918,2.000,-4.125,220						0		45	
+17719419	230	Clainomille	Clainomille	-66.835,2.000,-11.603,220						0		45	
 17719420	230	Open5	Open5	-84.609,-7.398,-20.584,122						0			
 17719421	230	Open6	Open6	-84.609,-7.398,-20.584,122						0			
 17719422	230	Ailevia	Ailevia	-10.264,2.101,-0.363,66	536					0			
@@ -18206,7 +18206,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17719583	230	blank		0.000,0.000,0.000,0						0			
 17719584	230	blank		0.000,0.000,0.000,0						0			
 17719585	230	Chocobo	Chocobo	0.000,0.000,0.000,0						0			
-17719586	230	Chocobo_1	Chocobo	18.566,2.201,-91.972,24						0		303	
+17719586	230	Chocobo_1	Chocobo	14.656,2.201,-87.903,132						0		303	
 17719587	230	Pulonono	Pulonono	0.000,0.000,0.000,0						0			
 17719588	230	Brutus	Brutus	0.000,0.000,0.000,0						0			
 17719589	230	Zopago	Zopago	0.000,0.000,0.000,0						0			
@@ -18589,6 +18589,37 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17720011	230	blank		0.000,0.000,0.000,0						0			
 17720016	230	Layer_Reserve	Layer Reserve	0.000,0.000,0.000,0						0			
 17720020	230	blank		-35.660,0.000,31.955,33						0			
+17721344	230	DE_     	     	-277.910,-3.500,78.470,0						0			
+17721345	230	DE_     	     	-268.574,-3.600,82.015,0						0			
+17721346	230	DE_     	     	-259.108,-3.595,77.425,33						0			
+17721347	230	DE_     	     	-279.120,-3.500,115.110,23						0			
+17721348	230	DE_     	     	-268.681,-3.600,117.314,0						0			
+17721349	230	DE_     	     	-199.327,-1.002,45.192,99						0			
+17721350	230	DE_     	     	-166.937,-2.000,55.714,0						0			
+17721351	230	DE_     	     	-150.206,-2.000,53.012,0						0			
+17721352	230	DE_     	     	-98.100,-2.074,29.115,64						0			
+17721353	230	DE_     	     	-103.950,2.000,-12.820,99						0			
+17721354	230	DE_     	     	-80.605,1.994,7.681,0						0			
+17721355	230	DE_     	     	-73.995,2.000,-54.240,97						0			
+17721356	230	DE_     	     	-26.506,2.069,-99.088,0						0			
+17721357	230	DE_     	     	21.210,2.215,-93.820,29						0			
+17721358	230	DE_     	     	-33.286,1.988,-30.758,0						0			
+17721359	230	DE_     	     	-24.230,2.090,-4.039,0						0			
+17721360	230	DE_     	     	-12.050,2.090,-0.419,61						0			
+17721361	230	DE_     	     	-15.542,2.090,13.174,0						0			
+17721362	230	DE_     	     	15.009,2.090,13.172,30						0			
+17721363	230	DE_     	     	13.030,2.090,-1.089,3						0			
+17721364	230	DE_     	     	24.820,2.090,-4.169,25						0			
+17721365	230	DE_     	     	34.944,2.069,-30.738,42						0			
+17721366	230	DE_     	     	77.994,1.878,5.711,0						0			
+17721367	230	DE_     	     	103.950,2.000,-14.320,64						0			
+17721368	230	DE_     	     	103.665,3.895,18.656,0						0			
+17721369	230	DE_     	     	94.510,4.035,70.780,29						0			
+17721370	230	DE_     	     	127.710,0.000,70.280,29						0			
+17721371	230	DE_     	     	152.600,-1.991,157.099,40						0			
+17721372	230	DE_     	     	173.410,-2.272,201.179,0						0			
+17721373	230	DE_     	     	127.710,0.000,70.280,29						0			
+17721374	230	DE_     	     	152.600,-1.991,157.099,40						0			
 17723393	231	Nonterene	Nonterene	-6.347,0.000,-11.265,4						0	66		
 17723394	231	Trion	Trion	-3.052,0.000,-21.400,185						0			
 17723395	231	Pieuje	Pieuje	-2.982,0.000,-4.905,63						0			
@@ -19022,6 +19053,27 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17723854	231	Linkshell_Concierge	Linkshell Concierge	76.260,0.000,9.700,223						0		344,345,346	
 17723856	231	blank		0.000,0.000,0.000,0						0			
 17723857	231	blank		16.905,-0.198,-19.265,192						0			
+17725440	231	DE_     	     	0.000,-2.500,29.000,64						0			
+17725441	231	DE_     	     	0.000,-2.500,40.000,64						0			
+17725442	231	DE_     	     	0.000,-2.500,51.000,64						0			
+17725443	231	DE_     	     	-142.900,-0.199,79.700,0						0			
+17725444	231	DE_     	     	-114.601,-0.199,73.632,0						0			
+17725445	231	DE_     	     	-117.600,-0.199,56.650,0						0			
+17725446	231	DE_     	     	-86.200,-0.199,54.200,0						0			
+17725447	231	DE_     	     	-53.000,-0.199,68.000,0						0			
+17725448	231	DE_     	     	-37.000,-0.199,53.000,0						0			
+17725449	231	DE_     	     	-34.100,-0.199,24.000,0						0			
+17725450	231	DE_     	     	-11.800,-0.199,8.000,0						0			
+17725451	231	DE_     	     	-11.000,-0.199,-8.000,0						0			
+17725452	231	DE_     	     	11.000,-0.199,-8.000,0						0			
+17725453	231	DE_     	     	13.300,-0.199,7.500,0						0			
+17725454	231	DE_     	     	-20.000,-0.199,84.000,0						0			
+17725455	231	DE_     	     	15.507,-0.199,80.767,0						0			
+17725456	231	DE_     	     	37.141,-0.199,60.419,0						0			
+17725457	231	DE_     	     	44.300,-0.199,24.100,0						0			
+17725458	231	DE_     	     	59.000,-0.199,71.000,0						0			
+17725459	231	DE_     	     	73.911,-0.199,45.529,0						0			
+17725460	231	DE_     	     	80.811,-0.199,28.629,0						0			
 17727489	232	Trion	Trion	-110.524,-8.499,-134.834,213						0			
 17727490	232	Pieuje	Pieuje	-96.976,-8.000,-121.167,93						0			
 17727491	232	Claidie	Claidie	-97.297,-8.000,-119.722,93						0			
@@ -19097,8 +19149,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17727561	232	Brugaire	Brugaire	0.000,0.000,0.000,0						0			
 17727562	232	Felippe	Felippe	0.000,0.000,0.000,0						0			
 17727563	232	Rahal	Rahal	0.000,0.000,0.000,0						0			
-17727564	232	Artinien	Artinien	-17.037,-4.000,-74.698,39						0	4	45	
-17727565	232	Brifalien	Brifalien	-20.577,-4.000,-74.736,113						0	4,351	45	trade
+17727564	232	Artinien	Artinien	-18.785,-4.000,-75.397,113						0	4	45	
+17727565	232	Brifalien	Brifalien	-19.298,-4.000,-74.169,33						0	4,351	45	trade
 17727566	232	Cherlodeau	Cherlodeau	-21.466,-4.000,-68.057,46						0	74		
 17727567	232	Bellue	Bellue	5.161,-14.000,-95.946,194						0			
 17727568	232	Bonarpant	Bonarpant	-14.784,-14.000,-96.004,202						0			
@@ -19366,7 +19418,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17735736	234	Ranpi-Pappi	Ranpi-Pappi	-4.535,-0.044,49.881,32						0			
 17735737	234	Cornelia	Cornelia	0.000,0.000,0.000,0						0			
 17735738	234	Mariadok	Mariadok	34.460,0.000,-82.839,152						0			
-17735739	234	Black_Mud	Black Mud	43.499,7.000,-1.626,255	492					0	108	45	
+17735739	234	Black_Mud	Black Mud	43.802,7.000,-1.622,127	492					0	108	45	
 17735740	234	Goraow	Goraow	38.400,0.000,14.100,127	501					0	109,155		
 17735741	234	Volker	Volker	0.000,0.000,0.000,0						0			
 17735742	234	Faustin	Faustin	61.968,0.000,-96.017,118						0		300	trade
@@ -19641,6 +19693,12 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17736068	234	Oggbi	Oggbi	0.000,0.000,0.000,0						0			
 17736070	234	Linkshell_Concierge	Linkshell Concierge	115.880,1.000,-90.280,192						0		344,345,346	
 17736072	234	blank		21.308,0.000,-96.862,114						0			
+17737728	234	DE_     	     	-20.979,-1.250,-61.813,0						0			
+17737729	234	DE_     	     	-12.124,-1.250,-64.650,0						0			
+17737730	234	DE_     	     	-4.769,-1.250,-65.301,0						0			
+17737731	234	DE_     	     	4.749,-1.250,-65.382,0						0			
+17737732	234	DE_     	     	12.071,-1.250,-64.690,0						0			
+17737733	234	DE_     	     	20.946,-1.250,-61.886,0						0			
 17739777	235	NPC[1]		-261.242,-12.136,-80.643,171						0			
 17739778	235	Horatius	Horatius	-158.392,-4.839,-117.061,15	553					0	87,155		
 17739779	235	Samia	Samia	-154.257,-4.824,-121.836,108						0			
@@ -19704,7 +19762,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17739838	235	Big_Harvest	Big Harvest	-204.003,-9.998,3.956,1						0			
 17739839	235	Anguysh	Anguysh	-189.068,-6.000,-90.189,76						0			
 17739840	235	Parnika	Parnika	-105.414,-4.000,-140.593,153						0	98		
-17739841	235	Zon-Fobun	Zon-Fobun	-240.464,-2.000,64.884,84						0	111	45	
+17739841	235	Zon-Fobun	Zon-Fobun	-241.802,-2.000,62.477,85						0	111	45	
 17739842	235	Degenhard	Degenhard	-173.975,1.999,-136.313,7	880,3541,3542,3543	5911				0	115,357		
 17739843	235	Foss	Foss	-282.653,-12.000,-36.735,61	90					0	118		
 17739844	235	Julio	Julio	-22.911,-4.000,-100.097,27						0			
@@ -20044,6 +20102,28 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17740212	235	blank		0.000,0.000,0.000,0						0			
 17740213	235	Raebrimm	Raebrimm	0.000,0.000,0.000,0						0			
 17740216	235	blank		-174.418,-4.000,-69.859,53						0			
+17741824	235	DE_     	     	-343.894,-8.254,-158.219,0						0			
+17741825	235	DE_     	     	-333.456,-8.254,-147.542,0						0			
+17741826	235	DE_     	     	-327.166,-8.254,-141.216,0						0			
+17741827	235	DE_     	     	-316.577,-8.254,-130.499,0						0			
+17741828	235	DE_     	     	-310.195,-8.254,-124.245,0						0			
+17741829	235	DE_     	     	-320.630,-13.251,-89.007,0						0			
+17741830	235	DE_     	     	-317.792,-13.251,-80.152,0						0			
+17741831	235	DE_     	     	-317.142,-13.251,-72.797,0						0			
+17741832	235	DE_     	     	-317.060,-13.251,-63.279,0						0			
+17741833	235	DE_     	     	-317.752,-13.251,-55.957,0						0			
+17741834	235	DE_     	     	-320.556,-13.251,-47.081,0						0			
+17741835	235	DE_     	     	-224.074,-0.250,60.103,0						0			
+17741836	235	DE_     	     	-210.960,-0.250,59.878,0						0			
+17741837	235	DE_     	     	-200.678,-4.250,-78.527,0						0			
+17741838	235	DE_     	     	-163.338,-2.250,-84.524,0						0			
+17741839	235	DE_     	     	-155.791,-2.250,-88.348,0						0			
+17741840	235	DE_     	     	-147.569,-2.250,-103.741,0						0			
+17741841	235	DE_     	     	-140.203,-2.250,-107.486,0						0			
+17741842	235	DE_     	     	-98.607,-2.250,-102.536,0						0			
+17741843	235	DE_     	     	-93.292,-2.250,-102.557,0						0			
+17741844	235	DE_     	     	-58.862,-4.250,-78.927,0						0			
+17741845	235	DE_     	     	-50.816,-4.250,-87.027,0						0			
 17743873	236	Argus	Argus	132.157,8.496,-2.187,88	563,606,607,608,609					0	572,573,574,575,576,577,582,583,584,586,587,588,589,590,591,592,593,594,595,596		
 17743874	236	OpeningTest	OpeningTest	0.000,0.000,0.000,0						0			
 17743875	236	Nicadio	Nicadio	143.408,8.499,-13.492,95						0			
@@ -20059,7 +20139,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17743885	236	Otto	Otto	-145.929,-7.480,13.701,108						0	77		
 17743886	236	Powhatan	Powhatan	-152.135,-7.480,19.014,255				11		0	79,80		
 17743887	236	Sawyer	Sawyer	-160.159,-7.480,15.809,33						62			
-17743888	236	Melloa	Melloa	-161.496,-7.480,-0.919,27						63		45	
+17743888	236	Melloa	Melloa	-167.825,-7.480,4.217,34						63		45	
 17743889	236	Trilok	Trilok	-163.787,-7.482,5.594,96						0			
 17743890	236	Mustafa	Mustafa	-74.995,1.896,-12.541,125						0			
 17743891	236	Bartolomeo	Bartolomeo	-84.967,1.896,-18.679,251						0	79		
@@ -20107,7 +20187,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17743933	236	Rosswald	Rosswald	49.308,-2.149,-3.088,223						0		300	
 17743934	236	Kachada	Kachada	40.693,-2.149,1.228,211						0		347,348	
 17743935	236	Ehrhard	Ehrhard	-70.661,4.898,44.886,221						0	93		
-17743936	236	Hilda	Hilda	-163.874,-9.683,14.790,241	4386,4530			127		0	103,104,155,351,591	45	trade
+17743936	236	Hilda	Hilda	-162.469,-8.081,12.366,233	4386,4530			127		0	103,104,155,351,591	45	trade
 17743937	236	Rajesh	Rajesh	-61.484,1.907,-10.319,188				8		0			
 17743938	236	Varden	Varden	-57.365,2.390,-4.871,5				8		0			
 17743939	236	Aishah	Aishah	-83.038,2.390,-26.209,25						0			
@@ -20370,6 +20450,33 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17744228	236	Zeid	Zeid	0.000,0.000,0.000,0						0			
 17744237	236	blank		-175.167,-6.000,-17.574,116						0			
 17744240	236	blank		150.000,0.000,-150.000,0						0			
+17745920	236	DE_     	     	116.000,10.260,-40.000,0						0			
+17745921	236	DE_     	     	-170.000,-4.250,-16.078,0						0			
+17745922	236	DE_     	     	-182.255,-4.250,-12.077,0						0			
+17745923	236	DE_     	     	-178.841,-4.250,-7.457,0						0			
+17745924	236	DE_     	     	-171.058,-4.250,-0.132,0						0			
+17745925	236	DE_     	     	-166.878,-4.250,-4.330,0						0			
+17745926	236	DE_     	     	-162.578,-4.250,-8.301,0						0			
+17745927	236	DE_     	     	-151.440,-4.250,-2.889,0						0			
+17745928	236	DE_     	     	-145.322,-4.250,3.497,0						0			
+17745929	236	DE_     	     	-159.493,-4.250,-29.817,0						0			
+17745930	236	DE_     	     	-130.833,0.751,-41.166,0						0			
+17745931	236	DE_     	     	-122.667,0.751,-33.000,0						0			
+17745932	236	DE_     	     	-97.815,-0.350,-13.741,0						0			
+17745933	236	DE_     	     	-97.815,-0.350,-2.145,0						0			
+17745934	236	DE_     	     	-84.600,-0.350,6.669,0						0			
+17745935	236	DE_     	     	-75.297,-0.350,6.891,0						0			
+17745936	236	DE_     	     	-57.900,-0.350,8.916,0						0			
+17745937	236	DE_     	     	-50.563,-0.350,8.916,0						0			
+17745938	236	DE_     	     	-27.870,-1.550,3.520,0						0			
+17745939	236	DE_     	     	-32.975,-1.550,28.154,0						0			
+17745940	236	DE_     	     	-22.845,-1.550,27.941,0						0			
+17745941	236	DE_     	     	1.973,-0.350,9.159,0						0			
+17745942	236	DE_     	     	17.973,-0.350,9.159,0						0			
+17745943	236	DE_     	     	40.550,-2.350,25.986,0						0			
+17745944	236	DE_     	     	41.467,-2.350,29.382,0						0			
+17745945	236	DE_     	     	43.265,-2.350,32.067,0						0			
+17745946	236	DE_     	     	39.040,-4.350,54.006,0						0			
 17747969	237	Vicious_Eye	Vicious Eye	-106.132,1.999,-28.757,211						0		6	
 17747970	237	Amulya	Amulya	-106.093,1.999,-24.564,246						0		6	
 17747971	237	Ghemp	Ghemp	-112.882,2.000,27.810,1						0		307,308,309	
@@ -20406,7 +20513,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17748002	237	Helmut	Helmut	-70.334,1.999,-5.143,193						0			
 17748003	237	Folzen	Folzen	-92.114,2.000,8.530,87						0			
 17748004	237	Franziska	Franziska	114.677,-20.170,-9.767,192						0	591,594		
-17748005	237	Tomasa	Tomasa	-13.000,-10.000,-26.247,192						70		45	
+17748005	237	Tomasa	Tomasa	-13.000,-10.000,-19.612,64						70		45	
 17748006	237	Ferghus	Ferghus	-23.092,-10.000,-27.157,125						0	157		
 17748007	237	Hungry_Wolf	Hungry Wolf	-25.861,-10.000,-30.172,2	4395					0	92		
 17748008	237	Grohm	Grohm	-18.084,-10.000,-27.576,122						0	553,555,604,606,749		
@@ -20434,7 +20541,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17748030	237	High_Bear	High Bear	25.231,-13.999,4.552,98						0	110		
 17748031	237	Patricius	Patricius	12.871,-13.999,-10.610,244						0			
 17748032	237	Indiran	Indiran	100.851,-16.984,35.841,78						0			
-17748033	237	Fariel	Fariel	46.254,-14.000,7.249,132						0		45	
+17748033	237	Fariel	Fariel	53.567,-14.000,6.157,190						0		45	
 17748034	237	Kaela	Kaela	40.167,-13.999,16.073,8						0	155		
 17748035	237	@6l0		-56.006,-13.100,12.014,0						0			
 17748036	237	_6ls		-53.126,-12.098,-11.875,0						0			
@@ -20665,7 +20772,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17752142	238	Aramu-Paramu	Aramu-Paramu	-66.924,-3.800,26.038,211						0	166		
 17752143	238	Jatan-Paratan	Jatan-Paratan	-59.998,-4.105,19.775,212	718					0	166		
 17752144	238	Yuli_Yaam	Yuli Yaam	-62.241,-3.500,21.683,216						0	166		
-17752145	238	Yung_Yaam	Yung Yaam	-60.774,-3.500,25.870,236						0	166	45	
+17752145	238	Yung_Yaam	Yung Yaam	-65.622,-3.800,27.019,142						0	166	45	
 17752146	238	Zabirego-Hajigo	Zabirego-Hajigo	-58.604,-3.835,26.717,107						0			
 17752147	238	Kyume-Romeh	Kyume-Romeh	-54.470,-4.500,23.245,205			40	115		0	196,243,707		
 17752148	238	Naiko-Paneiko	Naiko-Paneiko	-246.916,-5.314,-308.059,249	580					0	196,197,351		trade
@@ -20689,25 +20796,25 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17752166	238	Amagusa-Chigurusa	Amagusa-Chigurusa	-28.746,-3.500,61.954,199						0	243		
 17752167	238	Kobite-Mojite	Kobite-Mojite	-27.350,-3.500,62.801,148						0			
 17752168	238	Moitoto	Moitoto	-28.221,-4.999,87.995,3						0			
-17752169	238	Yohra-Ora	Yohra-Ora	-34.308,-5.000,75.782,151						0		45	
+17752169	238	Yohra-Ora	Yohra-Ora	-41.102,-5.000,74.082,255						0		45	
 17752170	238	Bulolo	Bulolo	-85.139,-4.999,85.505,97						0			
-17752171	238	Janta-Jonta	Janta-Jonta	-98.657,-2.000,50.233,25						0		45	
-17752172	238	Rabiri-Tabiri	Rabiri-Tabiri	-104.014,-2.000,42.639,214						0		45	
+17752171	238	Janta-Jonta	Janta-Jonta	-98.322,-2.000,43.507,112						0		45	
+17752172	238	Rabiri-Tabiri	Rabiri-Tabiri	-101.930,-2.000,50.164,255						0		45	
 17752173	238	Koowawa	Koowawa	-117.448,-2.000,39.587,233						0			
-17752174	238	Hororo	Hororo	-12.661,-2.785,80.088,63						0		45	
+17752174	238	Hororo	Hororo	-0.406,-1.817,77.305,201						0		45	
 17752175	238	Porupen-Kyurupen	Porupen-Kyurupen	2.309,-1.000,53.279,162						0			
 17752176	238	Miriri	Miriri	8.826,-1.000,31.042,98						0			
 17752177	238	Okaka	Okaka	8.330,-1.000,29.306,169						0			
 17752178	238	Damami-Karumi	Damami-Karumi	-5.362,-1.000,18.059,185						0			
-17752179	238	Funpo-Shipo	Funpo-Shipo	-43.301,-3.500,41.722,2						0	243	45	
+17752179	238	Funpo-Shipo	Funpo-Shipo	-37.892,-3.500,41.452,130						0	243	45	
 17752180	238	Shanana	Shanana	-5.498,-2.000,-26.255,205						0			
 17752181	238	Tsuran-Botaran	Tsuran-Botaran	-47.763,-1.000,-168.155,178						0			
 17752182	238	Yomotsutsu	Yomotsutsu	-48.050,-1.000,-165.807,49						0			
 17752183	238	Myumimi	Myumimi	-69.862,-1.000,-162.322,172						0			
 17752184	238	Torikoko	Torikoko	-71.152,-1.000,-161.290,35						0			
 17752185	238	Queo-Paeo	Queo-Paeo	-123.044,-0.958,-163.443,10						0			
-17752186	238	Ramasese	Ramasese	108.102,-2.000,79.699,195						0		45	
-17752187	238	Shataru-Potaru	Shataru-Potaru	150.017,-2.500,131.198,29						0		45	
+17752186	238	Ramasese	Ramasese	107.295,-2.000,68.840,67						0		45	
+17752187	238	Shataru-Potaru	Shataru-Potaru	149.638,-2.500,131.532,157						0		45	
 17752188	238	Kuesoso	Kuesoso	142.686,-2.500,136.313,51						0			
 17752189	238	Khuta_Colaara	Khuta Colaara	11.763,-2.000,65.277,230						0			
 17752190	238	Panaa_Fom	Panaa Fom	-35.581,-2.999,-49.113,230						0			
@@ -20716,13 +20823,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17752193	238	Nasoh_Joli	Nasoh Joli	-79.327,-1.241,-169.872,217						0			
 17752194	238	Akee_Yonji	Akee Yonji	63.637,-2.750,-182.311,101						0			
 17752195	238	Sahgi_Konchumih	Sahgi Konchumih	-6.054,-4.000,-175.844,251						0			
-17752196	238	Caliburn	Caliburn	-43.049,-5.000,129.379,225						0		45	
+17752196	238	Caliburn	Caliburn	-44.462,-5.000,128.041,98						0		45	
 17752197	238	Gordias	Gordias	-60.577,-3.500,39.250,238						0			
 17752198	238	Enrefort	Enrefort	-30.887,-2.000,5.191,180						0			
 17752199	238	Clais	Clais	-33.826,-2.000,9.443,39				115		0			
-17752200	238	Pia	Pia	-32.439,-2.500,-108.308,158						0		45	
-17752201	238	Kyokyo	Kyokyo	-208.588,-3.000,-61.340,26						0		45	
-17752202	238	Shasha	Shasha	-208.391,-3.250,-96.322,160						0		45	
+17752200	238	Pia	Pia	-27.034,-2.500,-113.642,32						0		45	
+17752201	238	Kyokyo	Kyokyo	-212.522,-3.000,-60.954,56						0		45	
+17752202	238	Shasha	Shasha	-205.729,-3.108,-98.984,238						0		45	
 17752203	238	Npopo	Npopo	-35.464,-4.999,239.120,81						0	243		
 17752204	238	Ajen-Myoojen	Ajen-Myoojen	-44.542,-4.999,238.996,49						0			
 17752205	238	Shatoto	Shatoto	-36.949,-5.000,133.744,165						0			
@@ -21089,6 +21196,26 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17752588	238	blank		0.000,0.000,0.000,0						0			
 17752589	238	Ephemeral_Moogle_Cook		-117.250,-2.000,60.890,148						0		372,373,374,375	
 17752591	238	blank		-44.515,-5.387,210.778,235						0			
+17754112	238	DE_     	     	-125.921,-1.194,-163.106,255						0			
+17754113	238	DE_     	     	-84.583,-1.178,-169.583,0						0			
+17754114	238	DE_     	     	-46.075,-1.000,-166.281,0						0			
+17754115	238	DE_     	     	-8.966,-4.000,-158.335,57						0			
+17754116	238	DE_     	     	4.539,-1.000,37.044,0						0			
+17754117	238	DE_     	     	-35.741,-3.500,58.036,188						0			
+17754118	238	DE_     	     	-43.700,-3.500,57.953,176						0			
+17754119	238	DE_     	     	-61.945,-3.500,74.746,243						0			
+17754120	238	DE_     	     	-85.583,-5.000,89.591,0						0			
+17754121	238	DE_     	     	-18.078,-3.500,74.383,111						0			
+17754122	238	DE_     	     	1.244,-5.000,92.761,0						0			
+17754123	238	DE_     	     	-50.166,-5.000,132.575,246						0			
+17754124	238	DE_     	     	-29.833,-5.000,132.575,99						0			
+17754125	238	DE_     	     	116.985,-2.187,62.020,255						0			
+17754126	238	DE_     	     	142.000,0.000,150.000,8						0			
+17754127	238	DE_     	     	154.000,0.000,150.000,120						0			
+17754128	238	DE_     	     	157.750,-2.500,202.000,50						0			
+17754129	238	DE_     	     	134.000,-2.500,222.000,87						0			
+17754130	238	DE_     	     	116.929,-2.500,202.000,199						0			
+17754131	238	DE_     	     	98.761,-2.500,205.072,0						0			
 17756161	239	PRODUCER	PRODUCER	-178.455,-4.074,143.099,143						0			
 17756162	239	DIRECTOR	DIRECTOR	-177.975,-3.838,152.164,81						0			
 17756163	239	warp01	warp01	101.722,-2.499,110.403,147						0			
@@ -21124,7 +21251,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17756193	239	Koru-Moru	Koru-Moru	-121.688,-5.500,122.428,8	544,582,584,829,16511,17299	12520,14228	448			0	164,170,171,220,232,233,234,351		trade
 17756194	239	Luuh_Koplehn	Luuh Koplehn	-93.910,-5.097,130.064,119						0	170		
 17756195	239	Maan-Pokuun	Maan-Pokuun	-68.318,-5.000,124.569,103						0			
-17756196	239	Bonchacha	Bonchacha	-85.300,-5.302,133.387,158						0		45	
+17756196	239	Bonchacha	Bonchacha	-81.900,-5.086,130.306,30						0		45	
 17756197	239	Ambrosius	Ambrosius	65.175,-2.499,-63.231,76	584,585,586,587					0	179		
 17756198	239	Orudoba-Sondeba	Orudoba-Sondeba	70.086,-2.503,-69.939,148						0	179		
 17756199	239	Tsuaora-Tsuora	Tsuaora-Tsuora	71.489,-2.418,-67.809,110						0	179		
@@ -21153,11 +21280,11 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17756222	239	Five_of_Diamonds	Five of Diamonds	-220.954,0.999,-122.708,3						0	202		
 17756223	239	Four_of_Diamonds	Four of Diamonds	-187.184,-2.545,151.092,66						0			
 17756224	239	Jack_of_Diamonds	Jack of Diamonds	-201.973,-0.496,-129.397,133	536					0			
-17756225	239	Komomo	Komomo	-186.359,-2.565,150.187,86						0		45	
-17756226	239	Suhie-Kaihie	Suhie-Kaihie	-159.835,-2.500,149.867,129						0		45	
+17756225	239	Komomo	Komomo	-186.621,-2.589,151.791,255						0		45	
+17756226	239	Suhie-Kaihie	Suhie-Kaihie	-155.702,-2.500,149.785,1						0		45	
 17756227	239	Pakeke	Pakeke	-118.747,-5.000,145.220,128						0		45	
 17756228	239	Aromu-Oromu	Aromu-Oromu	-92.419,-2.499,39.742,189						0			
-17756229	239	Polink-Moink	Polink-Moink	-3.488,-6.670,-35.465,63						0		45	
+17756229	239	Polink-Moink	Polink-Moink	-4.080,-8.952,-16.913,67						0		45	
 17756230	239	Moan-Maon	Moan-Maon	88.244,-5.320,148.912,1						0	243		
 17756231	239	Finene	Finene	46.371,-7.500,216.384,76						0			
 17756232	239	Purere	Purere	13.559,-9.425,-7.614,200						0			
@@ -21167,21 +21294,21 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17756236	239	Kimumu	Kimumu	66.979,-7.500,-57.950,160						0			
 17756237	239	Mehruru	Mehruru	-1.600,-4.004,-59.766,215						0			
 17756238	239	Dabaide-Obaide	Dabaide-Obaide	-0.138,-4.005,-60.236,168						0			
-17756239	239	Karija-Marija	Karija-Marija	74.283,-2.458,-87.124,162						0		45	
-17756240	239	Purakoko	Purakoko	-59.386,-12.500,123.610,234						0		376	
+17756239	239	Karija-Marija	Karija-Marija	81.934,-2.500,-104.980,191						0		45	
+17756240	239	Purakoko	Purakoko	-68.322,-11.146,118.289,235						0		376	
 17756241	239	Pakora-Makora	Pakora-Makora	3.865,-15.500,117.295,185						0			
 17756242	239	Anini	Anini	18.584,-16.000,191.214,164						0			
 17756243	239	Polikal-Ramikal	Polikal-Ramikal	15.394,-17.690,195.300,200						0	231		
 17756244	239	Mukuku	Mukuku	-28.374,-15.999,190.024,150						0			
-17756245	239	Malmi-Monmi	Malmi-Monmi	-103.634,-5.478,146.359,100						0		45	
+17756245	239	Malmi-Monmi	Malmi-Monmi	-101.174,-5.450,148.387,226						0		45	
 17756246	239	Pantsa-Karutsa	Pantsa-Karutsa	-15.501,-7.788,-15.435,0						0			
 17756247	239	Horuni-Mawoni	Horuni-Mawoni	-14.137,-8.067,-16.212,165						0			
 17756248	239	Kaaya_Majiad	Kaaya Majiad	51.095,-10.000,18.945,143						0			
-17756249	239	Migi_Centa	Migi Centa	52.357,-9.728,31.661,207						0		45	
-17756250	239	Juna_Moshal	Juna Moshal	-3.450,-10.000,288.943,225						0		45	
-17756251	239	Naih_Arihmepp	Naih Arihmepp	-67.755,-12.348,192.724,78						0	243	45	
+17756249	239	Migi_Centa	Migi Centa	48.577,-9.728,23.088,209						0		45	
+17756250	239	Juna_Moshal	Juna Moshal	-1.810,-10.000,286.732,38						0		45	
+17756251	239	Naih_Arihmepp	Naih Arihmepp	-63.660,-12.500,204.874,205						0	243	45	
 17756252	239	Lala_Gohma	Lala Gohma	31.580,-15.999,192.312,216						0			
-17756253	239	Haah_Chakaila	Haah Chakaila	-1.948,-16.000,191.880,127						0		45	
+17756253	239	Haah_Chakaila	Haah Chakaila	17.677,-16.000,189.220,138						0		45	
 17756254	239	Quentin	Quentin	-92.413,-2.499,43.122,31						0			
 17756255	239	Uwaine	Uwaine	34.992,-10.000,15.714,192						0			
 17756256	239	Takoda	Takoda	33.597,-10.000,14.999,192						0			
@@ -21502,16 +21629,16 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17760349	240	Kohlo-Lakolo	Kohlo-Lakolo	-29.000,-7.997,189.554,250	4387,4444			95,130,271,484		0	195,199,200,201,228,229,230		
 17760350	240	Paytah	Paytah	77.550,-4.999,117.769,187	590,591					0	182		
 17760351	240	Odilia	Odilia	78.801,-5.000,118.653,119						0	182		
-17760352	240	Machichi	Machichi	-107.151,-5.000,170.954,31						0		45	
+17760352	240	Machichi	Machichi	-113.068,-5.118,177.543,163						0		45	
 17760353	240	Yapam-Alpam	Yapam-Alpam	-101.436,-4.999,159.041,2						0			
 17760354	240	Enjojo	Enjojo	-92.582,-4.000,133.270,88						0			
 17760355	240	Wanja-Daruja	Wanja-Daruja	-162.616,-4.000,97.459,22						0			
-17760356	240	Mosusu	Mosusu	-41.861,-5.760,138.824,124						0		45	
+17760356	240	Mosusu	Mosusu	-41.662,-5.760,138.717,43						0		45	
 17760357	240	Pateruru	Pateruru	-2.153,-2.999,55.445,213						0			
 17760358	240	Paruru	Paruru	21.402,-2.835,69.178,174						0			
 17760359	240	Skopopo	Skopopo	-132.114,-4.000,134.191,29						0			
 17760360	240	Remesasa	Remesasa	13.541,-4.000,110.622,21						0			
-17760361	240	Reiso-Haroiso	Reiso-Haroiso	45.721,-5.000,125.674,191						0		45	
+17760361	240	Reiso-Haroiso	Reiso-Haroiso	45.736,-5.000,124.757,64						0		45	
 17760362	240	Teruga-Boruga	Teruga-Boruga	178.749,-5.000,158.434,60						0			
 17760363	240	Deeto-Yaato	Deeto-Yaato	205.154,-12.000,124.571,27						0			
 17760364	240	Opabibi	Opabibi	190.855,-4.000,146.536,137						0			
@@ -21519,7 +21646,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17760366	240	Nbeh_Dimehbariga	Nbeh Dimehbariga	-194.713,-4.000,99.795,78						0			
 17760367	240	Snha_Migashniohra	Snha Migashniohra	45.471,-4.999,146.665,220						0			
 17760368	240	Hepo_Pinulpe	Hepo Pinulpe	43.189,-5.000,117.573,59						0			
-17760369	240	Mov_Lingyoh	Mov Lingyoh	96.251,-4.000,161.258,85						0		45	
+17760369	240	Mov_Lingyoh	Mov Lingyoh	113.546,-4.679,167.789,122						0		45	
 17760370	240	Mefa_Euron	Mefa Euron	168.117,-5.268,162.044,0						0			
 17760371	240	Tun_Habyryu	Tun Habyryu	207.714,-11.999,98.447,0						0			
 17760372	240	Eugie	Eugie	-6.252,-2.999,68.676,63						0			
@@ -21541,7 +21668,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17760388	240	Eight_of_Clubs	Eight of Clubs	-16.928,-4.000,122.045,4						0			
 17760389	240	Five_of_Clubs	Five of Clubs	97.481,-4.000,151.498,109						0	202		
 17760390	240	Four_of_Clubs	Four of Clubs	-114.090,-7.734,202.197,73						0			
-17760391	240	Seven_of_Clubs	Seven of Clubs	-30.553,-6.000,149.635,189						0		45	
+17760391	240	Seven_of_Clubs	Seven of Clubs	-17.730,-6.000,150.408,125						0		45	
 17760392	240	Six_of_Clubs	Six of Clubs	-0.429,-3.999,106.828,182						0			
 17760393	240	Three_of_Clubs	Three of Clubs	-7.238,-4.000,106.982,199						0	243		
 17760394	240	Jack_of_Clubs	Jack of Clubs	-118.626,-3.000,130.811,160	536					0			
@@ -21660,6 +21787,21 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17760540	240	blank		0.000,0.000,0.000,0						0			
 17760541	240	Pichichi	Pichichi	-25.790,-6.000,193.136,0						0	195,199,200,201,228,230		
 17760543	240	blank		-211.220,-8.169,194.804,185						0			
+17762304	240	DE_     	     	-185.773,-4.000,93.305,0						0			
+17762305	240	DE_     	     	-130.000,-4.000,134.000,135						0			
+17762306	240	DE_     	     	-139.260,-5.500,162.123,0						0			
+17762307	240	DE_     	     	-129.664,-5.500,173.436,48						0			
+17762308	240	DE_     	     	-105.875,-5.125,174.000,0						0			
+17762309	240	DE_     	     	-94.000,-4.000,134.000,36						0			
+17762310	240	DE_     	     	-78.000,-5.000,146.000,97						0			
+17762311	240	DE_     	     	-14.971,-4.000,109.261,0						0			
+17762312	240	DE_     	     	11.126,-4.000,106.207,0						0			
+17762313	240	DE_     	     	33.238,-5.000,137.268,88						0			
+17762314	240	DE_     	     	147.005,-3.728,130.679,0						0			
+17762315	240	DE_     	     	165.585,-5.000,155.864,28						0			
+17762316	240	DE_     	     	177.722,-5.000,159.157,26						0			
+17762317	240	DE_     	     	188.611,-4.784,127.276,77						0			
+17762318	240	DE_     	     	201.785,-4.427,140.265,0						0			
 17764353	241	DIRECTOR	DIRECTOR	109.207,-5.000,-38.934,251						0			
 17764354	241	warp01	warp01	-14.981,-2.499,-0.936,76						0			
 17764355	241	warp02	warp02	105.088,-4.999,-111.352,237						0			
@@ -21710,7 +21852,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764400	241	Meriri	Meriri	-76.471,-2.550,-128.341,212						0		6	
 17764401	241	Kuzah_Hpirohpon	Kuzah Hpirohpon	-80.068,-2.250,-127.686,226						0		6	
 17764402	241	Peshi_Yohnts	Peshi Yohnts	-6.175,-5.249,-144.667,185						0		307,308,309	
-17764403	241	Lih_Pituu	Lih Pituu	-5.815,-5.250,-141.068,14						0		45,310,311	
+17764403	241	Lih_Pituu	Lih Pituu	-8.342,-5.250,-139.219,104						0		45,310,311	
 17764404	241	Ronana	Ronana	-1.540,-5.250,-144.517,9						0		310,311	
 17764405	241	Kyaa_Taali	Kyaa Taali	-10.470,-5.250,-141.700,134						0		310,311	
 17764406	241	Shih_Tayuun	Shih Tayuun	-3.064,-5.250,-131.374,72						0		6	
@@ -21724,7 +21866,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764414	241	blank	Chocobo	139.746,-5.250,-129.686,124						0			
 17764415	241	blank	Chocobo	139.796,-5.250,-124.677,129						0			
 17764416	241	blank	Chocobo	140.065,-5.250,-119.933,124						0			
-17764417	241	Chocobo_1	Chocobo	124.660,-5.000,-110.186,0						0		303	
+17764417	241	Chocobo_1	Chocobo	126.068,-5.000,-105.603,105						0		303	
 17764418	241	Chocobo	Chocobo	135.215,-4.999,-102.421,126						0			
 17764419	241	Pulonono	Pulonono	130.124,-5.350,-119.341,36						0	971	323,324,325,326	
 17764420	241	blank		0.000,0.000,0.000,0						0			
@@ -21787,24 +21929,24 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764478	241	blank		0.000,0.000,0.000,0						0			
 17764479	241	Shikaree_Z	Shikaree Z	-9.618,2.809,130.205,40						0			
 17764480	241	Illu_Bohjaa	Illu Bohjaa	21.354,-5.250,125.219,216	3,816					0	198		
-17764481	241	Dhahih	Dhahih	12.016,0.000,116.108,33						0		45	
+17764481	241	Dhahih	Dhahih	8.380,0.000,119.932,161						0		45	
 17764482	241	Dhakih	Dhakih	3.596,0.000,78.553,5						0		45	
-17764483	241	Dhahah	Dhahah	13.700,0.000,72.634,210						0		45	
-17764484	241	Dhakoh	Dhakoh	-22.860,-0.294,97.157,205						0		45	
+17764483	241	Dhahah	Dhahah	18.851,0.000,86.131,75						0		45	
+17764484	241	Dhakoh	Dhakoh	-21.306,-0.090,102.277,76						0		45	
 17764485	241	Sunana	Sunana	-9.227,2.999,-84.000,25						0			
 17764486	241	Hakaru-Marikaru	Hakaru-Marikaru	-51.175,0.500,-41.538,133						0			
-17764487	241	Orahi-Karapahi	Orahi-Karapahi	61.502,-4.250,103.005,5						0		45	
+17764487	241	Orahi-Karapahi	Orahi-Karapahi	60.591,-4.250,103.117,5						0		45	
 17764488	241	Kototo	Kototo	65.196,-5.249,186.060,17						0			
 17764489	241	Umumu	Umumu	32.575,-5.250,141.372,233			43			0	196,243		
 17764490	241	Tosh_Hohnay	Tosh Hohnay	13.966,1.168,-95.581,204						0			
 17764491	241	Phub_Bayzarahn	Phub Bayzarahn	-7.853,2.750,-67.147,7						0			
-17764492	241	Seno_Zarhin	Seno Zarhin	-31.435,2.667,-46.036,234						0		45	
+17764492	241	Seno_Zarhin	Seno Zarhin	-35.916,2.906,-48.640,107						0		45	
 17764493	241	Cocchi_Ryojhbon	Cocchi Ryojhbon	2.826,-4.000,-144.870,34						0			
 17764494	241	Iya_Rihyo	Iya Rihyo	-45.626,-1.621,-3.065,240						0			
 17764495	241	Mheca_Khetashipah	Mheca Khetashipah	66.881,-5.249,185.752,132						0	184		
-17764496	241	Dazi_Nosuk	Dazi Nosuk	-49.876,-3.858,22.296,186						0		45	
+17764496	241	Dazi_Nosuk	Dazi Nosuk	-50.090,-3.858,27.447,64						0		45	
 17764497	241	Chihpi_Kapirapehro	Chihpi Kapirapehro	2.282,-4.000,-146.234,0						0			
-17764498	241	Etsa_Rhuyuli	Etsa Rhuyuli	63.248,-7.500,-143.863,185						0	243	45	
+17764498	241	Etsa_Rhuyuli	Etsa Rhuyuli	62.244,-7.500,-138.530,56						0	243	45	
 17764499	241	Kohpe_Takhabio	Kohpe Takhabio	118.679,-5.000,-113.760,240						0			
 17764500	241	Patsaa_Maehoc	Patsaa Maehoc	0.665,-4.250,53.641,3						0		45	
 17764501	241	Kuu_Lohro	Kuu Lohro	-49.918,-0.231,-146.187,65						0			
@@ -21824,7 +21966,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764515	241	Mocchi_Katsartbih	Mocchi Katsartbih	-13.225,-3.888,-164.108,215						0			
 17764516	241	Ten_of_Spades	Ten of Spades	118.802,-5.000,-43.846,132						0			
 17764517	241	Nine_of_Spades	Nine of Spades	119.032,-5.000,-35.964,106						0			
-17764518	241	Eight_of_Spades	Eight of Spades	95.078,-4.866,-78.109,31						0		45	
+17764518	241	Eight_of_Spades	Eight of Spades	91.479,-4.567,-73.698,59						0		45	
 17764519	241	Seven_of_Spades	Seven of Spades	-101.448,-4.000,43.441,5						0			
 17764520	241	Four_of_Spades	Four of Spades	-18.351,-2.499,-7.500,128						0			
 17764521	241	Three_of_Spades	Three of Spades	-18.351,-2.499,-10.000,126						0			
@@ -21837,7 +21979,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764528	241	Cheh_Raihah	Cheh Raihah	13.191,2.000,-52.660,164						0			
 17764529	241	Nalta	Nalta	19.140,2.000,-51.297,204						0			
 17764530	241	Abby_Jalunshi	Abby Jalunshi	-101.895,-4.000,36.172,0						0		301	
-17764531	241	Soni-Muni	Soni-Muni	-16.590,1.750,-59.149,242	1017					0	213,243	45	
+17764531	241	Soni-Muni	Soni-Muni	-18.366,1.750,-59.804,146	1017					0	213,243	45	
 17764532	241	Gottah_Maporushanoh	Gottah Maporushanoh	-19.477,2.374,-59.155,159						0	213		
 17764533	241	Gioh_Ajihri	Gioh Ajihri	107.660,-4.750,173.874,144	13360	17154				0	214		
 17764534	241	Wani_Casdohry	Wani Casdohry	103.986,-4.750,175.357,228						0	184,214		
@@ -22109,6 +22251,19 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17764823	241	blank		0.000,0.000,0.000,0						0			
 17764829	241	blank		0.000,0.000,0.000,0						0			
 17764832	241	blank		90.297,-4.479,-32.019,35						0			
+17766400	241	DE_     	     	-16.000,-1.300,-64.000,14						0			
+17766401	241	DE_     	     	0.937,-3.883,-164.015,0						0			
+17766402	241	DE_     	     	-58.062,-1.000,-110.219,0						0			
+17766403	241	DE_     	     	-59.408,1.000,-55.905,0						0			
+17766404	241	DE_     	     	-30.250,1.098,-38.000,45						0			
+17766405	241	DE_     	     	-46.368,0.531,-20.585,0						0			
+17766406	241	DE_     	     	14.125,-2.500,5.968,0						0			
+17766407	241	DE_     	     	27.170,2.000,-33.669,67						0			
+17766408	241	DE_     	     	26.674,1.834,-45.900,162						0			
+17766409	241	DE_     	     	53.110,-2.049,-102.427,0						0			
+17766410	241	DE_     	     	98.243,-5.000,-60.322,177						0			
+17766411	241	DE_     	     	117.251,-5.000,-99.301,44						0			
+17766412	241	DE_     	     	107.025,-5.000,-125.327,0						0			
 17768449	242	DIRECTOR	DIRECTOR	11.132,0.499,-19.497,117						0			
 17768450	242	warp01	warp01	-174.383,-3.999,110.799,249						0			
 17768451	242	warp02	warp02	7.773,-45.000,-26.937,87						0			
@@ -22160,7 +22315,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17768501	242	Parara	Parara	16.972,0.499,-16.564,171						0			
 17768502	242	Jatata	Jatata	1.501,0.500,8.268,78						0			
 17768503	242	Habida-Jubida	Habida-Jubida	-16.299,0.500,-15.847,224						0			
-17768504	242	Chuqui-Chanqui	Chuqui-Chanqui	-20.878,0.500,-0.886,51						0		45	
+17768504	242	Chuqui-Chanqui	Chuqui-Chanqui	-20.207,0.500,-2.919,51						0		45	
 17768505	242	Lin_Megomifu	Lin Megomifu	21.862,0.499,-0.126,209						0			
 17768506	242	Zubu-Abibu	Zubu-Abibu	3.943,0.000,-22.526,164						0			
 17768507	242	Wabble-Mopple	Wabble-Mopple	-3.267,0.000,-22.209,201						0			
@@ -22252,9 +22407,9 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17772570	243	Anoop	Anoop	11.475,-4.999,50.319,110						0			
 17772571	243	Albiona	Albiona	-4.363,8.999,-31.901,28						0	317		
 17772572	243	Main-Harmain	Main-Harmain	-15.018,2.000,61.868,255						0			
-17772573	243	Yavoraile	Yavoraile	30.000,1.996,67.000,0						0	317	45	
-17772574	243	Leis	Leis	-12.483,1.984,136.894,128						0		45	
-17772575	243	Arenuel	Arenuel	36.000,1.996,64.835,64						0		45	
+17772573	243	Yavoraile	Yavoraile	27.000,1.996,70.000,128						0	317	45	
+17772574	243	Leis	Leis	-8.905,1.984,137.063,126						0		45	
+17772575	243	Arenuel	Arenuel	36.000,1.996,70.035,192						0		45	
 17772576	243	Falreze	Falreze	11.913,2.490,143.768,152						0			
 17772577	243	Radeivepart	Radeivepart	4.442,8.999,-38.670,94	555,16522					0	248,269		
 17772578	243	Kayle	Kayle	23.378,0.000,-35.981,254						0			
@@ -22560,7 +22715,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17776689	244	Nevela	Nevela	-60.114,0.000,81.125,236						0	309		
 17776690	244	Nekha_Shachaba	Nekha Shachaba	-63.814,0.000,68.030,224						0			
 17776691	244	Balkehr	Balkehr	-2.792,2.000,70.258,237						0			
-17776692	244	Sibila-Mobla	Sibila-Mobla	-52.533,0.000,119.924,228						0	317	45	
+17776692	244	Sibila-Mobla	Sibila-Mobla	-52.322,0.000,122.147,175						0	317	45	
 17776693	244	Renik	Renik	-14.672,0.000,38.624,146						0	317		
 17776694	244	Palarillont	Palarillont	-10.012,1.999,55.782,59						0			
 17776695	244	Guslam	Guslam	-4.232,1.299,49.746,203						0	281,282,283,284,285,286,287,288,289,290,291,292,293,294,295		
@@ -22786,16 +22941,16 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17780782	245	Bogharg	Bogharg	-59.199,5.999,-102.793,53						0			
 17780783	245	Odasel	Odasel	-58.366,-6.000,-111.696,240	1666					0	306		
 17780784	245	Kikilolo	Kikilolo	-40.251,-5.999,-88.485,28						0			
-17780785	245	Nakho_Jawantal	Nakho Jawantal	-63.785,-6.000,-134.118,7						0		45	
+17780785	245	Nakho_Jawantal	Nakho Jawantal	-65.975,-6.000,-133.626,68						0		45	
 17780786	245	Gurdern	Gurdern	-98.021,0.000,-142.601,51						0	317		
-17780787	245	Omer	Omer	-90.752,0.000,-127.466,143	1726					0	308	45	
+17780787	245	Omer	Omer	-87.743,0.000,-122.140,212	1726					0	308	45	
 17780788	245	Venika	Venika	-23.861,-6.000,-62.990,160						0			
 17780789	245	Saprut	Saprut	2.257,-5.999,-16.434,124						0	317		
 17780790	245	Kuah_Dakonsa	Kuah Dakonsa	-42.733,0.000,-65.881,96						0	313		
 17780791	245	Yamilla	Yamilla	-113.710,0.000,-176.784,45						0			
 17780792	245	Honorine	Honorine	-13.467,-0.101,-25.005,147						0			
 17780793	245	Momiji	Momiji	-12.491,-0.449,4.428,134						0			
-17780794	245	Navisse	Navisse	-55.685,6.000,-90.663,148						0		45	
+17780794	245	Navisse	Navisse	-60.097,6.000,-89.888,32						0		45	
 17780795	245	Vola	Vola	44.315,3.899,-45.380,242	1012,1013,1014	13202				0	125,278,304		
 17780796	245	Mendi	Mendi	-55.726,5.999,-67.892,1						0			
 17780797	245	Lion	Lion	0.000,0.000,0.000,0						0			
@@ -22855,8 +23010,8 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17780851	245	Chocobo	Chocobo	-85.390,0.099,-198.605,210						0			
 17780852	245	Chocobo	Chocobo	-87.733,0.099,-202.597,216						0			
 17780853	245	Shashan-Mishan	Shashan-Mishan	-113.449,0.000,-167.358,130						0			
-17780854	245	rarabcaged		-49.800,4.721,-111.405,133						0			
-17780855	245	rarabcaged		-56.699,4.721,-113.350,244						0			
+17780854	245	rarabcaged		-49.800,4.721,-111.405,98						0			
+17780855	245	rarabcaged		-56.699,4.721,-113.350,196						0			
 17780856	245	Miladi-Nildi	Miladi-Nildi	39.898,-4.999,77.190,92						0			
 17780857	245	Akamafula	Akamafula	28.465,3.899,-46.699,20				118		0		6	
 17780858	245	Amalasanda	Amalasanda	28.149,3.899,-44.780,209				118		0		6	
@@ -23062,7 +23217,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17784897	246	Guide_Stone	Guide Stone	-149.990,-3.000,0.000,251						0			
 17784898	246	Naurmaire	Naurmaire	42.711,0.000,-5.889,210						0			
 17784899	246	Khumo_Daramasteh	Khumo Daramasteh	23.839,0.000,6.017,42						0			
-17784900	246	Red_Ghost	Red Ghost	-96.000,-0.001,0.482,192						0	313,317	45	
+17784900	246	Red_Ghost	Red Ghost	-96.000,-0.001,-4.765,64						0	313,317	45	
 17784901	246	Falak	Falak	-8.404,0.000,7.566,90						0			
 17784902	246	Pitantimand	Pitantimand	-63.782,7.999,46.126,227	555					0	248		
 17784903	246	qm1	???	-52.733,6.069,-6.593,74				211		0	281,282,283,284,285,286,287,288,289,290,291,292,293,294,295		
@@ -23157,10 +23312,10 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17788936	247	Edigey	Edigey	-36.721,0.000,-37.882,222	1209	16974				0	454		
 17788937	247	Kedhareshvar	Kedhareshvar	-37.408,0.000,-42.784,214						0			
 17788938	247	Alfesar	Alfesar	21.809,8.929,40.887,202						0	455		
-17788939	247	Bald_Aurochs	Bald Aurochs	-2.386,0.577,-73.129,186						0		45	
-17788940	247	Iron_Muscles	Iron Muscles	-24.373,8.000,85.832,51						0		45	
-17788941	247	Eflatun	Eflatun	-31.931,0.772,-40.160,126						0		45	
-17788942	247	Yabehbeh	Yabehbeh	23.912,8.000,-0.229,145						0		45	
+17788939	247	Bald_Aurochs	Bald Aurochs	-1.666,0.000,-79.405,139						0		45	
+17788940	247	Iron_Muscles	Iron Muscles	-24.308,8.000,96.145,73						0		45	
+17788941	247	Eflatun	Eflatun	-25.882,2.601,-43.209,170						0		45	
+17788942	247	Yabehbeh	Yabehbeh	28.324,7.342,-7.022,211						0		45	
 17788943	247	Shiny_Teeth	Shiny Teeth	-33.549,7.999,103.209,25						113			
 17788944	247	Brave_Wolf	Brave Wolf	-10.026,7.999,81.816,73						114			
 17788945	247	Brave_Ox	Brave Ox	-42.883,7.999,69.663,42						115			
@@ -23576,7 +23731,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17801234	250	Nti_Badolsoma	Nti Badolsoma	10.310,-8.000,-102.909,206						0			
 17801235	250	Hozie_Naharaf	Hozie Naharaf	81.892,-14.000,-97.833,23						0			
 17801236	250	Ghosa_Demuhzo	Ghosa Demuhzo	83.627,-14.000,-97.891,151						0			
-17801237	250	Thali_Mhobrum	Thali Mhobrum	48.479,-11.000,-44.362,127						0		45	
+17801237	250	Thali_Mhobrum	Thali Mhobrum	49.870,-11.000,-44.328,127						0		45	
 17801238	250	Tcinono	Tcinono	-22.619,-4.000,-21.805,53						0			
 17801239	250	Vanono	Vanono	-23.140,-4.000,-23.101,247						0	616		
 17801240	250	Eron-Tomaron	Eron-Tomaron	-22.786,-4.000,-24.551,238						0		49,50	
@@ -23601,7 +23756,7 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17801259	250	Nomad_Moogle	Nomad Moogle	15.977,-8.000,-82.779,64						0			
 17801260	250	Nomad_Moogle	Nomad Moogle	43.518,-11.000,-147.674,64						0			
 17801261	250	Nuh_Celodehki	Nuh Celodehki	51.453,-11.500,-32.442,71						129			
-17801262	250	Magriffon	Magriffon	60.600,-12.000,-37.278,64			256	628		0	152,421,422	45	trade
+17801262	250	Magriffon	Magriffon	60.600,-12.000,-35.137,64			256	628		0	152,421,422	45	trade
 17801263	250	1	1	-30.375,-5.364,101.077,221						0			
 17801264	250	2	2	-29.184,-2.992,89.212,213						0			
 17801265	250	3	3	-20.758,0.398,82.678,205						0			
@@ -23624,19 +23779,19 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17801282	250	Mhebi_Juhbily	Mhebi Juhbily	40.063,-11.000,-161.234,199	4291					0	419		
 17801283	250	blank		38.036,-10.999,-167.000,0						0			
 17801284	250	_6yc	Door_c	40.126,-11.866,-161.000,0						0			
-17801285	250	rarab_1		99.439,-14.000,-100.919,29						0		45	
-17801286	250	rarab_2		96.482,-14.000,-102.745,100						0		45	
-17801287	250	rarab_3		99.932,-14.000,-100.780,97						0		45	
-17801288	250	Lulupp	Lulupp	-26.754,-3.043,-11.681,66	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
-17801289	250	Kukupp	Kukupp	40.132,-11.000,-179.322,130	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
-17801290	250	Mumupp	Mumupp	94.254,-15.000,-114.938,85	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
-17801291	250	Roropp	Roropp	15.938,-8.000,-109.469,70	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801285	250	rarab_1		99.120,-14.000,-101.719,120						0		45	
+17801286	250	rarab_2		100.514,-14.000,-101.454,172						0		45	
+17801287	250	rarab_3		102.558,-14.000,-102.537,165						0		45	
+17801288	250	Lulupp	Lulupp	-26.510,-2.500,-11.554,192	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801289	250	Kukupp	Kukupp	44.045,-11.000,-178.936,24	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801290	250	Mumupp	Mumupp	94.773,-15.000,-116.513,254	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801291	250	Roropp	Roropp	14.036,-8.000,-102.206,227	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
 17801292	250	Popopp	Popopp	15.593,-8.000,-82.291,57	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424		
 17801293	250	Bubupp	Bubupp	67.674,-10.999,-49.575,210	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424		
-17801294	250	Tatapp	Tatapp	16.061,-10.192,-129.902,73	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801294	250	Tatapp	Tatapp	-25.443,-9.198,-80.542,16	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
 17801295	250	Kakapp	Kakapp	102.830,-15.000,-109.606,98	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424		
-17801296	250	Lalapp	Lalapp	-63.900,-11.000,-97.289,30	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
-17801297	250	Nenepp	Nenepp	29.633,-11.000,-183.792,250	22,483,904,905,1008,1147,1157,1158,4599,4600	4468,13870				0	424	45	
+17801296	250	Lalapp	Lalapp	-64.293,-11.000,-96.922,159	22,483,904,905,1008,1147,1157,1158,4599,4600					0	424	45	
+17801297	250	Nenepp	Nenepp	31.211,-11.000,-183.830,126	22,483,904,905,1008,1147,1157,1158,4599,4600	4468,13870				0	424	45	
 17801298	250	Vuih_Stecoppah	Vuih Stecoppah	-28.580,-2.500,-18.363,206						0			
 17801299	250	Dheo_Nbolo	Dheo Nbolo	-29.912,-2.500,2.749,51						0			
 17801300	250	Cha_Chalco	Cha Chalco	-120.725,-10.000,-45.940,1						0			
@@ -23752,13 +23907,13 @@ id	zone	script	name	pos	trades	gives	keyItems	needs	pops	shop	links	systems	unre
 17809433	252	Ludiault	Ludiault	14.485,-0.247,-21.867,128						0			
 17809434	252	Magephaud	Magephaud	13.041,-0.076,4.903,156	748		291			0	433		
 17809435	252	Laisrean	Laisrean	-3.547,0.000,21.651,127				296		0	435		
-17809436	252	Louartain	Louartain	42.105,-6.282,10.816,192						0		45	
-17809437	252	Shivivi	Shivivi	66.294,-6.282,-4.771,152						0	434	45	
-17809438	252	Deigoff	Deigoff	-7.560,-3.313,32.863,252						0		45	
-17809439	252	Oruga	Oruga	20.944,-4.131,-28.230,98						0		45	
-17809440	252	Parlemaille	Parlemaille	-20.019,1.098,-23.029,193						0		45	
-17809441	252	Keal	Keal	-9.829,0.036,-9.107,171				295		0	436	45	
-17809442	252	Paito-Maito	Paito-Maito	-78.263,-9.116,71.561,143						0		45	
+17809436	252	Louartain	Louartain	42.135,-6.282,15.404,64						0		45	
+17809437	252	Shivivi	Shivivi	66.344,-6.282,-4.790,23						0	434	45	
+17809438	252	Deigoff	Deigoff	-14.757,-1.273,30.036,95						0		45	
+17809439	252	Oruga	Oruga	23.597,-4.674,-19.997,193						0		45	
+17809440	252	Parlemaille	Parlemaille	-20.568,1.098,-30.369,85						0		45	
+17809441	252	Keal	Keal	-5.057,-0.015,-17.284,43				295		0	436	45	
+17809442	252	Paito-Maito	Paito-Maito	-78.581,-9.323,74.031,230						0		45	
 17809443	252	Ailee	Ailee	-20.224,0.124,13.255,230						0			
 17809444	252	Odilinia	Odilinia	-50.823,-1.361,33.861,183						0			
 17809445	252	Vuliaie	Vuliaie	-24.259,0.891,-19.556,6						0		6	

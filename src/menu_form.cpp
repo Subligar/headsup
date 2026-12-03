@@ -1386,6 +1386,8 @@ namespace headsup
                 case WidgetTabsRow::EarnedAlign: alignRow(WidgetPart::JobEarned, o.earnedAlign); break;
                 case WidgetTabsRow::TnlAlign: alignRow(WidgetPart::JobToNext, o.toNextAlign); break;
                 case WidgetTabsRow::PercentAlign: alignRow(WidgetPart::JobPercent, o.percentAlign); break;
+                case WidgetTabsRow::PerHourAlign: alignRow(WidgetPart::JobPerHour, o.perHourAlign); break;
+                case WidgetTabsRow::ChainAlign: alignRow(WidgetPart::JobChain, o.chainAlign); break;
                 case WidgetTabsRow::BarBack:
                 case WidgetTabsRow::BarColor:
                     if (bar)
@@ -3434,6 +3436,8 @@ namespace headsup
         case WidgetTabsRow::EarnedAlign: return option(WindowList::Align, o.earnedAlign);
         case WidgetTabsRow::TnlAlign: return option(WindowList::Align, o.toNextAlign);
         case WidgetTabsRow::PercentAlign: return option(WindowList::Align, o.percentAlign);
+        case WidgetTabsRow::PerHourAlign: return option(WindowList::Align, o.perHourAlign);
+        case WidgetTabsRow::ChainAlign: return option(WindowList::Align, o.chainAlign);
         default: return {};
         }
     }

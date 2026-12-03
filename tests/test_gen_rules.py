@@ -11,7 +11,14 @@ def rules(**fields):
             'baseExp': [[0] * 20, [100] * 20, [120] * 10 + [130] * 10],
             'difficulty': [{'minExp': 120, 'con': 'Tough'}, {'minExp': 100, 'con': 'EvenMatch'}],
             'incrediblyEasyPrey': {'minLevel': 255, 'minExp': 255},
-            'sittingAnimations': [33, 47, 63]}
+            'sittingAnimations': [33, 47, 63],
+            'expToNext': [0, 500, 750],
+            'expCaps': [{'maxLevel': 50, 'cap': 200}, {'maxLevel': 255, 'cap': 300}],
+            'chainBrackets': [{'maxLevel': 9, 'start': 80, 'windows': [80, 60, 40, 30, 15]},
+                              {'maxLevel': 255, 'start': 300, 'windows': [300, 240, 180, 120, 60]}],
+            'chainMultipliers': [1.0, 1.2, 1.25, 1.3, 1.4, 1.5],
+            'partyShare': [1.0, 0.6, 0.45, 0.4, 0.37, 0.35] + [1.8 / n for n in range(7, 19)],
+            'partyShareSignet': [1.0, 0.75, 0.55, 0.45, 0.39, 0.35] + [1.8 / n for n in range(7, 19)]}
     base.update(fields)
     return base
 
@@ -55,6 +62,16 @@ class Parse(unittest.TestCase):
         self.assertBad('expected the keys firstDifference baseExp', extra=1)
         self.assertBad('incrediblyEasyPrey must have minLevel and minExp', incrediblyEasyPrey={'minLevel': 1})
 
+    def test_exp_tables_must_fit_the_plugin(self):
+        self.assertBad('chainBrackets bracket 0 must have 5 windows',
+                       chainBrackets=[{'maxLevel': 9, 'start': 80, 'windows': [80, 60, 40, 30]}])
+        self.assertBad('partyShare must have 18 shares', partyShare=[1.0, 0.6])
+        self.assertBad('partyShareSignet must have 18 shares', partyShareSignet=[1.0] * 19)
+        self.assertBad('expCaps cap 0 must have maxLevel and cap', expCaps=[{'maxLevel': 50}])
+        self.assertBad('expToNext is empty', expToNext=[])
+        self.assertBad('chainMultipliers is empty', chainMultipliers=[])
+        self.assertBad('partyShare must be numbers above 0', partyShare=[0] * 18)
+
     def test_not_json(self):
         with self.assertRaises(gen.DataError) as caught:
             gen.parse('{', 'x.json')
@@ -67,7 +84,7 @@ class Format(unittest.TestCase):
         self.assertIn('    [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, '
                       '100],', lines)
         self.assertIn('    {"minExp": 120, "con": "Tough"},', lines)
-        self.assertIn('  "sittingAnimations": [33, 47, 63]', lines)
+        self.assertIn('  "sittingAnimations": [33, 47, 63],', lines)
 
 
 class Generate(unittest.TestCase):
@@ -91,6 +108,15 @@ class Generate(unittest.TestCase):
         self.assertIn('    constexpr int kIncrediblyEasyPreyMinLevel    = 255;', self.text)
         self.assertIn('    constexpr uint32_t kIncrediblyEasyPreyMinExp = 255;', self.text)
         self.assertIn('    constexpr uint32_t kSittingAnimations[] = {33, 47, 63};', self.text)
+
+    def test_the_exp_tables(self):
+        self.assertIn('    constexpr uint32_t kExpToNext[] = {0, 500, 750};', self.text)
+        self.assertIn('        {50, 200},\n        {255, 300},', self.text)
+        self.assertIn('        {9, 80, {80, 60, 40, 30, 15}},\n        {255, 300, {300, 240, 180, 120, 60}},', self.text)
+        self.assertIn('    constexpr double kChainMultipliers[] = {1.0, 1.2, 1.25, 1.3, 1.4, 1.5};', self.text)
+        self.assertIn('    constexpr double kPartyShare[] = {1.0, 0.6, 0.45, 0.4, 0.37, 0.35, ', self.text)
+        self.assertIn('    constexpr double kPartyShareSignet[] = {1.0, 0.75, 0.55, 0.45, 0.39, 0.35, 0.2571428571428572, ',
+                      self.text)
 
 
 if __name__ == '__main__':

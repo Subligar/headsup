@@ -124,6 +124,7 @@ namespace headsup
             }
             break;
         case kLevelMessagePacket:
+            next.gained = ParseExpGain(data, size);
             if (const auto change = ParseLevelMessage(data, size))
             {
                 PlayerSync& sync = m_PlayerSyncs[change->index];

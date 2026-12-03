@@ -1,5 +1,7 @@
 #include "bar_job.h"
 
+#include "ph_timers.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -26,6 +28,14 @@ namespace headsup
         {
             return perHour ? Text(Grouped(static_cast<uint32_t>(std::lround(*perHour)))) : Text("-", Tone::Dim);
         }
+
+        // "3 (1:20)", with a ~ before a time the mob's level did not set.
+        std::string ChainText(const ChainNow& chain)
+        {
+            return std::to_string(chain.number) + " (" + (chain.rough ? "~" : "") + Countdown(chain.secondsLeft) + ")";
+        }
+
+        Span ChainSpan(const std::optional<ChainNow>& chain) { return chain ? Text(ChainText(*chain)) : Text("-", Tone::Dim); }
 
         std::string Jobs(const JobSample& s) { return JobsText(s.mainJob, s.mainLevel, s.subJob, s.subLevel); }
 
@@ -159,7 +169,13 @@ namespace headsup
         std::vector<PartContent> parts{{WidgetPart::JobJobs, ListOf(Text(JobsAs(said, o.jobText))), o.jobInfoAlign},
             {WidgetPart::JobEarned, ListOf(Text(ExpSaid(s, ExpText::Earned))), o.earnedAlign},
             {WidgetPart::JobToNext, ListOf(Text(ExpSaid(s, ExpText::ToNext))), o.toNextAlign},
-            {WidgetPart::JobPercent, ListOf(Text(ExpSaid(s, ExpText::Percent))), o.percentAlign}, {WidgetPart::JobBar, {}}};
+            {WidgetPart::JobPercent, ListOf(Text(ExpSaid(s, ExpText::Percent))), o.percentAlign},
+            {WidgetPart::JobPerHour,
+                ListOf(job->perHour ? Text(Grouped(static_cast<uint32_t>(std::lround(*job->perHour))) + "/hr") : Text("-", Tone::Dim)),
+                o.perHourAlign},
+            {WidgetPart::JobChain, job->chain ? ListOf(Text("Chain " + ChainText(*job->chain))) : std::vector<Span>{},
+                o.chainAlign},
+            {WidgetPart::JobBar, {}}};
         if (const std::optional<float> done = ExpDone(s))
         {
             Span bar = Text("");
@@ -184,6 +200,7 @@ namespace headsup
             rows.rows.push_back(Labeled("Merits", Text(std::to_string(s.merits) + " / " + std::to_string(s.meritsMax))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));
             rows.rows.push_back(Labeled("Per Hour", PerHourText(job->perHour)));
+            rows.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
             if (job->perHour && s.limitMode && s.merits < s.meritsMax)
                 rows.rows.push_back(Labeled("Next Merit in",
                     Text(SpanText((kLimitPointsPerMerit - std::min(s.limitPoints, kLimitPointsPerMerit)) * kHour /
@@ -195,6 +212,7 @@ namespace headsup
             rows.rows.push_back(Labeled("Earned EXP", Text(OutOf(s.exp, s.expNeeded))));
             rows.rows.push_back(Labeled("Til Next Level", Text(Grouped(ToNext(s)))));
             rows.rows.push_back(Labeled("EXP Per Hour", PerHourText(job->perHour)));
+            rows.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
             if (job->perHour)
                 rows.rows.push_back(Labeled("Next Level in", Text(SpanText(ToNext(s) * kHour / *job->perHour))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));

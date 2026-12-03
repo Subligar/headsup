@@ -10,7 +10,7 @@
  * and combat stats at each level and loot, every item with magic accuracy,
  * the TP move and spell lists, every NPC content restriction leaves on
  * with where its script and quest handlers are defined and the constant
- * tables they name, the /check and aggro rules the server loaded and the
+ * tables they name, the /check, aggro and EXP rules the server loaded and the
  * settings it ran with to $HEADSUP_DUMP_PATH as JSON and exits.
  ************************************************************************/
 
@@ -72,6 +72,8 @@ namespace
     constexpr int kLevelsPerColumn  = 5;  // GetBaseExp reads one column per five player levels
     constexpr int kColumns          = 20; // player levels 1 to 100
     constexpr int kAnimations       = 256;
+    constexpr int kGrowthLevelsDumped = 100; // experience.yaml's levels 1 to 99, and 0
+    constexpr int kAllianceMembers    = 18;
     // In tools/gen_mobdata.py's SDT_ORDER, ELEMENT_ORDER and STATUS_RANK_ORDER.
     constexpr xi::Mod kSdtMods[] = {xi::Mod::SLASH_SDT, xi::Mod::PIERCE_SDT, xi::Mod::IMPACT_SDT, xi::Mod::HTH_SDT,
         xi::Mod::FIRE_SDT, xi::Mod::ICE_SDT, xi::Mod::WIND_SDT, xi::Mod::EARTH_SDT, xi::Mod::THUNDER_SDT, xi::Mod::WATER_SDT,
@@ -565,6 +567,53 @@ return '{"scripts":' .. scripts .. ',"interactions":' .. interactions .. ',"item
         std::fprintf(out, "\"npcLua\":%s", result.get<std::string>().c_str());
     }
 
+    // The EXP tables xi.experiencePoints.calculate reads, as the era module left them, and the EXP each level needs.
+    void WriteExpRules(FILE* out)
+    {
+        std::fputs(",\"expToNext\":[", out);
+        for (int level = 0; level < kGrowthLevelsDumped; ++level)
+            std::fprintf(out, "%s%u", level ? "," : "", charutils::GetExpNEXTLevel(static_cast<uint8>(level)));
+        const sol::table exp = ::lua["xi"]["experiencePoints"];
+        std::fputs("],\"expCaps\":[", out);
+        const sol::table caps = exp["perMonsterCaps"];
+        for (size_t i = 1; i <= caps.size(); ++i)
+            std::fprintf(out, "%s{\"maxLevel\":%d,\"cap\":%d}", i > 1 ? "," : "", caps[i]["maxLevel"].get<int>(),
+                caps[i]["cap"].get<int>());
+        std::fputs("],\"chainBrackets\":[", out);
+        const sol::table brackets = exp["chainWindows"];
+        for (size_t i = 1; i <= brackets.size(); ++i)
+        {
+            const sol::table bracket = brackets[i];
+            std::fprintf(out, "%s{\"maxLevel\":%d,\"start\":%d,\"windows\":[", i > 1 ? "," : "",
+                bracket["maxLevel"].get<int>(), bracket["start"].get<int>());
+            const sol::table windows = bracket["windows"];
+            for (size_t w = 1; w <= windows.size(); ++w)
+                std::fprintf(out, "%s%d", w > 1 ? "," : "", windows[w].get<int>());
+            std::fputs("]}", out);
+        }
+        std::fputs("],\"chainMultipliers\":[", out);
+        const sol::table multipliers = exp["chainMultipliers"];
+        for (size_t i = 1; i <= multipliers.size(); ++i)
+            std::fprintf(out, "%s%.17g", i > 1 ? "," : "", multipliers[i].get<double>());
+        const sol::protected_function share = exp["getExperienceShare"];
+        for (const bool signet : {false, true})
+        {
+            std::fprintf(out, "],\"%s\":[", signet ? "partyShareSignet" : "partyShare");
+            for (int members = 1; members <= kAllianceMembers; ++members)
+            {
+                const sol::protected_function_result result = share(members, signet);
+                if (!result.valid())
+                {
+                    const sol::error error = result;
+                    ShowError("headsup_dump: getExperienceShare: %s", error.what());
+                    std::_Exit(1);
+                }
+                std::fprintf(out, "%s%.17g", members > 1 ? "," : "", result.get<double>());
+            }
+        }
+        std::fputs("]", out);
+    }
+
     void WriteRules(FILE* out, CMobEntity* PMob)
     {
         std::fputs("\"rules\":{", out);
@@ -576,6 +625,7 @@ return '{"scripts":' .. scripts .. ',"interactions":' .. interactions .. ',"item
         std::fprintf(out, "],\"incrediblyEasyPrey\":{\"minLevel\":%u,\"minExp\":%u},",
             static_cast<unsigned>(IncrediblyEasyPreyCheck.first), static_cast<unsigned>(IncrediblyEasyPreyCheck.second));
         WriteSittingAnimations(out, PMob);
+        WriteExpRules(out);
         std::fputs("}", out);
     }
 }
@@ -685,14 +735,16 @@ class HeadsUpDumpModule : public CPPModule
                 std::fprintf(out,
                     "%s{\"id\":%u,\"zone\":%u,\"name\":\"%s\",\"minLevel\":%u,\"maxLevel\":%u,\"respawn\":%lld,"
                     "\"aggro\":%s,\"alwaysAggro\":%d,\"noAggro\":%d,\"type\":%u,"
-                    "\"link\":%s,\"detects\":%d,\"trueDetection\":%s,\"expLevelMod\":%d,\"follows\":%s,\"placeholderOf\":%u",
+                    "\"link\":%s,\"detects\":%d,\"trueDetection\":%s,\"expLevelMod\":%d,\"expBonus\":%d,\"follows\":%s,"
+                    "\"placeholderOf\":%u",
                     count ? ",\n" : "", PMob->id, static_cast<unsigned>(PZone->GetID()),
                     JsonEscape(PMob->getPacketName()).c_str(), PMob->m_minLevel, PMob->m_maxLevel,
                     static_cast<long long>(respawn), PMob->m_Aggro ? "true" : "false",
                     PMob->getMobMod(xi::MobMod::AlwaysAggro), PMob->getMobMod(xi::MobMod::NoAggro),
                     static_cast<unsigned>(PMob->m_Type), PMob->m_Link != 0 ? "true" : "false",
                     static_cast<int>(PMob->getMobMod(xi::MobMod::Detection)), PMob->m_TrueDetection ? "true" : "false",
-                    static_cast<int>(PMob->getMod(xi::Mod::EXP_LVL_MOD)), follows ? "true" : "false",
+                    static_cast<int>(PMob->getMod(xi::Mod::EXP_LVL_MOD)),
+                    static_cast<int>(PMob->getMobMod(xi::MobMod::ExpBonus)), follows ? "true" : "false",
                     nmOf.contains(PMob->id) ? nmOf.at(PMob->id) : 0u);
                 std::fprintf(out, ",\"immunity\":%u", static_cast<unsigned>(PMob->m_Immunity));
                 // The list the server rolls at death and reads for Steal: the template's, else the numbered SQL list a

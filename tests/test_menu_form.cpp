@@ -537,7 +537,7 @@ TEST(each_job_widget_texts_alignment_shows_while_its_button_is_on)
         return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
     };
     const std::pair<const char*, const char*> texts[] = {{"jobs", "job-text-align"}, {"earned", "earned-align"},
-        {"tonext", "tnl-align"}, {"percent", "percent-align"}};
+        {"tonext", "tnl-align"}, {"percent", "percent-align"}, {"perhour", "per-hour-align"}, {"chain", "chain-align"}};
     for (const auto& [on, key] : texts)
     {
         w.settings.Widget(job).design = DesignFrom(BarWidget::Job, std::string(on) + " bar");

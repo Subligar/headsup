@@ -203,6 +203,50 @@ TEST(each_exp_button_says_its_own_text_and_at_the_cap_the_limit_points_and_merit
     CHECK_EQ(said(JobReport{Sample(30, 19999, 20000), std::nullopt}, WidgetPart::JobPercent), "99%");
 }
 
+TEST(exp_per_hour_says_the_rate_or_a_dash_until_there_is_one)
+{
+    const auto said = [](const JobReport& job) {
+        WidgetContent base;
+        for (const PartContent& part : JobParts(job, WidgetOptions{}, base))
+            if (part.part == WidgetPart::JobPerHour) return part.spans.front().text;
+        return std::string("no such part");
+    };
+    CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt}), "1,840/hr");
+    CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}), "-");
+}
+
+TEST(the_chain_part_says_its_number_and_time_left_and_nothing_without_one)
+{
+    const auto said = [](std::optional<ChainNow> chain) {
+        WidgetContent base;
+        for (const PartContent& part : JobParts(JobReport{Sample(30, 12345, 20000), std::nullopt, chain}, WidgetOptions{}, base))
+            if (part.part == WidgetPart::JobChain) return part.spans.empty() ? std::string() : part.spans.front().text;
+        return std::string("no such part");
+    };
+    CHECK_EQ(said(ChainNow{3, 80, false}), "Chain 3 (1:20)");
+    CHECK_EQ(said(ChainNow{3, 80, true}), "Chain 3 (~1:20)");
+    CHECK_EQ(said(ChainNow{0, 200, false}), "Chain 0 (3:20)");
+    CHECK_EQ(said(ChainNow{5, 9, false}), "Chain 5 (0:09)");
+    CHECK_EQ(said(std::nullopt), "");
+}
+
+TEST(the_pop_outs_chain_row_follows_the_rate)
+{
+    // The label of the row after the one labeled after.
+    const auto after = [](const JobReport& job, const std::string& label) {
+        const PopupContent popup         = JobPopup(job);
+        const std::vector<PopupRow>& rows = popup.sections.front().rows;
+        for (size_t i = 0; i + 1 < rows.size(); ++i)
+            if (!rows[i].cells.empty() && rows[i].cells.front().text.front().text == label + " ")
+                return std::pair{rows[i + 1].cells.front().text.front().text, rows[i + 1].cells.back().text.front().text};
+        return std::pair{std::string("none"), std::string()};
+    };
+    const std::optional<ChainNow> chain = ChainNow{3, 80, false};
+    CHECK((after(JobReport{Sample(30, 12345, 20000), 1840.0, chain}, "EXP Per Hour") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
+    CHECK((after(JobReport{AtCap(3, 4000), 1840.0, chain}, "Per Hour") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
+    CHECK((after(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}, "EXP Per Hour") == std::pair{std::string("Chain "), std::string("-")}));
+}
+
 TEST(job_text_puts_the_jobs_and_levels_in_the_order_it_names)
 {
     const auto said = [](JobSample sample, JobText text) {
@@ -290,13 +334,16 @@ TEST(the_job_widget_lays_out_its_jobs_exp_and_bar_as_its_design_says)
 
 TEST(each_job_widget_text_lines_up_on_its_own_and_texts_of_one_alignment_on_a_line_are_one_run)
 {
-    const JobReport level30{Sample(30, 12345, 20000), std::nullopt};
-    const auto shown = [&](std::string_view design, Align jobs, Align earned, Align toNext, Align percent) {
+    const JobReport level30{Sample(30, 12345, 20000), 1200.0, ChainNow{2, 40, false}};
+    const auto shown = [&](std::string_view design, Align jobs, Align earned, Align toNext, Align percent,
+                           Align perHour = Align::Left, Align chain = Align::Left) {
         WidgetOptions o;
         o.jobInfoAlign = jobs;
         o.earnedAlign  = earned;
         o.toNextAlign  = toNext;
         o.percentAlign = percent;
+        o.perHourAlign = perHour;
+        o.chainAlign   = chain;
         WidgetContent base;
         base.shown = true;
         return ComposeContent(DesignFrom(BarWidget::Job, design), JobParts(level30, o, base), base);
@@ -322,6 +369,10 @@ TEST(each_job_widget_text_lines_up_on_its_own_and_texts_of_one_alignment_on_a_li
     const WidgetContent three = shown("bar earned tonext percent | jobs", Align::Left, Align::Right, Align::Center, Align::Left);
     CHECK_EQ(runs(three.title), "[L]61%[C]  7,655 til next level[R]  <bar>  12,345 / 20,000 EXP");
     CHECK_EQ(runs(three.subtitle), "[L]WAR 30 / NIN 15");
+    // The rate and the chain line up on their own too.
+    const WidgetContent rate = shown("jobs perhour chain | tonext", Align::Left, Align::Left, Align::Left, Align::Left,
+                                     Align::Right, Align::Center);
+    CHECK_EQ(runs(rate.title), "[L]WAR 30 / NIN 15[C]  Chain 2 (0:40)[R]  1,200/hr");
     // A line of the bar alone has no alignment of its own: the widget's lines it up.
     CHECK_EQ(runs(shown("jobs | bar", Align::Right, Align::Left, Align::Left, Align::Left).subtitle), "<bar>");
 }

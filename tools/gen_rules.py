@@ -2,8 +2,9 @@
 """Generate src/generated/phoenix_rules.h from data/phoenix_rules.json (written by tools/phoenix/refresh.sh).
 
 This file owns the JSON's format. Every value is what Phoenix's map server loaded: the base experience table that
-charutils::GetBaseExp reads, the difficulty curve and Incredibly Easy Prey rule of charutils::CheckMob, and the
-animations CBattleEntity::isSitting counts as sitting.
+charutils::GetBaseExp reads, the difficulty curve and Incredibly Easy Prey rule of charutils::CheckMob, the
+animations CBattleEntity::isSitting counts as sitting, and the tables xi.experiencePoints.calculate reads: the EXP each
+level needs, the per-monster caps, the chain windows and multipliers, and the party's shares with and without Signet.
 """
 import json
 import pathlib
@@ -13,7 +14,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gen_mobdata  # noqa: E402
 
 RULES_NAME = 'phoenix_rules.json'
-KEYS = ['firstDifference', 'baseExp', 'difficulty', 'incrediblyEasyPrey', 'sittingAnimations']
+KEYS = ['firstDifference', 'baseExp', 'difficulty', 'incrediblyEasyPrey', 'sittingAnimations', 'expToNext', 'expCaps',
+        'chainBrackets', 'chainMultipliers', 'partyShare', 'partyShareSignet']
 # Phoenix's EMobDifficulty in order; the plugin's Con has the same names.
 CONS = ['TooWeak', 'IncrediblyEasyPrey', 'EasyPrey', 'DecentChallenge', 'EvenMatch', 'Tough', 'VeryTough',
         'IncrediblyTough']
@@ -21,6 +23,10 @@ LEVEL_BRACKETS = 20  # GetBaseExp's player levels 1-5 to 96-100
 MAX_EXP = 0xFFFF
 MAX_LEVEL = 0xFFFF
 MAX_ANIMATION = 0xFF
+MAX_TO_NEXT = 0xFFFFFFFF
+MAX_SECONDS = 0xFFFF
+CHAIN_STEPS = 5  # xi.experiencePoints.chainWindows' windows a bracket
+ALLIANCE = 18  # getExperienceShare's party sizes, 1 to 18
 
 DataError = gen_mobdata.DataError
 
@@ -29,6 +35,47 @@ def whole(value, lo, hi, what):
     if type(value) is not int or not lo <= value <= hi:
         raise DataError(f'{what} must be a whole number from {lo} to {hi}, got {value!r}')
     return value
+
+
+def numbers(values, count, what):
+    if not isinstance(values, list) or count is not None and len(values) != count:
+        raise DataError(f'{what} must have {count} shares')
+    if not values:
+        raise DataError(f'{what} is empty')
+    if any(type(v) not in (int, float) or not v > 0 for v in values):
+        raise DataError(f'{what} must be numbers above 0')
+    return values
+
+
+def entries(values, keys, what, kind):
+    if not isinstance(values, list) or not values:
+        raise DataError(f'{what} is empty')
+    for n, entry in enumerate(values):
+        if not isinstance(entry, dict) or sorted(entry) != sorted(keys):
+            raise DataError(f'{what} {kind} {n} must have ' + ' and '.join(keys))
+    return values
+
+
+def parse_exp(rules, source):
+    to_next = rules['expToNext']
+    if not isinstance(to_next, list) or not to_next:
+        raise DataError(f'{source}: expToNext is empty')
+    for value in to_next:
+        whole(value, 0, MAX_TO_NEXT, f'{source}: expToNext')
+    for n, cap in enumerate(entries(rules['expCaps'], ['maxLevel', 'cap'], f'{source}: expCaps', 'cap')):
+        whole(cap['maxLevel'], 0, MAX_LEVEL, f'{source}: expCaps cap {n} maxLevel')
+        whole(cap['cap'], 0, MAX_TO_NEXT, f'{source}: expCaps cap {n}')
+    brackets = entries(rules['chainBrackets'], ['maxLevel', 'start', 'windows'], f'{source}: chainBrackets', 'bracket')
+    for n, bracket in enumerate(brackets):
+        whole(bracket['maxLevel'], 0, MAX_LEVEL, f'{source}: chainBrackets bracket {n} maxLevel')
+        whole(bracket['start'], 0, MAX_SECONDS, f'{source}: chainBrackets bracket {n} start')
+        if not isinstance(bracket['windows'], list) or len(bracket['windows']) != CHAIN_STEPS:
+            raise DataError(f'{source}: chainBrackets bracket {n} must have {CHAIN_STEPS} windows')
+        for window in bracket['windows']:
+            whole(window, 0, MAX_SECONDS, f'{source}: chainBrackets bracket {n} window')
+    numbers(rules['chainMultipliers'], None, f'{source}: chainMultipliers')
+    numbers(rules['partyShare'], ALLIANCE, f'{source}: partyShare')
+    numbers(rules['partyShareSignet'], ALLIANCE, f'{source}: partyShareSignet')
 
 
 def parse(text: str, source: str = RULES_NAME):
@@ -66,6 +113,7 @@ def parse(text: str, source: str = RULES_NAME):
         whole(animation, 0, MAX_ANIMATION, f'{source}: a sitting animation')
     if animations != sorted(set(animations)):
         raise DataError(f'{source}: sittingAnimations must be strictly increasing')
+    parse_exp(rules, source)
     return rules
 
 
@@ -77,7 +125,13 @@ def format_rules(rules) -> str:
             f'  "baseExp": [\n{rows(rules["baseExp"])}\n  ],\n'
             f'  "difficulty": [\n{rows(rules["difficulty"])}\n  ],\n'
             f'  "incrediblyEasyPrey": {json.dumps(rules["incrediblyEasyPrey"])},\n'
-            f'  "sittingAnimations": {json.dumps(rules["sittingAnimations"])}\n}}\n')
+            f'  "sittingAnimations": {json.dumps(rules["sittingAnimations"])},\n'
+            f'  "expToNext": {json.dumps(rules["expToNext"])},\n'
+            f'  "expCaps": [\n{rows(rules["expCaps"])}\n  ],\n'
+            f'  "chainBrackets": [\n{rows(rules["chainBrackets"])}\n  ],\n'
+            f'  "chainMultipliers": {json.dumps(rules["chainMultipliers"])},\n'
+            f'  "partyShare": {json.dumps(rules["partyShare"])},\n'
+            f'  "partyShareSignet": {json.dumps(rules["partyShareSignet"])}\n}}\n')
 
 
 def generate(rules, commit: str) -> str:
@@ -101,6 +155,26 @@ def generate(rules, commit: str) -> str:
               f'    constexpr uint32_t kIncrediblyEasyPreyMinExp = {prey["minExp"]};', '',
               '    // The animations that let a Too Weak aggressive mob aggro.',
               '    constexpr uint32_t kSittingAnimations[] = {' + ', '.join(str(a) for a in rules['sittingAnimations'])
+              + '};', '',
+              '    // The EXP to the next level, by level (experience.yaml).',
+              '    constexpr uint32_t kExpToNext[] = {' + ', '.join(str(v) for v in rules['expToNext']) + '};', '',
+              '    // xi.experiencePoints.calculate\'s tables, as live\'s modules leave them: the cap on one kill\'s EXP by '
+              'your level,',
+              '    // the chain\'s seconds by the mob\'s level, the chain\'s multipliers and the party\'s share by '
+              'members in range.',
+              '    struct ExpCap', '    {', '        int maxLevel;', '        uint32_t cap;', '    };',
+              '    constexpr ExpCap kExpCaps[] = {']
+    lines += [f'        {{{cap["maxLevel"]}, {cap["cap"]}}},' for cap in rules['expCaps']]
+    lines += ['    };', f'    constexpr int kChainSteps = {CHAIN_STEPS};',
+              '    struct ChainBracket', '    {', '        int maxLevel;', '        int start;',
+              '        int windows[kChainSteps];', '    };', '    constexpr ChainBracket kChainBrackets[] = {']
+    lines += [f'        {{{b["maxLevel"]}, {b["start"]}, {{' + ', '.join(str(w) for w in b['windows']) + '}},'
+              for b in rules['chainBrackets']]
+    lines += ['    };',
+              '    constexpr double kChainMultipliers[] = {' + ', '.join(repr(float(v)) for v in rules['chainMultipliers'])
+              + '};',
+              '    constexpr double kPartyShare[] = {' + ', '.join(repr(float(v)) for v in rules['partyShare']) + '};',
+              '    constexpr double kPartyShareSignet[] = {' + ', '.join(repr(float(v)) for v in rules['partyShareSignet'])
               + '};', '}', '']
     return '\n'.join(lines)
 
