@@ -307,6 +307,8 @@ namespace headsup
         uint16_t selfIndex;
         const std::vector<TimerLine>& selfTimers;
         const ActorInfo* you;
+        const ActorInfo* candidate; // a pick's
+        std::optional<SpellArea> pickedArea;
         std::optional<float> cameraBack;
         float minScale, maxScale;
         LineLook timerLook;
@@ -358,7 +360,8 @@ namespace headsup
     };
 
     void NameplateRenderer::Update(const Tracker& tracker, const PlateScene& scene, const Settings& settings, float toX,
-        float toY, const CursorTargets& targets, double now, uint16_t selfIndex, const std::vector<TimerLine>& selfTimers)
+        float toY, const CursorTargets& targets, double now, uint16_t selfIndex, const std::vector<TimerLine>& selfTimers,
+        std::optional<SpellArea> pickedArea)
     {
         ++m_Frame;
         m_RedrawMs = 0.0;
@@ -380,6 +383,8 @@ namespace headsup
             .selfIndex            = selfIndex,
             .selfTimers           = selfTimers,
             .you                  = you,
+            .candidate            = tracker.FindIndex(targets.subTarget),
+            .pickedArea           = pickedArea,
             .cameraBack           = you != nullptr ? CameraBehind(ownDepth, scene.camera, you->feet) : std::nullopt,
             .minScale             = static_cast<float>(settings.scaleMin) / kPercent,
             .maxScale             = static_cast<float>(settings.scaleMax) / kPercent,
@@ -450,7 +455,13 @@ namespace headsup
         const float sized = f.cameraBack && !self
                                 ? ScaleAtDistance(*f.cameraBack + Distance(info.feet, f.you->feet), f.minScale, f.maxScale)
                                 : NameScale(gameName.depth, gameName.box.Height(), scene.height, f.minScale, f.maxScale);
-        const float grown       = settings.growInReach && targets.subTarget != 0 ? gameName.grown : 1.0f;
+        // The candidate is left to its cursor. With no spell known, the game's growth says who is in reach.
+        float grown = 1.0f;
+        if (settings.growInReach && targets.subTarget != 0 && info.index != targets.subTarget)
+            grown = ReachGrowth(gameName.grown, f.pickedArea && f.candidate != nullptr
+                                                    ? std::optional(InSpellReach(*f.pickedArea, f.candidate->feet,
+                                                          info.feet, info.state))
+                                                    : std::nullopt);
         p.scale                 = EaseScale(p.scale, sized, f.now - p.scaleTime);
         p.grown                 = EaseScale(p.grown, grown, f.now - p.scaleTime);
         p.scaleTime             = f.now;

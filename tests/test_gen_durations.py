@@ -9,6 +9,8 @@ from tooling import ROOT, load
 gen = load('tools/gen_durations.py')
 
 DURATIONS = 'spell\tseconds\n43\t1800\n58\t120\n'
+# Curaga and Diaga as Phoenix's spell_list has them: 10 yalms in tenths, self and party (3) and enemies (4).
+AREAS = 'spell\tradius\ttargets\n7\t100\t3\n33\t100\t4\n'
 
 
 class Generate(unittest.TestCase):
@@ -33,15 +35,27 @@ class Generate(unittest.TestCase):
             with self.assertRaises(gen.DataError, msg=row):
                 gen.parse(DURATIONS + row)
 
+    def test_spell_areas_in_order(self):
+        rows = gen.parse(AREAS, gen.AREAS)
+        self.assertIn('    {7, 100, 3},\n    {33, 100, 4},\n', gen.generate(rows, gen.AREAS))
+
+    def test_an_area_row_without_its_three_numbers_is_an_error(self):
+        for row in ['34\t100\n', '34\t0\t4\n', '34\t100\t4\t1\n']:
+            with self.assertRaises(gen.DataError, msg=row):
+                gen.parse(AREAS + row, gen.AREAS)
+        with self.assertRaises(gen.DataError):
+            gen.parse(DURATIONS, gen.AREAS)
+
 
 class Check(unittest.TestCase):
     """refresh.sh checks a refresh's durations with the generator's own rules before they reach data/."""
 
-    def check(self, text: str) -> int:
+    def check(self, text: str, areas: str = AREAS) -> int:
         generated = ROOT / 'src' / 'generated' / 'spell_durations.inc'
         before = generated.read_bytes() if generated.is_file() else None
         with tempfile.TemporaryDirectory() as tmp:
             (pathlib.Path(tmp) / 'phoenix_spell_durations.tsv').write_text(text, encoding='utf-8')
+            (pathlib.Path(tmp) / 'phoenix_spell_areas.tsv').write_text(areas, encoding='utf-8')
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 status = gen.main(['gen_durations.py', '--check', tmp])
         self.assertEqual(generated.read_bytes() if generated.is_file() else None, before)  # writes nothing
@@ -50,6 +64,7 @@ class Check(unittest.TestCase):
     def test_a_good_file_passes_and_a_bad_one_fails(self):
         self.assertEqual(self.check(DURATIONS), 0)
         self.assertEqual(self.check(DURATIONS + '1\t60\n'), 1)  # out of order
+        self.assertEqual(self.check(DURATIONS, AREAS + '1\t100\t4\n'), 1)
 
 
 if __name__ == '__main__':
