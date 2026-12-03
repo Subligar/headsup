@@ -40,7 +40,7 @@ namespace headsup
     // The site's answer, or nothing for any other: a guild whose name is not its id's is left out.
     std::optional<GuildPatterns> ReadGuildPatterns(std::string_view json);
 
-    // The answer kept on disk: the day in Japan it was fetched on (JstDay), then the site's text as it came.
+    // The answer kept on disk: the pattern day it was asked for on (GuildPatternDay), then the site's text as it came.
     struct SavedGuildPatterns
     {
         int64_t day = 0;
@@ -51,6 +51,11 @@ namespace headsup
     // The table's rank the guild asks a crafter of this rank for today: Phoenix steps each rank's daily through the
     // ranks up to its own (guild.cpp updateGuildPointsPattern).
     uint8_t AskedRank(uint8_t craftRank, int64_t unixMs);
-    // Fetched again only on a day in Japan it was not: once a day, and just after the reset.
+    // The server writes the day's pattern in its first tick after midnight in Japan, and the site's answers may be
+    // cached for 5 minutes and served stale for 10 more, so a day's pattern is asked for only this long after.
+    constexpr int64_t kGuildPatternsSettleMs = 15 * 60'000;
+    // The day in Japan whose pattern the site gives at unixMs: yesterday's until the settle after midnight.
+    int64_t GuildPatternDay(int64_t unixMs);
+    // Fetched again only on a pattern day it was not: once a day, just after the settle.
     bool GuildPatternsDue(std::optional<int64_t> savedDay, int64_t unixMs);
 }

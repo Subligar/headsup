@@ -492,6 +492,7 @@ class HeadsUp final : public IPlugin
     std::optional<int64_t> m_TurnInsDay;           // the day in Japan they are for
     bool m_TurnInsRead = false, m_TurnInsFailed = false;
     double m_TurnInsRetry = 0.0;                   // the next fetch after one that got no answer
+    std::optional<int64_t> m_TurnInsAsked;         // when the fetch under way was asked for
     headsup::FreeSpaceWalk m_SpaceWalk;
     headsup::CpuMeter m_Cpu;
     std::optional<uint64_t> m_Mapped; // the process's VirtualSize, read with the processor time
@@ -2833,7 +2834,7 @@ private:
     std::string OutpostsPath() { return ConfigPath(kOutpostsFile); }
     std::string TurnInsPath() { return ConfigPath(kTurnInsFile); }
 
-    // The saved turn-ins at first, a fetch's answer as it comes, and a fetch when the day in Japan has moved on from
+    // The saved turn-ins at first, a fetch's answer as it comes, and a fetch when the pattern day has moved on from
     // the one kept, never sooner than kTurnInsRetry after one that got no answer.
     void KeepTurnIns(int64_t unixMs, double now)
     {
@@ -2853,14 +2854,18 @@ private:
             if (read)
             {
                 m_TurnIns    = std::move(read);
-                m_TurnInsDay = headsup::JstDay(unixMs);
+                m_TurnInsDay = headsup::GuildPatternDay(m_TurnInsAsked.value_or(unixMs));
                 if (!WriteText(TurnInsPath(), headsup::GuildPatternsFile(*m_TurnInsDay, answer->body))) Note("could not save the guild turn-ins to " + TurnInsPath() + ".");
             }
             else
                 m_TurnInsRetry = now + kTurnInsRetry;
+            m_TurnInsAsked.reset();
         }
-        if (headsup::GuildPatternsDue(m_TurnInsDay, unixMs) && now >= m_TurnInsRetry)
+        if (!m_TurnInsAsked && headsup::GuildPatternsDue(m_TurnInsDay, unixMs) && now >= m_TurnInsRetry)
+        {
             m_TurnInFetch.Start(headsup::kGuildPatternsHost, headsup::kGuildPatternsPath);
+            m_TurnInsAsked = unixMs;
+        }
     }
 
     headsup::FriendsIncluded& Included()
@@ -3435,7 +3440,7 @@ private:
             }
         }
         // Today's guild point turn-ins while World Info or a pop-out with its cards shows: kept for the day in Japan,
-        // fetched again after its reset.
+        // fetched again just after its reset, and none shown until then.
         if ((headsup::AnyCopyShown(m_Settings, headsup::BarWidget::World) ||
                 headsup::PopupShows(m_Settings, m_BarInput.Shown(), headsup::BarWidget::World)) &&
             s.unixMs != 0)
