@@ -325,6 +325,37 @@
           ]
         },
         {
+          "key": "damage-show",
+          "name": "Show",
+          "description": "Pick which numbers pop and where: on you and your pet, on your party and alliance and their pets, on other players and their pets, or on enemies. A number you turn off is never popped, and its line in the chat log stays.",
+          "settings": [
+            {
+              "key": "combat-popup-show",
+              "rows": [
+                {"key": "damage", "name": "Damage", "tip": "Plain damage from a swing, a shot or an ability. Default: all on."},
+                {"key": "critical", "name": "Critical", "tip": "Critical hits. Default: all on."},
+                {"key": "burst", "name": "Burst", "tip": "Magic burst damage. Default: all on."},
+                {"key": "skillchain", "name": "Skillchain", "tip": "A skillchain's name and number. Default: all on."},
+                {"key": "spell", "name": "Spell", "tip": "The damage a spell does. Default: all on."},
+                {"key": "miss", "name": "Miss", "tip": "A miss, evade, parry, resist and the like. Default: all on."},
+                {"key": "recovery", "name": "Recovery", "tip": "HP, MP and TP recovered. Default: all on."},
+                {"key": "buffs", "name": "Buffs", "tip": "A buff's name, while Show Status Effects is on. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."},
+                {"key": "debuffs", "name": "Debuffs", "tip": "A debuff's name, while Show Status Effects is on. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."}
+              ]
+            },
+            {
+              "key": "combat-popup-on-enemies",
+              "name": "On Enemies",
+              "tip": "Whose numbers show on enemies, for every row with Enemies on. Default: Everyone's.",
+              "options": [
+                {"name": "Yours", "tip": "Only what you and your pet do."},
+                {"name": "Yours & Party's", "tip": "What you, your party and alliance and all your pets do."},
+                {"name": "Everyone's", "tip": "What anyone does."}
+              ]
+            }
+          ]
+        },
+        {
           "key": "damage-placement",
           "name": "Placement",
           "description": "Each kind of number goes in its column: left of what it happened to, centered on it, or right of it. Drag a kind to another column to move it there.",
@@ -1254,6 +1285,15 @@
         {"name": "Spells", "tip": "The damage a spell does."},
         {"name": "Buffs", "tip": "A buff's name, while Show Status Effects is on."},
         {"name": "Debuffs", "tip": "A debuff's name, while Show Status Effects is on."}
+      ]
+    },
+    {
+      "key": "popup-targets",
+      "options": [
+        {"name": "You"},
+        {"name": "Party"},
+        {"name": "Others"},
+        {"name": "Enemies"}
       ]
     },
     {

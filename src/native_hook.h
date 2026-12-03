@@ -160,8 +160,11 @@ namespace headsup
         static void ForgetImage();
         // At Present: how long HeadsUp shows a popup, which its line is kept for.
         static void SetLife(double seconds);
-        // At Present, for the popups the game starts next: your entity index and your pet's (0 for none).
-        static void SetYou(uint32_t you, uint32_t pet);
+        // At Present, for the popups the game starts next: your entity index and your pet's (0 for none), and those of
+        // your party's and alliance's members in your zone and their pets.
+        static void SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party);
+        // At Present: the Show card's filter, or one that shows everything while Damage Numbers is off.
+        static void SetFilter(const PopupFilter& filter);
         // At Present: whether popups start as soon as their action arrives and spread when started together.
         static void SetRightAway(bool on);
         static void SetSides(const PopupSides& sides);

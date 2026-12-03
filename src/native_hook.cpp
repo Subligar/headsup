@@ -508,8 +508,13 @@ namespace headsup
             if (const std::optional<uint8_t> early = g_EarlyPopups.Answer(popup != 0)) return *early;
             const uint8_t game = reinterpret_cast<PopupDecisionFn>(g_PopupDecision)(actor, target, message, popup, kind);
             if (popup == 0) return game;
-            const uint8_t answer = g_PopupTies.Decide(actor, target, message, actor[kPopupDecisionValue], game, *kind);
-            if (answer == 0) g_PopupTies.Decided(PopupEvent{message, actor[0], target[0], *kind});
+            const uint8_t gameKind = *kind;
+            uint8_t answer         = g_PopupTies.Decide(actor, target, message, actor[kPopupDecisionValue], game, *kind);
+            if (answer == 0 && !g_PopupTies.Decided(PopupEvent{message, actor[0], target[0], *kind}))
+            {
+                answer = kPopupNo;
+                *kind  = gameKind;
+            }
 #ifdef HEADSUP_DEV
             LogPopupDecision(message, actor[kPopupDecisionValue], actor, target, game, answer, *kind);
 #endif
@@ -966,7 +971,8 @@ namespace headsup
         g_CombatTargetHeight = 0;
     }
 
-    void CombatTextHook::SetYou(uint32_t you, uint32_t pet) { g_PopupTies.SetYou(you, pet); }
+    void CombatTextHook::SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party) { g_PopupTies.SetYou(you, pet, party); }
+    void CombatTextHook::SetFilter(const PopupFilter& filter) { g_PopupTies.SetFilter(filter); }
     void CombatTextHook::SetRightAway(bool on)
     {
         g_EarlyPopups.SetOn(on);
@@ -989,6 +995,7 @@ namespace headsup
     {
         if (!CanStartPopups()) return "the game's combat popup starts were not found";
         if (event.kind == 0 || event.kind > kPopupEffectCount) return "the game has no popup of that kind";
+        if (!g_PopupTies.Shows(event)) return "the Damage Numbers page's Show card hides it";
         const auto* handle    = reinterpret_cast<const uint8_t*>(g_PopupEffects[event.kind - 1]);
         const uint8_t* holder = Readable(handle, sizeof(void*)) ? ReadAt<const uint8_t*>(handle, 0) : nullptr;
         if (holder == nullptr || !Readable(holder, sizeof(void*))) return "the game's popup effect is not loaded";

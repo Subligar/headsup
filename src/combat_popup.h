@@ -39,12 +39,14 @@ namespace headsup
     {
     public:
         static constexpr size_t kKeptTies = 64;
-        // Whose popups are yours, by entity index: yours and your pet's (0 for none).
-        void SetYou(uint32_t you, uint32_t pet)
-        {
-            m_You = you;
-            m_Pet = pet;
-        }
+        // Whose popups are yours, by entity index: yours and your pet's (0 for none); and your party's and alliance's
+        // members' in your zone and their pets'.
+        void SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party = {});
+        // At Present: the Show card's filter.
+        void SetFilter(const PopupFilter& filter) { m_Filter = filter; }
+        // Whether the filter lets event pop: its row's toggle for where it lands is on, and on an enemy its actor is one
+        // the filter's onEnemies names.
+        bool Shows(const PopupEvent& event) const;
         // At Present: the time the popups the game starts next count as started at.
         void SetNow(double now) { m_Now = now; }
         // At Present: whether popups started together spread over lines (Popup Timing is Instant), or all keep line 0.
@@ -63,8 +65,8 @@ namespace headsup
         uint8_t Decide(const uint32_t* actor, const uint32_t* target, uint32_t message, uint32_t value, uint8_t answer,
             uint8_t& kind) const;
         // The game decided to pop one for event: the next start is its, with the event's type, and the first line no
-        // popup started on its target and side in the last life holds.
-        void Decided(PopupEvent event);
+        // popup started on its target and side in the last life holds. False, tying no start to it, where Shows says no.
+        bool Decided(PopupEvent event);
         void Started(uintptr_t task);
         void Built(uintptr_t particle, uintptr_t task);
         std::optional<PopupEvent> Of(uintptr_t particle) const { return m_Particles.Of(particle); }
@@ -79,6 +81,9 @@ namespace headsup
             void Forget(uintptr_t key);
             std::optional<PopupEvent> Of(uintptr_t key) const;
         };
+        bool Yours(uint32_t index) const { return index == m_You || (m_Pet != 0 && index == m_Pet); }
+        PopupTarget PlaceOf(uint32_t index) const;
+        std::optional<PopupType> Typed(const PopupEvent& event) const;
         std::optional<PopupEvent> m_Pending, m_Last;
         Ties m_Tasks, m_Particles;
         uint32_t m_You = 0, m_Pet = 0;
@@ -87,6 +92,8 @@ namespace headsup
         double m_Life = kDefaultCombatPopupDuration + kDefaultCombatPopupFade;
         PopupSides m_Sides{};
         std::array<uint32_t, kPartyMembers> m_Party{};
+        std::array<uint32_t, 2 * kPartyMembers> m_Members{}; // and their pets, by entity index
+        PopupFilter m_Filter{};
         bool m_Statuses = false;
     };
 

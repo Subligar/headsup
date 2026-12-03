@@ -2469,6 +2469,23 @@ namespace headsup
                 form.Switch(label.c_str(), s.combatPopupCustomColors, tip);
                 break;
             case SettingPiece::CombatPopupColumns: PopupColumns(c); break;
+            case SettingPiece::CombatPopupShow:
+            {
+                const std::vector<const char*> targets = NamesOf(c.layout.OptionsOf(WindowList::PopupTargets));
+                for (const LayoutRow& row : c.layout.RowsOf(e))
+                {
+                    const auto shown = static_cast<PopupShowRow>(row.row);
+                    form.Fade(!s.combatPopups ||
+                              (!s.combatPopupStatuses && (shown == PopupShowRow::Buffs || shown == PopupShowRow::Debuffs)));
+                    form.Toggles(Labeled(row.name, row.key, std::string(" ") + e.key).c_str(), s.combatPopupFilter.shown[row.row],
+                        targets.data(), kPopupTargetCount, row.tip);
+                }
+                break;
+            }
+            case SettingPiece::CombatPopupOnEnemies:
+                form.Fade(!s.combatPopups);
+                OptionsDropdown(form, label, s.combatPopupFilter.onEnemies, c.layout.OptionsOf(e), tip);
+                break;
             case SettingPiece::CombatPopupHeight:
                 form.Fade(!s.combatPopups);
                 form.SliderPercent(label.c_str(), s.combatPopupHeight, 0, kMaxCombatPopupHeight, tip);
@@ -3123,6 +3140,7 @@ namespace headsup
             case CardPiece::OutlineStyle: return {false, !on, &s.outlines};
             case CardPiece::TargetCursor:
             case CardPiece::DamageAppearance:
+            case CardPiece::DamageShow:
             case CardPiece::DamagePlacement:
             case CardPiece::ColorsAggression:
             case CardPiece::ColorsToughness:

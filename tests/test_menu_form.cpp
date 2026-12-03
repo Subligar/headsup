@@ -2469,6 +2469,59 @@ TEST(popup_font_weight_picks_gdis_weight_thin_to_black)
 
 namespace
 {
+    const std::string kShowCard = "damagenumbers-damage-show-";
+    std::string ShowToggle(std::string_view row, int target) { return kShowCard + std::string(row) + "-combat-popup-show-s-" + std::to_string(target); }
+}
+
+TEST(the_show_cards_toggles_switch_where_each_kind_of_number_pops_and_whose_count_on_enemies)
+{
+    Window w;
+    w.state.page     = Page::DamageNumbers;
+    const auto shown = [&](PopupShowRow row) { return w.settings.combatPopupFilter.shown[static_cast<size_t>(row)]; };
+    CHECK(w.Pass({{ShowToggle("damage", 1), kClickEvent, ""}}).changed); // Party
+    CHECK_EQ(shown(PopupShowRow::Damage), 0x0D);
+    w.Pass({{ShowToggle("debuffs", 3), kClickEvent, ""}}); // Enemies
+    w.Pass({{ShowToggle("debuffs", 0), kClickEvent, ""}}); // You
+    CHECK_EQ(shown(PopupShowRow::Debuffs), 0x06);
+    w.Pass({{ShowToggle("damage", 1), kClickEvent, ""}});
+    CHECK_EQ(shown(PopupShowRow::Damage), 0x0F);
+    for (const PopupShowRow untouched : {PopupShowRow::Critical, PopupShowRow::Burst, PopupShowRow::Skillchain,
+             PopupShowRow::Spell, PopupShowRow::Miss, PopupShowRow::Recovery, PopupShowRow::Buffs})
+        CHECK_EQ(shown(untouched), 0x0F);
+    const std::string enemies = kShowCard + "combat-popup-on-enemies";
+    CHECK(w.Pass({{enemies, kClickEvent, ""}}).popup);
+    w.Pass({{enemies + "-o-0", kClickEvent, ""}});
+    CHECK(w.settings.combatPopupFilter.onEnemies == PopupActors::Yours);
+    w.Pass({{enemies, kClickEvent, ""}});
+    w.Pass({{enemies + "-o-1", kClickEvent, ""}});
+    CHECK(w.settings.combatPopupFilter.onEnemies == PopupActors::Party);
+}
+
+TEST(the_show_card_fades_with_damage_numbers_and_its_status_rows_with_show_status_effects)
+{
+    Window w;
+    w.state.page = Page::DamageNumbers;
+    const PopupFilter all;
+    w.settings.combatPopups = false;
+    for (const std::string_view row : {"damage", "buffs", "debuffs"})
+        w.Pass({{ShowToggle(row, 0), kClickEvent, ""}});
+    const std::string enemies = kShowCard + "combat-popup-on-enemies";
+    CHECK(!w.Pass({{enemies, kClickEvent, ""}}).popup);
+    CHECK(w.settings.combatPopupFilter == all);
+    w.settings.combatPopups        = true;
+    w.settings.combatPopupStatuses = false;
+    for (const std::string_view row : {"buffs", "debuffs"})
+        w.Pass({{ShowToggle(row, 0), kClickEvent, ""}});
+    CHECK(w.settings.combatPopupFilter == all);
+    w.Pass({{ShowToggle("damage", 0), kClickEvent, ""}});
+    CHECK_EQ(w.settings.combatPopupFilter.shown[static_cast<size_t>(PopupShowRow::Damage)], 0x0E);
+    w.settings.combatPopupStatuses = true;
+    w.Pass({{ShowToggle("buffs", 0), kClickEvent, ""}});
+    CHECK_EQ(w.settings.combatPopupFilter.shown[static_cast<size_t>(PopupShowRow::Buffs)], 0x0E);
+}
+
+namespace
+{
     const std::string kPopupCard = "damagenumbers-damage-placement";
     std::string KindChip(PopupType type) { return kPopupCard + "-popup-kind-" + std::to_string(static_cast<int>(type)); }
     std::string ColumnEnd(PopupSide side) { return kPopupCard + "-popup-column-end-" + std::to_string(static_cast<int>(side)); }

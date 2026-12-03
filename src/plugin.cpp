@@ -1188,7 +1188,21 @@ public:
         m_CombatTextHook.SetSides(m_Settings.combatPopupSides);
         m_PopupsDrawn = false;
         m_CombatTextHook.Take(m_Settings.enabled && m_Settings.combatPopups && !m_CombatPopups.Failed());
-        m_CombatTextHook.SetYou(m_SelfIndex, m_AshitaCore->GetMemoryManager()->GetEntity()->GetPetTargetIndex(m_SelfIndex));
+        {
+            IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
+            IEntity* entity = m_AshitaCore->GetMemoryManager()->GetEntity();
+            std::array<uint32_t, 2 * headsup::kPartyMembers> members{};
+            size_t count = 0;
+            for (uint32_t m = 0; m < headsup::kPartyMembers; ++m)
+            {
+                const uint32_t index = party->GetMemberIsActive(m) != 0 ? party->GetMemberTargetIndex(m) : 0;
+                if (index == 0) continue;
+                members[count++] = index;
+                if (const uint32_t pet = entity->GetPetTargetIndex(index); pet != 0) members[count++] = pet;
+            }
+            m_CombatTextHook.SetYou(m_SelfIndex, entity->GetPetTargetIndex(m_SelfIndex), std::span(members.data(), count));
+        }
+        m_CombatTextHook.SetFilter(m_Settings.enabled && m_Settings.combatPopups ? m_Settings.combatPopupFilter : headsup::PopupFilter{});
         m_CombatTextHook.SetStatuses(m_Settings.enabled && m_Settings.combatPopups && m_Settings.combatPopupStatuses &&
                                          m_WindowTypeReader.DamagePopupsShown(),
             m_PartyIds);

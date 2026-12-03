@@ -255,13 +255,54 @@ namespace headsup
         return 0;
     }
 
-    void PopupTies::Decided(PopupEvent event)
+    void PopupTies::SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party)
     {
-        const auto yours      = [&](uint32_t index) { return index == m_You || (m_Pet != 0 && index == m_Pet); };
+        m_You = you;
+        m_Pet = pet;
+        m_Members.fill(0);
+        std::copy_n(party.begin(), std::min(party.size(), m_Members.size()), m_Members.begin());
+    }
+
+    PopupTarget PopupTies::PlaceOf(uint32_t index) const
+    {
+        if (Yours(index)) return PopupTarget::You;
+        if (index != 0 && std::ranges::find(m_Members, index) != m_Members.end()) return PopupTarget::Party;
+        return index < kFirstPlayerIndex ? PopupTarget::Enemies : PopupTarget::Others;
+    }
+
+    std::optional<PopupType> PopupTies::Typed(const PopupEvent& event) const
+    {
         const bool afterSpell = m_Last && m_Last->actor == event.actor &&
                                 (m_Last->type == PopupType::Spell || m_Last->type == PopupType::Burst);
-        event.type = TypeOf(event, yours(event.actor), yours(event.target), afterSpell);
-        m_Pending = m_Last = event;
+        return TypeOf(event, Yours(event.actor), Yours(event.target), afterSpell);
+    }
+
+    namespace
+    {
+        // By PopupType.
+        constexpr PopupShowRow kShowRows[kPopupTypeCount] = {PopupShowRow::Damage, PopupShowRow::Damage,
+            PopupShowRow::Recovery, PopupShowRow::Miss, PopupShowRow::Critical, PopupShowRow::Burst, PopupShowRow::Skillchain,
+            PopupShowRow::Spell, PopupShowRow::Buffs, PopupShowRow::Debuffs};
+    }
+
+    bool PopupTies::Shows(const PopupEvent& event) const
+    {
+        const std::optional<PopupType> type = Typed(event);
+        const PopupShowRow row              = type ? kShowRows[static_cast<size_t>(*type)] : PopupShowRow::Damage;
+        const PopupTarget where             = PlaceOf(event.target);
+        if ((m_Filter.shown[static_cast<size_t>(row)] & (1u << static_cast<unsigned>(where))) == 0) return false;
+        if (where != PopupTarget::Enemies || m_Filter.onEnemies == PopupActors::Everyone) return true;
+        const PopupTarget actor = PlaceOf(event.actor);
+        return actor == PopupTarget::You || (actor == PopupTarget::Party && m_Filter.onEnemies == PopupActors::Party);
+    }
+
+    bool PopupTies::Decided(PopupEvent event)
+    {
+        const bool shows = Shows(event);
+        event.type       = Typed(event);
+        m_Last           = event;
+        if (shows) m_Pending = event;
+        return shows;
     }
 
     // A task or particle the game makes again at an address it freed is a new one.

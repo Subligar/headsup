@@ -3549,6 +3549,42 @@ TEST(combat_popups_font_weight_is_regular_until_one_of_gdis_seven_is_picked)
     CHECK_EQ(LoadSettings(store).combatPopupFontWeight, 900);
 }
 
+TEST(every_damage_number_shows_everywhere_from_everyone_until_switched_off)
+{
+    MapStore empty;
+    const Settings fresh = LoadSettings(empty);
+    for (int row = 0; row < kPopupRowCount; ++row)
+        CHECK_EQ(fresh.combatPopupFilter.shown[static_cast<size_t>(row)], 0x0F);
+    CHECK(fresh.combatPopupFilter.onEnemies == PopupActors::Everyone);
+}
+
+TEST(a_damage_number_rows_targets_and_whose_count_on_enemies_save_and_load)
+{
+    MapStore store;
+    store.values["combatPopupShowDamage"]  = "3";  // You and Party
+    store.values["combatPopupShowDebuffs"] = "0";  // nowhere
+    store.values["combatPopupShowMiss"]    = "FF"; // bits past Enemies are dropped
+    store.values["combatPopupShowBurst"]   = "zz"; // no number: the default
+    store.values["combatPopupOnEnemies"]   = "party";
+    const Settings s = LoadSettings(store);
+    const auto shown = [](const Settings& in, PopupShowRow row) { return in.combatPopupFilter.shown[static_cast<size_t>(row)]; };
+    CHECK_EQ(shown(s, PopupShowRow::Damage), 0x03);
+    CHECK_EQ(shown(s, PopupShowRow::Debuffs), 0x00);
+    CHECK_EQ(shown(s, PopupShowRow::Miss), 0x0F);
+    CHECK_EQ(shown(s, PopupShowRow::Burst), 0x0F);
+    CHECK_EQ(shown(s, PopupShowRow::Critical), 0x0F);
+    CHECK(s.combatPopupFilter.onEnemies == PopupActors::Party);
+    MapStore saved;
+    SaveSettings(s, saved);
+    CHECK(saved.values["combatPopupShowDamage"] == "3" && saved.values["combatPopupShowDebuffs"] == "0");
+    CHECK(saved.values["combatPopupOnEnemies"] == "party");
+    CHECK(LoadSettings(saved).combatPopupFilter == s.combatPopupFilter);
+    store.values["combatPopupOnEnemies"] = "yours";
+    CHECK(LoadSettings(store).combatPopupFilter.onEnemies == PopupActors::Yours);
+    store.values["combatPopupOnEnemies"] = "nobody";
+    CHECK(LoadSettings(store).combatPopupFilter.onEnemies == PopupActors::Everyone);
+}
+
 TEST(each_combat_popup_type_takes_the_games_color_until_picked_and_its_pick_saves)
 {
     MapStore empty;
