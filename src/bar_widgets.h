@@ -59,6 +59,7 @@ namespace headsup
         std::vector<TimerLine> phTimers; // PhTimers::Lines, while PhTimersRun
         const ActorInfo* target = nullptr;
         std::optional<float> targetDistance;   // yalms, with the target
+        std::optional<ExpEstimate> targetExp;  // a kill of the target mob, while its level is known and a widget shows it
         // The game's name for an item ID, for a mob's drops; nullptr, or an empty name, when it has none.
         const char* (*itemName)(uint16_t item) = nullptr;
         // And for a spell ID, for what a mob casts.
@@ -122,6 +123,7 @@ namespace headsup
         bool zone       = false;
         bool mapSquare  = false;
         bool target     = false; // with its placeholder's countdown and a player's check
+        bool targetExp  = false; // and the EXP a kill of it gives
         bool gil        = false;
         bool strip      = false; // the game's top-strip text
         bool frames     = false;

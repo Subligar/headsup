@@ -103,6 +103,7 @@ namespace headsup
     };
     // Each array may be null, which holds none.
     StatusList PartyIcons(const uint8_t* icons, uint64_t bitMask);
+    constexpr uint16_t kLevelSyncEffect = 269; // the status effect's ID, which its icon shares
     StatusList BuffIcons(const int16_t* buffs);
     bool LevelSyncInBuffs(const int16_t* buffs);
     bool InvisibleInBuffs(const int16_t* buffs);

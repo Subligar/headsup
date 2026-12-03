@@ -1,4 +1,5 @@
 #include "bar_widgets.h"
+#include "exp.h"
 #include "argb.h"
 #include "bar_server_time.h"
 #include "ph_timers.h"
@@ -130,6 +131,101 @@ TEST(the_target_widget_shows_name_level_and_con_in_their_colors)
     CHECK(w.icons == std::vector<Icon>{Icon::AggroNQ});
     CHECK(w.title == (std::vector<Span>{{"Goblin Bounty Hunter", Tone::Own, 0xFF112233u}}));
     CHECK(w.subtitle == (std::vector<Span>{{"Lv 17-20 EP-EM", Tone::Own, 0xFF445566u}}));
+}
+
+namespace
+{
+    // You 28 with two others, the highest 30, Signet on, the next kill chain 3's: 138 EXP (test_exp.cpp works it out).
+    ExpEstimate ChainedParty()
+    {
+        ExpInputs in;
+        in.level = in.ownLevel = 28;
+        in.highestLevel = 30;
+        in.members      = 3;
+        in.mobLevel     = 34;
+        in.signet       = true;
+        in.chain        = 2;
+        return ExpEstimate{in, ExpFor(in), ExpFor(in)};
+    }
+
+    // A level 32 mob alone at 30: 140 EXP, with nothing to cap, chain or add.
+    ExpEstimate Solo140()
+    {
+        ExpInputs in;
+        in.level = in.ownLevel = in.highestLevel = 30;
+        in.mobLevel = 32;
+        return ExpEstimate{in, ExpFor(in), ExpFor(in)};
+    }
+}
+
+TEST(the_target_widgets_exp_part_shows_a_kills_exp_once_its_figure_is_known)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Target).design = DesignFrom(BarWidget::Target, "name | level exp");
+    const ActorInfo goblin = Goblin();
+    BarState state;
+    state.target    = &goblin;
+    state.targetExp = ChainedParty();
+    CHECK(Joined(Content(BarWidget::Target, state, settings).subtitle).find("138 EXP") != std::string::npos);
+    // No figure, no part: never a "0 EXP" for a mob HeadsUp knows nothing of.
+    state.targetExp.reset();
+    CHECK(Joined(Content(BarWidget::Target, state, settings).subtitle).find("EXP") == std::string::npos);
+    // Off by default.
+    state.targetExp = ChainedParty();
+    settings.Widget(BarWidget::Target).design = DefaultDesign(BarWidget::Target);
+    CHECK(Joined(Content(BarWidget::Target, state, settings).subtitle).find("EXP") == std::string::npos);
+}
+
+TEST(a_player_target_shows_no_exp)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Target).design = DesignFrom(BarWidget::Target, "name | level player exp");
+    ActorInfo player = Goblin();
+    player.kind = player.state.kind = EntityKind::Player;
+    player.mob  = nullptr;
+    BarState state;
+    state.target    = &player;
+    state.targetExp = ChainedParty();
+    const WidgetContent w = Content(BarWidget::Target, state, settings);
+    CHECK((Joined(w.title) + Joined(w.subtitle)).find("EXP") == std::string::npos);
+}
+
+TEST(the_target_pop_out_lists_the_exps_steps_that_changed_it)
+{
+    Settings settings;
+    const ActorInfo goblin = Goblin();
+    BarState state;
+    state.target = &goblin;
+    const auto lines = [&] { return Lines(BarPopupContent(BarWidget::Target, state, settings).sections[0]); };
+    const size_t plain = lines().size();
+    // Base, level scale, party share, the chain's multiplier and the EXP: 200 first, 138 last.
+    state.targetExp = ChainedParty();
+    std::vector<std::string> said = lines();
+    CHECK_EQ(said.size(), plain + 5);
+    CHECK(said[plain].ends_with(" 200"));
+    CHECK(said.back().ends_with("138 EXP"));
+    // Alone with nothing capped, chained or added: base, level scale, party share and the EXP.
+    state.targetExp = Solo140();
+    said = lines();
+    CHECK_EQ(said.size(), plain + 4);
+    CHECK(said.back().ends_with("140 EXP"));
+    // A level known only as a range: the figure alone.
+    ExpEstimate range = Solo140();
+    range.low.exp     = 95;
+    state.targetExp   = range;
+    said = lines();
+    CHECK_EQ(said.size(), plain + 1);
+    CHECK(said.back().ends_with("95-140 EXP"));
+}
+
+TEST(the_targets_exp_is_worked_out_only_while_a_shown_target_widget_shows_it)
+{
+    Settings settings;
+    CHECK(!NeedsOf(settings, {}).targetExp);
+    settings.Widget(BarWidget::Target).design = DesignFrom(BarWidget::Target, "name | level exp");
+    CHECK(NeedsOf(settings, {}).targetExp);
+    settings.Widget(BarWidget::Target).on = false;
+    CHECK(!NeedsOf(settings, {}).targetExp);
 }
 
 TEST(a_mobs_aggression_is_the_targets_icon_and_detection_and_weaknesses_are_parts_of_its_design)

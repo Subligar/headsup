@@ -25,6 +25,92 @@ namespace headsup
             const ChainBracket& bracket = BracketOf(mobLevel);
             return chained ? bracket.windows[std::min(number, kChainSteps - 1)] : bracket.start;
         }
+
+        constexpr int kLevelRatioAbove = 50; // a highest level above this grades by level, not by the EXP to the next
+        constexpr int kTnlReach        = 7;  // nor does one more than this above yours
+        constexpr int kHighestLevel    = 99; // exp_penalties.lua's own-level grade counts no higher
+        constexpr double kCappedHalf   = 0.5;
+        constexpr double kPercent      = 100.0;
+
+        double ToNext(int level) { return level >= 0 && level < static_cast<int>(std::size(kExpToNext)) ? kExpToNext[level] : 0.0; }
+
+        // Lua's left-to-right order: base * level / highest, not base * (level / highest).
+        double Graded(double base, int level, int highest)
+        {
+            if (highest > kLevelRatioAbove || highest > level + kTnlReach) return base * level / highest;
+            return base * ToNext(level) / ToNext(highest);
+        }
+
+        double CapOf(int level)
+        {
+            for (const ExpCap& cap : kExpCaps)
+                if (level <= cap.maxLevel) return cap.cap;
+            return kExpCaps[std::size(kExpCaps) - 1].cap;
+        }
+
+        double ShareOf(int members, bool signet)
+        {
+            const auto& shares = signet ? kPartyShareSignet : kPartyShare;
+            return shares[std::clamp(members, 1, static_cast<int>(std::size(shares))) - 1];
+        }
+    }
+
+    bool LevelCappedZone(uint16_t zone) { return std::ranges::find(kLevelCappedZones, zone) != std::end(kLevelCappedZones); }
+
+    int GearExpPercent(std::span<const uint16_t> equipped)
+    {
+        int percent = 0;
+        for (const uint16_t item : equipped)
+            for (const GearPercent& gear : kExpBonusGear)
+                if (gear.item == item) percent += gear.percent;
+        return percent;
+    }
+
+    bool UnsizedBonus(const StatusList& statuses, int level, int ownLevel)
+    {
+        return statuses.Has(kDedicationEffect) || statuses.Has(kCorsairsRollEffect) || statuses.Has(kBustEffect) ||
+               (statuses.Has(kLevelSyncEffect) && ownLevel - level > kSyncPenaltyGrace);
+    }
+
+    ExpSteps ExpFor(const ExpInputs& in)
+    {
+        ExpSteps s;
+        if (in.level <= 0 || in.highestLevel <= 0) return s;
+        double base = BaseExp(in.highestLevel, in.mobLevel);
+        int level = in.level, highest = in.highestLevel;
+        if (in.cappedZone)
+        {
+            // Graded again at your own level: the better of that and half the held grade.
+            const int highestOwn = std::min(std::max(in.ownLevel, in.highestLevel), kHighestLevel);
+            const double ownBase = BaseExp(highestOwn, in.mobLevel);
+            if (Graded(base, level, highest) * kCappedHalf <= Graded(ownBase, in.ownLevel, highestOwn))
+            {
+                base    = ownBase;
+                level   = in.ownLevel;
+                highest = highestOwn;
+            }
+            else
+                base *= kCappedHalf;
+        }
+        s.base    = base;
+        s.graded  = Graded(base, level, highest);
+        s.shared  = s.graded * ShareOf(in.members, in.signet);
+        s.withMob = s.shared * (1 + in.mobBonus / kPercent);
+        s.capped  = std::min(s.withMob, CapOf(level));
+        s.chained = s.capped;
+        if (in.chain && Difficulty(in.highestLevel, in.mobLevel) > Con::DecentChallenge)
+            s.chained *= kChainMultipliers[std::min<size_t>(*in.chain + 1, std::size(kChainMultipliers) - 1)];
+        const double bonus = std::floor(s.chained * in.bonus.percent / kPercent);
+        s.exp              = static_cast<uint32_t>(std::floor(std::max(s.chained + bonus, 0.0)));
+        return s;
+    }
+
+    std::string KillExpText(const ExpEstimate& e)
+    {
+        std::string text = e.in.bonus.unsized ? "~" : "";
+        text += std::to_string(e.low.exp);
+        if (e.high.exp != e.low.exp) text += "-" + std::to_string(e.high.exp);
+        return text + " EXP";
     }
 
     int ChainWindow(int mobLevel, int chain) { return Window(mobLevel, chain, chain > 0); }

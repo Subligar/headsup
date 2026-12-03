@@ -79,6 +79,13 @@ TEST(the_job_widgets_rate_and_chain_are_off_by_default_and_in_an_older_design)
     CHECK(HoldsPart(older, WidgetPart::JobChain) && !PartOn(older, WidgetPart::JobChain));
 }
 
+TEST(the_target_widgets_exp_is_off_by_default_and_in_an_older_design)
+{
+    CHECK_EQ(DesignText(BarWidget::Target, DefaultDesign(BarWidget::Target)), "name distance -detection | level player -weak -exp");
+    const WidgetDesign older = DesignFrom(BarWidget::Target, "name distance | level player weak");
+    CHECK(HoldsPart(older, WidgetPart::TargetExp) && !PartOn(older, WidgetPart::TargetExp));
+}
+
 TEST(the_zone_widgets_coordinates_are_on_right_after_its_name)
 {
     const WidgetDesign d = DefaultDesign(BarWidget::Zone);

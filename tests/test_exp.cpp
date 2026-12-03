@@ -1,6 +1,7 @@
 #include "exp.h"
 #include "test.h"
 
+#include <cmath>
 #include <cstring>
 #include <vector>
 
@@ -147,4 +148,176 @@ TEST(the_first_strong_kill_after_login_takes_the_first_window)
     chain.Reset();
     chain.Gained(2000, ExpGain{100, 0, false}, Level(25), 25);
     CHECK((chain.Now(2000) == ChainNow{0, 150, false}));
+}
+
+// Phoenix's xi.experiencePoints.calculate, with live's tables and the base table its map server loads (BaseExp):
+//   TNL: level 28 needs 5,600, level 30 5,800. Caps: 200 to level 50, 250 to 60, 300 above. Shares by members in
+//   range: 1.00 0.60 0.45 0.40 0.37 0.35, with Signet 1.00 0.75 0.55 0.45 0.39 0.35, past six 1.8 / members.
+//   Multipliers after "chain #N": chain N + 1's of 1.0 1.2 1.25 1.3 1.4 1.5.
+namespace
+{
+    ExpInputs Solo(int level, int mobLevel)
+    {
+        ExpInputs in;
+        in.level = in.ownLevel = in.highestLevel = level;
+        in.mobLevel = mobLevel;
+        return in;
+    }
+
+    // You 28 with two others, the highest 30, Signet on, a level 34 mob.
+    ExpInputs ThreeWithSignet()
+    {
+        ExpInputs in = Solo(28, 34);
+        in.highestLevel = 30;
+        in.members      = 3;
+        in.signet       = true;
+        return in;
+    }
+
+    bool Near(double a, double b) { return std::fabs(a - b) < 0.005; }
+}
+
+TEST(a_solo_kill_is_its_base_exp)
+{
+    // BaseExp(30, 32) is 140; alone the TNL ratio and the share are 1; under the cap of 200.
+    ExpInputs in = Solo(30, 32);
+    in.signet    = true;
+    CHECK_EQ(ExpFor(in).exp, 140u);
+}
+
+TEST(a_lower_member_is_graded_by_the_exp_each_level_needs_and_shares_it)
+{
+    // BaseExp(30, 34) is 200. 30 is not above 50 nor above 28 + 7, so 200 x 5,600 / 5,800 = 193.103; x 0.55 = 106.207.
+    const ExpSteps steps = ExpFor(ThreeWithSignet());
+    CHECK(Near(steps.base, 200.0) && Near(steps.graded, 193.10) && Near(steps.shared, 106.21) && Near(steps.capped, 106.21));
+    CHECK_EQ(steps.exp, 106u);
+    // On chain 2 the kill is chain 3's: BaseExp(30, 34) of 200 is Very Tough, so x 1.3 = 138.069.
+    ExpInputs chained = ThreeWithSignet();
+    chained.chain     = 2;
+    CHECK(Near(ExpFor(chained).chained, 138.07));
+    CHECK_EQ(ExpFor(chained).exp, 138u);
+}
+
+TEST(the_cap_comes_before_the_chain)
+{
+    // BaseExp(75, 82) is 360, cut to the cap of 300; chain 4's next is 1.5: 450, and no more past chain 5.
+    ExpInputs in = Solo(75, 82);
+    CHECK_EQ(ExpFor(in).exp, 300u);
+    in.chain = 4;
+    CHECK_EQ(ExpFor(in).exp, 450u);
+    in.chain = 9;
+    CHECK_EQ(ExpFor(in).exp, 450u);
+}
+
+TEST(a_mobs_own_bonus_counts_under_the_cap)
+{
+    // BaseExp(75, 77) is 160; x 1.06 = 169.6.
+    ExpInputs in = Solo(75, 77);
+    in.mobBonus  = 6;
+    CHECK_EQ(ExpFor(in).exp, 169u);
+}
+
+TEST(above_level_50_the_level_ratio_grades_and_a_full_party_shares_a_third)
+{
+    // BaseExp(75, 80) is 280; 75 is above 50, so 280 x 60 / 75 = 224; x 0.35 = 78.4, under level 60's cap of 250.
+    ExpInputs in    = Solo(60, 80);
+    in.highestLevel = 75;
+    in.members      = 6;
+    CHECK_EQ(ExpFor(in).exp, 78u);
+    // An alliance of 12 at 75 on a level 82: 360 x 1.8 / 12 = 54.
+    ExpInputs alliance = Solo(75, 82);
+    alliance.members   = 12;
+    CHECK_EQ(ExpFor(alliance).exp, 54u);
+}
+
+TEST(a_mob_too_weak_to_chain_takes_no_multiplier_and_a_too_weak_one_gives_nothing)
+{
+    // BaseExp(30, 28) is 50, a Decent Challenge.
+    ExpInputs in = Solo(30, 28);
+    in.chain     = 3;
+    CHECK_EQ(ExpFor(in).exp, 50u);
+    CHECK_EQ(ExpFor(Solo(75, 32)).exp, 0u);
+}
+
+TEST(your_bonuses_are_added_floored_as_lua_floors)
+{
+    // 140 + floor(140 x 30 / 100) = 182; a Bust's -6: 140 + floor(-8.4) = 131.
+    ExpInputs in      = Solo(30, 32);
+    in.bonus.percent  = 30;
+    CHECK_EQ(ExpFor(in).exp, 182u);
+    in.bonus.percent  = -6;
+    CHECK_EQ(ExpFor(in).exp, 131u);
+}
+
+TEST(a_mob_that_gives_no_exp_never_gives_less_than_none)
+{
+    ExpInputs in = Solo(30, 32);
+    in.mobBonus  = -100;
+    CHECK_EQ(ExpFor(in).exp, 0u);
+    in.mobBonus = -101;
+    CHECK_EQ(ExpFor(in).exp, 0u);
+}
+
+TEST(a_level_capped_zone_grades_a_kill_again_at_your_own_level)
+{
+    // You 75 held to 30, alone, a level 32 mob: the held grade is 140, your own BaseExp(75, 32) is 0, and half of 140
+    // is more than 0, so the base is halved: 70.
+    ExpInputs held = Solo(30, 32);
+    held.ownLevel  = 75;
+    held.cappedZone = true;
+    CHECK_EQ(ExpFor(held).exp, 70u);
+    // You 33 held to 30: your own BaseExp(33, 32) is 72, at least 70, so the kill is graded at 33.
+    held.ownLevel = 33;
+    CHECK_EQ(ExpFor(held).exp, 72u);
+    held.cappedZone = false;
+    CHECK_EQ(ExpFor(held).exp, 140u);
+}
+
+TEST(the_capped_zones_are_promyvion_and_its_neighbours)
+{
+    for (uint16_t zone : {9, 16, 18, 20, 22, 27, 28, 29, 30})
+        CHECK(LevelCappedZone(zone));
+    CHECK(!LevelCappedZone(17)); // Spire of Holla
+    CHECK(!LevelCappedZone(54)); // Arrapago Reef
+}
+
+TEST(exp_gear_adds_its_percent)
+{
+    const uint16_t worn[] = {27727, 0, 12345};
+    CHECK_EQ(GearExpPercent(worn), 1);
+    const uint16_t none[] = {0, 12345};
+    CHECK_EQ(GearExpPercent(none), 0);
+}
+
+TEST(a_bonus_headsup_cannot_size_makes_the_figure_rough)
+{
+    const auto with = [](uint16_t status) {
+        StatusList list;
+        list.Add(status);
+        return list;
+    };
+    CHECK(UnsizedBonus(with(kDedicationEffect), 30, 30));
+    CHECK(UnsizedBonus(with(kCorsairsRollEffect), 30, 30));
+    CHECK(UnsizedBonus(with(kBustEffect), 30, 30));
+    // Level Sync takes a share off past 10 levels under your own.
+    CHECK(UnsizedBonus(with(kLevelSyncEffect), 30, 41));
+    CHECK(!UnsizedBonus(with(kLevelSyncEffect), 30, 40));
+    constexpr uint16_t kSanction = 256, kSignet = 253; // Phoenix gives Sanction no bonus
+    CHECK(!UnsizedBonus(with(kSanction), 30, 30));
+    CHECK(!UnsizedBonus(with(kSignet), 30, 30));
+}
+
+TEST(the_figure_reads_exact_rough_or_as_a_range)
+{
+    ExpEstimate e;
+    e.low.exp = e.high.exp = 180;
+    CHECK_EQ(KillExpText(e), "180 EXP");
+    e.in.bonus.unsized = true;
+    CHECK_EQ(KillExpText(e), "~180 EXP");
+    e.low.exp = 95, e.high.exp = 140;
+    CHECK_EQ(KillExpText(e), "~95-140 EXP");
+    e.in.bonus.unsized = false;
+    CHECK_EQ(KillExpText(e), "95-140 EXP");
+    e.low.exp = e.high.exp = 0;
+    CHECK_EQ(KillExpText(e), "0 EXP");
 }

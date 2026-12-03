@@ -13,7 +13,7 @@ namespace headsup
         constexpr P kZone[]   = {P::ZoneName, P::ZoneRegion, P::ZoneNation, P::ZoneCoordinates};
         constexpr P kWeather[] = {P::WeatherName, P::VanaDate, P::VanaDay, P::VanaTime, P::VanaMoon, P::VanaSeason};
         constexpr P kTarget[] = {P::TargetName, P::TargetDistance, P::TargetDetection, P::TargetLevel,
-            P::TargetPlayer, P::TargetWeak};
+            P::TargetPlayer, P::TargetWeak, P::TargetExp};
         constexpr P kCurrency[] = {P::Currency1Name, P::Currency2Name, P::Currency1Amount, P::Currency2Amount,
             P::Currency1Icon, P::Currency2Icon};
         constexpr P kBags[]   = {P::Bag1Count, P::Bag2Count, P::Bag1Name, P::Bag2Name};
@@ -31,7 +31,7 @@ namespace headsup
 
         // By WidgetPart.
         constexpr const char* kFileNames[kWidgetPartCount] = {"name", "region", "crest", "nation", "coordinates", "icon", "weather",
-            "date", "day", "time", "moon", "season", "aggro", "name", "distance", "detection", "level", "player", "weak",
+            "date", "day", "time", "moon", "season", "aggro", "name", "distance", "detection", "level", "player", "weak", "exp",
             "coin", "name1", "name2", "amount1", "amount2", "icon1", "icon2", "count1", "count2", "name1", "name2", "icon", "time", "server", "vana", "icon", "date", "jobs", "earned", "tonext", "percent", "bar",
             "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
@@ -40,7 +40,7 @@ namespace headsup
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
-            "name distance -detection | level player -weak", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
+            "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
             "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
             "ship | -guild -sandoria -bastok -windurst -beastmen", "", "name |", "", "you | party", "", "name |"};
 

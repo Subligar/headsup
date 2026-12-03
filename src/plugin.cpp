@@ -1156,6 +1156,46 @@ public:
         return headsup::PartyInRange(std::span(members.data(), count));
     }
 
+    // What on you changes a kill's EXP: your gear, your Rhapsodies, and whether a bonus HeadsUp cannot size is on.
+    headsup::ExpBonus ExpBonusNow(const headsup::StatusList& statuses, int level, int ownLevel) const
+    {
+        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        std::array<uint16_t, headsup::kEquipSlotCount> equipped{};
+        for (uint32_t slot = 0; slot < headsup::kEquipSlotCount; ++slot) equipped[slot] = EquippedItem(slot);
+        const auto rhapsodies = std::ranges::count_if(headsup::kRhapsodyKeyItems, [&](uint16_t key) { return player->HasKeyItem(key); });
+        return headsup::ExpBonus{headsup::GearExpPercent(equipped) + headsup::kRhapsodyPercent * static_cast<int>(rhapsodies),
+            headsup::UnsizedBonus(statuses, level, ownLevel)};
+    }
+
+    // A kill of mob's EXP for you now, at each end of its level; none while its level is unknown.
+    std::optional<headsup::ExpEstimate> TargetExpNow(const headsup::ActorInfo& mob, double now)
+    {
+        const headsup::MobExpLevel level = ExpLevelOf(mob.serverId, now);
+        if (level.low == 0) return std::nullopt;
+        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
+        const int16_t* buffs                = player->GetBuffs();
+        const headsup::StatusList statuses = headsup::BuffIcons(buffs);
+        // While synced your party slot has the level first, as JobSample takes it.
+        const bool synced = headsup::LevelSyncInBuffs(buffs) && party->GetMemberMainJobLevel(0) != 0;
+        headsup::ExpInputs in;
+        in.level                     = synced ? party->GetMemberMainJobLevel(0) : player->GetMainJobLevel();
+        in.ownLevel                  = player->GetJobLevel(player->GetMainJob());
+        const headsup::ExpParty seen = ExpPartyNow(&mob);
+        in.highestLevel              = std::max(seen.highestLevel, in.level);
+        in.members                   = std::max(seen.members, 1);
+        in.mobBonus                  = mob.mob != nullptr ? mob.mob->expBonus : 0;
+        const headsup::ZoneRecord* zone = headsup::KnownZone(m_Zone);
+        in.signet = statuses.Has(headsup::kSignetEffect) && zone != nullptr && zone->region <= headsup::kJeunoRegion;
+        in.cappedZone = headsup::LevelCappedZone(m_Zone) && statuses.Has(headsup::kLevelRestrictionEffect) && in.level < in.ownLevel;
+        if (const std::optional<headsup::ChainNow> chain = m_Chain.Now(now)) in.chain = chain->number;
+        in.bonus               = ExpBonusNow(statuses, in.level, in.ownLevel);
+        in.mobLevel            = level.low;
+        headsup::ExpInputs top = in;
+        top.mobLevel           = level.high;
+        return headsup::ExpEstimate{in, headsup::ExpFor(in), headsup::ExpFor(top)};
+    }
+
     // The mob a gain is for: the one whose defeat came just before it, else your target.
     void GainedExp(const headsup::ExpGain& gain)
     {
@@ -3672,6 +3712,8 @@ private:
             s.spellName = SpellName;
             s.knowsSpell = KnowsSpell;
             s.caster    = m_Player.caster;
+            if (needs.targetExp && s.target != nullptr && s.target->kind == headsup::EntityKind::Mob && s.target->alive)
+                s.targetExp = TargetExpNow(*s.target, now);
         }
         if (s.target != nullptr)
             s.targetDistance = headsup::DistanceFromSquared(
