@@ -450,12 +450,14 @@ namespace headsup
         const float sized = f.cameraBack && !self
                                 ? ScaleAtDistance(*f.cameraBack + Distance(info.feet, f.you->feet), f.minScale, f.maxScale)
                                 : NameScale(gameName.depth, gameName.box.Height(), scene.height, f.minScale, f.maxScale);
+        const float grown       = settings.growInReach && targets.subTarget != 0 ? gameName.grown : 1.0f;
         p.scale                 = EaseScale(p.scale, sized, f.now - p.scaleTime);
+        p.grown                 = EaseScale(p.grown, grown, f.now - p.scaleTime);
         p.scaleTime             = f.now;
         const bool scales       = settings.scaleWithDistance;
-        const float scale       = scales ? p.scale : 1.0f;
+        const float scale       = (scales ? p.scale : 1.0f) * p.grown;
         const float timerShown  = f.timerLook.textSize * scale * f.toY;
-        const float cursorScale = settings.scaleCursor ? p.scale : 1.0f;
+        const float cursorScale = settings.scaleCursor ? p.scale * p.grown : 1.0f;
         const float cursorShown = static_cast<float>(settings.cursorHeight) * cursorScale * f.toY;
         auto raster             = [&](float shown, int current) {
             return scales ? RasterHeight(shown, current) : FixedRasterHeight(shown);

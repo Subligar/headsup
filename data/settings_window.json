@@ -18,6 +18,7 @@
             {"key": "scale-with-distance", "name": "Scale with Distance", "tip": "Automatically scales nameplates based on distance to the player character."},
             {"key": "min-size", "name": "Min Scale", "indent": true, "tip": "The minimum scale for the nameplate. This affects its size when far away."},
             {"key": "max-size", "name": "Max Size", "indent": true, "tip": "The maximum scale for the nameplate. This affects its size when very close."},
+            {"key": "grow-in-reach", "name": "Grow in Area Spell Reach", "tip": "While you pick the target of an area spell, the game makes the names in its reach bigger. If enabled, those nameplates grow the same way, even past Max Size. Default is on."},
             {"key": "auto-check", "name": "Auto-Check Mobs", "tip": "Automatically check all nearby enemies to get their exact level and difficulty."},
             {"key": "look-up-players", "name": "Look Up Players", "tip": "Asks the search server for the job and level of every player near you, as the friend list does; they are not told. Anonymous players stay hidden."},
             {"key": "stack-names", "name": "Stack Names", "tip": "If enabled, when nameplates would overlap, they instead stack on top of each other. NOTE: Your target's nameplate will be prioritized and stay in place."},

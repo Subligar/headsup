@@ -151,6 +151,7 @@ namespace headsup
             PlateTexture cursor;
             PlateTexture cursorUnder; // the target's own, while it is also the candidate being picked
             float scale      = 0.0f; // eased toward the game's name size
+            float grown      = 0.0f; // eased toward how much the game grows its name in an area spell's reach
             double scaleTime = 0.0;
             float rise       = 0.0f; // screen pixels above its own place, eased toward clear of the plates under it
             double riseTime  = 0.0;

@@ -797,6 +797,14 @@ TEST(only_the_lines_above_the_bottom_one_have_an_alignment)
     }
 }
 
+TEST(grow_in_area_spell_reach_starts_on_and_its_switch_turns_it_off)
+{
+    Window w;
+    CHECK(w.settings.growInReach);
+    CHECK(w.Pass({{"entities-nameplates-grow-in-reach", kClickEvent, ""}}).changed);
+    CHECK(!w.settings.growInReach);
+}
+
 TEST(show_line_to_entity_shows_under_stack_names_only_while_that_is_on)
 {
     Window w;

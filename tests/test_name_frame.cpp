@@ -240,6 +240,32 @@ TEST(a_picked_candidates_name_keeps_the_height_its_depth_gives)
     CHECK(Near(NameFromFrame(chapuli, kToBackBuffer, kToBackBuffer, true).box.Height(), 6.75f, 0.01f));
 }
 
+TEST(a_name_in_an_area_spells_reach_tells_how_much_the_game_grew_it)
+{
+    // Curaga picked on a Wild Rabbit (/hu namedump, 2026-11-30): every rabbit within 10 yalms of it came at full size.
+    // The rabbit 15.8 yalms off would be 30 eightieths at its depth, the one 9.1 yalms off 50.
+    NameFrame far;
+    far.y      = 629.96f;
+    far.depth  = 0.993671f;
+    far.scaleY = 5.0625f;
+    far.size   = 1.0f;
+    CHECK(Near(NameFromFrame(far, kToBackBuffer, kToBackBuffer).grown, 80.0f / 30.0f, 1e-4f));
+    NameFrame near = far;
+    near.depth     = 0.988993f;
+    CHECK(Near(NameFromFrame(near, kToBackBuffer, kToBackBuffer).grown, 80.0f / 50.0f, 1e-4f));
+    // The candidate is shrunk back, and so is not grown.
+    CHECK_EQ(NameFromFrame(far, kToBackBuffer, kToBackBuffer, true).grown, 1.0f);
+    // A rabbit out of reach came at its depth's size, and your own name is full size up close.
+    NameFrame out;
+    out.depth = 0.993383f;
+    out.size  = 0.4f;
+    CHECK_EQ(NameFromFrame(out, kToBackBuffer, kToBackBuffer).grown, 1.0f);
+    NameFrame self;
+    self.depth = 0.975034f;
+    self.size  = 1.0f;
+    CHECK_EQ(NameFromFrame(self, kToBackBuffer, kToBackBuffer).grown, 1.0f);
+}
+
 TEST(each_axis_is_scaled_by_its_own_factor)
 {
     NameFrame frame;
