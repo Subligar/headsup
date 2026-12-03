@@ -2038,8 +2038,8 @@ private:
                 : std::vector<headsup::SquareQuad>{};
         const bool saved = WithSavedState([&] {
             if (FAILED(m_Device->SetRenderTarget(m_CombatTextHook.Target(), m_CombatTextHook.Depth()))) return;
-            m_CombatPopups.Draw(m_Device, shown, headsup::CombatPopupFont(m_Settings), m_Settings.combatPopupOutline,
-                headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, columns);
+            m_CombatPopups.Draw(m_Device, shown, headsup::CombatPopupFont(m_Settings), m_Settings.combatPopupFontWeight,
+                m_Settings.combatPopupOutline, headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, columns);
         });
         if (!saved) NotDrawn("combat popups are");
     }

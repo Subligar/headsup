@@ -17,6 +17,7 @@ namespace headsup
     namespace
     {
         constexpr DWORD kQuadFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+        constexpr int kBoldFromWeight = FW_SEMIBOLD; // where GDI draws a font with one weight bold
     }
 
     IDirect3DTexture8* CreateTexture(IDirect3DDevice8* device, const void* bgra, int width, int height, float& u,
@@ -46,14 +47,14 @@ namespace headsup
         texture = nullptr;
     }
 
-    HDC GdiText::WithFont(std::string_view family, int pixelHeight, uint8_t style, int tracking)
+    HDC GdiText::WithFont(std::string_view family, int pixelHeight, uint8_t style, int tracking, int weight)
     {
         if (m_Context == nullptr) m_Context = CreateCompatibleDC(nullptr);
         if (m_Context == nullptr) return nullptr;
-        HFONT& font = m_Fonts.Use(std::tuple{family, pixelHeight, style}, m_Frame);
+        HFONT& font = m_Fonts.Use(std::tuple{family, pixelHeight, style, weight}, m_Frame);
         // A negative height asks for the character height, without the font's internal leading.
         if (font == nullptr)
-            font = CreateFontW(-pixelHeight, 0, 0, 0, HasStyle(style, FontStyle::Bold) ? FW_BOLD : FW_NORMAL,
+            font = CreateFontW(-pixelHeight, 0, 0, 0, weight != 0 ? weight : HasStyle(style, FontStyle::Bold) ? FW_BOLD : FW_NORMAL,
                 HasStyle(style, FontStyle::Italic) ? TRUE : FALSE, HasStyle(style, FontStyle::Underline) ? TRUE : FALSE, FALSE, DEFAULT_CHARSET,
                 OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
                 Utf16(std::string(family)).c_str());
@@ -65,16 +66,17 @@ namespace headsup
     }
 
     bool GdiText::Rasterize(const char* text, const char* family, int pixelHeight, uint8_t style, int tracking,
-        int margin, Coverage& out)
+        int margin, Coverage& out, int weight)
     {
         out = Coverage{};
         if (const std::optional<GameFontVariant> game = GameFontVariantOf(family))
         {
-            if (!m_GameFont) return Rasterize(text, kDefaultFont, pixelHeight, style, tracking, margin, out);
-            out = GameFontRasterize(*m_GameFont, *game, text, pixelHeight, style, tracking, margin);
+            if (!m_GameFont) return Rasterize(text, kDefaultFont, pixelHeight, style, tracking, margin, out, weight);
+            const uint8_t drawn = weight >= kBoldFromWeight ? style | StyleBit(FontStyle::Bold) : style;
+            out = GameFontRasterize(*m_GameFont, *game, text, pixelHeight, drawn, tracking, margin);
             return true;
         }
-        const HDC dc = WithFont(family, pixelHeight, style, tracking);
+        const HDC dc = WithFont(family, pixelHeight, style, tracking, weight);
         if (dc == nullptr) return false;
         const std::wstring wide = Utf16(text);
         const auto length       = static_cast<int>(wide.size());

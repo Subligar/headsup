@@ -2421,6 +2421,14 @@ namespace headsup
                 form.Fade(!s.combatPopups);
                 form.FontDropdown(label.c_str(), s.combatPopupFont, c.plateFonts, tip, Word(c, WindowWord::Default));
                 break;
+            case SettingPiece::CombatPopupFontWeight:
+            {
+                form.Fade(!s.combatPopups);
+                int picked = static_cast<int>(std::ranges::find(kPopupFontWeights, s.combatPopupFontWeight) - std::begin(kPopupFontWeights));
+                OptionsDropdown(form, label, picked, c.layout.OptionsOf(e), tip);
+                s.combatPopupFontWeight = kPopupFontWeights[picked];
+                break;
+            }
             case SettingPiece::CombatPopupWords:
                 form.Fade(!s.combatPopups);
                 form.Switch(label.c_str(), s.combatPopupWords, tip);

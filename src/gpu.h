@@ -40,9 +40,10 @@ namespace headsup
     {
     public:
         // Text in a font family and its styles (FontStyle bits), white on clear, tracking pixels after each character
-        // and margin pixels around it; false when GDI could not draw or measure it.
+        // and margin pixels around it; false when GDI could not draw or measure it. A GDI weight (FW_THIN to FW_BLACK)
+        // overrides the Bold bit; 0 leaves it to the bit.
         bool Rasterize(const char* text, const char* family, int pixelHeight, uint8_t style, int tracking, int margin,
-            Coverage& out);
+            Coverage& out, int weight = 0);
         // The box Rasterize draws the text's letters in, set solid and before its margin, without drawing them; false
         // when GDI cannot measure it.
         bool Extent(const char* text, const char* family, int pixelHeight, uint8_t style, int& width, int& height);
@@ -63,11 +64,11 @@ namespace headsup
     private:
         // The device context with the font selected and tracking pixels after each character, or null when GDI made
         // neither.
-        HDC WithFont(std::string_view family, int pixelHeight, uint8_t style, int tracking);
+        HDC WithFont(std::string_view family, int pixelHeight, uint8_t style, int tracking, int weight = 0);
 
         std::optional<GameFontFace> m_GameFont;
         HDC m_Context = nullptr;
-        FrameCache<std::tuple<std::string, int, uint8_t>, HFONT> m_Fonts;
+        FrameCache<std::tuple<std::string, int, uint8_t, int>, HFONT> m_Fonts;
         std::map<std::tuple<std::string, int, std::string>, LineInk, std::less<>> m_Inks;
         uint32_t m_Frame = 0;
     };

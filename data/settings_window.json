@@ -291,6 +291,20 @@
           "name": "Appearance",
           "settings": [
             {"key": "combat-popup-font", "name": "Font", "tip": "The font the numbers are drawn in. Default: Marcellus SC."},
+            {
+              "key": "combat-popup-font-weight",
+              "name": "Font Weight",
+              "tip": "How thick the numbers' letters are. Most fonts, Marcellus SC among them, have only one weight, so Thin to Medium look the same and so do Semi-Bold to Black. Default: Regular.",
+              "options": [
+                {"name": "Thin"},
+                {"name": "Light"},
+                {"name": "Regular"},
+                {"name": "Medium"},
+                {"name": "Semi-Bold"},
+                {"name": "Bold"},
+                {"name": "Black"}
+              ]
+            },
             {"key": "combat-popup-size", "name": "Text Size", "tip": "How tall the numbers are up close, in pixels. Farther off they shrink, as the game's do. Default: 43 px."},
             {"key": "combat-popup-words", "name": "Detailed Miss", "tip": "Shows what a miss was: Evade, Parry, Shadow, Resist and the like. Turn this off to see the game's plain Miss for all of them. Default: On."},
             {"key": "combat-popup-labels", "name": "Show Labels", "tip": "Shows what an amount is: 20 MP, 300 TP, Drain 55. Turn this off to see the game's bare number. Default: On."},
