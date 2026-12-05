@@ -586,14 +586,9 @@ namespace headsup
             return built;
         }
 
-        // Where the game draws the frame's first popup: its image, depth buffer and the image's size.
-        void NoteCombatTarget()
+        // Popups go into target and depth, which are held, and the image's size.
+        void HoldCombatTarget(IDirect3DSurface8* target, IDirect3DSurface8* depth)
         {
-            if (g_CombatTarget != nullptr || g_Device == nullptr) return;
-            IDirect3DSurface8* target = nullptr;
-            IDirect3DSurface8* depth  = nullptr;
-            if (FAILED(g_Device->GetRenderTarget(&target)) || target == nullptr) return;
-            if (FAILED(g_Device->GetDepthStencilSurface(&depth))) depth = nullptr;
             D3DSURFACE_DESC desc{};
             g_CombatTarget = target;
             g_CombatDepth  = depth;
@@ -605,6 +600,17 @@ namespace headsup
             }
             g_CombatTargetWidth  = desc.Width;
             g_CombatTargetHeight = desc.Height;
+        }
+
+        // Where the game draws the frame's first popup: its image, depth buffer and the image's size.
+        void NoteCombatTarget()
+        {
+            if (g_CombatTarget != nullptr || g_Device == nullptr) return;
+            IDirect3DSurface8* target = nullptr;
+            IDirect3DSurface8* depth  = nullptr;
+            if (FAILED(g_Device->GetRenderTarget(&target)) || target == nullptr) return;
+            if (FAILED(g_Device->GetDepthStencilSurface(&depth))) depth = nullptr;
+            HoldCombatTarget(target, depth);
         }
 
         const NameOwner* FindOwner(uint32_t actor)
@@ -971,6 +977,14 @@ namespace headsup
         g_CombatTargetHeight = 0;
     }
 
+    void CombatTextHook::UseImage(IDirect3DSurface8* target, IDirect3DSurface8* depth)
+    {
+        if (g_CombatTarget != nullptr || target == nullptr) return;
+        target->AddRef();
+        if (depth != nullptr) depth->AddRef();
+        HoldCombatTarget(target, depth);
+    }
+
     void CombatTextHook::SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party) { g_PopupTies.SetYou(you, pet, party); }
     void CombatTextHook::SetFilter(const PopupFilter& filter) { g_PopupTies.SetFilter(filter); }
     void CombatTextHook::SetRightAway(bool on)
@@ -979,7 +993,7 @@ namespace headsup
         g_PopupTies.SetSpread(on);
     }
     void CombatTextHook::SetLife(double seconds) { g_PopupTies.SetLife(seconds); }
-    void CombatTextHook::SetSides(const PopupSides& sides) { g_PopupTies.SetSides(sides); }
+    void CombatTextHook::SetPlacements(const PopupPlacements& placements) { g_PopupTies.SetPlacements(placements); }
     void CombatTextHook::Sent(const SentAction& action) { g_SentActions.Put(action); }
 
     void CombatTextHook::SetStatuses(bool pop, std::span<const uint32_t> party)
@@ -995,7 +1009,7 @@ namespace headsup
     {
         if (!CanStartPopups()) return "the game's combat popup starts were not found";
         if (event.kind == 0 || event.kind > kPopupEffectCount) return "the game has no popup of that kind";
-        if (!g_PopupTies.Shows(event)) return "the Damage Numbers page's Show card hides it";
+        if (!g_PopupTies.Shows(event)) return "the Combat Text page's Visibility, Placement or Show settings hide it";
         const auto* handle    = reinterpret_cast<const uint8_t*>(g_PopupEffects[event.kind - 1]);
         const uint8_t* holder = Readable(handle, sizeof(void*)) ? ReadAt<const uint8_t*>(handle, 0) : nullptr;
         if (holder == nullptr || !Readable(holder, sizeof(void*))) return "the game's popup effect is not loaded";

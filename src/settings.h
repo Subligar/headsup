@@ -12,6 +12,7 @@
 #include "currencies.h"
 #include "dash_mark.h"
 #include "fonts.h"
+#include "guild_points.h"
 #include "icons.h"
 #include "ini_text.h"
 #include "magic_chance.h"
@@ -40,6 +41,9 @@ namespace headsup
     constexpr int kDefaultIconSize = 16;                 // pixels: the base icon size
     constexpr int kMaxPearlOutline = 300;                // percent of XIUI's: the linkpearl's outline
     constexpr int kMinNameRaise = 0, kMaxNameRaise = 40; // pixels
+    // Show Spell Reach: what a plate in an area spell's reach is multiplied by, 1 for none, over kSpellReachSteps.
+    constexpr float kMinSpellReachScale = 1.0f, kDefaultSpellReachScale = 1.25f, kMaxSpellReachScale = 2.0f;
+    constexpr int kSpellReachSteps = 20;
     constexpr const char* kDefaultFont = kMontserratSemiBold;
     constexpr const char* kBadgeFont   = kBarlowCondensed; // what badges were set in before they took the default font
     constexpr size_t kMaxFontName      = 31; // a Windows font name's longest, without its terminator
@@ -94,8 +98,8 @@ namespace headsup
         uint32_t targetDetection = kDefaultDetection; // Target: the senses its Detection part shows, by DetectionBit
         uint8_t targetShows  = kAllTargetShows; // the targets it shows for, by TargetShowBit
         int worldRoute       = 0;                    // World Info: its Tracked Ship, by TravelRoutes
-        int worldGuild       = 0;                    // its Tracked Guild, by GuildShops
-        bool supplyFlags     = true;                 // and a flag before each supply run in its Conquest card
+        int worldShop        = 0;                    // its Tracked Shop, by GuildShops
+        std::array<int, 2> worldTurnIns{kAutoGuild, kAutoGuild}; // its Tracked Guild 1 and 2: a guild id or kAutoGuild
         std::optional<PanelWidget> combine;          // shown right after it in its pill, with one popup (Combine)
         int linkPadding = 0; // pixels between it and the widget it combines with
         IconSide iconSide = IconSide::Left; // its icon's, for a widget with one (IconPartOf)
@@ -184,10 +188,13 @@ namespace headsup
     int NoticeSoundChoice(std::string_view key); // kNoSound for a key that is none of them
     constexpr int kCasePlaceWhole = 10000; // a placed Case's across and down count ten-thousandths of the screen
     constexpr int kMinCaseScale = 50, kDefaultCaseScale = 65, kMaxCaseScale = 200;         // percent
-    // Pixels tall where the game's number is close up, smaller farther off as the game's: the default is 80% of the game's.
-    constexpr int kMinCombatPopupSize = 10, kDefaultCombatPopupSize = 43, kMaxCombatPopupSize = 120;
+    // Pixels tall where the game's number is close up, smaller farther off as the game's.
+    constexpr int kMinCombatPopupSize = 10, kDefaultCombatPopupSize = 32, kMaxCombatPopupSize = 120;
     constexpr int kPopupFontWeights[] = {100, 300, 400, 500, 600, 700, 900}; // GDI's, Thin to Black
     constexpr int kDefaultPopupFontWeight = 400;
+    // Combat Popups: none at all, the game's own, or the game's drawn by HeadsUp.
+    enum class PopupMode : uint8_t { Hidden, Vanilla, HeadsUp };
+    constexpr int kPopupModeCount = 3;
     // What a combat popup is, each with its own color pick, in the Combat Popups card's order.
     enum class PopupType : uint8_t { Dealt, Taken, Recovery, Miss, Critical, Burst, Skillchain, Spell, Buff, Debuff };
     constexpr int kPopupTypeCount = 10;
@@ -206,6 +213,7 @@ namespace headsup
     // Whose numbers on an enemy show.
     enum class PopupActors : uint8_t { Yours, Party, Everyone };
     constexpr int kPopupActorsCount = 3;
+    // The Show card's and Visibility's: a popup pops only where both let it.
     struct PopupFilter
     {
         std::array<uint8_t, kPopupRowCount> shown = [] {
@@ -214,16 +222,31 @@ namespace headsup
             return all;
         }();
         PopupActors onEnemies = PopupActors::Everyone;
+        // On Self (you and your pet), On Mobs by You (you or your pet did it), On Mobs by Others, On Players.
+        bool onSelf = true, onMobsByYou = true, onMobsByOthers = true, onPlayers = true;
         bool operator==(const PopupFilter&) const = default;
     };
+    // Where a popup lands, by its Placement section: on you or your pet, on a mob, or on anyone else.
+    enum class PopupLanding : uint8_t { Self, Mobs, Players };
+    constexpr int kPopupLandingCount  = 3;
+    constexpr uint16_t kAllPopupTypes = (1u << kPopupTypeCount) - 1;
+    // A Placement section's: each kind's column, and the kinds that pop at all, a bit each by PopupType.
+    struct PopupPlacement
+    {
+        PopupSides sides = {PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right, PopupSide::Right,
+            PopupSide::Right, PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right};
+        uint16_t shown = kAllPopupTypes;
+        bool operator==(const PopupPlacement&) const = default;
+    };
+    using PopupPlacements = std::array<PopupPlacement, kPopupLandingCount>; // by PopupLanding
     // How high on its target's body a popup beside it starts: percent of the way from its feet to the top of its head.
     constexpr int kMaxCombatPopupHeight = 100, kDefaultCombatPopupHeight = 90;
     constexpr int kMaxCombatPopupNudge = 200; // pixels either way
     constexpr int kMaxCombatPopupSpread = 50, kDefaultCombatPopupSpread = 0; // pixels between a side column and the body
     constexpr int kMinCombatPopupOutline = 1, kDefaultCombatPopupOutline = 3, kMaxCombatPopupOutline = 10; // pixels
     // Seconds: how long a popup shows whole, then how long it takes to fade to clear.
-    constexpr float kMinCombatPopupDuration = 0.1f, kDefaultCombatPopupDuration = 0.4f, kMaxCombatPopupDuration = 5.0f;
-    constexpr float kMinCombatPopupFade = 0.1f, kDefaultCombatPopupFade = 0.4f, kMaxCombatPopupFade = 3.0f;
+    constexpr float kMinCombatPopupDuration = 0.1f, kDefaultCombatPopupDuration = 0.5f, kMaxCombatPopupDuration = 5.0f;
+    constexpr float kMinCombatPopupFade = 0.0f, kDefaultCombatPopupFade = 0.5f, kMaxCombatPopupFade = 3.0f;
 
     constexpr int kMaxHelpBarOffset = 4000; // pixels either way
     constexpr int kMinHelpBarWidth = 10, kDefaultHelpBarWidth = 50, kMaxHelpBarWidth = 100; // percent of the screen
@@ -313,19 +336,18 @@ namespace headsup
         bool fishCaseBackground = true;                                          // the tint over the whole screen
         int fishCaseAcross = kFishBarUnplaced, fishCaseDown = kFishBarUnplaced; // its middle, in ten-thousandths of the screen
         std::string fishBarLine = "${size|fish} $feeling";
-        bool combatPopups = true; // HeadsUp draws the game's damage, recovery and Miss popups in its own text
+        PopupMode combatPopupMode = PopupMode::HeadsUp;
         bool combatPopupWords = true; // a miss says what happened: Evade, Parry and the like
         bool combatPopupLabels = true; // MP, TP and drained amounts say what they are
         bool combatPopupCustomColors = true; // each kind takes its pick's color
         bool combatPopupSkillchainNames = true; // a skillchain's number comes with its name
-        bool combatPopupRightAway = true; // popups start as their result arrives, not at the hit
-        bool combatPopupStatuses = true; // and has the game pop each buff and debuff that lands, by name
+        bool combatPopupRightAway = false; // popups start as their result arrives, not at the hit
         std::string combatPopupFont; // empty for Marcellus SC
         int combatPopupFontWeight = kDefaultPopupFontWeight;
         int combatPopupSize         = kDefaultCombatPopupSize;
-        PopupSides combatPopupSides = {PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right, PopupSide::Right,
-            PopupSide::Right, PopupSide::Right, PopupSide::Right, PopupSide::Left, PopupSide::Right};
         PopupFilter combatPopupFilter;
+        PopupPlacements combatPopupPlacements{};
+        bool combatPopupMobsAsSelf = true, combatPopupPlayersAsSelf = true; // Same As Self: they use Self's placement
         int combatPopupHeight = kDefaultCombatPopupHeight;
         int combatPopupSpread = kDefaultCombatPopupSpread;
         int combatPopupY      = 0; // pixels up from where the side puts them
@@ -376,7 +398,7 @@ namespace headsup
         bool phTimersNameHidden = true; // and while the game's settings hide your name
         bool scaleWithDistance = true;  // sizes follow how far a name's owner is from you
         bool scaleCursor       = false; // the target cursor's size follows the distance too, apart from the names
-        bool growInReach       = true;  // a plate grows as the game grows its name in an area spell's reach
+        float spellReachScale  = kDefaultSpellReachScale; // a plate in an area spell's reach, times this
         std::vector<uint8_t> keepPointerKeys; // keys that set off a command without hiding the game's pointer
         CursorStyle cursorStyle = kDefaultCursorStyle;
         std::string cursorFile; // a File cursor's name in the cursors folder, without its extension

@@ -14,7 +14,6 @@ namespace headsup
         constexpr uint16_t kTargetSelf = 0x01, kTargetParty = 0x02, kTargetEnemy = 0x04, kTargetAlliance = 0x08;
         constexpr uint16_t kYourSide     = kTargetSelf | kTargetParty | kTargetAlliance;
         constexpr float kTenthsPerYalm   = 10.0f;
-        constexpr float kLeastReachGrowth = 1.25f;
         // The high half of a pick's action type: 4 for every spell, 2 for a weapon skill, 1 for an ability.
         constexpr uint8_t kMagicKind = 0x40, kKindMask = 0xF0;
     }
@@ -40,8 +39,8 @@ namespace headsup
         return lands && Distance(center, feet) <= static_cast<float>(area.radius) / kTenthsPerYalm;
     }
 
-    float ReachGrowth(float gameGrown, std::optional<bool> inSpellReach)
+    float ReachGrowth(float scale, float gameGrown, std::optional<bool> inSpellReach)
     {
-        return inSpellReach.value_or(gameGrown > 1.0f) ? std::max(kLeastReachGrowth, gameGrown) : 1.0f;
+        return inSpellReach.value_or(gameGrown > 1.0f) ? scale : 1.0f;
     }
 }

@@ -12,7 +12,7 @@
 
 namespace headsup
 {
-    // Screen pixels between the Damage Numbers page's columns.
+    // Screen pixels between the Combat Text page's columns.
     constexpr float kPopupColumnGap = 2.0f;
 
     // The combat popups' words as GDI text inside an edge, in textures shared by every popup that shows the same
@@ -23,9 +23,9 @@ namespace headsup
     public:
         // Into the scene image, toX by toY times the screen, inside the caller's saved states, in the font at a GDI
         // weight, the edge reaching edge screen pixels around the letters in outlineColor (opaque ARGB), over columns
-        // in a faint white.
+        // in a faint white, grown to hold the words on you (FitColumns) until there are no columns.
         void Draw(IDirect3DDevice8* device, const std::vector<ShownCombatPopup>& popups, const std::string& font, int weight,
-            int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns);
+            int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns, uint32_t you);
         // Once GDI or Direct3D refused a texture: nothing more is drawn until HeadsUp reloads.
         bool Failed() const { return m_Failed; }
         // What was refused, once.
@@ -49,6 +49,7 @@ namespace headsup
         FrameCache<std::tuple<std::string, int, std::string, uint32_t, int, int, uint32_t>, Texture> m_Textures;
         IDirect3DTexture8* m_White = nullptr; // one opaque white pixel, under the columns' tint
         float m_WhiteU = 0.0f, m_WhiteV = 0.0f;
+        ColumnGrowths m_Grown{};
         uint32_t m_Frame = 0;
         bool m_Failed    = false;
         std::string m_Failure;

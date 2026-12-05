@@ -31,7 +31,7 @@ namespace headsup
         VanillaUi,
         Notifications,
         TargetCursor,
-        DamageNumbers,
+        CombatText,
         Credits,
         Extra, // a developer build's own page, in no layout file
     };

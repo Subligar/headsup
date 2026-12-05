@@ -53,6 +53,11 @@ namespace headsup
         constexpr int kWholeAbsorb = 100; // percent
         constexpr int kForecastDays = 5, kForecastColumns = 4;
         constexpr int kWorldGuildColumns   = 3; // a shop open or closed, when that changes, and who and where
+        // A shop's two lines in World Info's Guilds card, and as many shops as the turn-ins beside them are tall: their
+        // 8 ranks and their header.
+        constexpr size_t kShopLines = 2, kShopsShown = (kExpert - kNovice + 2) / kShopLines;
+        // Today's turn-ins' reset turns amber under this long away, and red under the second.
+        constexpr double kResetSoonSeconds = 2 * kSecondsPerHour, kResetNearSeconds = kSecondsPerHour;
         constexpr int kZoneRollColumns     = 3; // a zone, and its chance of the element today and tomorrow
         constexpr int kTurnInColumns       = 6; // a rank, its item and its points, its high quality's, and the most a day
         constexpr int kSupplyColumns       = 2; // a region's name, and its supply run's flag and word
@@ -934,8 +939,54 @@ namespace headsup
             return popup;
         }
 
-        // What World Info can tell, a part each: the Tracked Ship's next sailing and the Tracked Guild's hours, each its
-        // name and then its countdown in parentheses, and each nation's crest and how many regions it holds.
+        // A rank's item and its high quality: the one Phoenix's recipes make at high quality, or for one they do not
+        // name, the +1, or else the one worth more, or else the second.
+        struct RankTurnIn
+        {
+            const GuildTurnIn* item = nullptr;
+            const GuildTurnIn* high = nullptr;
+        };
+        std::vector<RankTurnIn> ByRank(const std::vector<GuildTurnIn>& turnIns)
+        {
+            const auto plusOne = [](const GuildTurnIn& t) { return t.itemName.ends_with(" +1"); };
+            std::vector<RankTurnIn> ranks;
+            for (const GuildTurnIn& turnIn : turnIns)
+            {
+                const auto same = std::ranges::find_if(ranks, [&](const RankTurnIn& r) { return r.item->rank == turnIn.rank; });
+                if (same == ranks.end())
+                    ranks.push_back(RankTurnIn{&turnIn});
+                else if (same->high == nullptr)
+                {
+                    const bool known = HighQualityTurnIn(turnIn.item) || HighQualityTurnIn(same->item->item);
+                    const bool high  = known ? HighQualityTurnIn(turnIn.item)
+                                             : plusOne(turnIn) || (!plusOne(*same->item) && turnIn.points >= same->item->points);
+                    if (high)
+                        same->high = &turnIn;
+                    else
+                    {
+                        same->high = same->item;
+                        same->item = &turnIn;
+                    }
+                }
+            }
+            return ranks;
+        }
+
+        // The rank's entry a crafter of craftRank is asked for today; none when the table has none.
+        const RankTurnIn* AskedOf(const std::vector<RankTurnIn>& ranks, uint8_t craftRank, int64_t unixMs)
+        {
+            const uint8_t asked = AskedRank(craftRank, unixMs);
+            const auto rank     = std::ranges::find_if(ranks, [&](const RankTurnIn& r) { return r.item->rank == asked; });
+            return rank == ranks.end() ? nullptr : &*rank;
+        }
+
+        std::string TurnInName(const GuildTurnIn& t) { return t.itemName.empty() ? "Item " + std::to_string(t.item) : t.itemName; }
+
+        std::string TurnInPoints(int points) { return Grouped(static_cast<uint64_t>(std::max(points, 0))); }
+
+        // What World Info can tell, a part each: the Tracked Ship's next sailing and the Tracked Shop's hours, each its
+        // name and then its countdown in parentheses; each Tracked Guild's item your rank is asked for today, its picture
+        // and name and then its points; and each nation's crest and how many regions it holds.
         std::vector<PartContent> WorldParts(const BarState& state, const WidgetOptions& o, WidgetContent& base)
         {
             base.hasPopup = true;
@@ -951,10 +1002,28 @@ namespace headsup
                 return name;
             };
             const TravelRoute& route = TravelRoutes()[static_cast<size_t>(o.worldRoute)];
-            const GuildShop& shop    = GuildShops()[static_cast<size_t>(o.worldGuild)];
+            const GuildShop& shop    = GuildShops()[static_cast<size_t>(o.worldShop)];
             std::vector<PartContent> parts{
                 {WidgetPart::WorldShip, told(ListOf(Text(route.name)), SailingText(route, state.unixMs))},
-                {WidgetPart::WorldGuild, told(ListOf(Text(shop.guild)), GuildText(shop, state.unixMs))}};
+                {WidgetPart::WorldShop, told(ListOf(Text(shop.guild)), GuildText(shop, state.unixMs))}};
+            for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
+            {
+                const auto part = static_cast<WidgetPart>(static_cast<int>(WidgetPart::WorldTurnIn1) + static_cast<int>(n));
+                std::vector<Span> turnIn;
+                if (state.crafts && state.turnIns)
+                {
+                    const int guild = o.worldTurnIns[n] == kAutoGuild ? AutoGuild(*state.crafts, static_cast<int>(n)) : o.worldTurnIns[n];
+                    const std::vector<RankTurnIn> ranks = ByRank(state.turnIns->guilds[static_cast<size_t>(guild)]);
+                    if (const RankTurnIn* rank = AskedOf(ranks, (*state.crafts)[static_cast<size_t>(guild)].rank, state.unixMs))
+                    {
+                        Span mark = Text("");
+                        mark.item = rank->item->item;
+                        turnIn    = told(ListOf(std::move(mark), Text(TurnInName(*rank->item))),
+                            ListOf(Text(TurnInPoints(rank->item->points) + (rank->high ? "/" + TurnInPoints(rank->high->points) : ""))));
+                    }
+                }
+                parts.push_back({part, std::move(turnIn)});
+            }
             for (int n = 0; n < kContenderNations; ++n)
             {
                 const auto nation = static_cast<Nation>(static_cast<int>(Nation::SanDoria) + n);
@@ -1064,46 +1133,19 @@ namespace headsup
             return section;
         }
 
-        // A rank's item and its high quality: the one Phoenix's recipes make at high quality, or for one they do not
-        // name, the +1, or else the one worth more, or else the second.
-        struct RankTurnIn
-        {
-            const GuildTurnIn* item = nullptr;
-            const GuildTurnIn* high = nullptr;
-        };
-        std::vector<RankTurnIn> ByRank(const std::vector<GuildTurnIn>& turnIns)
-        {
-            const auto plusOne = [](const GuildTurnIn& t) { return t.itemName.ends_with(" +1"); };
-            std::vector<RankTurnIn> ranks;
-            for (const GuildTurnIn& turnIn : turnIns)
-            {
-                const auto same = std::ranges::find_if(ranks, [&](const RankTurnIn& r) { return r.item->rank == turnIn.rank; });
-                if (same == ranks.end())
-                    ranks.push_back(RankTurnIn{&turnIn});
-                else if (same->high == nullptr)
-                {
-                    const bool known = HighQualityTurnIn(turnIn.item) || HighQualityTurnIn(same->item->item);
-                    const bool high  = known ? HighQualityTurnIn(turnIn.item)
-                                             : plusOne(turnIn) || (!plusOne(*same->item) && turnIn.points >= same->item->points);
-                    if (high)
-                        same->high = &turnIn;
-                    else
-                    {
-                        same->high = same->item;
-                        same->item = &turnIn;
-                    }
-                }
-            }
-            return ranks;
-        }
-
         // A craft guild's turn-ins today, from Phoenix's site, under a line of their own beside the shops: the item each
         // rank from Novice to Expert is asked for today and its high quality, each with its picture and its points, and
         // the most a day, your rank starred and lit; until the site answers, a line saying so.
         std::vector<PopupRow> TurnIns(const BarState& state, int craft, const std::string& guild)
         {
-            std::vector<PopupRow> rows = ListOf(LineOf("Today's Turn-Ins", Tone::Heading));
-            rows.front().beside = true;
+            const double reset = SecondsToDailyReset(state.unixMs);
+            const std::string resets = " (resets in " + Countdown(reset) + ")";
+            PopupRow heading{RowKind::Line, 0, {Cell(ListOf(Text("Today's Turn-ins", Tone::Heading),
+                                                   reset < kResetNearSeconds ? Colored(resets, kAlarmColor)
+                                                   : reset < kResetSoonSeconds ? Colored(resets, kWarningColor)
+                                                                               : Text(resets, Tone::Heading)))}};
+            heading.beside = true;
+            std::vector<PopupRow> rows = ListOf(std::move(heading));
             if (state.turnIns == nullptr)
             {
                 PopupRow waiting = LineOf(state.turnInsFailed ? "phoenix-xi.com did not answer; trying again soon"
@@ -1121,21 +1163,18 @@ namespace headsup
             ScrollsBy(grid, state, "Guilds/" + guild + "/Turn-ins");
             for (const char* heading : {"Rank", "NQ Item", "Points", "HQ Item", "Points", "Max Points"})
                 grid.cells.push_back(Cell(Text(heading, Tone::Dim)));
-            const auto figure = [](int value) { return Grouped(static_cast<uint64_t>(std::max(value, 0))); };
             for (uint8_t craftRank = kNovice; craftRank <= kExpert; ++craftRank)
             {
-                const uint8_t asked = AskedRank(craftRank, state.unixMs);
-                const auto rank = std::ranges::find_if(ranks, [&](const RankTurnIn& r) { return r.item->rank == asked; });
-                if (rank == ranks.end()) continue;
+                const RankTurnIn* rank = AskedOf(ranks, craftRank, state.unixMs);
+                if (rank == nullptr) continue;
                 const GuildTurnIn& item = *rank->item;
                 const GuildTurnIn* high = rank->high;
                 const bool yours =
-                    state.crafts && std::clamp((*state.crafts)[static_cast<size_t>(craft)], kNovice, kExpert) == craftRank;
+                    state.crafts && std::clamp((*state.crafts)[static_cast<size_t>(craft)].rank, kNovice, kExpert) == craftRank;
                 // An item with its picture; a rank without a high quality has its cells empty.
                 const auto named = [&](const GuildTurnIn* t) {
                     if (t == nullptr) return PopupCell{};
-                    PopupCell cell = Cell(Text(t->itemName.empty() ? "Item " + std::to_string(t->item) : t->itemName,
-                        yours ? Tone::Heading : Tone::Normal));
+                    PopupCell cell = Cell(Text(TurnInName(*t), yours ? Tone::Heading : Tone::Normal));
                     cell.item = t->item;
                     return cell;
                 };
@@ -1143,11 +1182,11 @@ namespace headsup
                 level.star      = yours;
                 grid.cells.push_back(std::move(level));
                 grid.cells.push_back(named(&item));
-                grid.cells.push_back(Cell(Text(figure(item.points))));
+                grid.cells.push_back(Cell(Text(TurnInPoints(item.points))));
                 grid.cells.push_back(named(high));
-                grid.cells.push_back(high ? Cell(Text(figure(high->points))) : PopupCell{});
-                grid.cells.push_back(Cell(Text(figure(item.maxPoints) +
-                                                   (high && high->maxPoints != item.maxPoints ? " [" + figure(high->maxPoints) + "]" : ""),
+                grid.cells.push_back(high ? Cell(Text(TurnInPoints(high->points))) : PopupCell{});
+                grid.cells.push_back(Cell(Text(TurnInPoints(item.maxPoints) +
+                                                   (high && high->maxPoints != item.maxPoints ? " [" + TurnInPoints(high->maxPoints) + "]" : ""),
                     Tone::Dim)));
             }
             rows.push_back(std::move(grid));
@@ -1250,7 +1289,7 @@ namespace headsup
 
         // The regions each nation holds, a tab each in two rows of two, yours first and picked each time the popup
         // opens. Your nation's say which outposts you have run supplies to, as far as overseers told.
-        PopupSection ConquestSection(const BarState& state, bool flags)
+        PopupSection ConquestSection(const BarState& state)
         {
             PopupSection conquest =
                 Section(CardKind::WorldConquest, "Conquest (Next Tally in " + Countdown(SecondsToTally(state.unixMs)) + ")");
@@ -1291,11 +1330,8 @@ namespace headsup
                         if (!runs || ran)
                         {
                             run.text = ListOf(!runs ? Text("Unavailable", Tone::Dim) : *ran ? Text("Complete", Tone::Dim) : Text("Available"));
-                            if (flags)
-                            {
-                                run.icon = Icon::Flag;
-                                run.tint = Colored("", !runs ? kSupplyUnavailableColor : *ran ? kSupplyDoneColor : kSupplyToDoColor);
-                            }
+                            run.icon = Icon::Flag;
+                            run.tint = Colored("", !runs ? kSupplyUnavailableColor : *ran ? kSupplyDoneColor : kSupplyToDoColor);
                         }
                         grid.cells.push_back(std::move(run));
                     }
@@ -1330,11 +1366,16 @@ namespace headsup
             grid.cells.push_back(std::move(time));
         }
 
+        Span ShopNow(const GuildHours& hours)
+        {
+            return Text(hours.open ? "Open" : hours.holiday ? "Holiday" : "Closed", hours.open ? Tone::Normal : Tone::Dim);
+        }
+
         // A guild shop's row of an hours grid: open or closed against when that changes, then where.
         void AddShopHours(PopupRow& grid, const GuildShop& shop, int64_t unixMs, std::vector<Span> where)
         {
             const GuildHours hours = GuildAt(shop, unixMs);
-            PopupCell now = Cell(Text(hours.open ? "Open" : hours.holiday ? "Holiday" : "Closed", hours.open ? Tone::Normal : Tone::Dim));
+            PopupCell now = Cell(ShopNow(hours));
             now.align = Align::Right;
             PopupCell change = Cell(Text((hours.open ? "closes in " : "opens in ") + Countdown(hours.changeIn)));
             change.align = Align::Center;
@@ -1345,11 +1386,11 @@ namespace headsup
         Span ShopPlace(const GuildShop& shop) { return Text(std::string(shop.shops) + ", " + shop.zone, Tone::Dim); }
 
         // The Conquest card, Travel and the Calendar in a column beside it, and Guilds under them all.
-        PopupContent WorldPopup(const BarState& state, const WidgetOptions& o)
+        PopupContent WorldPopup(const BarState& state)
         {
             PopupContent popup;
             popup.title = ListOf(Text("World Info"));
-            popup.sections.push_back(ConquestSection(state, o.supplyFlags));
+            popup.sections.push_back(ConquestSection(state));
             {
                 // A tab for each kind of ship, its routes together in the data.
                 PopupSection travel = Section(CardKind::WorldTravel, "Travel");
@@ -1390,8 +1431,9 @@ namespace headsup
                 popup.sections.push_back(std::move(calendar));
             }
             {
-                // A tab for each guild, its shops together in the data: each shop's hours in columns, open or closed
-                // against when that changes and where, then a craft's turn-ins.
+                // A tab for each guild, its shops together in the data: each shop on two lines, who and where over
+                // open or closed and when that changes, in a list as tall as the turn-ins beside it; then a craft's
+                // turn-ins.
                 PopupSection guilds = Section(CardKind::WorldGuilds, "Guilds");
                 const std::span<const GuildShop> shops = GuildShops();
                 for (size_t first = 0, last = 0; first < shops.size(); first = last)
@@ -1399,12 +1441,22 @@ namespace headsup
                     for (last = first; last < shops.size() && std::string_view(shops[last].guild) == shops[first].guild; ++last) {}
                     PopupTab guild{Text(shops[first].guild), {}};
                     guild.rows.push_back(LineOf("Shop Hours", Tone::Heading));
-                    PopupRow grid = Grid(kWorldGuildColumns, (last - first) * kWorldGuildColumns);
-                    grid.nested   = true;
                     for (size_t i = first; i < last; ++i)
-                        AddShopHours(grid, shops[i], state.unixMs, ListOf(ShopPlace(shops[i])));
-                    ScrollsBy(grid, state, guilds.heading + "/" + shops[first].guild);
-                    guild.rows.push_back(std::move(grid));
+                    {
+                        const GuildHours hours = GuildAt(shops[i], state.unixMs);
+                        PopupRow shop = Grid(1, kShopLines);
+                        shop.nested   = true;
+                        shop.stacked  = true;
+                        shop.cells.push_back(Cell(Text(std::string(shops[i].shops) + ", " + shops[i].zone)));
+                        // RmlUi drops a span of spaces alone: the space goes with the parenthesis.
+                        shop.cells.push_back(Cell(ShopNow(hours)));
+                        shop.cells.back().text.push_back(
+                            Text(std::string(hours.open ? " (closes in " : " (opens in ") + Countdown(hours.changeIn) + ")", Tone::Dim));
+                        guild.rows.push_back(std::move(shop));
+                    }
+                    PopupRow& top = guild.rows[1];
+                    ScrollsBy(top, state, guilds.heading + "/" + shops[first].guild);
+                    top.most = kShopsShown;
                     if (const std::optional<int> craft = CraftGuildNamed(shops[first].guild))
                         for (PopupRow& row : TurnIns(state, *craft, shops[first].guild))
                             guild.rows.push_back(std::move(row));
@@ -1883,6 +1935,15 @@ namespace headsup
         return shown;
     }
 
+    bool TurnInsShown(const Settings& settings, const std::vector<PanelWidget>& showing)
+    {
+        bool shown = AnyCopyShown(settings, BarWidget::World) || PopupShows(settings, showing, BarWidget::World);
+        EachShownCopy(settings, BarWidget::World, [&](const WidgetOptions& o) {
+            shown = shown || PartOn(o.design, WidgetPart::WorldTurnIn1) || PartOn(o.design, WidgetPart::WorldTurnIn2);
+        });
+        return shown;
+    }
+
     bool PopupShows(const Settings& settings, const std::vector<PanelWidget>& shown, BarWidget widget)
     {
         const PanelGroups panel = Panel(settings);
@@ -2340,7 +2401,7 @@ namespace headsup
             return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, OwnPalette(settings),
                 ScrolledBy(state, kBuffsKey), ScrolledBy(state, kDebuffsKey));
         case BarWidget::World:
-            return WorldPopup(state, o);
+            return WorldPopup(state);
         case BarWidget::Settings:
         case BarWidget::PhTimers:
         case BarWidget::Update: break;

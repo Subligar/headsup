@@ -56,7 +56,7 @@ phTimersInvisible=false
 phTimersNameHidden=false
 scaleWithDistance=false
 scaleCursor=true
-growInReach=false
+spellReachScale=1.5000
 fontBold=true
 nameGlow=false
 glowOffWhenFighting=false
@@ -334,7 +334,7 @@ helpBarY=8.0000
         s.scaleWithDistance = false;
         s.opacity.notTargeted = 40; // untargetedOpacity
         s.scaleCursor       = true; // apart from the names': a dropped key would take theirs
-        s.growInReach       = false;
+        s.spellReachScale   = 1.5f;
         s.cursorStyle = CursorStyle::Vanilla; // the cursor was switched off
         s.pointerIcon    = PointerIcon::Chocobo;
         s.fixPointer     = false;
@@ -3080,17 +3080,6 @@ TEST(the_job_widgets_rate_and_chain_alignments_are_kept)
     CHECK(LoadSettings(store).Widget(BarWidget::Job).chainAlign == Align::Left);
 }
 
-TEST(the_world_info_widgets_supply_run_flags_are_on_and_kept_off)
-{
-    Settings s;
-    CHECK(s.Widget(BarWidget::World).supplyFlags);
-    s.Widget(BarWidget::World).supplyFlags = false;
-    MapStore store;
-    SaveSettings(s, store);
-    CHECK_EQ(store.values["supplyFlags"], "false");
-    CHECK(!LoadSettings(store).Widget(BarWidget::World).supplyFlags);
-}
-
 TEST(the_zone_widgets_show_zone_id_in_header_is_kept)
 {
     Settings s;
@@ -3233,23 +3222,40 @@ TEST(the_world_info_widget_keeps_its_picks_by_name)
     CHECK(!world.on);
     world.on         = true;
     world.worldRoute = 3;
-    world.worldGuild = 5;
-    world.design     = DesignFrom(BarWidget::World, "guild bastok | -ship -rse -moon -sandoria -windurst -beastmen");
+    world.worldShop  = 5;
+    world.design     = DesignFrom(BarWidget::World, "shop bastok | -ship -rse -moon -sandoria -windurst -beastmen");
     MapStore store;
     SaveSettings(s, store);
     CHECK(LoadSettings(store).Widget(BarWidget::World) == world);
     // Its picks are saved by what players read, so a refresh that adds a route keeps the one picked.
     CHECK_EQ(store.values["barWorldRoute"], TravelRoutes()[3].name);
-    CHECK_EQ(store.values["barWorldGuild"], GuildShops()[5].shops);
+    CHECK_EQ(store.values["barWorldShop"], GuildShops()[5].shops);
     // A name no longer in the data leaves the default.
     store.values["barWorldRoute"] = "Jeuno to Mars";
     CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldRoute, 0);
     // The window relies on Clamp to keep its picks inside the tables.
     world.worldRoute = 999;
-    world.worldGuild = -1;
+    world.worldShop  = -1;
     const Settings bounded       = Clamp(s);
     const WidgetOptions& clamped = bounded.Widget(BarWidget::World);
-    CHECK(clamped.worldRoute == 0 && clamped.worldGuild == 0);
+    CHECK(clamped.worldRoute == 0 && clamped.worldShop == 0);
+}
+
+TEST(the_world_info_widgets_tracked_guilds_start_on_auto_and_are_kept_by_the_guilds_name)
+{
+    Settings s;
+    WidgetOptions& world = s.Widget(BarWidget::World);
+    CHECK((world.worldTurnIns == std::array{kAutoGuild, kAutoGuild}));
+    world.worldTurnIns = {kAutoGuild, 7};
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["barWorldTurnIn1"], "auto");
+    CHECK_EQ(store.values["barWorldTurnIn2"], "Alchemy");
+    CHECK(LoadSettings(store).Widget(BarWidget::World) == world);
+    store.values["barWorldTurnIn2"] = "Tenshodo";
+    CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldTurnIns[1], kAutoGuild);
+    world.worldTurnIns = {-2, kCraftGuilds};
+    CHECK((Clamp(s).Widget(BarWidget::World).worldTurnIns == std::array{kAutoGuild, kAutoGuild}));
 }
 
 TEST(the_fishing_bar_keeps_its_fish_stamina_width_and_place)
@@ -3523,22 +3529,31 @@ TEST(a_created_widget_is_named_by_its_number_keeps_its_name_and_a_clone_gets_one
     CHECK_EQ(s.Widget(clone).name, std::string(kCreatedWidgetName) + " 3");
 }
 
-TEST(combat_popups_are_on_in_their_default_font_at_43_pixels_until_changed)
+TEST(combat_popups_are_headsups_in_their_default_font_at_32_pixels_until_changed)
 {
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
-    CHECK(fresh.combatPopups && fresh.combatPopupFont.empty() && fresh.combatPopupSize == 43);
+    CHECK(fresh.combatPopupMode == PopupMode::HeadsUp && fresh.combatPopupFont.empty() && fresh.combatPopupSize == 32);
     MapStore store;
-    store.values["combatPopups"]        = "false";
+    store.values["combatPopupMode"]     = "vanilla";
     store.values["combatPopupFont"]     = "Arial";
     store.values["combatPopupTextSize"] = "60";
     store.values["combatPopupSize"]     = "150"; // the old percent is no longer read
     const Settings s = LoadSettings(store);
-    CHECK(!s.combatPopups && s.combatPopupFont == "Arial" && s.combatPopupSize == 60);
+    CHECK(s.combatPopupMode == PopupMode::Vanilla && s.combatPopupFont == "Arial" && s.combatPopupSize == 60);
     MapStore saved;
     SaveSettings(s, saved);
     const Settings back = LoadSettings(saved);
-    CHECK(!back.combatPopups && back.combatPopupFont == "Arial" && back.combatPopupSize == 60);
+    CHECK(back.combatPopupMode == PopupMode::Vanilla && back.combatPopupFont == "Arial" && back.combatPopupSize == 60);
+    store.values["combatPopupMode"] = "hidden";
+    MapStore hidden;
+    SaveSettings(LoadSettings(store), hidden);
+    CHECK(LoadSettings(hidden).combatPopupMode == PopupMode::Hidden);
+    store.values["combatPopupMode"] = "loud";
+    CHECK(LoadSettings(store).combatPopupMode == PopupMode::HeadsUp);
+    store.values.erase("combatPopupMode");
+    store.values["combatPopups"] = "false"; // the old switch is no longer read
+    CHECK(LoadSettings(store).combatPopupMode == PopupMode::HeadsUp);
     store.values["combatPopupTextSize"] = "999";
     CHECK_EQ(LoadSettings(store).combatPopupSize, 120);
     store.values["combatPopupTextSize"] = "7";
@@ -3602,6 +3617,65 @@ TEST(a_damage_number_rows_targets_and_whose_count_on_enemies_save_and_load)
     CHECK(LoadSettings(store).combatPopupFilter.onEnemies == PopupActors::Everyone);
 }
 
+TEST(each_visibility_toggle_is_on_until_switched_off_and_saves)
+{
+    using Toggle = bool PopupFilter::*;
+    const std::pair<const char*, Toggle> toggles[] = {{"combatPopupOnSelf", &PopupFilter::onSelf},
+        {"combatPopupOnMobsByYou", &PopupFilter::onMobsByYou}, {"combatPopupOnMobsByOthers", &PopupFilter::onMobsByOthers},
+        {"combatPopupOnPlayers", &PopupFilter::onPlayers}};
+    MapStore empty;
+    const Settings fresh = LoadSettings(empty);
+    for (const auto& [key, field] : toggles)
+    {
+        CHECK(fresh.combatPopupFilter.*field);
+        MapStore store;
+        store.values[key] = "false";
+        const Settings s = LoadSettings(store);
+        CHECK(!(s.combatPopupFilter.*field));
+        MapStore saved;
+        SaveSettings(s, saved);
+        CHECK(LoadSettings(saved).combatPopupFilter == s.combatPopupFilter);
+    }
+}
+
+TEST(each_placement_shows_every_kind_until_one_is_switched_off_and_mobs_and_players_follow_self_until_set_apart)
+{
+    MapStore empty;
+    const Settings fresh = LoadSettings(empty);
+    for (const PopupPlacement& placement : fresh.combatPopupPlacements)
+        CHECK(placement.shown == 0x3FF && placement.sides == fresh.combatPopupPlacements[0].sides);
+    CHECK(fresh.combatPopupMobsAsSelf && fresh.combatPopupPlayersAsSelf);
+    MapStore store;
+    store.values["combatPopupShown"]          = "3F7"; // all but Miss
+    store.values["combatPopupMobShown"]       = "FFFF"; // bits past Debuffs are dropped
+    store.values["combatPopupPlayerShown"]    = "zz"; // no number: the default
+    store.values["combatPopupMobColumns"]     = "dealt buff | spell recovery dealt chocobo | ";
+    store.values["combatPopupMobsAsSelf"]     = "false";
+    store.values["combatPopupPlayersAsSelf"]  = "false";
+    store.values["combatPopupPlayerColumns"]  = " | miss | ";
+    const Settings s = LoadSettings(store);
+    const auto placed = [&](PopupLanding place) { return s.combatPopupPlacements[static_cast<size_t>(place)]; };
+    CHECK(placed(PopupLanding::Self).shown == 0x3F7 && placed(PopupLanding::Mobs).shown == 0x3FF && placed(PopupLanding::Players).shown == 0x3FF);
+    CHECK(placed(PopupLanding::Self).sides == fresh.combatPopupPlacements[0].sides);
+    const PopupSides& mobs = placed(PopupLanding::Mobs).sides;
+    CHECK(mobs[static_cast<size_t>(PopupType::Dealt)] == PopupSide::Left && mobs[static_cast<size_t>(PopupType::Spell)] == PopupSide::Middle &&
+          mobs[static_cast<size_t>(PopupType::Taken)] == PopupSide::Right);
+    CHECK(placed(PopupLanding::Players).sides[static_cast<size_t>(PopupType::Miss)] == PopupSide::Middle);
+    CHECK(!s.combatPopupMobsAsSelf && !s.combatPopupPlayersAsSelf);
+    MapStore saved;
+    SaveSettings(s, saved);
+    CHECK(saved.values["combatPopupShown"] == "3F7");
+    const Settings back = LoadSettings(saved);
+    CHECK(back.combatPopupPlacements == s.combatPopupPlacements && !back.combatPopupMobsAsSelf && !back.combatPopupPlayersAsSelf);
+}
+
+TEST(the_show_status_effects_switch_is_gone)
+{
+    MapStore saved;
+    SaveSettings(Settings{}, saved);
+    CHECK(!saved.values.contains("combatPopupStatuses"));
+}
+
 TEST(each_combat_popup_type_takes_the_games_color_until_picked_and_its_pick_saves)
 {
     MapStore empty;
@@ -3647,7 +3721,7 @@ TEST(buffs_and_recovery_pop_in_the_left_column_the_rest_in_the_right_spread_and_
     {
         const auto type = static_cast<PopupType>(t);
         const bool left = type == PopupType::Buff || type == PopupType::Recovery;
-        CHECK(fresh.combatPopupSides[static_cast<size_t>(t)] == (left ? PopupSide::Left : PopupSide::Right));
+        CHECK(fresh.combatPopupPlacements[0].sides[static_cast<size_t>(t)] == (left ? PopupSide::Left : PopupSide::Right));
     }
     CHECK(fresh.combatPopupSpread == 0 && fresh.combatPopupY == 0);
     MapStore store;
@@ -3655,7 +3729,7 @@ TEST(buffs_and_recovery_pop_in_the_left_column_the_rest_in_the_right_spread_and_
     store.values["combatPopupSpread"]  = "35";
     store.values["combatPopupY"]       = "45";
     const Settings s = LoadSettings(store);
-    const auto side  = [](const Settings& in, PopupType type) { return in.combatPopupSides[static_cast<size_t>(type)]; };
+    const auto side  = [](const Settings& in, PopupType type) { return in.combatPopupPlacements[0].sides[static_cast<size_t>(type)]; };
     CHECK(side(s, PopupType::Dealt) == PopupSide::Left && side(s, PopupType::Buff) == PopupSide::Left);
     CHECK(side(s, PopupType::Spell) == PopupSide::Middle && side(s, PopupType::Recovery) == PopupSide::Middle);
     CHECK(side(s, PopupType::Taken) == PopupSide::Right && side(s, PopupType::Debuff) == PopupSide::Right);
@@ -3664,7 +3738,7 @@ TEST(buffs_and_recovery_pop_in_the_left_column_the_rest_in_the_right_spread_and_
     SaveSettings(s, saved);
     CHECK(saved.values["combatPopupColumns"] == "dealt buff | recovery spell | taken miss critical burst skillchain debuff");
     const Settings back = LoadSettings(saved);
-    CHECK(back.combatPopupSides == s.combatPopupSides && back.combatPopupSpread == 35 && back.combatPopupY == 45);
+    CHECK(back.combatPopupPlacements == s.combatPopupPlacements && back.combatPopupSpread == 35 && back.combatPopupY == 45);
     SaveSettings(fresh, saved);
     CHECK(saved.values["combatPopupColumns"] == "recovery buff |  | dealt taken miss critical burst skillchain spell debuff");
     store.values["combatPopupSpread"] = "999";
@@ -3678,7 +3752,7 @@ TEST(the_combat_popups_outline_duration_and_fade_are_pixels_and_seconds_and_they
 {
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
-    CHECK(fresh.combatPopupOutline == 3 && fresh.combatPopupDuration == 0.4f && fresh.combatPopupFade == 0.4f &&
+    CHECK(fresh.combatPopupOutline == 3 && fresh.combatPopupDuration == 0.5f && fresh.combatPopupFade == 0.5f &&
           ToArgb(fresh.combatPopupOutlineColor) == 0xFF000000u);
     MapStore store;
     store.values["combatPopupOutline"]       = "5";
@@ -3700,6 +3774,14 @@ TEST(the_combat_popups_outline_duration_and_fade_are_pixels_and_seconds_and_they
     store.values["combatPopupFade"]     = "99";
     const Settings clamped = LoadSettings(store);
     CHECK(clamped.combatPopupOutline == 10 && clamped.combatPopupDuration == 0.1f && clamped.combatPopupFade == 3.0f);
+    store.values["combatPopupFade"] = "0";
+    const Settings instant = LoadSettings(store);
+    CHECK_EQ(instant.combatPopupFade, 0.0f);
+    MapStore instantSaved;
+    SaveSettings(instant, instantSaved);
+    CHECK_EQ(LoadSettings(instantSaved).combatPopupFade, 0.0f);
+    store.values["combatPopupFade"] = "-1";
+    CHECK_EQ(LoadSettings(store).combatPopupFade, 0.0f);
 }
 
 TEST(popups_beside_their_target_start_near_its_head_until_their_start_height_is_set_and_it_saves)
@@ -3719,26 +3801,12 @@ TEST(popups_beside_their_target_start_near_its_head_until_their_start_height_is_
     CHECK_EQ(LoadSettings(store).combatPopupHeight, 0);
 }
 
-TEST(status_popups_are_on_until_switched_off_and_the_switch_saves)
-{
-    MapStore empty;
-    CHECK(LoadSettings(empty).combatPopupStatuses);
-    MapStore store;
-    store.values["combatPopupStatuses"] = "false";
-    const Settings s = LoadSettings(store);
-    CHECK(!s.combatPopupStatuses);
-    MapStore saved;
-    SaveSettings(s, saved);
-    CHECK(!LoadSettings(saved).combatPopupStatuses);
-}
-
 TEST(each_combat_popup_switch_is_on_until_switched_off_and_saves)
 {
     using Switch = bool Settings::*;
     const std::pair<const char*, Switch> switches[] = {{"combatPopupWords", &Settings::combatPopupWords},
         {"combatPopupLabels", &Settings::combatPopupLabels}, {"combatPopupCustomColors", &Settings::combatPopupCustomColors},
-        {"combatPopupSkillchainNames", &Settings::combatPopupSkillchainNames},
-        {"combatPopupRightAway", &Settings::combatPopupRightAway}};
+        {"combatPopupSkillchainNames", &Settings::combatPopupSkillchainNames}};
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
     for (const auto& [key, field] : switches)
@@ -3752,6 +3820,19 @@ TEST(each_combat_popup_switch_is_on_until_switched_off_and_saves)
         SaveSettings(s, saved);
         CHECK(!(LoadSettings(saved).*field));
     }
+}
+
+TEST(popup_timing_is_vanilla_until_set_to_instant_and_saves)
+{
+    MapStore empty;
+    CHECK(!LoadSettings(empty).combatPopupRightAway);
+    MapStore store;
+    store.values["combatPopupRightAway"] = "true";
+    const Settings s = LoadSettings(store);
+    CHECK(s.combatPopupRightAway);
+    MapStore saved;
+    SaveSettings(s, saved);
+    CHECK(LoadSettings(saved).combatPopupRightAway);
 }
 
 // John (2026-11-19): each page's Buffs & Debuffs, Show Status Background and, on Players, Only Party Members.

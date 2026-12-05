@@ -36,7 +36,7 @@ namespace headsup
         constexpr const char* kEnabledKey = "enabled"; // in every file any build saved: what tells a file from none
         constexpr BoolKey kBools[] = {{kEnabledKey, &Settings::enabled}, {"autoSave", &Settings::autoSave}, {"phTimers", &Settings::phTimers},
             {"phTimersInvisible", &Settings::phTimersInvisible}, {"phTimersNameHidden", &Settings::phTimersNameHidden},
-            {"scaleWithDistance", &Settings::scaleWithDistance}, {"growInReach", &Settings::growInReach},
+            {"scaleWithDistance", &Settings::scaleWithDistance},
             {"fixPointer", &Settings::fixPointer}, {"lockCursor", &Settings::lockCursor}, {"countYourAccuracy", &Settings::countAccuracy}, {"showBar", &Settings::showBar},
             {"hideHelpBar", &Settings::hideHelpBar}, {"hideNetstat", &Settings::hideNetstat},
             {"screenshotHidesGame", &Settings::screenshotHidesGame},
@@ -54,13 +54,13 @@ namespace headsup
             {"friendNoticeOnline", &Settings::friendNoticeOnline}, {"friendNoticeOffline", &Settings::friendNoticeOffline},
             {"partyNotice", &Settings::partyNotice}, {"partyNoticeButtons", &Settings::partyNoticeButtons},
             {"fishColorByCatch", &Settings::fishColorByCatch}, {"blueMagic", &Settings::blueMagic},
-            {"combatPopups", &Settings::combatPopups},
             {"combatPopupWords", &Settings::combatPopupWords},
             {"combatPopupLabels", &Settings::combatPopupLabels},
             {"combatPopupCustomColors", &Settings::combatPopupCustomColors},
             {"combatPopupSkillchainNames", &Settings::combatPopupSkillchainNames},
             {"combatPopupRightAway", &Settings::combatPopupRightAway},
-            {"combatPopupStatuses", &Settings::combatPopupStatuses},
+            {"combatPopupMobsAsSelf", &Settings::combatPopupMobsAsSelf},
+            {"combatPopupPlayersAsSelf", &Settings::combatPopupPlayersAsSelf},
             {"moveGameHelp", &Settings::moveGameHelp}, {"helpBarBackground", &Settings::helpBarBackground},
             {"helpBarFullWidth", &Settings::helpBarFullWidth}, {"helpBarShrink", &Settings::helpBarShrink},
             {"widgetBackground", &Settings::widgetBackground}};
@@ -174,6 +174,7 @@ namespace headsup
             {"barFontRatio", &Settings::barFontRatio, kMinFontRatio, kMaxFontRatio},
             {"barLineSeparation", &Settings::barLineSeparation, kMinLineSeparation, kMaxLineSeparation},
             {"popupTextScale", &Settings::popupTextScale, kMinPopupScale, kMaxPopupScale},
+            {"spellReachScale", &Settings::spellReachScale, kMinSpellReachScale, kMaxSpellReachScale},
             {"popupWidthScale", &Settings::popupWidthScale, kMinPopupBoxScale, kMaxPopupScale},
             {"popupHeightScale", &Settings::popupHeightScale, kMinPopupBoxScale, kMaxPopupScale},
             {"combatPopupDuration", &Settings::combatPopupDuration, kMinCombatPopupDuration, kMaxCombatPopupDuration},
@@ -203,13 +204,22 @@ namespace headsup
         // By PopupType, in the combatPopupColumns key: its columns' kinds left to right, " | " between columns.
         constexpr const char* kPopupTypeNames[kPopupTypeCount] = {"dealt", "taken", "recovery", "miss", "critical", "burst",
             "skillchain", "spell", "buff", "debuff"};
-        constexpr const char* kCombatPopupColumnsKey = "combatPopupColumns";
+        // By PopupLanding: its columns and, a hex of PopupType bits, the kinds it shows.
+        constexpr const char* kCombatPopupColumnsKeys[kPopupLandingCount] = {"combatPopupColumns", "combatPopupMobColumns",
+            "combatPopupPlayerColumns"};
+        constexpr const char* kCombatPopupShownKeys[kPopupLandingCount] = {"combatPopupShown", "combatPopupMobShown",
+            "combatPopupPlayerShown"};
+        constexpr std::pair<const char*, bool PopupFilter::*> kCombatPopupVisibilityKeys[] = {
+            {"combatPopupOnSelf", &PopupFilter::onSelf}, {"combatPopupOnMobsByYou", &PopupFilter::onMobsByYou},
+            {"combatPopupOnMobsByOthers", &PopupFilter::onMobsByOthers}, {"combatPopupOnPlayers", &PopupFilter::onPlayers}};
         // By PopupShowRow: the targets it pops on, a hex of PopupTarget bits.
         constexpr const char* kCombatPopupShowKeys[kPopupRowCount] = {"combatPopupShowDamage", "combatPopupShowCritical",
             "combatPopupShowBurst", "combatPopupShowSkillchain", "combatPopupShowSpell", "combatPopupShowMiss",
             "combatPopupShowRecovery", "combatPopupShowBuffs", "combatPopupShowDebuffs"};
         constexpr const char* kCombatPopupOnEnemiesKey = "combatPopupOnEnemies";
         const char* const kPopupActorsNames[kPopupActorsCount] = {"yours", "party", "everyone"};
+        constexpr const char* kCombatPopupModeKey = "combatPopupMode";
+        const char* const kPopupModeNames[kPopupModeCount] = {"hidden", "vanilla", "headsup"};
 
         constexpr const char* kBadgeFontKey = "badgeFontName";
         constexpr const char* kRankDisplayKey = "rankDisplay";
@@ -315,7 +325,9 @@ namespace headsup
         constexpr const char* kWeatherIconsKey = "weatherIcons"; // the Forecast widget's, by kCustomIconsNames
         const char* const kCustomIconsNames[kCustomIconsCount] = {"never", "missing", "always"};
         constexpr const char* kWorldRouteKey    = "barWorldRoute";
-        constexpr const char* kWorldGuildKey    = "barWorldGuild";
+        constexpr const char* kWorldShopKey     = "barWorldShop";
+        constexpr const char* kWorldTurnInKeys[] = {"barWorldTurnIn1", "barWorldTurnIn2"};
+        constexpr const char* kAutoGuildName    = "auto";
         constexpr const char* kTrue                = "true";
         constexpr const char* kAshitaTrue          = "1";
         constexpr const char* kClockZoneKey       = "clockZone"; // the Clock widget's: a kClockZoneNames or kLocalZone
@@ -374,7 +386,6 @@ namespace headsup
         constexpr std::pair<const char*, std::optional<uint32_t> WidgetOptions::*> kExpBarColors[] = {
             {kExpBarBackKey, &WidgetOptions::expBarBack}, {kExpBarFillKey, &WidgetOptions::expBarFill}};
         constexpr const char* kZoneIdKey    = "zoneId";
-        constexpr const char* kSupplyFlagsKey = "supplyFlags";
         constexpr const char* kMemTextKey   = "memText";
         constexpr const char* kHomePointWrapKey = "homePointWrap";
         constexpr const char* kDpsSecondsKey = "dpsSeconds", *kDpsPetsKey = "dpsPets";
@@ -1402,7 +1413,10 @@ namespace headsup
             s.combatPopupFontWeight = d.combatPopupFontWeight;
         for (uint8_t& row : s.combatPopupFilter.shown)
             row &= kAllPopupTargets;
+        for (PopupPlacement& placement : s.combatPopupPlacements)
+            placement.shown &= kAllPopupTypes;
         if (static_cast<int>(s.combatPopupFilter.onEnemies) >= kPopupActorsCount) s.combatPopupFilter.onEnemies = d.combatPopupFilter.onEnemies;
+        if (static_cast<int>(s.combatPopupMode) >= kPopupModeCount) s.combatPopupMode = d.combatPopupMode;
         std::vector<uint8_t> keys;
         for (const uint8_t vk : s.keepPointerKeys)
         {
@@ -1461,7 +1475,9 @@ namespace headsup
             w.dpsSeconds   = std::clamp(w.dpsSeconds, kMinDpsSeconds, kMaxDpsSeconds);
             w.targetDetection &= kAllDetection;
             if (w.worldRoute < 0 || w.worldRoute >= static_cast<int>(TravelRoutes().size())) w.worldRoute = fresh.worldRoute;
-            if (w.worldGuild < 0 || w.worldGuild >= static_cast<int>(GuildShops().size())) w.worldGuild = fresh.worldGuild;
+            if (w.worldShop < 0 || w.worldShop >= static_cast<int>(GuildShops().size())) w.worldShop = fresh.worldShop;
+            for (int& guild : w.worldTurnIns)
+                if (guild < kAutoGuild || guild >= kCraftGuilds) guild = kAutoGuild;
             if (w.spacing) w.spacing = std::clamp(*w.spacing, 0, kMaxWidgetSpacing);
             if (w.padding) w.padding = std::clamp(*w.padding, 0, kMaxWidgetPadding);
             if (w.rounding) w.rounding = std::clamp(*w.rounding, 0, kMaxRounding);
@@ -1583,12 +1599,13 @@ namespace headsup
                 break;
             case BarWidget::World:
             {
-                const std::string route = text(kWorldRouteKey), guild = text(kWorldGuildKey);
+                const std::string route = text(kWorldRouteKey), shop = text(kWorldShopKey);
                 for (size_t r = 0; r < TravelRoutes().size(); ++r)
                     if (route == TravelRoutes()[r].name) o.worldRoute = static_cast<int>(r);
                 for (size_t g = 0; g < GuildShops().size(); ++g)
-                    if (guild == GuildShops()[g].shops) o.worldGuild = static_cast<int>(g);
-                o.supplyFlags = flag(kSupplyFlagsKey, o.supplyFlags);
+                    if (shop == GuildShops()[g].shops) o.worldShop = static_cast<int>(g);
+                for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
+                    if (const std::optional<int> guild = CraftGuildNamed(text(kWorldTurnInKeys[n]))) o.worldTurnIns[n] = *guild;
                 break;
             }
             case BarWidget::Zone:
@@ -1708,8 +1725,9 @@ namespace headsup
             case BarWidget::Weather: text(kWeatherIconsKey, kCustomIconsNames[static_cast<int>(o.weatherIcons)]); break;
             case BarWidget::World:
                 text(kWorldRouteKey, TravelRoutes()[static_cast<size_t>(o.worldRoute)].name);
-                text(kWorldGuildKey, GuildShops()[static_cast<size_t>(o.worldGuild)].shops);
-                flag(kSupplyFlagsKey, o.supplyFlags);
+                text(kWorldShopKey, GuildShops()[static_cast<size_t>(o.worldShop)].shops);
+                for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
+                    text(kWorldTurnInKeys[n], o.worldTurnIns[n] == kAutoGuild ? kAutoGuildName : CraftGuildName(o.worldTurnIns[n]));
                 break;
             case BarWidget::Zone:
                 flag(kZoneIdKey, o.zoneId);
@@ -2059,7 +2077,14 @@ namespace headsup
             }
             s.fishStamina = static_cast<FishBarShown>(NameIndex(kFishStaminaNames, kFishStaminaCount,
                 store.GetString(kFishStaminaKey, ""), static_cast<int>(s.fishStamina)));
-            s.combatPopupSides = PopupColumnsFrom(store.GetString(kCombatPopupColumnsKey, ""), s.combatPopupSides);
+            for (int place = 0; place < kPopupLandingCount; ++place)
+            {
+                PopupPlacement& placement = s.combatPopupPlacements[static_cast<size_t>(place)];
+                placement.sides = PopupColumnsFrom(store.GetString(kCombatPopupColumnsKeys[place], ""), placement.sides);
+                placement.shown = static_cast<uint16_t>(LoadHex(store, kCombatPopupShownKeys[place], placement.shown));
+            }
+            for (const auto& [key, field] : kCombatPopupVisibilityKeys)
+                s.combatPopupFilter.*field = HeldSwitch(store, key).value_or(s.combatPopupFilter.*field);
             for (int row = 0; row < kPopupRowCount; ++row)
             {
                 uint8_t& shown = s.combatPopupFilter.shown[static_cast<size_t>(row)];
@@ -2067,6 +2092,8 @@ namespace headsup
             }
             s.combatPopupFilter.onEnemies = static_cast<PopupActors>(NameIndex(kPopupActorsNames, kPopupActorsCount,
                 store.GetString(kCombatPopupOnEnemiesKey, ""), static_cast<int>(s.combatPopupFilter.onEnemies)));
+            s.combatPopupMode = static_cast<PopupMode>(NameIndex(kPopupModeNames, kPopupModeCount,
+                store.GetString(kCombatPopupModeKey, ""), static_cast<int>(s.combatPopupMode)));
             std::array<std::string, kBarSectionCount> sections;
             for (int i = 0; i < kBarSectionCount; ++i)
                 sections[i] = store.GetString(kBarSectionKeys[i], "");
@@ -2173,10 +2200,18 @@ namespace headsup
         for (size_t i = 0; i < std::size(kNoticeSoundFields); ++i)
             store.Set(kNoticeSoundKeys[i], NoticeSoundKey(s.*kNoticeSoundFields[i]).c_str());
         store.Set(kFishStaminaKey, kFishStaminaNames[static_cast<int>(s.fishStamina)]);
-        store.Set(kCombatPopupColumnsKey, PopupColumnsText(s.combatPopupSides).c_str());
+        for (int place = 0; place < kPopupLandingCount; ++place)
+        {
+            const PopupPlacement& placement = s.combatPopupPlacements[static_cast<size_t>(place)];
+            store.Set(kCombatPopupColumnsKeys[place], PopupColumnsText(placement.sides).c_str());
+            StoreHex(store, kCombatPopupShownKeys[place], placement.shown);
+        }
+        for (const auto& [key, field] : kCombatPopupVisibilityKeys)
+            StoreBool(store, key, s.combatPopupFilter.*field);
         for (int row = 0; row < kPopupRowCount; ++row)
             StoreHex(store, kCombatPopupShowKeys[row], s.combatPopupFilter.shown[static_cast<size_t>(row)]);
         store.Set(kCombatPopupOnEnemiesKey, kPopupActorsNames[static_cast<int>(s.combatPopupFilter.onEnemies)]);
+        store.Set(kCombatPopupModeKey, kPopupModeNames[static_cast<int>(s.combatPopupMode)]);
         store.Set(kMenuFontKey, s.menuFont.c_str());
         store.Set(kFishBarFontKey, s.fishBarFont.c_str());
         store.Set(kFishBarLineKey, s.fishBarLine.c_str());

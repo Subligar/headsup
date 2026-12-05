@@ -24,8 +24,8 @@ namespace headsup
             P::PerfMessages};
         constexpr P kParty[]  = {P::PartyCount, P::PartyHealth};
         constexpr P kStatus[] = {P::StatusPin1, P::StatusPin2, P::StatusPin3, P::StatusPin4, P::StatusPin5, P::StatusPin6};
-        constexpr P kWorld[]  = {P::WorldShip, P::WorldGuild, P::WorldSanDoria, P::WorldBastok,
-            P::WorldWindurst, P::WorldBeastmen};
+        constexpr P kWorld[]  = {P::WorldShip, P::WorldShop, P::WorldTurnIn1, P::WorldTurnIn2, P::WorldSanDoria,
+            P::WorldBastok, P::WorldWindurst, P::WorldBeastmen};
         constexpr P kHomePoint[] = {P::HomePointName};
         constexpr P kDps[]       = {P::DpsYou, P::DpsParty};
 
@@ -36,13 +36,13 @@ namespace headsup
             "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
-            "guild", "sandoria", "bastok", "windurst", "beastmen", "name", "icon", "you", "party", "name"};
+            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "name", "icon", "you", "party", "name"};
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
             "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
-            "ship | -guild -sandoria -bastok -windurst -beastmen", "", "name |", "", "you | party", "", "name |"};
+            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen", "", "name |", "", "you | party", "", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';
 

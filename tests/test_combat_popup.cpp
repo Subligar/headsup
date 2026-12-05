@@ -36,7 +36,9 @@ namespace
     constexpr float kFigureLeft = 1892.5444f, kFigureWidth = 54.0f, kFigureTop = 181.98697f, kFigureHeight = 81.0f;
 
     // Messages from the server's msg_basic.h: a hit, a miss, a cure; the actor and target are entity indexes.
-    constexpr PopupEvent kHit{1, 0x400, 0x0B2}, kMiss{15, 0x0B2, 0x400}, kCure{7, 0x400, 0x400};
+    // As the ties keep them, with no one yours: 0x0B2 is a mob's index, 0x400 a player's.
+    constexpr PopupEvent kHit{1, 0x400, 0x0B2, 0, std::nullopt, PopupLanding::Mobs},
+        kMiss{15, 0x0B2, 0x400, 0, std::nullopt, PopupLanding::Players}, kCure{7, 0x400, 0x400, 0, std::nullopt, PopupLanding::Players};
     constexpr uintptr_t kTask1 = 0x1000, kTask2 = 0x2000, kParticle1 = 0x9000, kParticle2 = 0xA000;
 
     std::array<ColorPick, kPopupTypeCount> Picks(const ColorPick& each)
@@ -52,7 +54,15 @@ namespace
         sides.fill(side);
         return sides;
     }
-    const PopupPlacing kOnTarget{Each(PopupSide::Middle), 0.0f, 0.0f, 0.0f, {}};
+    // Every place's columns these sides, every kind shown.
+    PopupPlacements Everywhere(const PopupSides& sides)
+    {
+        PopupPlacements placements{};
+        for (PopupPlacement& p : placements)
+            p.sides = sides;
+        return placements;
+    }
+    const PopupPlacing kOnTarget{Everywhere(Each(PopupSide::Middle)), 0.0f, 0.0f, 0.0f, {}};
 }
 
 TEST(every_quad_inside_a_popups_draw_widens_its_box_and_the_last_gives_its_depth_and_color)
@@ -503,6 +513,128 @@ TEST(the_samples_all_land_on_you_so_a_row_with_you_off_skips_its_own)
     CHECK_EQ(shown, 11);
 }
 
+namespace
+{
+    enum class Toggle { OnSelf, OnMobsByYou, OnMobsByOthers, OnPlayers };
+    PopupTies VisibleTies(std::optional<Toggle> off, uint32_t pet = kYourPet)
+    {
+        PopupFilter filter;
+        filter.onSelf         = off != Toggle::OnSelf;
+        filter.onMobsByYou    = off != Toggle::OnMobsByYou;
+        filter.onMobsByOthers = off != Toggle::OnMobsByOthers;
+        filter.onPlayers      = off != Toggle::OnPlayers;
+        return FilterTies(filter, pet);
+    }
+
+    // Placements showing every kind but type in place.
+    PopupPlacements Without(PopupLanding place, PopupType type)
+    {
+        PopupPlacements placements{};
+        placements[static_cast<size_t>(place)].shown &= static_cast<uint16_t>(~(1u << static_cast<unsigned>(type)));
+        return placements;
+    }
+
+    PopupTies KindTies(const PopupPlacements& placements)
+    {
+        PopupTies ties = FilterTies(PopupFilter{});
+        ties.SetPlacements(placements);
+        return ties;
+    }
+}
+
+// The card: On Self is what is done to you, On Mobs by You what you do to an enemy, On Mobs by Others what others do
+// to one, and On Players what is done to other players by anyone. Your pet counts as you.
+TEST(each_visibility_toggle_hides_only_what_it_names)
+{
+    const std::pair<PopupEvent, Toggle> cases[] = {{Hit(kYou, kMob), Toggle::OnMobsByYou},
+        {Hit(kYourPet, kMob), Toggle::OnMobsByYou}, {Hit(kStranger, kMob), Toggle::OnMobsByOthers},
+        {Hit(kPartyMember, kMob), Toggle::OnMobsByOthers}, {Hit(kMob + 1, kMob), Toggle::OnMobsByOthers},
+        {Hit(kMob, kYou), Toggle::OnSelf}, {Hit(kMob, kYourPet), Toggle::OnSelf}, {Hit(kYou, kYou), Toggle::OnSelf},
+        {Hit(kMob, kStranger), Toggle::OnPlayers}, {Hit(kMob, kPartyMember), Toggle::OnPlayers},
+        {Hit(kStranger, kStranger + 1), Toggle::OnPlayers}, {Hit(kYou, kStrangerPet), Toggle::OnPlayers}};
+    for (const Toggle off : {Toggle::OnSelf, Toggle::OnMobsByYou, Toggle::OnMobsByOthers, Toggle::OnPlayers})
+    {
+        const PopupTies ties = VisibleTies(off);
+        for (const auto& [event, toggle] : cases)
+            CHECK_EQ(ties.Shows(event), toggle != off);
+    }
+    for (const auto& [event, toggle] : cases)
+        CHECK(VisibleTies(std::nullopt).Shows(event));
+}
+
+TEST(your_charmed_pet_is_you_whether_it_takes_a_hit_or_deals_one)
+{
+    CHECK(!VisibleTies(Toggle::OnSelf, kCharmed).Shows(Hit(kMob, kCharmed)));
+    CHECK(VisibleTies(Toggle::OnMobsByYou, kCharmed).Shows(Hit(kMob, kCharmed)));
+    CHECK(VisibleTies(Toggle::OnMobsByOthers, kCharmed).Shows(Hit(kMob, kCharmed)));
+    CHECK(!VisibleTies(Toggle::OnMobsByYou, kCharmed).Shows(Hit(kCharmed, kMob)));
+    CHECK(VisibleTies(Toggle::OnMobsByOthers, kCharmed).Shows(Hit(kCharmed, kMob)));
+}
+
+TEST(each_kind_switched_off_in_a_placement_hides_only_that_kind_where_it_lands)
+{
+    // By PopupType, one of each, landing on you. 293 is Fusion (287 + 6); 230 gains and 236 is, statuses.
+    const PopupEvent kinds[kPopupTypeCount] = {{1, kYou, kYou, kDamageKind}, {1, kMob, kYou, kDamageKind},
+        {7, kPartyMember, kYou, kRecoveryKind}, {15, kMob, kYou, kMissKind}, {67, kMob, kYou, kDamageKind},
+        {252, kMob, kYou, kDamageKind}, {293, kMob, kYou, kDamageKind}, {2, kMob, kYou, kDamageKind},
+        {230, kYou, kYou, kRecoveryKind}, {236, kMob, kYou, kDamageKind}};
+    for (int type = 0; type < kPopupTypeCount; ++type)
+    {
+        const PopupTies ties = KindTies(Without(PopupLanding::Self, static_cast<PopupType>(type)));
+        for (int other = 0; other < kPopupTypeCount; ++other)
+            CHECK_EQ(ties.Shows(kinds[other]), other != type);
+    }
+    const PopupTies noMiss = KindTies(Without(PopupLanding::Self, PopupType::Miss));
+    CHECK(noMiss.Shows(PopupEvent{15, kYou, kMob, kMissKind}) && noMiss.Shows(PopupEvent{15, kMob, kStranger, kMissKind}));
+    const PopupTies noMobMiss = KindTies(Without(PopupLanding::Mobs, PopupType::Miss));
+    CHECK(!noMobMiss.Shows(PopupEvent{15, kYou, kMob, kMissKind}) && noMobMiss.Shows(PopupEvent{15, kMob, kYou, kMissKind}));
+}
+
+// Plain damage between others is no kind of its own: it counts as Damage You Deal on a mob and Damage You Take on
+// anyone else, as its column does.
+TEST(plain_damage_between_others_counts_as_damage_dealt_on_a_mob_and_damage_taken_on_a_player)
+{
+    const PopupTies mobs = KindTies(Without(PopupLanding::Mobs, PopupType::Dealt));
+    CHECK(!mobs.Shows(Hit(kStranger, kMob)) && mobs.Shows(Hit(kMob, kStranger)));
+    const PopupTies players = KindTies(Without(PopupLanding::Players, PopupType::Taken));
+    CHECK(!players.Shows(Hit(kMob, kStranger)) && players.Shows(Hit(kStranger, kMob)));
+}
+
+TEST(mobs_and_players_take_selfs_placement_while_the_same_as_self_says_so)
+{
+    Settings s;
+    PopupPlacement& self = s.combatPopupPlacements[static_cast<size_t>(PopupLanding::Self)];
+    self.sides           = Each(PopupSide::Left);
+    self.shown           = 0x0F0;
+    for (const PopupLanding place : {PopupLanding::Mobs, PopupLanding::Players})
+        s.combatPopupPlacements[static_cast<size_t>(place)] = PopupPlacement{Each(PopupSide::Middle), 0x00F};
+    const Settings stored = s;
+    const PopupPlacements same = PopupPlacementsOf(s);
+    CHECK(same[0] == self && same[1] == self && same[2] == self);
+    s.combatPopupMobsAsSelf = false;
+    CHECK(PopupPlacementsOf(s)[1] == stored.combatPopupPlacements[1] && PopupPlacementsOf(s)[2] == self);
+    s.combatPopupPlayersAsSelf = false;
+    CHECK(PopupPlacementsOf(s)[2] == stored.combatPopupPlacements[2]);
+    CHECK(s.combatPopupPlacements == stored.combatPopupPlacements);
+}
+
+TEST(the_samples_all_land_on_you_so_on_self_off_hides_them_all_and_a_kind_off_its_own)
+{
+    const auto shown = [](const PopupTies& ties) {
+        PopupTestRun run;
+        run.Start(0.0);
+        int count = 0;
+        while (const std::optional<PopupSample> sample = run.Next(1000.0))
+            count += ties.Shows(SampleEvent(*sample, kYou, kMob)) ? 1 : 0;
+        return count;
+    };
+    CHECK_EQ(shown(VisibleTies(std::nullopt)), 12);
+    CHECK_EQ(shown(VisibleTies(Toggle::OnSelf)), 0);
+    PopupPlacements placements = Without(PopupLanding::Self, PopupType::Buff);
+    placements[0].shown &= static_cast<uint16_t>(~(1u << static_cast<unsigned>(PopupType::Debuff)));
+    CHECK_EQ(shown(KindTies(placements)), 10); // Protect and Paralysis
+}
+
 TEST(a_popup_of_a_type_picked_custom_takes_that_color_at_the_games_alpha)
 {
     const PopupEvent critical{67, kYou, kMob, kDamageKind, PopupType::Critical};
@@ -524,6 +656,25 @@ TEST(a_popup_with_no_type_keeps_the_games_color_whatever_is_picked)
     CHECK_EQ(shown(PopupEvent{1, kPartyMember, kMob, kDamageKind}), 0xFF808080u);
     CHECK_EQ(shown(std::nullopt), 0xFF808080u);
     CHECK_EQ(shown(PopupEvent{1, kYou, kMob, kDamageKind, PopupType::Dealt}), 0xFF00FF00u);
+}
+
+TEST(combat_popups_say_whether_headsup_takes_the_games_draws_its_own_filters_them_and_pops_statuses)
+{
+    Settings s;
+    const auto run = [&](PopupMode mode, bool failed = false, bool damageShown = true) {
+        s.combatPopupMode = mode;
+        return PopupRunOf(s, failed, damageShown);
+    };
+    // take, draw, filter, statuses
+    CHECK(run(PopupMode::HeadsUp) == (PopupRun{true, true, true, true}));
+    CHECK(run(PopupMode::HeadsUp, false, false) == (PopupRun{true, true, true, false})); // the game's Damage Display is log only
+    CHECK(run(PopupMode::HeadsUp, true) == (PopupRun{false, true, true, true}));          // the game's are back
+    CHECK(run(PopupMode::Vanilla) == PopupRun{});
+    CHECK(run(PopupMode::Hidden) == (PopupRun{true, false, false, false}));
+    CHECK(run(PopupMode::Hidden, true) == (PopupRun{true, false, false, false})); // HeadsUp's own draw is not needed to hide
+    s.enabled = false;
+    for (const PopupMode mode : {PopupMode::Hidden, PopupMode::Vanilla, PopupMode::HeadsUp})
+        CHECK(run(mode) == PopupRun{});
 }
 
 TEST(with_custom_colors_off_every_popup_keeps_the_games_color)
@@ -632,8 +783,10 @@ TEST(the_test_runs_samples_have_every_type_with_a_color_pick)
 TEST(a_sample_stands_over_you_done_by_you_or_by_another)
 {
     const PopupSample yours{1, 128, kDamageKind, true}, theirs{1, 64, kDamageKind, false};
-    CHECK(SampleEvent(yours, kYou, kMob) == (PopupEvent{1, kYou, kYou, kDamageKind}));
-    CHECK(SampleEvent(theirs, kYou, kMob) == (PopupEvent{1, kMob, kYou, kDamageKind}));
+    PopupEvent mine{1, kYou, kYou, kDamageKind}, others{1, kMob, kYou, kDamageKind};
+    mine.sample = others.sample = true;
+    CHECK(SampleEvent(yours, kYou, kMob) == mine);
+    CHECK(SampleEvent(theirs, kYou, kMob) == others);
 }
 
 namespace
@@ -669,13 +822,13 @@ TEST(popups_on_different_sides_of_one_target_spread_in_stacks_of_their_own)
     ties.SetYou(kYou, 0);
     PopupSides sides = Each(PopupSide::Right);
     sides[static_cast<size_t>(PopupType::Recovery)] = PopupSide::Left;
-    ties.SetSides(sides);
+    ties.SetPlacements(Everywhere(sides));
     const PopupEvent hit{1, kMob, kYou, kDamageKind}, cure{7, kYou, kYou, kRecoveryKind};
     CHECK_EQ(LineOf(ties, hit, 10.0, 0x1000), 0);
     CHECK_EQ(LineOf(ties, cure, 10.0, 0x2000), 0);
     CHECK_EQ(LineOf(ties, hit, 10.1, 0x3000), 1);
     CHECK_EQ(LineOf(ties, cure, 10.1, 0x4000), 1);
-    ties.SetSides(Each(PopupSide::Middle));
+    ties.SetPlacements(Everywhere(Each(PopupSide::Middle)));
     CHECK_EQ(LineOf(ties, cure, 10.2, 0x5000), 2);
 }
 
@@ -786,7 +939,7 @@ namespace
     PopupPlacing Placing(const PopupSides& sides, std::optional<PopupBody> body, float spread = 0.0f, float nudge = 0.0f,
         float height = kHeadHeight)
     {
-        return PopupPlacing{sides, height, spread, nudge, [body](uint32_t) { return body; }};
+        return PopupPlacing{Everywhere(sides), height, spread, nudge, [body](uint32_t) { return body; }};
     }
 
     ShownCombatPopup Placed(PopupSide side, std::optional<PopupBody> body, uint8_t line = 0, float spread = 0.0f, float nudge = 0.0f)
@@ -850,6 +1003,33 @@ TEST(plain_damage_between_others_goes_where_yours_dealt_goes_on_a_mob_and_where_
     CHECK_EQ(across(PopupEvent{1, kMob, kPartyMember, kDamageKind}), 1.0f);
     CHECK_EQ(across(PopupEvent{1, kMob, kYourPet, kDamageKind}), 1.0f);
     CHECK_EQ(across(std::nullopt), 0.0f);
+}
+
+TEST(popups_on_a_mob_spread_by_the_mobs_columns)
+{
+    PopupTies ties;
+    ties.SetYou(kYou, 0);
+    PopupPlacements placements = Everywhere(Each(PopupSide::Right));
+    const PopupEvent hit{1, kYou, kMob, kDamageKind}, miss{15, kYou, kMob, kMissKind};
+    ties.SetPlacements(placements);
+    CHECK_EQ(LineOf(ties, hit, 10.0, 0x1000), 0);
+    CHECK_EQ(LineOf(ties, miss, 10.0, 0x2000), 1);
+    placements[static_cast<size_t>(PopupLanding::Mobs)].sides[static_cast<size_t>(PopupType::Miss)] = PopupSide::Left;
+    ties.SetPlacements(placements);
+    CHECK_EQ(LineOf(ties, hit, 11.0, 0x3000), 0);
+    CHECK_EQ(LineOf(ties, miss, 11.0, 0x4000), 0);
+}
+
+TEST(a_popup_goes_in_the_column_its_place_picks_for_its_kind)
+{
+    PopupPlacements placements = Everywhere(Each(PopupSide::Right));
+    placements[static_cast<size_t>(PopupLanding::Mobs)].sides = Each(PopupSide::Left);
+    PopupEvent onMob = kOnMob, onYou{1, kMob, kYou, kDamageKind, PopupType::Dealt};
+    onMob.landing = PopupLanding::Mobs;
+    const std::vector<ShownCombatPopup> shown =
+        ShownCombatPopups({Popup("128", 100, 200, 154, 281, 0x80404040, 0.5f, onMob), Popup("64", 400, 200, 454, 281, 0x80404040, 0.5f, onYou)},
+            1.0f, kGamePicks, PopupPlacing{placements, kHeadHeight, 0.0f, 0.0f, [](uint32_t) { return kMobBody; }});
+    CHECK(shown.size() == 2 && shown[0].across == 1.0f && shown[1].across == 0.0f);
 }
 
 TEST(a_popup_beside_a_body_whose_feet_are_not_known_clears_it_by_a_line)
@@ -1158,34 +1338,57 @@ TEST(a_popup_stays_whole_for_its_duration_then_fades_to_clear_over_the_fade_afte
     HeldPopups held;
     constexpr double kDuration = 1.0, kFade = 0.5;
     // The game's own alpha, faint here, is not HeadsUp's.
-    const std::vector<CombatPopup>* shown = &held.Update({Drawn("128", 1, 100)}, 10.0, kDuration, kFade);
+    const std::vector<CombatPopup>* shown = &held.Update({Drawn("128", 1, 100)}, 10.0, kDuration, kFade, true);
     CHECK(shown->size() == 1 && ShownAlpha((*shown)[0]) == 0xFFu);
-    shown = &held.Update({}, 10.9, kDuration, kFade); // the game is done with it
+    shown = &held.Update({}, 10.9, kDuration, kFade, true); // the game is done with it
     CHECK(shown->size() == 1 && ShownAlpha((*shown)[0]) == 0xFFu && (*shown)[0].text == std::string_view("128"));
-    shown = &held.Update({}, 11.25, kDuration, kFade);
+    shown = &held.Update({}, 11.25, kDuration, kFade, true);
     CHECK(shown->size() == 1 && ShownAlpha((*shown)[0]) == 128u); // half way to clear
-    CHECK(held.Update({}, 11.5, kDuration, kFade).empty());
+    CHECK(held.Update({}, 11.5, kDuration, kFade, true).empty());
+}
+
+TEST(with_no_fade_a_popup_is_whole_until_its_duration_ends_and_then_gone)
+{
+    HeldPopups held;
+    constexpr double kDuration = 0.5, kFade = 0.0;
+    CHECK(ShownAlpha(held.Update({Drawn("128", 1, 100)}, 10.0, kDuration, kFade, true)[0]) == 0xFFu);
+    const std::vector<CombatPopup>& half = held.Update({}, 10.25, kDuration, kFade, true);
+    CHECK(half.size() == 1 && ShownAlpha(half[0]) == 0xFFu);
+    CHECK(held.Update({}, 10.5, kDuration, kFade, true).empty());
+}
+
+TEST(the_pages_samples_go_at_once_when_it_closes_and_other_popups_stay)
+{
+    HeldPopups held;
+    CombatPopup sample = Drawn("128", 1, 100), plain = Drawn("64", 2, 300);
+    sample.event       = SampleEvent(PopupSample{1, 128, 1, true}, 0x400, 0x0B2);
+    plain.event        = PopupEvent{1, 0x0B2, 0x400, 1};
+    CHECK_EQ(held.Update({sample, plain}, 10.0, 1.0, 0.5, true).size(), size_t{2});
+    // The game still draws both: the sample is dropped from what it draws too.
+    const std::vector<CombatPopup>& shut = held.Update({sample, plain}, 10.1, 1.0, 0.5, false);
+    CHECK(shut.size() == 1 && shut[0].text == std::string_view("64"));
+    CHECK_EQ(held.Update({}, 10.2, 1.0, 0.5, false).size(), size_t{1});
 }
 
 TEST(a_popup_the_game_keeps_drawing_follows_its_box_and_keeps_its_first_frames_time)
 {
     HeldPopups held;
-    held.Update({Drawn("128", 1, 100)}, 10.0, 1.0, 0.5);
-    const std::vector<CombatPopup>& moved = held.Update({Drawn("128", 1, 120)}, 10.1, 1.0, 0.5);
+    held.Update({Drawn("128", 1, 100)}, 10.0, 1.0, 0.5, true);
+    const std::vector<CombatPopup>& moved = held.Update({Drawn("128", 1, 120)}, 10.1, 1.0, 0.5, true);
     CHECK(moved.size() == 1 && Near(moved[0].box.minX, 120.0f));
-    const std::vector<CombatPopup>& fading = held.Update({}, 11.25, 1.0, 0.5);
+    const std::vector<CombatPopup>& fading = held.Update({}, 11.25, 1.0, 0.5, true);
     CHECK(fading.size() == 1 && ShownAlpha(fading[0]) == 128u && Near(fading[0].box.minX, 120.0f));
 }
 
 TEST(a_particle_drawn_again_after_a_gap_or_with_other_text_is_a_new_popup)
 {
     HeldPopups held;
-    held.Update({Drawn("12", 1, 100)}, 10.0, 1.0, 0.5);
-    held.Update({}, 10.1, 1.0, 0.5);
-    CHECK_EQ(held.Update({Drawn("12", 1, 300)}, 10.2, 1.0, 0.5).size(), size_t{2});
-    CHECK_EQ(held.Update({Drawn("40", 1, 500)}, 10.3, 1.0, 0.5).size(), size_t{3});
+    held.Update({Drawn("12", 1, 100)}, 10.0, 1.0, 0.5, true);
+    held.Update({}, 10.1, 1.0, 0.5, true);
+    CHECK_EQ(held.Update({Drawn("12", 1, 300)}, 10.2, 1.0, 0.5, true).size(), size_t{2});
+    CHECK_EQ(held.Update({Drawn("40", 1, 500)}, 10.3, 1.0, 0.5, true).size(), size_t{3});
     // Each keeps its own clock: the first goes first.
-    CHECK_EQ(held.Update({}, 11.6, 1.0, 0.5).size(), size_t{2});
+    CHECK_EQ(held.Update({}, 11.6, 1.0, 0.5, true).size(), size_t{2});
 }
 
 // The game's number close up (about 4 yalms) is 81 rows of a 2160-row scene image, 54 of the 1440-row screen it is
@@ -1229,7 +1432,7 @@ namespace
     }
 }
 
-// While the Damage Numbers page is open, the three columns show where each kind of popup goes. The middle reaches a
+// While the Combat Text page is open, the three columns show where each kind of popup goes. The middle reaches a
 // quarter of the 400-row body to each side of the name's middle, and Left and Right are as wide again beside it; each
 // runs from half a line above the start row (180) down to the feet.
 TEST(the_three_columns_tile_from_half_a_line_over_the_start_row_down_to_the_feet)
@@ -1269,4 +1472,28 @@ TEST(popups_beside_your_body_start_and_end_where_the_columns_do)
     if (columns.size() != kPopupSideCount) return;
     CHECK(Near(Placed(PopupSide::Right, kYourBody).center.x, columns[2].x));
     CHECK(Near(Placed(PopupSide::Left, kYourBody).center.x, columns[0].x + columns[0].width));
+}
+
+namespace
+{
+    ShownCombatPopup OnYour(PopupSide side, uint32_t target = kYou)
+    {
+        ShownCombatPopup popup;
+        popup.side   = side;
+        popup.target = target;
+        return popup;
+    }
+}
+
+// The columns are as YourColumns draws them: Left from -173 to 27, Middle to 227, Right to 427, rows 139.5 to 540.
+TEST(a_word_too_long_for_its_column_widens_it_and_the_column_stays_that_wide)
+{
+    ColumnGrowths grown{};
+    const std::vector<ShownCombatPopup> popups = {OnYour(PopupSide::Left), OnYour(PopupSide::Middle), OnYour(PopupSide::Right, kMob)};
+    const std::vector<SquareQuad> quads = {{-200.0f, 150.0f, 200.0f, 40.0f}, {0.0f, 520.0f, 254.0f, 40.0f}, {500.0f, 150.0f, 300.0f, 40.0f}};
+    const std::vector<SquareQuad> wide = FitColumns(YourColumns(), popups, quads, kYou, grown);
+    CHECK(Spans(wide, {{{-200.0f, 27.0f, 139.5f, 540.0f}, {0.0f, 254.0f, 139.5f, 560.0f}, {227.0f, 427.0f, 139.5f, 540.0f}}}));
+    CHECK(FitColumns(YourColumns(), {}, {}, kYou, grown) == wide);
+    ColumnGrowths fresh{};
+    CHECK(FitColumns(YourColumns(), {}, {}, kYou, fresh) == YourColumns());
 }

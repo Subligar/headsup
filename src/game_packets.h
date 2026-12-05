@@ -81,9 +81,8 @@ namespace headsup
     std::optional<CatchMessage> ParseCatchMessage(const uint8_t* data, uint32_t size);
     // Phoenix's s2c 0x057: WeatherNumber at 0x08.
     std::optional<Weather> ParseWeather(const uint8_t* data, uint32_t size);
-    // Your rank in each craft, by guild id (0 Amateur on), from the skills packet.
-    using CraftRanks = std::array<uint8_t, kCraftGuilds>;
-    std::optional<CraftRanks> ParseCraftRanks(const uint8_t* data, uint32_t size);
+    // Your rank and level in each craft, from the skills packet.
+    std::optional<Crafts> ParseCrafts(const uint8_t* data, uint32_t size);
 
     enum class Nation : uint8_t
     {

@@ -830,6 +830,12 @@ namespace headsup
                     const auto pin = static_cast<size_t>(chip.part) - static_cast<size_t>(WidgetPart::StatusPin1);
                     const bool pinned = IsPinnedStatus(chip.part);
                     if (pinned) chip.on = pin < c.s.statusPins.size();
+                    // A drag let go anywhere but where it started is no click.
+                    if (!pinned && !form.Off() && form.Clicked(id))
+                    {
+                        chip.on      = !chip.on;
+                        form.changed = true;
+                    }
                     if (!pinned) form.CheckAt((name + kChipToggle).c_str(), chip.on);
                     std::string text(Said(names[part].name));
                     if (created && WidgetOfPart(chip.part) != BarWidget::Custom) text += " (" + widgetName(WidgetOfPart(chip.part)) + ")";
@@ -1236,15 +1242,26 @@ namespace headsup
                         form.NumberDropdown(label.c_str(), o.worldRoute, 0, static_cast<int>(TravelRoutes().size()) - 1,
                             [](int r) { return std::string(TravelRoutes()[static_cast<size_t>(r)].name); }, row.tip);
                     break;
-                case WidgetTabsRow::Guild:
-                    if (kind == BarWidget::World && PartOn(design, WidgetPart::WorldGuild))
-                        form.NumberDropdown(label.c_str(), o.worldGuild, 0, static_cast<int>(GuildShops().size()) - 1,
+                case WidgetTabsRow::Shop:
+                    if (kind == BarWidget::World && PartOn(design, WidgetPart::WorldShop))
+                        form.NumberDropdown(label.c_str(), o.worldShop, 0, static_cast<int>(GuildShops().size()) - 1,
                             [](int g) {
                                 const GuildShop& shop = GuildShops()[static_cast<size_t>(g)];
                                 return std::string(shop.guild) + ": " + shop.shops + " (" + shop.zone + ")";
                             },
                             row.tip);
                     break;
+                case WidgetTabsRow::TurnIn1:
+                case WidgetTabsRow::TurnIn2:
+                {
+                    const int n = which == WidgetTabsRow::TurnIn1 ? 0 : 1;
+                    if (kind == BarWidget::World &&
+                        PartOn(design, static_cast<WidgetPart>(static_cast<int>(WidgetPart::WorldTurnIn1) + n)))
+                        form.NumberDropdown(label.c_str(), o.worldTurnIns[static_cast<size_t>(n)], kAutoGuild, kCraftGuilds - 1,
+                            [&](int g) { return g == kAutoGuild ? std::string(Said(Word(c, WindowWord::Auto))) : std::string(CraftGuildName(g)); },
+                            row.tip);
+                    break;
+                }
                 case WidgetTabsRow::Bag1:
                 case WidgetTabsRow::Bag2:
                     if (kind == BarWidget::Bags)
@@ -1289,9 +1306,6 @@ namespace headsup
                     break;
                 case WidgetTabsRow::ShowZoneId:
                     if (kind == BarWidget::Zone) form.Switch(label.c_str(), o.zoneId, ownDefault().c_str());
-                    break;
-                case WidgetTabsRow::SupplyFlags:
-                    if (kind == BarWidget::World) form.Switch(label.c_str(), o.supplyFlags, ownDefault().c_str());
                     break;
                 case WidgetTabsRow::WrapText:
                     if (kind == BarWidget::HomePoint) form.Switch(label.c_str(), o.wrapText, ownDefault().c_str());
@@ -2067,20 +2081,26 @@ namespace headsup
             s.cursorFile  = choice.file;
         }
 
-        void CombatPopupColorRow(Form& form, const std::string& label, Settings& s, PopupType type, const char* tip,
-            bool shown = true)
+        // The Combat Text page's settings but Combat Popups do something only while HeadsUp draws the popups.
+        bool HeadsUpPopups(const Settings& s) { return s.combatPopupMode == PopupMode::HeadsUp; }
+
+        void CombatPopupColorRow(Form& form, const std::string& label, Settings& s, PopupType type, const char* tip)
         {
-            form.Fade(!s.combatPopups || !s.combatPopupCustomColors || !shown);
+            form.Fade(!HeadsUpPopups(s) || !s.combatPopupCustomColors);
             form.ColorPickRow(label.c_str(), s.combatPopupColors[static_cast<size_t>(type)], CombatPopupSources(type), tip);
         }
 
-        // The combat popups' three columns, Left, Middle and Right, each kind a chip in its own: a chip dropped on a
-        // column, or on a chip in it, goes in that column.
-        void PopupColumns(Context& c)
+        // A place's three columns of combat popups, Left, Middle and Right, each kind a chip in its own with a check that
+        // switches it on and off: a chip dropped on a column, or on a chip in it, goes in that column.
+        void PopupColumns(Context& c, PopupLanding place)
         {
             Form& form  = c.form;
             Settings& s = c.s;
-            form.Fade(!s.combatPopups);
+            PopupPlacement& placement = s.combatPopupPlacements[static_cast<size_t>(place)];
+            const bool asSelf         = place == PopupLanding::Mobs      ? s.combatPopupMobsAsSelf
+                                        : place == PopupLanding::Players ? s.combatPopupPlayersAsSelf
+                                                                         : false;
+            form.Fade(!HeadsUpPopups(s) || asSelf);
             const auto columns = c.layout.OptionsOf(WindowList::PopupColumns);
             const auto kinds   = c.layout.OptionsOf(WindowList::PopupKinds);
             const std::string chipStart = form.Named(kPopupKindChip) + "-";
@@ -2099,11 +2119,16 @@ namespace headsup
                          EscapedRml(Said(columns[static_cast<size_t>(column)].name)) + "</div>");
                 for (int type = 0; type < kPopupTypeCount; ++type)
                 {
-                    if (s.combatPopupSides[static_cast<size_t>(type)] != here) continue;
+                    if (placement.sides[static_cast<size_t>(type)] != here) continue;
                     const std::string id = form.Id(kPopupKindChip + std::to_string(type));
-                    form.Raw(std::string("<div class=\"btn raised wchip on ") + kTrayChipClass + " drag\" id=\"" + id + "\"" +
-                             TipAttribute(kinds[static_cast<size_t>(type)].tip) + "><div class=\"wname\">" +
-                             EscapedRml(Said(kinds[static_cast<size_t>(type)].name)) + "</div></div>");
+                    form.Raw(std::string("<div class=\"btn raised wchip ") + kTrayChipClass + " drag\" id=\"" + id + "\"" +
+                             TipAttribute(kinds[static_cast<size_t>(type)].tip) + "><div class=\"wtop\">");
+                    const uint16_t bit = static_cast<uint16_t>(1u << type);
+                    bool on            = (placement.shown & bit) != 0;
+                    form.CheckAt((kPopupKindChip + std::to_string(type) + kChipToggle).c_str(), on);
+                    placement.shown = static_cast<uint16_t>(on ? placement.shown | bit : placement.shown & ~bit);
+                    form.Raw("</div><div class=\"wname\">" + EscapedRml(Said(kinds[static_cast<size_t>(type)].name)) + "</div></div>");
+                    form.Set(id, FormValueKind::Class, "on", {}, on);
                     form.Set(id, FormValueKind::Class, kOffClass, {}, form.Off());
                     dropped(id, here);
                 }
@@ -2112,9 +2137,9 @@ namespace headsup
                 dropped(end, here);
             }
             form.EndLine();
-            if (drop && s.combatPopupSides[static_cast<size_t>(drop->first)] != drop->second)
+            if (drop && placement.sides[static_cast<size_t>(drop->first)] != drop->second)
             {
-                s.combatPopupSides[static_cast<size_t>(drop->first)] = drop->second;
+                placement.sides[static_cast<size_t>(drop->first)] = drop->second;
                 form.changed = true;
             }
         }
@@ -2173,10 +2198,19 @@ namespace headsup
                 form.SliderPercent(label.c_str(), e.piece == SettingPiece::MinSize ? s.scaleMin : s.scaleMax,
                     kMinSizePercent, kMaxSizePercent, tip);
                 break;
-            case SettingPiece::GrowInReach:
+            case SettingPiece::ShowSpellReach:
+            {
                 form.Fade(!plates);
-                form.Switch(label.c_str(), s.growInReach, tip);
+                constexpr float kRange = kMaxSpellReachScale - kMinSpellReachScale;
+                const auto at  = [](int p) { return kMinSpellReachScale + kRange * static_cast<float>(p) / kSpellReachSteps; };
+                int position   = static_cast<int>(std::lround((s.spellReachScale - kMinSpellReachScale) / kRange * kSpellReachSteps));
+                const int was  = position;
+                form.SliderInt(label.c_str(), position, 0, kSpellReachSteps,
+                    [&](int p) { return p == 0 ? std::string(Word(c, WindowWord::ShowSpellReachOff)) : Times(at(p), kRatioPlaces); },
+                    tip);
+                if (position != was) s.spellReachScale = at(position);
                 break;
+            }
             case SettingPiece::VerticalOffset:
                 form.Fade(!plates);
                 form.SliderInt(label.c_str(), s.nameRaise, kMinNameRaise, kMaxNameRaise, Pixels, tip);
@@ -2424,84 +2458,112 @@ namespace headsup
                     PixelsOr(Word(c, WindowWord::Auto), kFishBarUnplaced), tip);
                 break;
             }
+            case SettingPiece::CombatPopupMode:
+                form.Fade(!s.enabled);
+                OptionsDropdown(form, label, s.combatPopupMode, c.layout.OptionsOf(e), tip);
+                break;
             case SettingPiece::CombatPopupFont:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.FontDropdown(label.c_str(), s.combatPopupFont, c.plateFonts, tip, Word(c, WindowWord::Default));
                 break;
             case SettingPiece::CombatPopupFontWeight:
             {
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 int picked = static_cast<int>(std::ranges::find(kPopupFontWeights, s.combatPopupFontWeight) - std::begin(kPopupFontWeights));
                 OptionsDropdown(form, label, picked, c.layout.OptionsOf(e), tip);
                 s.combatPopupFontWeight = kPopupFontWeights[picked];
                 break;
             }
             case SettingPiece::CombatPopupWords:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.Switch(label.c_str(), s.combatPopupWords, tip);
                 break;
             case SettingPiece::CombatPopupTiming:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 OptionsDropdown(form, label, s.combatPopupRightAway, c.layout.OptionsOf(e), tip); // Vanilla is false, Instant true
                 break;
             case SettingPiece::CombatPopupOutline:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderSwatch(label.c_str(), s.combatPopupOutline, kMinCombatPopupOutline, kMaxCombatPopupOutline, Pixels,
                     s.combatPopupOutlineColor, tip);
                 break;
             case SettingPiece::CombatPopupDuration:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderFloat(label.c_str(), s.combatPopupDuration, kMinCombatPopupDuration, kMaxCombatPopupDuration, 1,
                     kSecondsUnit, tip);
                 break;
             case SettingPiece::CombatPopupFade:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderFloat(label.c_str(), s.combatPopupFade, kMinCombatPopupFade, kMaxCombatPopupFade, 1, kSecondsUnit, tip);
                 break;
             case SettingPiece::CombatPopupSkillchainNames:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.Switch(label.c_str(), s.combatPopupSkillchainNames, tip);
                 break;
             case SettingPiece::CombatPopupLabels:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.Switch(label.c_str(), s.combatPopupLabels, tip);
                 break;
             case SettingPiece::CombatPopupSize:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderInt(label.c_str(), s.combatPopupSize, kMinCombatPopupSize, kMaxCombatPopupSize, Pixels, tip);
                 break;
             case SettingPiece::CombatPopupCustomColors:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.Switch(label.c_str(), s.combatPopupCustomColors, tip);
                 break;
-            case SettingPiece::CombatPopupColumns: PopupColumns(c); break;
+            case SettingPiece::CombatPopupColumns: PopupColumns(c, PopupLanding::Self); break;
+            case SettingPiece::CombatPopupMobColumns: PopupColumns(c, PopupLanding::Mobs); break;
+            case SettingPiece::CombatPopupPlayerColumns: PopupColumns(c, PopupLanding::Players); break;
+            case SettingPiece::CombatPopupMobsSame:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupMobsAsSelf, tip);
+                break;
+            case SettingPiece::CombatPopupPlayersSame:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupPlayersAsSelf, tip);
+                break;
+            case SettingPiece::CombatPopupOnSelf:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupFilter.onSelf, tip);
+                break;
+            case SettingPiece::CombatPopupOnMobsByYou:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupFilter.onMobsByYou, tip);
+                break;
+            case SettingPiece::CombatPopupOnMobsByOthers:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupFilter.onMobsByOthers, tip);
+                break;
+            case SettingPiece::CombatPopupOnPlayers:
+                form.Fade(!HeadsUpPopups(s));
+                form.Switch(label.c_str(), s.combatPopupFilter.onPlayers, tip);
+                break;
             case SettingPiece::CombatPopupShow:
             {
                 const std::vector<const char*> targets = NamesOf(c.layout.OptionsOf(WindowList::PopupTargets));
                 for (const LayoutRow& row : c.layout.RowsOf(e))
                 {
-                    const auto shown = static_cast<PopupShowRow>(row.row);
-                    form.Fade(!s.combatPopups ||
-                              (!s.combatPopupStatuses && (shown == PopupShowRow::Buffs || shown == PopupShowRow::Debuffs)));
+                    form.Fade(!HeadsUpPopups(s));
                     form.Toggles(Labeled(row.name, row.key, std::string(" ") + e.key).c_str(), s.combatPopupFilter.shown[row.row],
                         targets.data(), kPopupTargetCount, row.tip);
                 }
                 break;
             }
             case SettingPiece::CombatPopupOnEnemies:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 OptionsDropdown(form, label, s.combatPopupFilter.onEnemies, c.layout.OptionsOf(e), tip);
                 break;
             case SettingPiece::CombatPopupHeight:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderPercent(label.c_str(), s.combatPopupHeight, 0, kMaxCombatPopupHeight, tip);
                 break;
             case SettingPiece::CombatPopupSpread:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderInt(label.c_str(), s.combatPopupSpread, 0, kMaxCombatPopupSpread, Pixels, tip);
                 break;
             case SettingPiece::CombatPopupY:
-                form.Fade(!s.combatPopups);
+                form.Fade(!HeadsUpPopups(s));
                 form.SliderInt(label.c_str(), s.combatPopupY, -kMaxCombatPopupNudge, kMaxCombatPopupNudge, Pixels, tip);
                 break;
             case SettingPiece::CombatPopupDealtColor: CombatPopupColorRow(form, label, s, PopupType::Dealt, tip); break;
@@ -2512,16 +2574,8 @@ namespace headsup
             case SettingPiece::CombatPopupBurstColor: CombatPopupColorRow(form, label, s, PopupType::Burst, tip); break;
             case SettingPiece::CombatPopupSkillchainColor: CombatPopupColorRow(form, label, s, PopupType::Skillchain, tip); break;
             case SettingPiece::CombatPopupSpellColor: CombatPopupColorRow(form, label, s, PopupType::Spell, tip); break;
-            case SettingPiece::CombatPopupStatuses:
-                form.Fade(!s.combatPopups);
-                form.Switch(label.c_str(), s.combatPopupStatuses, tip);
-                break;
-            case SettingPiece::CombatPopupBuffColor:
-                CombatPopupColorRow(form, label, s, PopupType::Buff, tip, s.combatPopupStatuses);
-                break;
-            case SettingPiece::CombatPopupDebuffColor:
-                CombatPopupColorRow(form, label, s, PopupType::Debuff, tip, s.combatPopupStatuses);
-                break;
+            case SettingPiece::CombatPopupBuffColor: CombatPopupColorRow(form, label, s, PopupType::Buff, tip); break;
+            case SettingPiece::CombatPopupDebuffColor: CombatPopupColorRow(form, label, s, PopupType::Debuff, tip); break;
             case SettingPiece::CaseScale:
                 form.Fade(!s.fishCase);
                 form.SliderPercent(label.c_str(), s.fishCaseScale, kMinCaseScale, kMaxCaseScale, tip);
@@ -3145,15 +3199,16 @@ namespace headsup
             case CardPiece::Nameplates: return {false, !on, &s.nameplates};
             case CardPiece::OutlineStyle: return {false, !on, &s.outlines};
             case CardPiece::TargetCursor:
-            case CardPiece::DamageAppearance:
-            case CardPiece::DamageShow:
-            case CardPiece::DamagePlacement:
+            case CardPiece::CombatVisibility:
+            case CardPiece::CombatAppearance:
+            case CardPiece::CombatColors:
+            case CardPiece::CombatShow:
+            case CardPiece::CombatPlacementSelf:
             case CardPiece::ColorsAggression:
             case CardPiece::ColorsToughness:
             case CardPiece::ColorsClaimStatus:
             case CardPiece::ColorsTargeting:
             case CardPiece::ColorsEntityType:
-            case CardPiece::ColorsCombatPopups:
             case CardPiece::Visibility:
             case CardPiece::PlaceholderTimers:
             case CardPiece::MousePointer: return {false, !on};
@@ -3171,6 +3226,8 @@ namespace headsup
             case CardPiece::Statuses: return {false, !plates};
             case CardPiece::PlateStatuses:
                 return {!c.kind || (!UsesTag(s.Kind(*c.kind), Tag::Buffs) && !UsesTag(s.Kind(*c.kind), Tag::Debuffs)), !plates};
+            case CardPiece::CombatPlacementMobs: return {!s.combatPopupFilter.onMobsByYou && !s.combatPopupFilter.onMobsByOthers, !on};
+            case CardPiece::CombatPlacementPlayers: return {!s.combatPopupFilter.onPlayers, !on};
             case CardPiece::TopPanel: return {false, !on};
             case CardPiece::HelpBar: return {false, !BarOn(s), &s.Widget(BarWidget::GameHelp).on};
             case CardPiece::Widgets: return {.skipped = true}; // in the panel's popup, by BuildWidgetSettings
@@ -3413,7 +3470,6 @@ namespace headsup
         case WidgetTabsRow::Alignment: return option(WindowList::WidgetAligns, o.align);
         case WidgetTabsRow::LinkedPadding: return Pixels(o.linkPadding);
         case WidgetTabsRow::ShowZoneId: return onOff(o.zoneId);
-        case WidgetTabsRow::SupplyFlags: return onOff(o.supplyFlags);
         case WidgetTabsRow::MemText: return onOff(o.memText);
         case WidgetTabsRow::SyncedLevel: return onOff(o.syncedLevel);
         case WidgetTabsRow::WrapText: return onOff(o.wrapText);
@@ -3462,14 +3518,12 @@ namespace headsup
         const std::vector<std::string>& fonts, const std::vector<std::string>& menuFonts, const WindowLayout& layout)
     {
         form.layout = &layout;
-        // The top panel's and the damage numbers' switches are their pages', beside the title: each turns the whole
-        // of it on and off.
+        // The top panel's switch is its page's, beside the title: it turns the whole of it on and off.
         const auto pageSwitch = [&] {
             form.Fade(!s.enabled);
             form.BeginBlock(kPageSwitchBlock);
             const std::string id = std::string(layout.PageOf(state.page).key) + "-on";
             if (!state.setup && state.page == Page::TopPanel) form.PageSwitch(id, s.showBar);
-            if (!state.setup && state.page == Page::DamageNumbers) form.PageSwitch(id, s.combatPopups);
             form.Fade(false);
         };
         if (state.setup)
@@ -3543,9 +3597,7 @@ namespace headsup
         // A page whose every card is switched off says what switches them on.
         if (form.CardsShown() == 0 && page.cardCount > 0 && form.BeginCard(Labeled(Word(c, WindowWord::SwitchedOff), "switched-off").c_str()))
         {
-            const WindowWord off = !s.enabled                         ? WindowWord::SwitchedOffHeadsup
-                                   : state.page == Page::DamageNumbers ? WindowWord::SwitchedOffDamageNumbers
-                                                                       : WindowWord::SwitchedOffTopPanel;
+            const WindowWord off = !s.enabled ? WindowWord::SwitchedOffHeadsup : WindowWord::SwitchedOffTopPanel;
             form.Note(Word(c, off));
             form.EndCard();
         }

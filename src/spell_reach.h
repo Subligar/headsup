@@ -24,7 +24,7 @@ namespace headsup
     // and on its side (you and your party for a spell aimed at your side, living mobs no one else holds for an enemy's).
     bool InSpellReach(const SpellArea& area, const WorldPoint& center, const WorldPoint& feet, const EntityState& who);
 
-    // How much a plate grows while a pick is open: in reach by at least a quarter, or as much as the game grew its
-    // name if that is more. With no spell known (nullopt), a name the game grew is in reach.
-    float ReachGrowth(float gameGrown, std::optional<bool> inSpellReach);
+    // How much a plate grows while a pick is open: by scale in reach, else not at all. With no spell known (nullopt), a
+    // name the game grew is in reach.
+    float ReachGrowth(float scale, float gameGrown, std::optional<bool> inSpellReach);
 }

@@ -641,6 +641,8 @@ namespace headsup
         auto icon = [&](float size) { return square(size) + "margin-top:" + Px(std::round(mid - size / 2.0f) - rowTop) + ";"; };
         css += ".icon{" + icon(m.icon) + "margin-right:" + Px(m.gap) + ";}";
         css += ".icon.right{margin-right:0px;margin-left:" + Px(m.gap) + ";}";
+        // With no text, the room it kept from the text is split either side, so the icons sit in the middle.
+        css += ".bare .icon{margin-left:" + Px(m.gap / 2.0f) + ";margin-right:" + Px(m.gap / 2.0f) + ";}";
         css += ".icon.cog{margin-right:0px;}";
         css += ".t{white-space:pre;}";
         css += ".cell{display:inline-block;white-space:pre;}";
@@ -992,7 +994,8 @@ namespace headsup
     std::string WidgetRml(const WidgetContent& content, const BarLook& look, const std::vector<float>& columns)
     {
         const bool alone = content.subtitle.empty();
-        std::string rml  = "<div class=\"content\">";
+        const bool bare  = alone && content.title.empty() && !content.cog;
+        std::string rml  = bare ? "<div class=\"content bare\">" : "<div class=\"content\">";
         std::string icons;
         const std::string side = content.iconsRight ? " right" : "";
         if (content.picture != GamePicture::None)
