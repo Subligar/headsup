@@ -127,6 +127,11 @@ namespace headsup
         ColorPicture sanDoria, bastok, windurst, beastmen, jeuno, ahtUrhgan;
     };
     Read<NationCrests> ReadNationCrests(std::span<const uint8_t> dat);
+    // The named picture of a whole 51.DAT's picture chunk (what, in a failure), whole.
+    Read<ColorPicture> NamedPicture(std::span<const uint8_t> dat, std::string_view chunkName, std::string_view picture,
+        const std::string& what);
+    // The square of side pixels at u, v of a picture, or why not (what it would be, in a failure).
+    Read<ColorPicture> Square(const ColorPicture& sheet, int u, int v, int side, const std::string& what);
     // The glyphs of a shapes chunk, each drawn from the picture of that name, which is width by height.
     Read<std::array<GlyphShape, kGlyphCount>> ReadGlyphShapes(std::span<const uint8_t> body, std::string_view picture, int width,
         int height);

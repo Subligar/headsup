@@ -318,10 +318,14 @@ namespace headsup
                                       : crests && is(GamePicture::JeunoCrest)         ? &crests->jeuno
                                       : crests && is(GamePicture::AhtUrhganCrest)     ? &crests->ahtUrhgan
                                                                                       : nullptr;
-        if (picture == nullptr) return std::nullopt;
-        Image image{picture->width, picture->height, std::vector<uint32_t>(picture->bgra.size() / sizeof(uint32_t))};
+        return picture != nullptr ? std::optional(ImageOf(*picture)) : std::nullopt;
+    }
+
+    Image ImageOf(const ColorPicture& picture)
+    {
+        Image image{picture.width, picture.height, std::vector<uint32_t>(picture.bgra.size() / sizeof(uint32_t))};
         // The picture's bytes are B, G, R, A: an ARGB word's bytes in memory.
-        std::memcpy(image.argb.data(), picture->bgra.data(), image.argb.size() * sizeof(uint32_t));
+        std::memcpy(image.argb.data(), picture.bgra.data(), image.argb.size() * sizeof(uint32_t));
         return image;
     }
 

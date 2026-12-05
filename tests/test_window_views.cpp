@@ -26,6 +26,7 @@ namespace
         int16_t left, top, right, bottom;
         uint32_t type = 0;
         bool skipped  = false;
+        bool keyboard = false;
     };
 
     // Each window's link, record and descriptor in their own regions, linked in the order given.
@@ -49,6 +50,8 @@ namespace
             memory.Put32(record + 0x10, w.type);
             const int16_t rect[] = {w.left, w.top, w.right, w.bottom};
             memory.Put(record + 0x3A, rect, sizeof(rect));
+            const uint8_t keys[] = {static_cast<uint8_t>(w.keyboard), static_cast<uint8_t>(w.keyboard)};
+            memory.Put(record + 0x6C, keys, sizeof(keys));
             memory.Put(descriptor + 0x46, w.name, std::strlen(w.name));
             previousAt = link;
             at += 0x1000;
@@ -74,6 +77,19 @@ TEST(the_game_s_window_list_is_read_in_its_order_with_each_window_s_place_and_wh
     CHECK(NameOf(out[1]) == "menuwind" && out[1].hidden);
     CHECK(NameOf(out[2]) == "statcom2" && out[2].bottom == 266 && !out[2].hidden);
     CHECK(out[0].mcd != 0 && out[0].mcd != out[1].mcd);
+}
+
+TEST(the_one_window_with_the_keyboard_is_marked)
+{
+    // Items' list has it; the item's details and the log under it never do (LESSONS.md, "The game's item tooltip").
+    FakeMemory memory = ListOf({
+        {"menu    logwindo", 16, 1026, 1790, 1064},
+        {"menu    inventor", 1408, 254, 1904, 830, 0, false, true},
+        {"menu    iteminfo", 16, 936, 382, 1024},
+    });
+    std::array<OpenWindow, 8> out{};
+    CHECK(ReadWindowList(kList, memory.Access(), out) == 3);
+    CHECK(!out[0].keyboard && out[1].keyboard && !out[2].keyboard);
 }
 
 TEST(a_link_the_game_skips_and_a_record_without_a_menu_name_are_left_out)

@@ -382,6 +382,7 @@ namespace headsup
         bool g_FishBarHidden = false, g_KeepInside = false;
         WindowRect g_KeptWindow{};
         WindowKeyList g_HiddenKeys; // the windows the player hides
+        WindowKeyList g_ExtraKeys;  // and a developer build's extras
         uint8_t* g_CompassShown = nullptr; // LocateCompassShown's answer byte, while the window hook runs
         constexpr uint8_t kCompassHidden = 0;
         // The rectangles of those that drew, in menu pixels: this frame's as they come, and the last whole frame's.
@@ -632,22 +633,6 @@ namespace headsup
             g_SceneDepth  = depth;
         }
 
-        bool Readable(const uint8_t* at, size_t bytes)
-        {
-            while (bytes > 0)
-            {
-                MEMORY_BASIC_INFORMATION info{};
-                if (VirtualQuery(at, &info, sizeof(info)) != sizeof(info)) return false;
-                if (info.State != MEM_COMMIT || (info.Protect & kReadable) == 0 || (info.Protect & PAGE_GUARD) != 0)
-                    return false;
-                const auto* end   = static_cast<const uint8_t*>(info.BaseAddress) + info.RegionSize;
-                const size_t step = std::min(bytes, static_cast<size_t>(end - at));
-                at += step;
-                bytes -= step;
-            }
-            return true;
-        }
-
         const uint8_t* Pointer(uint32_t address)
         {
             return reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(address));
@@ -727,6 +712,22 @@ namespace headsup
             }
             return "";
         }
+    }
+
+    bool Readable(const uint8_t* at, size_t bytes)
+    {
+        while (bytes > 0)
+        {
+            MEMORY_BASIC_INFORMATION info{};
+            if (VirtualQuery(at, &info, sizeof(info)) != sizeof(info)) return false;
+            if (info.State != MEM_COMMIT || (info.Protect & kReadable) == 0 || (info.Protect & PAGE_GUARD) != 0)
+                return false;
+            const auto* end   = static_cast<const uint8_t*>(info.BaseAddress) + info.RegionSize;
+            const size_t step = std::min(bytes, static_cast<size_t>(end - at));
+            at += step;
+            bytes -= step;
+        }
+        return true;
     }
 
 #ifdef HEADSUP_DEV
@@ -1149,8 +1150,11 @@ namespace headsup
 
     void WindowHook::Hide(HiddenWindows hidden) { g_HiddenWindows = hidden; }
 
-    void WindowHook::HideWindows(const std::vector<std::string>& names)
+    void WindowHook::HideWindows(const std::vector<std::string>& names, const std::vector<std::string>& extras)
     {
+        g_ExtraKeys.Clear();
+        for (const std::string& name : extras)
+            if (const std::optional<WindowKey> key = KeyFromShortName(name)) g_ExtraKeys.Add(*key);
         g_HiddenKeys.Clear();
         bool compass = false;
         for (const std::string& name : names)
@@ -1904,7 +1908,8 @@ namespace headsup
 extern "C" uint32_t HeadsUpOnWindowDraw(uint32_t mcd)
 {
     using namespace headsup;
-    if ((!g_HiddenWindows.Any() && !g_Placing && g_HiddenKeys.Size() == 0 && !g_FishBarHidden) || mcd == 0) return kWindowDrawn;
+    if ((!g_HiddenWindows.Any() && !g_Placing && g_HiddenKeys.Size() == 0 && g_ExtraKeys.Size() == 0 && !g_FishBarHidden) || mcd == 0)
+        return kWindowDrawn;
     const uint32_t descriptor = *reinterpret_cast<const uint32_t*>(mcd + kWindowDescriptor);
     if (descriptor == 0) return kWindowDrawn;
     const auto* name = reinterpret_cast<const char*>(descriptor + kDescriptorName);
@@ -1917,6 +1922,11 @@ extern "C" uint32_t HeadsUpOnWindowDraw(uint32_t mcd)
     {
         std::memcpy(g_KeptWindow.data(), reinterpret_cast<const void*>(mcd + kMcdRect), kWindowRectBytes);
         g_KeepInside = true;
+        return kWindowSilent;
+    }
+    if (g_ExtraKeys.Has(*key) && !g_HiddenKeys.Has(*key))
+    {
+        g_SilentDraw = true;
         return kWindowSilent;
     }
     if (!g_HiddenKeys.Has(*key)) return kWindowDrawn;
@@ -2026,6 +2036,24 @@ extern "C" void HeadsUpOnBuilt(uint32_t mcd)
     g_Placements.Moved(mcd, built.key, at, width, height, pin != nullptr ? pin->x - at.left : 0,
         pin != nullptr ? pin->y - at.top : ShiftFor(at, width), g_Placing->band.screenRight, g_Placing->band.screenBottom);
     MoveBuilt(mcd, built.key);
+}
+
+namespace headsup
+{
+    std::optional<ImageSection> GameCodeSection()
+    {
+        ImageSection text{};
+        std::string why;
+        return GameCode(text, why) != nullptr ? std::optional(text) : std::nullopt;
+    }
+
+    std::vector<OpenWindow> WindowHook::Listed()
+    {
+        if (g_WindowList == 0) return {};
+        std::array<OpenWindow, kMaxWindowKeys> windows{};
+        const size_t count = ReadWindowList(g_WindowList, kProcessMemory, windows);
+        return {windows.begin(), windows.begin() + static_cast<ptrdiff_t>(count)};
+    }
 }
 
 #ifdef HEADSUP_DEV
