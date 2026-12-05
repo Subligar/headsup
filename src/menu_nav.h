@@ -25,6 +25,8 @@ namespace headsup
         Cancel,
         TabLeft,
         TabRight,
+        PageUp,
+        PageDown,
     };
 
     constexpr int kNoList = -1;
@@ -45,6 +47,8 @@ namespace headsup
     // any box. Anything else goes to the nearest box wholly past current's edge that way, the one nearest across
     // preferred, and never to another list's entry scrolled out of view.
     std::optional<size_t> NextFocus(std::span<const NavBox> boxes, size_t current, MenuAction move);
+    // A list's entry a page from at, rows being what the list shows: held to its first and last of count.
+    size_t PagedTo(size_t at, size_t count, size_t rows, bool down);
 
     // Where an input came from, as Ashita hands it over.
     enum class InputSource : uint8_t
@@ -63,9 +67,17 @@ namespace headsup
         int32_t value      = 0;
     };
 
-    // A held d-pad moves the selection once, then again after the delay and every interval after it.
+    // A held arrow or d-pad moves the selection once, then again after the delay and every interval after it, in seconds;
+    // a held trigger pages so at its own pace.
     constexpr double kPadRepeatDelay    = 0.4;
     constexpr double kPadRepeatInterval = 0.1;
+    constexpr double kPageRepeatDelay    = 0.4;
+    constexpr double kPageRepeatInterval = 0.25;
+    struct MenuRepeat
+    {
+        double delay = kPadRepeatDelay, interval = kPadRepeatInterval;
+        double pageDelay = kPageRepeatDelay, pageInterval = kPageRepeatInterval;
+    };
 
     // Ashita's numbers for XInput's A and B, and the DirectInput buttons the game's config tool sets for Confirm and
     // Cancel by default.
@@ -82,20 +94,24 @@ namespace headsup
     // actions. A slot that cannot be read keeps its default.
     PadBindings PadBindingsFrom(std::string_view padsin);
 
-    // What the windows keep from the game while one is open (some keys, the d-pad, the pad's Confirm and Cancel and the
-    // bumpers; never a stick): a key's or button's press, and its release only when its
-    // press was kept, so the game never misses the release of a press it saw.
+    // A key the windows act on, a pad button or trigger, or the hat, going down: what tells the keys or the pad chose
+    // something rather than the mouse.
+    bool MenuPress(const MenuEvent& event);
+
+    // What the windows keep from the game while one is open (the keys they act on, and every pad button and trigger, never
+    // a stick): a key's or button's press, and its release only when its press was kept, so the game never misses the
+    // release of a press it saw.
     class InputTaken
     {
     public:
-        explicit InputTaken(const PadBindings& pad = {}) : m_Pad(pad) {}
         bool Keep(const MenuEvent& event, bool open);
+        // Keep, and a pad's change it keeps turned into its release, as what reads it after the windows should see.
+        bool Take(MenuEvent& event, bool open);
         // Forgets the keys let go whose release never came here, by whether each is down now (keyDown, by its virtual
         // key); true while a key whose press was kept is still down, as the game reads the keyboard past the callback.
         bool HoldsKeys(const std::function<bool(uint32_t)>& keyDown);
 
     private:
-        PadBindings m_Pad;
         std::map<std::pair<InputSource, uint32_t>, bool> m_Down; // the keys and buttons down: whether their press was kept
     };
 
@@ -104,17 +120,17 @@ namespace headsup
     // however long they are held.
     bool WindowsHearKey(uint32_t vk, bool typing, bool windowsBox, bool chatOpen);
     // Whether an open window holds the whole keyboard from the game's DirectInput: not while the game's chat line is
-    // open or a key that opens it is down (keyDown, by its virtual key), which the game must read.
-    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown);
+    // open, so a line begun before the window opened can be finished.
+    bool WindowsHoldKeyboard(bool open, bool chatOpen);
 
-    // The actions inputs ask for, a held d-pad repeating its move.
+    // The actions inputs ask for, a held arrow, d-pad or trigger repeating its move at repeat's pace, never at Windows' own.
     class MenuInput
     {
     public:
         explicit MenuInput(const PadBindings& pad = {}) : m_Bindings(pad) {}
-        MenuAction Feed(const MenuEvent& event, double now);
+        MenuAction Feed(const MenuEvent& event, double now, const MenuRepeat& repeat = {});
         // A held move due again by now; None when none is.
-        MenuAction Due(double now);
+        MenuAction Due(double now, const MenuRepeat& repeat = {});
         // Lets go of every hold: no window is open to take them.
         void Reset();
 
@@ -125,12 +141,14 @@ namespace headsup
             double next     = 0.0;
         };
         // The move a hold makes as it changes to this one: none when it stays the same or is let go.
-        static MenuAction Change(Hold& hold, MenuAction move, double now);
+        static MenuAction Change(Hold& hold, MenuAction move, double now, const MenuRepeat& repeat);
+        // A move or page pressed takes the hold; let go, it ends the hold if it has it.
+        MenuAction Held(MenuAction action, bool down, double now, const MenuRepeat& repeat);
         // The action on a press of a code not held already, and none on its repeats or release.
         static MenuAction Once(std::set<uint32_t>& held, uint32_t code, bool down, MenuAction action);
 
         PadBindings m_Bindings;
-        Hold m_Pad;
+        Hold m_Hold;
         std::set<uint32_t> m_Held; // XInput's buttons and triggers down, as a trigger tells how far it is pulled each change
         std::set<uint32_t> m_Keys; // Enter and Escape down
     };

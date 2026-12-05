@@ -46,7 +46,7 @@ namespace headsup
             return static_cast<int>(ReadAt<int16_t>(record.data(), kMcdRect + 2 * side));
         };
         out = OpenWindow{mcd, *key, edge(0), edge(1), edge(2), edge(3),
-            ReadAt<uint32_t>(record.data(), kMcdType) == kWindowOpening};
+            ReadAt<uint32_t>(record.data(), kMcdType) == kWindowOpening, record[kMcdKeyboard] != 0};
         return true;
     }
 

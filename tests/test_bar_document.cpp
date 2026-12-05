@@ -795,3 +795,20 @@ TEST(the_settings_widgets_cog_is_an_icon_alone_in_the_titles_color_a_pixel_low_a
     CHECK_EQ(look.Leading(c), look.metrics.icon);
     CHECK(Has(BarDocument(look, Place()), ".icon.cog{margin-right:0px;}"));
 }
+
+TEST(the_item_tooltips_pictures_are_served_from_what_was_read_at_load)
+{
+    ItemArt art{ColorPicture{"menu    itemslot", 1, 1, {1, 2, 3, 255}}, ColorPicture{"menu    itemgenr", 1, 1, {4, 5, 6, 255}},
+        ColorPicture{"menu    itemgenr", 1, 1, {7, 8, 9, 255}}, {}};
+    for (size_t e = 0; e < kElementMarks; ++e)
+        art.elements[e] = ColorPicture{"font    el", 1, 1, {static_cast<uint8_t>(e), 0, 0, 255}};
+    const auto argb = [&](ItemArtPiece piece) {
+        const std::optional<Image> image = ItemArtImage(art, ItemArtSource(piece));
+        return image && image->width == 1 ? image->argb.front() : 0u;
+    };
+    CHECK(argb(ItemArtPiece::Frame) == 0xFF030201u && argb(ItemArtPiece::Rare) == 0xFF060504u && argb(ItemArtPiece::Ex) == 0xFF090807u);
+    CHECK(argb(ItemArtPiece::Fire) == 0xFF000000u && argb(ItemArtPiece::Dark) == 0xFF000007u);
+    CHECK(ItemArtSource(ItemArtPiece::Rare) != ItemArtSource(ItemArtPiece::Ex));
+    CHECK(!ItemArtImage(std::nullopt, ItemArtSource(ItemArtPiece::Frame)));
+    CHECK(!ItemArtImage(art, GamePictureSource(GamePicture::PlayOnlineMail)));
+}

@@ -25,7 +25,9 @@ namespace headsup
     // holds anything), and the settings window's page and card its cog opens. Its ids are its own: no two windows share one.
     // Its style is RCSS after the window's own, to size its parts by id. A window that owns Cancel is told of it as a
     // press of kGameCancelId, and Cancel closes nothing. Its scale sizes the whole of it against the settings window's
-    // text, its tip scale the details it shows.
+    // text, its tip scale the details it shows. Its repeat paces a held move while it is the newest. With its details
+    // elsewhere, it shows no tip for an element's details (the settings window's tips still show) and Detailed says
+    // what it would have shown.
     struct GameWindowSpec
     {
         std::string id, title;
@@ -35,10 +37,20 @@ namespace headsup
         std::string style{};
         bool ownsCancel = false;
         float scale = 1.0f, tipScale = 1.0f;
+        MenuRepeat repeat{};
+        bool detailsElsewhere = false;
+    };
+
+    // The details a window with its details elsewhere would show, and whether the pointer is over what holds them
+    // rather than the keys or the pad having chosen it.
+    struct GameDetailed
+    {
+        std::string details;
+        bool byPointer = false;
     };
 
     // A list's entry: its first cell fills the entry, the rest stand at its right. A dim one is muted; a picked one is
-    // lit as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
+    // lit and bold as the selection is, wherever the selection is. Its lead, markup, stands first, bold and of one width in every
     // entry, an empty one too. Its picture, an image's source, stands before the first cell and is loaded as its row
     // comes near the view, then kept (kGamePicturesKept); none when empty. Its details are markup, as
     // GameDetailsAttribute's. Its look is a class of its window's own style, GameLookStyle's for a color. With a star, a star stands at its right,
@@ -65,7 +77,9 @@ namespace headsup
     constexpr int kGameListRows = 6; // entries a list shows before it scrolls, unless it says otherwise
     std::string GameListRml(const std::string& id, const std::vector<GameEntry>& entries, int rows = kGameListRows);
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries); // a list's inside, for SetRml
-    // A window's style for an entry's look of a color (ARGB): its text in it, selected too, the selection's bold copy as well.
+    // A list under its title, bold, both on the list's ground.
+    std::string GameTitledListRml(const std::string& id, const std::string& title, const std::vector<GameEntry>& entries, int rows = kGameListRows);
+    // A window's style for an entry's look of a color (ARGB): its text in it, selected or picked too, their bold copy as well.
     std::string GameLookStyle(const std::string& look, uint32_t color);
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable = false);
     std::string GameKeysRml(const std::string& id);
@@ -76,6 +90,7 @@ namespace headsup
     // A mark drawn in the window's text color, for a lead.
     std::string GameMarkRml(DrawnMark mark);
     constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
+    constexpr float kGameListEdge = 1.0f; // a list's and a titled list's ground's edge, in pixels
     // Parts standing right of the window, one under another, the first level with where the aside stands in the markup.
     std::string GameAsideRml(const std::string& rml);
     // A box in the window's own look in every theme, its ground, edge, corners and padding as the window's, for a part
@@ -106,7 +121,9 @@ namespace headsup
     constexpr const char* kGameLeadClass = "lead";      // and its lead
     constexpr const char* kGameStarClass = "star", *kGameStarOnClass = "on";
     constexpr const char* kGameClearClass = "clear"; // a clearable text box's cross
+    constexpr const char* kGameSuffixClass = "suffix"; // and the words after its text
     constexpr const char* kGameRoundClass = "rounded"; // a box of a window's own markup, rounded as its controls are
+    constexpr const char* kGameTitledClass = "titled"; // a titled list's ground, round it and its title
     // Entries' pictures kept loaded across the windows, the least recently shown let go past it: 2,048 of 32 by 32 at
     // 4 bytes a pixel is 8 MB.
     constexpr size_t kGamePicturesKept = 2048;
@@ -129,8 +146,9 @@ namespace headsup
         void Close(const std::string& id);
         // Every window; before the context goes.
         void Close();
-        // Does what the player asked of the newest window: Cancel closes it. True while any was open to take it.
-        bool Act(MenuAction action);
+        // Does what the player asked of the newest window: Cancel closes it. A held move (one repeated while its key or
+        // button stays down) keeps to the list it is in. True while any was open to take it.
+        bool Act(MenuAction action, bool held = false);
         bool AnyOpen() const { return !m_Open.empty(); }
         bool IsOpen(const std::string& id) const;
         // Puts text, or markup, in one of a window's elements in place of what it held. A selection inside it is dropped,
@@ -144,9 +162,14 @@ namespace headsup
         // A text box's text; empty for anything else.
         std::string TextOf(const std::string& window, const std::string& id) const;
         void SetValue(const std::string& window, const std::string& id, const std::string& text);
+        // Words after a text box's hint while it is empty, and in a clearable one dimmed right after its text; no part of
+        // its text and taking no pointer. Empty for none.
+        void SetSuffix(const std::string& window, const std::string& id, const std::string& text);
         // A window's scale and tip scale, as its spec's.
         void SetScale(const std::string& window, float scale);
         void SetTipScale(const std::string& window, float scale);
+        void SetRepeat(const std::string& window, const MenuRepeat& repeat);
+        MenuRepeat Repeat() const; // the newest window's
         // Shows a tab, or selects an element, as the keys would; a list's entry at the top scrolls its list to stand first.
         void ShowTab(const std::string& window, size_t tab);
         void Select(const std::string& window, const std::string& id, bool atTop = false);
@@ -160,6 +183,8 @@ namespace headsup
         std::string Selected() const;
         bool SelectedByKeys() const; // or by the pad, not the pointer
         bool Typing() const; // a text box of theirs has the keyboard
+        // As of the last Update: none while no window with its details elsewhere has any chosen.
+        const std::optional<GameDetailed>& Detailed() const { return m_Detailed; }
         size_t TabShown(const std::string& id) const;
         Rml::ElementDocument* DocumentOf(const std::string& id) const;
 
@@ -174,6 +199,8 @@ namespace headsup
             bool ownsCancel        = false;
             bool picturesDue       = true; // what its lists show may have changed, or rows near the view wait for pictures
             float scale = 1.0f, tipScale = 1.0f;
+            MenuRepeat repeat{};
+            bool detailsElsewhere = false;
         };
         void ProcessEvent(Rml::Event& event) override;
         const Window* Find(const std::string& id) const;
@@ -193,7 +220,10 @@ namespace headsup
         void ShowTab(Window& window, size_t tab, bool selectContent);
         // The shown tab's first part, else its name, else the close button.
         void SelectFirst(Window& window);
-        void Move(Window& window, MenuAction move);
+        void Move(Window& window, MenuAction move, bool held);
+        // A page through the selection's list, by the rows it shows, the new selection where the last stood in the view
+        // as far as the list scrolls; off a list, nothing.
+        void Page(Window& window, bool down);
         // Over the settings window, as one so a sub-window stays over its parent.
         void PullToFront() const;
 
@@ -210,5 +240,6 @@ namespace headsup
         bool m_TipUp = false;
         float m_TipScale = 1.0f; // what the tip's style is at
         Rml::Vector2f m_Pointer; // where it last moved over a window
+        std::optional<GameDetailed> m_Detailed;
     };
 }

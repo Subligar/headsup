@@ -25,7 +25,7 @@ namespace headsup
     {
         constexpr std::string_view kIconKind = "icon", kStripKind = "strip",
                                    kResetKind = "reset", kCogKind = "cog", kGameKind = "game",
-                                   kItemKind = "item", kStatusKind = "status", kMarkKind = "mark";
+                                   kItemKind = "item", kStatusKind = "status", kMarkKind = "mark", kItemArtKind = "itemart";
         // A separator's, by DashMark.
         constexpr std::string_view kSeparatorKinds[kDashMarkCount] = {"dash", "dot", "square", "diamond", "blank"};
         // RmlUi blurs a glow by a Gaussian of this share of its width; the bar's shadow is a CSS blur radius, twice
@@ -49,6 +49,14 @@ namespace headsup
         constexpr uint32_t kGlassTop = 0xF21B2740, kGlassFoot = 0xF20C1220; // a popup's panel, down its height
         constexpr uint32_t kGlassFrame    = 0x40;       // the accent's alpha in a popup's frame
         constexpr char kSeparator      = '/';
+
+        Image ImageOf(const ColorPicture& picture)
+        {
+            Image image{picture.width, picture.height, std::vector<uint32_t>(picture.bgra.size() / sizeof(uint32_t))};
+            // The picture's bytes are B, G, R, A: an ARGB word's bytes in memory.
+            std::memcpy(image.argb.data(), picture.bgra.data(), image.argb.size() * sizeof(uint32_t));
+            return image;
+        }
         // A strip's name: its kind, top, middle, bottom, last row, the row under and what fades below, then its border
         // and its rows.
         constexpr size_t kStripColors = 6, kStripParts = 1 + kStripColors + 3;
@@ -318,11 +326,23 @@ namespace headsup
                                       : crests && is(GamePicture::JeunoCrest)         ? &crests->jeuno
                                       : crests && is(GamePicture::AhtUrhganCrest)     ? &crests->ahtUrhgan
                                                                                       : nullptr;
-        if (picture == nullptr) return std::nullopt;
-        Image image{picture->width, picture->height, std::vector<uint32_t>(picture->bgra.size() / sizeof(uint32_t))};
-        // The picture's bytes are B, G, R, A: an ARGB word's bytes in memory.
-        std::memcpy(image.argb.data(), picture->bgra.data(), image.argb.size() * sizeof(uint32_t));
-        return image;
+        return picture != nullptr ? std::optional(ImageOf(*picture)) : std::nullopt;
+    }
+
+    static_assert(static_cast<size_t>(ItemArtPiece::Dark) - static_cast<size_t>(ItemArtPiece::Fire) + 1 == kElementMarks);
+    std::string ItemArtSource(ItemArtPiece piece)
+    {
+        return std::string(kHostSource) + std::string(kItemArtKind) + kSeparator + std::to_string(static_cast<int>(piece));
+    }
+
+    std::optional<Image> ItemArtImage(const std::optional<ItemArt>& art, std::string_view name)
+    {
+        if (!art) return std::nullopt;
+        const auto is = [&](ItemArtPiece piece) { return name == ItemArtSource(piece); };
+        const ColorPicture* picture = is(ItemArtPiece::Frame) ? &art->frame : is(ItemArtPiece::Rare) ? &art->rare : is(ItemArtPiece::Ex) ? &art->ex : nullptr;
+        for (size_t e = 0; picture == nullptr && e < kElementMarks; ++e)
+            if (is(static_cast<ItemArtPiece>(static_cast<size_t>(ItemArtPiece::Fire) + e))) picture = &art->elements[e];
+        return picture != nullptr ? std::optional(ImageOf(*picture)) : std::nullopt;
     }
 
     std::string StripSource(const BarPalette& palette, int rows, int belowRows)

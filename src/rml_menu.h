@@ -67,6 +67,8 @@ namespace headsup
         std::optional<NoticeKind> TakeSoundPicked();
         // The Notifications page is open: its test notifications show and drag without Shift.
         bool NoticesPageOpen() const;
+        // The key of the extras' page open, else empty.
+        std::string ExtraPageOpen() const;
         // Opens the window on Setup, from the settings as they are: the first time, or again (rerun), which warns.
         void StartSetup(const Settings& settings, bool rerun);
         bool InSetup() const { return m_State.setup.has_value(); }

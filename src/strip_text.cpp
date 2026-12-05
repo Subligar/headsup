@@ -41,7 +41,7 @@ namespace headsup
         return text.substr(first, text.find_last_not_of(' ') - first + 1);
     }
 
-    std::string NamedElementMarks(const std::string& cp932)
+    std::string KeptElementMarks(const std::string& cp932)
     {
         std::string named;
         for (size_t i = 0; i < cp932.size(); ++i)
@@ -49,7 +49,7 @@ namespace headsup
             const auto byte = static_cast<uint8_t>(cp932[i]);
             const auto next = i + 1 < cp932.size() ? static_cast<uint8_t>(cp932[i + 1]) : uint8_t{0};
             if (byte == kElementMark && next >= kFirstElement && next < kFirstElement + kElementCount)
-                named += ElementName(static_cast<Element>(next - kFirstElement));
+                named += std::string{kElementMarkByte, static_cast<char>('0' + next - kFirstElement)};
             else if (IsLeadByte(byte) && i + 1 < cp932.size())
                 named += cp932.substr(i, 2);
             else

@@ -55,6 +55,23 @@ namespace headsup
     std::string GamePictureSource(GamePicture picture);
     std::optional<Image> GamePictureImage(const std::optional<PlayOnlineIcons>& icons, const std::optional<NationCrests>& crests,
         std::string_view name);
+    // The item tooltip's pictures (ItemArt), the elements in its order.
+    enum class ItemArtPiece : uint8_t
+    {
+        Frame,
+        Rare,
+        Ex,
+        Fire,
+        Ice,
+        Wind,
+        Earth,
+        Thunder,
+        Water,
+        Light,
+        Dark,
+    };
+    std::string ItemArtSource(ItemArtPiece piece);
+    std::optional<Image> ItemArtImage(const std::optional<ItemArt>& art, std::string_view name);
 
     // A line of a widget as RmlUi lays it out: its line box's height, where its top goes from the strip's top, how
     // far under that top the icons after its text start, and how far its capitals' middle is, where an EXP bar's goes.

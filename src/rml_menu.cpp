@@ -204,6 +204,7 @@ namespace headsup
     bool RmlMenu::CombatTextPageOpen() const { return open && !InSetup() && m_State.page == Page::CombatText; }
     bool RmlMenu::TakeNoticeTest() { return std::exchange(m_State.noticeTestRequested, false); }
     bool RmlMenu::NoticesPageOpen() const { return open && !InSetup() && m_State.page == Page::Notifications; }
+    std::string RmlMenu::ExtraPageOpen() const { return open && !InSetup() && m_State.page == Page::Extra ? m_State.extraKey : ""; }
     std::optional<NoticeKind> RmlMenu::TakeSoundPicked() { return std::exchange(m_State.soundPicked, std::nullopt); }
     std::optional<FriendsIncluded> RmlMenu::TakeIncludedAsked() { return std::exchange(m_State.includedAsked, std::nullopt); }
     bool RmlMenu::TakeSetupBackup() { return std::exchange(m_State.setupBackup, false); }
@@ -242,6 +243,7 @@ namespace headsup
         if (!page) return false;
         m_State.Leave();
         m_State.page   = *page;
+        m_State.extraKey = *page == Page::Extra ? name : "";
         open           = true;
         m_ScrollTo     = 0.0f;
         m_ScrollToCard = card.empty() ? card : name + "-" + card; // as Form names a card
@@ -950,7 +952,7 @@ namespace headsup
             input->GetSelection(&caret, nullptr, nullptr);
         }
 
-        const char* title = m_State.setup ? m_Layout->WordOf(WindowWord::SetupTitle).name : m_Layout->PageOf(m_State.page).name;
+        const char* title = m_State.setup ? m_Layout->WordOf(WindowWord::SetupTitle).name : m_Layout->PageOf(m_State.page, m_State.extraKey).name;
         if (m_TitleShown != title)
         {
             m_PageTitle->SetInnerRML(EscapedRml(title));

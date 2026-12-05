@@ -22,6 +22,7 @@ namespace headsup
         WindowKey key{};
         int left = 0, top = 0, right = 0, bottom = 0;
         bool hidden = false;
+        bool keyboard = false; // it has the keyboard
     };
 
     // The list the game's window draw loop walks (the object at list: its first dword the first link; a link's +0 the

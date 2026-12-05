@@ -127,6 +127,16 @@ namespace headsup
         ColorPicture sanDoria, bastok, windurst, beastmen, jeuno, ahtUrhgan;
     };
     Read<NationCrests> ReadNationCrests(std::span<const uint8_t> dat);
+    // The item tooltip's pictures, out of a whole 51.DAT (LESSONS.md, "The game's item tooltip"): the frame the game
+    // draws under an item's picture (an HQ item's light frame is in its own picture), the Rare and Ex marks, and the
+    // element marks a description draws, Fire to Dark as its bytes 0xEF 0x1F to 0x26 run.
+    constexpr size_t kElementMarks = 8;
+    struct ItemArt
+    {
+        ColorPicture frame, rare, ex;
+        std::array<ColorPicture, kElementMarks> elements;
+    };
+    Read<ItemArt> ReadItemArt(std::span<const uint8_t> dat);
     // The glyphs of a shapes chunk, each drawn from the picture of that name, which is width by height.
     Read<std::array<GlyphShape, kGlyphCount>> ReadGlyphShapes(std::span<const uint8_t> body, std::string_view picture, int width,
         int height);
