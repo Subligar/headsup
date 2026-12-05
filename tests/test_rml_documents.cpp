@@ -175,6 +175,38 @@ TEST(a_widgets_content_sits_in_the_middle_of_a_wider_box_with_its_lines_against_
     }
 }
 
+// The card "Center widget icons in some cases": a widget showing its icon alone has it in its middle, on either side.
+TEST(a_widgets_icon_alone_sits_in_the_middle_of_its_box_whichever_side_its_icon_setting_puts_it)
+{
+    const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},
+        BarLinePlace{17, 13.0f, 1.0f}, BarLinePlace{14, 23.0f, 3.0f}, {}, {}};
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    WidgetContent c;
+    c.shown = true;
+    c.icons = {Icon::Bag};
+    for (const bool right : {false, true})
+    {
+        test::RmlSession rml;
+        Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+        bar->Show();
+        Rml::Element* widget = bar->GetElementById(WidgetId(BarWidget::Bags));
+        widget->SetClass(kHiddenClass, false);
+        widget->SetProperty(Rml::PropertyId::Width, Rml::Property(300.0f, Rml::Unit::PX));
+        c.iconsRight = right;
+        widget->SetInnerRML(WidgetRml(c, look, {}));
+        rml.context->Update();
+        Rml::ElementList icons;
+        widget->GetElementsByClassName(icons, "icon");
+        const float boxLeft  = widget->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        const float boxRight = boxLeft + widget->GetBox().GetSize(Rml::BoxArea::Border).x;
+        const float iconLeft = icons.front()->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        const float iconRight = iconLeft + icons.front()->GetBox().GetSize(Rml::BoxArea::Border).x;
+        CHECK(std::fabs((iconLeft - boxLeft) - (boxRight - iconRight)) <= 0.5f);
+        CHECK_EQ(rml.Said(), "");
+    }
+}
+
 // The card "Allow empty widgets": an empty widget draws as its box alone, as tall as one with text, with nothing in it.
 TEST(an_empty_widget_draws_its_box_alone_as_tall_as_a_widget_with_text)
 {

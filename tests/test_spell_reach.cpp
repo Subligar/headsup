@@ -110,17 +110,17 @@ TEST(an_enemy_spell_reaches_living_mobs_nobody_else_holds)
     CHECK(!Reaches(kDiaga, kClose, You()));
 }
 
-TEST(a_name_in_reach_grows_a_quarter_or_as_much_as_the_game_grew_it)
+TEST(a_name_in_reach_grows_by_show_spell_reach_alone)
 {
-    CHECK_EQ(ReachGrowth(1.0f, true), 1.25f);
-    CHECK_EQ(ReachGrowth(80.0f / 30.0f, true), 80.0f / 30.0f);
-    CHECK_EQ(ReachGrowth(80.0f / 30.0f, false), 1.0f);
-    CHECK_EQ(ReachGrowth(1.0f, false), 1.0f);
+    CHECK_EQ(ReachGrowth(1.5f, 1.0f, true), 1.5f);
+    CHECK_EQ(ReachGrowth(1.5f, 80.0f / 30.0f, true), 1.5f);
+    CHECK_EQ(ReachGrowth(1.5f, 80.0f / 30.0f, false), 1.0f);
+    CHECK_EQ(ReachGrowth(1.5f, 1.0f, false), 1.0f);
 }
 
 TEST(with_no_spell_known_a_name_the_game_grew_is_in_reach)
 {
-    CHECK_EQ(ReachGrowth(80.0f / 30.0f, std::nullopt), 80.0f / 30.0f);
-    CHECK_EQ(ReachGrowth(80.0f / 78.0f, std::nullopt), 1.25f);
-    CHECK_EQ(ReachGrowth(1.0f, std::nullopt), 1.0f);
+    CHECK_EQ(ReachGrowth(1.5f, 80.0f / 30.0f, std::nullopt), 1.5f);
+    CHECK_EQ(ReachGrowth(1.5f, 80.0f / 78.0f, std::nullopt), 1.5f);
+    CHECK_EQ(ReachGrowth(1.5f, 1.0f, std::nullopt), 1.0f);
 }

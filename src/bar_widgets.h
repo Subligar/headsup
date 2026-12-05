@@ -91,7 +91,7 @@ namespace headsup
         const std::map<std::string, size_t>* scrolled        = nullptr; // lines a part of a popup is scrolled past, by its key
         const GuildPatterns* turnIns = nullptr; // today's guild point turn-ins, once fetched
         bool turnInsFailed = false;             // the last fetch got no answer
-        std::optional<CraftRanks> crafts;       // yours, once the server sent them
+        std::optional<Crafts> crafts;           // yours, once the server sent them
         const std::vector<FriendEntry>* friends = nullptr; // the game's friend list, as last read
         const DamageMeter* damage = nullptr; // your party's, with the plugin's clock at its last Add
         double damageNow = 0.0;
@@ -161,6 +161,9 @@ namespace headsup
     // Whether the conquest standings show: the Zone widget, a World Info showing a nation, or a popup in showing with
     // the Zone's or World Info's cards.
     bool StandingsShown(const Settings& settings, const std::vector<PanelWidget>& showing);
+    // Whether the guild turn-ins show: World Info, a popup in showing with its cards, or a created widget with a Guild
+    // Turn-in button on.
+    bool TurnInsShown(const Settings& settings, const std::vector<PanelWidget>& showing);
     // Whether a popup shown shows a widget's: its own, a linked pill's with that widget in it, or one whose design
     // holds one of that widget's cards.
     bool PopupShows(const Settings& settings, const std::vector<PanelWidget>& shown, BarWidget widget);

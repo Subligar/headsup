@@ -3082,7 +3082,7 @@ TEST(world_infos_nation_buttons_show_each_crest_and_the_regions_it_holds_and_its
     BarState state;
     WidgetOptions& o = settings.Widget(BarWidget::World);
     o.on             = true;
-    o.design         = DesignFrom(BarWidget::World, "sandoria bastok windurst beastmen | -ship -guild");
+    o.design         = DesignFrom(BarWidget::World, "sandoria bastok windurst beastmen | -ship -shop");
     CHECK_EQ(Joined(Content(BarWidget::World, state, settings).title), "-"); // before the standings come
     RegionOwners owners{};
     owners.fill(Nation::Beastmen);
@@ -3101,7 +3101,7 @@ TEST(world_infos_nation_buttons_show_each_crest_and_the_regions_it_holds_and_its
           counts[2].picture == GamePicture::WindurstCrest && counts[3].picture == GamePicture::BeastmenCrest);
     CHECK(counts[1].argb == NationColor(Nation::Bastok));
     // Bastok alone.
-    o.design = DesignFrom(BarWidget::World, "bastok | -ship -guild -sandoria -windurst -beastmen");
+    o.design = DesignFrom(BarWidget::World, "bastok | -ship -shop -sandoria -windurst -beastmen");
     const WidgetContent bastok = Content(BarWidget::World, state, settings);
     CHECK(bastok.title.size() == 1 && bastok.title[0].text == " 2" && bastok.hasPopup);
     // The popup has every nation's regions, a tab each.
@@ -3246,28 +3246,6 @@ TEST(world_infos_conquest_card_says_tulia_and_movalpolos_are_unavailable_with_a_
     CHECK(noOutpost(rows()));
 }
 
-TEST(world_infos_conquest_card_leaves_the_supply_run_flags_out_with_supply_run_flags_off)
-{
-    Settings settings;
-    settings.Widget(BarWidget::World).on          = true;
-    settings.Widget(BarWidget::World).supplyFlags = false;
-    BarState state;
-    RegionOwners owners{};
-    owners[3] = owners[4] = Nation::Bastok; // Gustaberg and Derfland
-    owners[16]            = Nation::Bastok; // Tu'Lia
-    state.owners = owners;
-    state.nation = Nation::Bastok;
-    OutpostRuns runs;
-    state.outposts = &runs;
-    runs.Heard(GuardEvent{Nation::Bastok, {1, 0, 0, 0, 1 << (3 + 5), 0, 0, 0}}, 20);
-    const PopupSection card = ConquestCard(BarPopupContent(BarWidget::World, state, settings));
-    const PopupRow& grid    = card.tabs.at(card.tab).rows.at(0);
-    // Two cells a line, the region and its run's word, and no flag anywhere.
-    CHECK(grid.columns == 2 && grid.cells.size() == 8);
-    CHECK(std::ranges::none_of(grid.cells, [](const PopupCell& cell) { return cell.icon.has_value(); }));
-    CHECK(CellText(grid.cells[3]) == "Complete" && CellText(grid.cells[5]) == "Available" && CellText(grid.cells[7]) == "Unavailable");
-}
-
 TEST(world_infos_conquest_card_has_your_nation_first_picked_anew_each_time_and_its_tabs_two_by_two)
 {
     Settings settings;
@@ -3317,7 +3295,7 @@ namespace
         o.on             = true;
         o.design         = DesignFrom(BarWidget::World, design);
         o.worldRoute     = IndexOf(TravelRoutes(), "Jeuno to San d'Oria", &TravelRoute::name);
-        o.worldGuild     = IndexOf(GuildShops(), "Chaupire", &GuildShop::shops);
+        o.worldShop      = IndexOf(GuildShops(), "Chaupire", &GuildShop::shops);
         return settings;
     }
 }
@@ -3337,19 +3315,19 @@ TEST(world_infos_buttons_each_tell_their_name_and_then_its_countdown_dim_in_pare
     CHECK_EQ(shown("ship"), "Jeuno to San d'Oria (Departing in 1:22)");
     state.unixMs = kEarthsdayTen;
     // Open until 21:00, 11 Vana'diel hours away: it says when it closes, and not that it is open.
-    CHECK_EQ(shown("guild"), "Woodworking (Closes in 26:24)");
+    CHECK_EQ(shown("shop"), "Woodworking (Closes in 26:24)");
     // Closed, it says when it opens.
     state.unixMs = kEarthsdayTen + static_cast<int64_t>(27 * 60 * 1000);
-    CHECK(shown("guild").starts_with("Woodworking (Opens in "));
+    CHECK(shown("shop").starts_with("Woodworking (Opens in "));
     state.unixMs = kEarthsdayTen;
     // The RSE and the moon are the pop-out's alone.
     CHECK(std::ranges::find(PartsOf(BarWidget::World), WidgetPart::WorldShip) != PartsOf(BarWidget::World).end());
-    CHECK(PartsOf(BarWidget::World).size() == 6);
+    CHECK(PartsOf(BarWidget::World).size() == 8);
     // The name in the line's tone, the countdown dim.
     const WidgetContent ship = Content(BarWidget::World, state, WorldShowing("ship |"));
     CHECK(ship.title.front().tone == Tone::Normal && ship.title.back().tone == Tone::Dim);
     // Two on the panel at once, a line each.
-    const WidgetContent both = Content(BarWidget::World, state, WorldShowing("ship | guild"));
+    const WidgetContent both = Content(BarWidget::World, state, WorldShowing("ship | shop"));
     CHECK(Joined(both.title).starts_with("Jeuno") && Joined(both.subtitle).starts_with("Woodworking"));
 }
 
@@ -3427,7 +3405,7 @@ TEST(each_kind_of_ship_has_a_tab_of_its_routes)
     CHECK((route(travel().tabs[0], "Jeuno to San d'Oria") == std::array<std::string, 3>{"Jeuno to San d'Oria", "Departing in", "1:22"}));
 }
 
-TEST(each_guild_has_a_tab_of_its_shops_hours_in_columns)
+TEST(each_guild_has_a_tab_of_its_shops_each_on_two_lines_who_and_where_then_its_hours)
 {
     BarState state;
     state.unixMs = kEarthsdayTen;
@@ -3452,19 +3430,142 @@ TEST(each_guild_has_a_tab_of_its_shops_hours_in_columns)
         // A title over the box of hours, with no count of the open ones.
         CHECK(!tab.rows[0].nested && tab.rows[0].cells[0].text == ListOf(Text("Shop Hours", Tone::Heading)));
     }
-    // Each shop's hours: open or closed against the right, when that changes in the middle, and who and where.
+    // Each shop a row of its own in one socket, stacked: who and where, then under it open or closed and when that
+    // changes, in parentheses.
     const std::map<std::string, std::string> picked{{"Guilds", "Woodworking"}};
     state.pickedTabs = &picked;
     const PopupSection woodworking = guilds();
-    const PopupRow& grid           = woodworking.tabs[woodworking.tab].rows[1];
+    const std::vector<PopupRow>& rows = woodworking.tabs[woodworking.tab].rows;
     CHECK(woodworking.tabs[woodworking.tab].name.text == "Woodworking");
-    CHECK(grid.nested && grid.kind == RowKind::Grid && grid.columns == 3);
-    CHECK_EQ(grid.cells.size(), static_cast<size_t>(3 * count["Woodworking"]));
-    const auto at = std::ranges::find_if(grid.cells, [](const PopupCell& c) { return Joined(c.text) == "Chaupire, Northern San d'Oria"; });
-    CHECK(at != grid.cells.end() && (at - grid.cells.begin()) % 3 == 2 && at->align == Align::Left);
+    const auto shops = std::ranges::find_if(rows, [](const PopupRow& r) { return r.beside; }); // the turn-ins' title
+    CHECK_EQ(static_cast<size_t>(shops - rows.begin()), static_cast<size_t>(1 + count["Woodworking"]));
+    for (auto row = rows.begin() + 1; row != shops; ++row)
+        CHECK(row->nested && row->stacked && row->kind == RowKind::Grid && row->columns == 1 && row->cells.size() == 2);
+    CHECK_EQ(rows[1].scroll, "Guilds/Woodworking");
+    const auto at = std::ranges::find_if(rows.begin() + 1, shops, [](const PopupRow& r) {
+        return Joined(r.cells[0].text) == "Chaupire, Northern San d'Oria";
+    });
+    CHECK(at != shops);
     // Open until 21:00, 11 Vana'diel hours away.
-    CHECK(Joined((at - 2)->text) == "Open" && (at - 2)->align == Align::Right);
-    CHECK(Joined((at - 1)->text) == "closes in 26:24" && (at - 1)->align == Align::Center);
+    CHECK_EQ(Joined(at->cells[1].text), "Open (closes in 26:24)");
+    CHECK(at->cells[1].text.back().tone == Tone::Dim && at->cells[0].text.front().tone == Tone::Normal);
+}
+
+TEST(todays_turn_ins_say_when_they_reset_amber_under_two_hours_and_red_under_one)
+{
+    // 1970-01-01 to 2026-12-03: 56 years with 14 leap days, then January to November and 2 days more. The day resets
+    // at midnight in Japan, 15:00 UTC.
+    constexpr int64_t kDays    = 56 * 365 + 14 + 334 + 2;
+    constexpr int64_t kResetMs = (kDays * 86'400 + 15 * 3'600) * 1000;
+    constexpr int64_t kHourMs = 3'600'000, kSecondMs = 1000;
+    const Settings settings = WorldShowing("ship |");
+    BarState state;
+    const std::map<std::string, std::string> picked{{"Guilds", "Fishing"}};
+    state.pickedTabs = &picked;
+    const auto heading = [&](int64_t before) {
+        state.unixMs              = kResetMs - before;
+        const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
+        const std::vector<PopupRow>& rows = guilds.tabs[guilds.tab].rows;
+        return std::ranges::find_if(rows, &PopupRow::beside)->cells.at(0).text;
+    };
+    const std::vector<Span> three = heading(3 * kHourMs);
+    CHECK(three.size() == 2 && three[0] == Text("Today's Turn-ins", Tone::Heading));
+    CHECK(three[1] == Text(" (resets in 3:00:00)", Tone::Heading));
+    CHECK(heading(2 * kHourMs)[1].tone == Tone::Heading); // less than 2 hours, not 2 hours
+    CHECK(heading(2 * kHourMs - kSecondMs)[1] == Colored(" (resets in 1:59:59)", kWarningColor));
+    CHECK(heading(kHourMs)[1] == Colored(" (resets in 1:00:00)", kWarningColor));
+    CHECK(heading(kHourMs - kSecondMs)[1] == Colored(" (resets in 59:59)", kAlarmColor));
+}
+
+TEST(a_guilds_shops_scroll_beside_its_turn_ins_so_fishing_is_no_taller_than_cooking)
+{
+    BarState state;
+    state.unixMs = kVanaEpochUnixMs;
+    GuildPatterns today; // day 0: every rank asks for the table's first, so each table has all 8 ranks
+    for (std::vector<GuildTurnIn>& guild : today.guilds)
+        guild = {GuildTurnIn{0, 16, "Flute", 12, 1120}, GuildTurnIn{0, 17, "Flute +1", 14, 1120}};
+    state.turnIns = &today;
+    const Settings settings = WorldShowing("ship |");
+    const BarMetrics m = MetricsFor(45, BarShape::Pills);
+    const auto measure = [](const Span& span, PopupFont font) {
+        const float height = font == PopupFont::Title ? 24.0f : 18.0f;
+        return TextSize{8.0f * static_cast<float>(span.text.size()), height, 0.3f * height, height - 1.0f};
+    };
+    std::map<std::string, std::string> picked;
+    state.pickedTabs = &picked;
+    const auto laid = [&](const char* guild) {
+        picked["Guilds"] = guild;
+        PopupContent alone;
+        alone.sections = {BarPopupContent(BarWidget::World, state, settings).sections.at(3)};
+        return LayoutPopup(alone, m, false, measure, 1000.0f);
+    };
+    std::map<std::string, size_t> count;
+    for (const GuildShop& shop : GuildShops())
+        ++count[shop.guild];
+    const auto card = [](const PopupLayout& l) { return *std::ranges::find(l.pieces, PopupPiece::Kind::Card, &PopupPiece::kind); };
+    const PopupLayout fishing = laid("Fishing"), cooking = laid("Cooking"), smithing = laid("Smithing");
+    CHECK(count["Fishing"] > 4 && count["Cooking"] == 1 && count["Smithing"] == 4);
+    // Fishing's shops scroll, 4 at a time; Smithing's 4 fit.
+    CHECK(fishing.scrolls.size() == 1 && fishing.scrolls.front().key == "Guilds/Fishing" &&
+          fishing.scrolls.front().most == count["Fishing"] - 4);
+    CHECK(smithing.scrolls.empty());
+    // The shops' socket ends where the turn-ins' does, and the card is no taller than one with a single shop.
+    std::vector<const PopupPiece*> sockets;
+    for (const PopupPiece& p : fishing.pieces)
+        if (p.kind == PopupPiece::Kind::Socket) sockets.push_back(&p);
+    CHECK_EQ(sockets.size(), 2u);
+    CHECK(std::fabs(sockets[0]->y + sockets[0]->height - (sockets[1]->y + sockets[1]->height)) < 0.01f);
+    CHECK(card(fishing).height <= card(cooking).height);
+    CHECK(card(smithing).height <= card(cooking).height);
+}
+
+TEST(a_guild_turn_in_button_shows_the_item_your_rank_is_asked_for_today_and_its_points)
+{
+    BarState state;
+    state.unixMs = kVanaEpochUnixMs;
+    GuildPatterns today;
+    today.guilds[0] = {GuildTurnIn{0, 17, "Flute +1", 14, 1120}, GuildTurnIn{0, 16, "Flute", 12, 1120},
+        GuildTurnIn{2, 30, "Darksteel Cuisses", 6500, 7400}, GuildTurnIn{2, 31, "Dst. Cuisses +1", 7150, 7040},
+        GuildTurnIn{3, 40, "", 90, 2000}};
+    today.guilds[4] = {GuildTurnIn{0, 50, "Linen Robe", 120, 1500}};
+    Crafts crafts{};
+    crafts[0] = CraftSkill{1, 23}; // Fishing, the highest
+    crafts[4] = CraftSkill{0, 10}; // Clothcraft, the second
+    std::array<int, 2> picks{kAutoGuild, kAutoGuild};
+    const auto shown = [&](const char* part) {
+        Settings settings = WorldShowing(std::string(part) + " |");
+        settings.Widget(BarWidget::World).worldTurnIns = picks;
+        return Content(BarWidget::World, state, settings).title;
+    };
+    // Nothing until both the day's table and your skills are in: the widget's dash, as with nothing on it.
+    CHECK_EQ(Joined(shown("turnin1")), "-");
+    state.turnIns = &today;
+    CHECK_EQ(Joined(shown("turnin1")), "-");
+    state.crafts  = crafts;
+    state.turnIns = nullptr;
+    CHECK_EQ(Joined(shown("turnin1")), "-");
+    state.turnIns = &today;
+    // Day 0, a Recruit asks as a Novice for the table's first rank: its picture, a space, the NQ name, then NQ/HQ points.
+    const std::vector<Span> fishing = shown("turnin1");
+    CHECK_EQ(Joined(fishing), " Flute (12/14)");
+    CHECK_EQ(fishing.front().item, 16);
+    // Auto on the second button is your second highest craft.
+    CHECK_EQ(Joined(shown("turnin2")), " Linen Robe (120)");
+    // A guild picked by name, whatever your levels.
+    picks = {4, 0}; // Clothcraft, Fishing
+    CHECK(Joined(shown("turnin1")) == " Linen Robe (120)" && Joined(shown("turnin2")) == " Flute (12/14)");
+    // One with no turn-in today: nothing.
+    picks[0] = 8; // Cooking
+    CHECK_EQ(Joined(shown("turnin1")), "-");
+    picks = {kAutoGuild, kAutoGuild};
+    // Day 2: the third rank, its points grouped.
+    constexpr int64_t kDayMs = 86'400'000;
+    state.unixMs = kVanaEpochUnixMs + 2 * kDayMs;
+    CHECK_EQ(Joined(shown("turnin1")), " Darksteel Cuisses (6,500/7,150)");
+    // Day 3 as a Novice: 3 % 4, one item with no name from the site and no high quality.
+    (*state.crafts)[0].rank = kNovice;
+    state.unixMs            = kVanaEpochUnixMs + 3 * kDayMs;
+    CHECK_EQ(Joined(shown("turnin1")), " Item 40 (90)");
 }
 
 TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_lit)
@@ -3480,13 +3581,14 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
     };
     // The shops in one socket under their title, the turn-ins beside them under a line of their own in another.
     std::vector<PopupRow> rows = fishing();
-    CHECK(rows.size() == 4 && !rows[0].nested && rows[1].nested && !rows[2].nested && rows[3].nested);
-    CHECK(!rows[0].beside && !rows[1].beside && rows[2].beside && !rows[3].beside);
-    CHECK_EQ(Lines(PopupSection{"", {rows[2]}}).front(), "Today's Turn-Ins");
+    const size_t title = static_cast<size_t>(std::ranges::find_if(rows, &PopupRow::beside) - rows.begin());
+    CHECK(rows.size() == title + 2 && !rows[0].nested && rows[1].nested && rows[title - 1].nested);
+    CHECK(!rows[title].nested && rows[title + 1].nested && !rows[title + 1].beside);
+    CHECK(Lines(PopupSection{"", {rows[title]}}).front().starts_with("Today's Turn-ins (resets in "));
     // Not fetched yet, it says so.
-    CHECK_EQ(Lines(PopupSection{"", {rows[3]}}).front(), "They come from phoenix-xi.com");
+    CHECK_EQ(Lines(PopupSection{"", {rows[title + 1]}}).front(), "They come from phoenix-xi.com");
     state.turnInsFailed = true;
-    CHECK_EQ(Lines(PopupSection{"", {fishing()[3]}}).front(), "phoenix-xi.com did not answer; trying again soon");
+    CHECK_EQ(Lines(PopupSection{"", {fishing()[title + 1]}}).front(), "phoenix-xi.com did not answer; trying again soon");
     // A rank's item and its high quality on one row, the high quality in brackets: the +1, or else the one worth more,
     // or else the second; the most a day once, or both where they differ.
     GuildPatterns today;
@@ -3496,8 +3598,8 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
         GuildTurnIn{3, 40, "", 90, 2000}, GuildTurnIn{4, 16928, "Hellfire Sword", 3488, 7000},
         GuildTurnIn{4, 16594, "Inferno Sword", 3488, 7000}};
     state.turnIns = &today;
-    state.crafts  = CraftRanks{1};
-    const auto grid = [&] { return fishing()[3]; };
+    state.crafts  = Crafts{CraftSkill{1}};
+    const auto grid = [&] { return fishing().back(); };
     const auto text = [](const PopupRow& g, size_t row, size_t column) { return Joined(g.cells[6 * row + column].text); };
     // Day 0 of Phoenix's epoch: Novice to Expert are each asked for the table's first; a Recruit asks as a Novice, so
     // that row is yours, starred and lit.
@@ -3515,7 +3617,7 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
     CHECK(text(day, 2, 0) == "Apprentice" && !day.cells[12].star && day.cells[13].text.front().tone == Tone::Normal);
     CHECK(text(day, 8, 0) == "Expert" && text(day, 8, 1) == "Flute");
     // An Expert's own row is Expert's.
-    state.crafts = CraftRanks{10};
+    state.crafts = Crafts{CraftSkill{10}};
     day          = grid();
     CHECK(!day.cells[6].star && day.cells[6 * 8].star);
     // Day 2: every rank is asked for the third; both most-a-days where they differ.
@@ -3542,7 +3644,7 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
     const std::map<std::string, std::string> pickedTenshodo{{"Guilds", "Tenshodo"}};
     state.pickedTabs = &pickedTenshodo;
     const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
-    CHECK(guilds.tabs[guilds.tab].name.text == "Tenshodo" && guilds.tabs[guilds.tab].rows.size() == 2);
+    CHECK(guilds.tabs[guilds.tab].name.text == "Tenshodo" && std::ranges::none_of(guilds.tabs[guilds.tab].rows, &PopupRow::beside));
 }
 
 TEST(the_forecast_pop_out_puts_today_beside_the_forecast_over_the_elements)
@@ -3673,6 +3775,24 @@ TEST(the_standings_are_asked_for_while_the_zone_or_a_world_info_showing_a_nation
     CHECK(!StandingsShown(settings, {}));
     settings.Widget(BarWidget::Zone).on = true;
     CHECK(StandingsShown(settings, {}));
+}
+
+TEST(the_turn_ins_are_fetched_while_world_info_its_pop_out_or_a_created_widget_with_a_turn_in_button_shows)
+{
+    Settings settings;
+    for (WidgetOptions& each : settings.widgets)
+        each.on = false;
+    const PanelWidget made = *CreateWidget(settings);
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.ship");
+    CHECK(!TurnInsShown(settings, {}));
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.turnin2");
+    CHECK(TurnInsShown(settings, {}));
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.turnin1");
+    CHECK(TurnInsShown(settings, {}));
+    settings.Widget(made).on = false;
+    CHECK(!TurnInsShown(settings, {}));
+    settings.Widget(BarWidget::World).on = true;
+    CHECK(TurnInsShown(settings, {}));
 }
 
 TEST(a_designer_chip_shows_its_parts_picture_as_the_game_is_now_or_a_stand_in)

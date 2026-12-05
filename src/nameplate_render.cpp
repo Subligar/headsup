@@ -457,8 +457,8 @@ namespace headsup
                                 : NameScale(gameName.depth, gameName.box.Height(), scene.height, f.minScale, f.maxScale);
         // The candidate is left to its cursor. With no spell known, the game's growth says who is in reach.
         float grown = 1.0f;
-        if (settings.growInReach && targets.subTarget != 0 && info.index != targets.subTarget)
-            grown = ReachGrowth(gameName.grown, f.pickedArea && f.candidate != nullptr
+        if (targets.subTarget != 0 && info.index != targets.subTarget)
+            grown = ReachGrowth(settings.spellReachScale, gameName.grown, f.pickedArea && f.candidate != nullptr
                                                     ? std::optional(InSpellReach(*f.pickedArea, f.candidate->feet,
                                                           info.feet, info.state))
                                                     : std::nullopt);

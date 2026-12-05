@@ -163,11 +163,11 @@ namespace headsup
         // At Present, for the popups the game starts next: your entity index and your pet's (0 for none), and those of
         // your party's and alliance's members in your zone and their pets.
         static void SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party);
-        // At Present: the Show card's filter, or one that shows everything while Damage Numbers is off.
+        // At Present: the Show card's filter, or one that shows everything while HeadsUp does not draw the popups.
         static void SetFilter(const PopupFilter& filter);
         // At Present: whether popups start as soon as their action arrives and spread when started together.
         static void SetRightAway(bool on);
-        static void SetSides(const PopupSides& sides);
+        static void SetPlacements(const PopupPlacements& placements);
         // At Present: whether buffs and debuffs pop, and the server ids of you, your party and your alliance.
         static void SetStatuses(bool pop, std::span<const uint32_t> party);
         // An action packet as the server sent it, for the game's parse of it this frame.
@@ -182,6 +182,8 @@ namespace headsup
         static bool Open();
         static void Add(const void* vertices, size_t count, size_t stride);
         const std::vector<CombatPopup>& Popups() const;
+        // Popups go into this image and depth buffer until the game draws one; nothing for none.
+        static void UseImage(IDirect3DSurface8* target, IDirect3DSurface8* depth);
         // The image and depth buffer the frame's first popup was drawn into, and the image's size; none before one.
         IDirect3DSurface8* Target() const;
         IDirect3DSurface8* Depth() const;

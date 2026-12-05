@@ -25,10 +25,12 @@ namespace headsup
         uint32_t message = 0, actor = 0, target = 0;
         uint8_t kind = 0; // the game's: 1 damage, 2 recovery, 3 miss
         std::optional<PopupType> type = std::nullopt; // PopupTies works it out; none for plain damage between others
+        PopupLanding landing          = PopupLanding::Self; // PopupTies works it out
         // When the game started it, and how many lines under the game's place it is drawn, so popups started together
         // on one target each read.
         double started = 0.0;
         uint8_t line   = 0;
+        bool sample    = false; // one of the Combat Text page's
         bool operator==(const PopupEvent&) const = default;
     };
 
@@ -42,10 +44,10 @@ namespace headsup
         // Whose popups are yours, by entity index: yours and your pet's (0 for none); and your party's and alliance's
         // members' in your zone and their pets'.
         void SetYou(uint32_t you, uint32_t pet, std::span<const uint32_t> party = {});
-        // At Present: the Show card's filter.
+        // At Present: the Show card's and Visibility's filter.
         void SetFilter(const PopupFilter& filter) { m_Filter = filter; }
-        // Whether the filter lets event pop: its row's toggle for where it lands is on, and on an enemy its actor is one
-        // the filter's onEnemies names.
+        // Whether event pops: its Show row's toggle for where it lands is on, on an enemy its actor is one onEnemies
+        // names, Visibility's toggle for where it lands and who did it is on, and so is its place's bit for its kind.
         bool Shows(const PopupEvent& event) const;
         // At Present: the time the popups the game starts next count as started at.
         void SetNow(double now) { m_Now = now; }
@@ -53,10 +55,11 @@ namespace headsup
         void SetSpread(bool spread) { m_Spread = spread; }
         // At Present: how long HeadsUp shows a popup, so how long it keeps its line.
         void SetLife(double seconds) { m_Life = seconds; }
-        // At Present: the column each kind of popup goes in; popups in one column of a target spread apart.
-        void SetSides(const PopupSides& sides) { m_Sides = sides; }
-        // At Present: the server ids of you, your party and your alliance, and whether statuses pop (Show Status Effects
-        // is on and the game's Damage Display shows popups).
+        // At Present, by where a popup lands: the column each kind goes in, where popups of one target spread apart, and
+        // the kinds that pop.
+        void SetPlacements(const PopupPlacements& placements) { m_Placements = placements; }
+        // At Present: the server ids of you, your party and your alliance, and whether statuses pop (HeadsUp draws the
+        // popups and the game's Damage Display shows them); Shows still picks which.
         void SetParty(std::span<const uint32_t> ids);
         void SetStatuses(bool pop) { m_Statuses = pop; }
         // HeadsUp's answer to the game's popup decision for message with value, actor and target each an index then an
@@ -90,7 +93,7 @@ namespace headsup
         double m_Now  = 0.0;
         bool m_Spread = true;
         double m_Life = kDefaultCombatPopupDuration + kDefaultCombatPopupFade;
-        PopupSides m_Sides{};
+        PopupPlacements m_Placements{};
         std::array<uint32_t, kPartyMembers> m_Party{};
         std::array<uint32_t, 2 * kPartyMembers> m_Members{}; // and their pets, by entity index
         PopupFilter m_Filter{};
@@ -143,8 +146,8 @@ namespace headsup
     {
     public:
         static constexpr uint16_t kEarlyPopped = 0x5A59, kRestored = 0xA400, kRestoredMessage = 0x03FF;
-        // At Present: whether popups start early (Popup Timing is Instant), and whether blanked statuses come back (Show
-        // Status Effects is on and statuses pop).
+        // At Present: whether popups start early (Popup Timing is Instant), and whether blanked statuses come back
+        // (statuses pop).
         void SetOn(bool on) { m_On = on; }
         void SetRestore(bool restore) { m_Restore = restore; }
         // Once the game has parsed a record: its mark, kRestored with sent where the record's message is blanked and
@@ -189,7 +192,7 @@ namespace headsup
     // What the game would decide on for sample over you; other is any other entity, or you with none.
     PopupEvent SampleEvent(const PopupSample& sample, uint32_t you, uint32_t other);
 
-    // The Damage Numbers page's run: a sample of each type, kTestGap seconds apart from its start.
+    // The Combat Text page's run: a sample of each type, kTestGap seconds apart from its start.
     class PopupTestRun
     {
     public:
@@ -262,6 +265,17 @@ namespace headsup
         bool skillchainNames = true;
     };
     PopupSwitches PopupSwitchesOf(const Settings& settings);
+    // What HeadsUp does with the game's popups by Combat Popups: whether it takes the game's popup draws, draws them
+    // its own way, filters them by the Combat Text page, and pops statuses (only while the game's Damage Display pops).
+    // Hidden takes every draw and draws none, which needs only the draw's gate and none of HeadsUp's text.
+    struct PopupRun
+    {
+        bool take = false, draw = false, filter = false, statuses = false;
+        bool operator==(const PopupRun&) const = default;
+    };
+    PopupRun PopupRunOf(const Settings& settings, bool drawFailed, bool damageShown);
+    // Each place's placement: the one Placement, wherever a popup lands.
+    PopupPlacements PopupPlacementsOf(const Settings& settings);
 
     // A number as the game wrote it, an amount of MP or TP and a drain labeled ("20 MP", "Drain 55"); for the Miss
     // glyph, what its message says happened (Evade, Parry, Shadow, Resist, No Effect, Fail and the like), or Miss.
@@ -295,7 +309,7 @@ namespace headsup
     // image's pixels, and each target's body by entity index, where known.
     struct PopupPlacing
     {
-        PopupSides sides{};
+        PopupPlacements placements{};
         float height = 0.0f;
         float spread = 0.0f, nudge = 0.0f;
         std::function<std::optional<PopupBody>(uint32_t target)> bodyOf;
@@ -316,11 +330,13 @@ namespace headsup
 
     // The game's popups kept past its own end of them: each whole for duration seconds from the frame it first showed,
     // then fading to clear over fade seconds, its alpha HeadsUp's in place of the game's. A particle drawn on the frame
-    // before with the same text is the same popup, which follows the game's box while the game draws it.
+    // before with the same text is the same popup, which follows the game's box while the game draws it. Without
+    // samples, the page's samples go at once, those the game still draws included.
     class HeldPopups
     {
     public:
-        const std::vector<CombatPopup>& Update(const std::vector<CombatPopup>& drawn, double now, double duration, double fade);
+        const std::vector<CombatPopup>& Update(const std::vector<CombatPopup>& drawn, double now, double duration, double fade,
+            bool samples);
         const std::vector<CombatPopup>& Shown() const { return m_Shown; }
 
     private:
@@ -351,6 +367,16 @@ namespace headsup
     // wide again beside it, each from half a line over the start row down to the feet (nudged), a line tall at least,
     // gap / 2 in from its sides. None while the feet are not known.
     std::vector<SquareQuad> PopupColumns(const PopupBody& body, float lineHeight, const PopupPlacing& placing, float gap);
+    // How far past its own edges each column has reached, by PopupSide.
+    struct ColumnGrowth
+    {
+        float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+    };
+    using ColumnGrowths = std::array<ColumnGrowth, kPopupSideCount>;
+    // The columns grown to hold the words drawn in them: each popup on you (its words' quad by popup) widens and lengthens
+    // its side's column. grown keeps the most each has grown by, so a column stays as big once a long word was in it.
+    std::vector<SquareQuad> FitColumns(std::vector<SquareQuad> columns, const std::vector<ShownCombatPopup>& popups,
+        const std::vector<SquareQuad>& quads, uint32_t you, ColumnGrowths& grown);
 
     // One line each for the draw dump: what the game's call drew, and what HeadsUp drew.
     std::string DescribeCombatPopup(const CombatPopup& popup);

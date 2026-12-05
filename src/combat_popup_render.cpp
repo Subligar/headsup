@@ -11,7 +11,7 @@ namespace headsup
     namespace
     {
         constexpr const char* kCapital = "H"; // its ink is a font's capitals'
-        // While the Damage Numbers page is open, the columns' faint white.
+        // While the Combat Text page is open, the columns' faint white.
         constexpr uint32_t kColumnBack = 0x40FFFFFF;
     }
 
@@ -44,9 +44,10 @@ namespace headsup
     }
 
     void CombatPopupRender::Draw(IDirect3DDevice8* device, const std::vector<ShownCombatPopup>& popups, const std::string& font,
-        int weight, int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns)
+        int weight, int edge, uint32_t outlineColor, float toX, float toY, const std::vector<SquareQuad>& columns, uint32_t you)
     {
         ++m_Frame;
+        if (columns.empty()) m_Grown = {};
         for (Texture& idle : m_Textures.TakeIdle(m_Frame, kIdleFrames))
             ReleaseTexture(idle.texture);
         m_Text.Sweep();
@@ -70,7 +71,7 @@ namespace headsup
             m_White = CreateTexture(device, &white, 1, 1, m_WhiteU, m_WhiteV);
         }
         if (m_White != nullptr)
-            for (const SquareQuad& b : columns)
+            for (const SquareQuad& b : FitColumns(columns, popups, quads, you, m_Grown))
                 DrawQuad(device, GpuQuad{m_White, b.x, b.y, b.width, b.height, 0.0f, m_WhiteU, m_WhiteV, 0.0f, kColumnBack}, false);
         for (size_t i = 0; i < quads.size(); ++i)
         {

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <functional>
+#include <numeric>
 
 namespace headsup
 {
@@ -36,6 +38,16 @@ namespace headsup
         for (int g = 0; g < kCraftGuilds; ++g)
             if (name == kGuildNames[g]) return g;
         return std::nullopt;
+    }
+
+    const char* CraftGuildName(int guild) { return kGuildNames[guild]; }
+
+    int AutoGuild(const Crafts& crafts, int nth)
+    {
+        std::array<int, kCraftGuilds> guilds{};
+        std::iota(guilds.begin(), guilds.end(), 0);
+        std::ranges::stable_sort(guilds, std::greater{}, [&](int g) { return crafts[static_cast<size_t>(g)].level; });
+        return guilds[static_cast<size_t>(nth)];
     }
 
     std::optional<GuildPatterns> ReadGuildPatterns(std::string_view json)

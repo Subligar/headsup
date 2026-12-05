@@ -99,3 +99,21 @@ TEST(the_guild_asks_each_rank_for_a_rank_that_turns_daily_through_those_up_to_it
     const int64_t lastOfNov4 = kVanaEpochUnixMs + 9074 * kDayMs - 1;
     CHECK(AskedRank(4, lastOfNov4) == 3 && AskedRank(4, lastOfNov4 + 1) == 4);
 }
+
+TEST(auto_picks_the_guild_of_your_nth_highest_craft_and_a_tie_goes_by_the_guilds_order)
+{
+    // Guild ids by the header's order, Fishing to Cooking.
+    constexpr int kFishing = 0, kWoodworking = 1, kSmithing = 2, kClothcraft = 4, kAlchemy = 7, kCooking = 8;
+    Crafts crafts{};
+    crafts[kFishing].level    = 23;
+    crafts[kClothcraft].level = 100;
+    crafts[kCooking].level    = 60;
+    CHECK(AutoGuild(crafts, 0) == kClothcraft && AutoGuild(crafts, 1) == kCooking && AutoGuild(crafts, 2) == kFishing);
+    // Every level 0: the first guilds in the list.
+    CHECK(AutoGuild(Crafts{}, 0) == kFishing && AutoGuild(Crafts{}, 1) == kWoodworking);
+    Crafts tied{};
+    tied[kAlchemy].level = tied[kSmithing].level = 50;
+    CHECK(AutoGuild(tied, 0) == kSmithing && AutoGuild(tied, 1) == kAlchemy);
+    for (int g = 0; g < kCraftGuilds; ++g)
+        CHECK(CraftGuildNamed(CraftGuildName(g)) == g);
+}

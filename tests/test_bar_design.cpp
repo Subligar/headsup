@@ -79,6 +79,15 @@ TEST(the_job_widgets_rate_and_chain_are_off_by_default_and_in_an_older_design)
     CHECK(HoldsPart(older, WidgetPart::JobChain) && !PartOn(older, WidgetPart::JobChain));
 }
 
+TEST(world_infos_guild_turn_ins_are_off_by_default_and_in_an_older_design)
+{
+    CHECK_EQ(DesignText(BarWidget::World, DefaultDesign(BarWidget::World)),
+        "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen");
+    const WidgetDesign older = DesignFrom(BarWidget::World, "ship | shop");
+    for (const WidgetPart part : {WidgetPart::WorldTurnIn1, WidgetPart::WorldTurnIn2})
+        CHECK(HoldsPart(older, part) && !PartOn(older, part));
+}
+
 TEST(the_target_widgets_exp_is_off_by_default_and_in_an_older_design)
 {
     CHECK_EQ(DesignText(BarWidget::Target, DefaultDesign(BarWidget::Target)), "name distance -detection | level player -weak -exp");

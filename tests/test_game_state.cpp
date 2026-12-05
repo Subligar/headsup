@@ -152,7 +152,7 @@ TEST(the_craft_ranks_are_the_last_skills_packets_and_go_with_the_character)
     const uint16_t fishing = (40 << 5) | 4;
     std::memcpy(skills.data() + 0x80 + 2 * 48, &fishing, sizeof(fishing));
     game.Received(0x062, skills.data(), static_cast<uint32_t>(skills.size()));
-    CHECK(game.Crafts().has_value() && (*game.Crafts())[0] == 4);
+    CHECK(game.Crafts().has_value() && (*game.Crafts())[0] == (CraftSkill{4, 40}));
     // Zoning keeps them; another character's are not these.
     Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
     Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
