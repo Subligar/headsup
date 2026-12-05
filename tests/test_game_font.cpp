@@ -477,3 +477,39 @@ TEST(the_nations_crests_are_their_own_pictures_in_the_menu_dat)
     const Read<NationCrests> partial = ReadNationCrests(sandy + windy + beastmen + jeuno + ahtUrhgan);
     CHECK(!partial.value && !partial.failure.empty());
 }
+
+TEST(the_item_tooltips_frame_rare_ex_and_element_marks_are_read_from_their_own_pictures)
+{
+    // ROM/119/51.DAT: the frame "menu    itemslot" (32 x 32, chunk ite1); the marks "menu    itemgenr" (32 x 32,
+    // chunk item), its quarters Aug, Rare, Ex and Tmp; each element's "font    el<name>" (16 x 16, chunk el + two
+    // letters). Here the frame white, the quarters red, green, blue and yellow, and each element a gray of its own.
+    const auto solid = [](int side, uint16_t color) {
+        Bytes blocks;
+        for (int b = 0; b < side * side / 16; ++b)
+            blocks = blocks + ColorBlock(color, 0, {});
+        return blocks;
+    };
+    Bytes quarters;
+    for (int by = 0; by < 8; ++by)
+        for (int bx = 0; bx < 8; ++bx)
+            quarters = quarters + ColorBlock(by < 4 ? (bx < 4 ? 0xF800 : 0x07E0) : (bx < 4 ? 0x001F : 0xFFE0), 0, {});
+    Bytes dat = Chunk("ite1", 0x20, PictureBody(32, 32, "DXT1", solid(32, 0xFFFF), 0xA1, "menu    itemslot")) +
+                Chunk("item", 0x20, PictureBody(32, 32, "DXT1", quarters, 0xA1, "menu    itemgenr"));
+    const char* elements[][2] = {{"elfi", "font    elfire  "}, {"elic", "font    elice   "}, {"elwi", "font    elwind  "},
+        {"elea", "font    elearth "}, {"elth", "font    elthunde"}, {"elwa", "font    elwater "}, {"elho", "font    elholy  "},
+        {"elda", "font    eldark  "}};
+    for (size_t e = 0; e < std::size(elements); ++e)
+        dat = dat + Chunk(elements[e][0], 0x20, PictureBody(16, 16, "DXT1", solid(16, static_cast<uint16_t>((e + 1) << 11)), 0xA1, elements[e][1]));
+    const Read<ItemArt> read = ReadItemArt(dat);
+    CHECK(read.value && read.failure.empty());
+    const auto first = [](const ColorPicture& p) { return std::array{p.bgra[0], p.bgra[1], p.bgra[2]}; };
+    CHECK(read.value->frame.width == 32 && first(read.value->frame) == (std::array<uint8_t, 3>{255, 255, 255}));
+    CHECK(read.value->rare.width == 16 && read.value->rare.height == 16 && first(read.value->rare) == (std::array<uint8_t, 3>{0, 255, 0}));
+    CHECK(first(read.value->ex) == (std::array<uint8_t, 3>{255, 0, 0}));
+    // Each element's own, in the order the description's bytes run: its red grows with e.
+    for (size_t e = 0; e < kElementMarks; ++e)
+        CHECK(read.value->elements[e].width == 16 && read.value->elements[e].bgra[2] > (e == 0 ? 0 : read.value->elements[e - 1].bgra[2]));
+    // One missing, and none is read: the chat line says which.
+    const Read<ItemArt> partial = ReadItemArt(Chunk("ite1", 0x20, PictureBody(32, 32, "DXT1", solid(32, 0xFFFF), 0xA1, "menu    itemslot")));
+    CHECK(!partial.value && !partial.failure.empty());
+}

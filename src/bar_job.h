@@ -33,6 +33,7 @@ namespace headsup
 
     // "WAR" and the rest by job number; "" for none or one past RUN.
     const char* JobName(uint8_t job);
+    constexpr size_t kJobSlots = 23; // job numbers 0 (none) to 22 (RUN)
     // "WAR 75 / NIN 37", the subjob left out when it has no name or no levels; "-" without a main job.
     std::string JobsText(uint8_t mainJob, uint8_t mainLevel, uint8_t subJob, uint8_t subLevel);
     // A subjob's level under a main job's: its own, up to half the main job's (Phoenix's SUBJOB_RATIO 1).

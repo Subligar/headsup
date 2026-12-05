@@ -92,6 +92,13 @@ namespace headsup
         return *std::ranges::find(pages, page, &LayoutPage::page);
     }
 
+    const LayoutPage& WindowLayout::PageOf(Page page, std::string_view key) const
+    {
+        if (page != Page::Extra) return PageOf(page);
+        const auto at = std::ranges::find_if(pages, [&](const LayoutPage& p) { return p.page == page && p.key == key; });
+        return at != pages.end() ? *at : PageOf(page);
+    }
+
     std::optional<Page> WindowLayout::PageNamed(std::string_view key) const
     {
         const auto at = std::ranges::find(pages, key, [](const LayoutPage& p) { return std::string_view(p.key); });

@@ -279,6 +279,35 @@ namespace
 
     bool KnowsSpell(uint16_t spell) { return g_Player != nullptr && g_Player->HasSpell(spell); }
 
+    std::atomic<bool> g_PointerChose = false; // the mouse moved since the last press of a key or the pad (MenuPress)
+
+    // The game windows' input as Ashita's callbacks hand it over, kept until Present acts on it.
+    struct MenuInbox
+    {
+        std::mutex lock;
+        std::vector<headsup::MenuEvent> events; // what came while a window was open
+        headsup::InputTaken taken;
+        bool open = false; // a game window is open, as the last Present left them
+        std::atomic<bool> typing = false; // and one of their text boxes has the keyboard
+        std::atomic<bool> chatOpen = false; // the game's chat line is open
+
+        // True when the game must not get it; a pad's change kept is then a release for whatever reads it after.
+        bool Take(headsup::MenuEvent& event)
+        {
+            if (headsup::MenuPress(event)) g_PointerChose = false;
+            const std::lock_guard hold(lock);
+            if (open) events.push_back(event);
+            return taken.Take(event, open);
+        }
+
+        bool HoldsKeys()
+        {
+            const std::lock_guard hold(lock);
+            return taken.HoldsKeys([](uint32_t key) { return KeyDown(static_cast<uint8_t>(key)); });
+        }
+    };
+    MenuInbox g_MenuInbox;
+
     headsup::GamePresses g_GamePresses; // what the game got of each button, for OnMouse
     POINT g_LastMove{-1, -1};           // the client position of the last mouse move a message gave
 
@@ -287,6 +316,7 @@ namespace
     {
         const auto clientX = static_cast<int16_t>(LOWORD(lParam));
         const auto clientY = static_cast<int16_t>(HIWORD(lParam));
+        if (message == WM_MOUSEMOVE && (clientX != g_LastMove.x || clientY != g_LastMove.y)) g_PointerChose = true;
         if (message == WM_MOUSEMOVE) g_LastMove = {clientX, clientY};
         const float x      = static_cast<float>(clientX) * g_BarScaleX;
         const float y      = static_cast<float>(clientY) * g_BarScaleY;
@@ -331,34 +361,12 @@ namespace
         const POINT at{static_cast<int16_t>(LOWORD(lParam)), static_cast<int16_t>(HIWORD(lParam))};
         RECT client{};
         const bool inClient = g_GameWindow != nullptr && GetClientRect(g_GameWindow, &client) && PtInRect(&client, at);
-        return g_GamePresses.Keep(message, blocked || KeepMouse(message, wParam, lParam, blocked), inClient) ? TRUE : FALSE;
+        // The game's own menus take no click or turn of the wheel on the world or its windows: neither do HeadsUp's.
+        const bool kept = blocked || KeepMouse(message, wParam, lParam, blocked) ||
+                          (g_MenuInbox.open && message != WM_MOUSEMOVE && !(g_Gui != nullptr && g_Gui->GetIO().WantCaptureMouse));
+        return g_GamePresses.Keep(message, kept, inClient) ? TRUE : FALSE;
     }
 
-    // The game windows' input as Ashita's callbacks hand it over, kept until Present acts on it.
-    struct MenuInbox
-    {
-        std::mutex lock;
-        std::vector<headsup::MenuEvent> events; // what came while a window was open
-        headsup::InputTaken taken;
-        bool open = false; // a game window is open, as the last Present left them
-        std::atomic<bool> typing = false; // and one of their text boxes has the keyboard
-        std::atomic<bool> chatOpen = false; // the game's chat line is open
-
-        // True when the game must not get it.
-        bool Take(const headsup::MenuEvent& event)
-        {
-            const std::lock_guard hold(lock);
-            if (open) events.push_back(event);
-            return taken.Keep(event, open);
-        }
-
-        bool HoldsKeys()
-        {
-            const std::lock_guard hold(lock);
-            return taken.HoldsKeys([](uint32_t key) { return KeyDown(static_cast<uint8_t>(key)); });
-        }
-    };
-    MenuInbox g_MenuInbox;
 
     // Ashita's keyboard hook: wParam the virtual key, lParam the message's flags, whose top bit says the key went up.
     constexpr uint32_t kKeyUpFlag = 0x80000000;
@@ -369,8 +377,8 @@ namespace
         const auto key  = static_cast<uint32_t>(wParam);
         const bool down = (static_cast<uint32_t>(lParam) & kKeyUpFlag) == 0;
         // The game windows' keys, but for one typed into a text box.
-        if (headsup::WindowsHearKey(key, g_Rml->WantsText(), g_MenuInbox.typing, g_MenuInbox.chatOpen) &&
-            g_MenuInbox.Take({headsup::InputSource::Keyboard, key, down ? 1 : 0}))
+        if (headsup::MenuEvent event{headsup::InputSource::Keyboard, key, down ? 1 : 0};
+            headsup::WindowsHearKey(key, g_Rml->WantsText(), g_MenuInbox.typing, g_MenuInbox.chatOpen) && g_MenuInbox.Take(event))
             return TRUE;
         return g_Rml->Key(key, down) ? TRUE : FALSE;
     }
@@ -380,14 +388,78 @@ namespace
     {
         UNREFERENCED_PARAMETER(injected);
         if (blocked || offset == nullptr || data == nullptr) return FALSE;
-        return g_MenuInbox.Take({headsup::InputSource::DirectInput, *offset, *data}) ? TRUE : FALSE;
+        headsup::MenuEvent event{headsup::InputSource::DirectInput, *offset, *data};
+        const bool kept = g_MenuInbox.Take(event);
+        *data = event.value;
+        return kept ? TRUE : FALSE;
     }
 
     BOOL __stdcall OnXInput(uint8_t* button, int16_t* state, bool blocked, bool injected)
     {
         UNREFERENCED_PARAMETER(injected);
         if (blocked || button == nullptr || state == nullptr) return FALSE;
-        return g_MenuInbox.Take({headsup::InputSource::XInput, *button, *state}) ? TRUE : FALSE;
+        headsup::MenuEvent event{headsup::InputSource::XInput, *button, *state};
+        const bool kept = g_MenuInbox.Take(event);
+        *state = static_cast<int16_t>(event.value);
+        return kept ? TRUE : FALSE;
+    }
+
+    // Ashita's XInput object keeps its callbacks in a std::vector of these, in the order they were added, at
+    // kXInputCallbacks into it (Ashita 4.3's XInput::AddCallback), and calls them in that order.
+    struct MsvcString
+    {
+        union
+        {
+            char inside[16];
+            const char* outside;
+        };
+        uint32_t size, capacity;
+    };
+    struct XInputCallback
+    {
+        MsvcString alias;
+        xinputgetstatecallback_f state;
+        xinputcallback_f button;
+    };
+    static_assert(sizeof(XInputCallback) == 0x20);
+    constexpr size_t kXInputCallbacks = 0x64;
+    constexpr uint32_t kMostInside   = 15; // characters MSVC's std::string keeps inside itself
+    constexpr size_t kMostCallbacks  = 256;
+
+    std::optional<std::string> AliasOf(const MsvcString& alias)
+    {
+        const char* text = alias.capacity > kMostInside ? alias.outside : alias.inside;
+        if (alias.size > alias.capacity || !headsup::Readable(reinterpret_cast<const uint8_t*>(text), alias.size)) return std::nullopt;
+        return std::string(text, alias.size);
+    }
+
+    // The addon host is loaded before HeadsUp, so its xinput_button (bettertarget's bumpers among them) hears every
+    // button first, kept or not. Added again, each callback ahead of HeadsUp's goes after it and hears a kept button as
+    // a blocked release. False, changing nothing, when HeadsUp's own is not where Ashita 4.3 keeps it.
+    bool PutXInputFirst(IXInput* xinput)
+    {
+        const auto* list = reinterpret_cast<const uint8_t*>(xinput) + kXInputCallbacks;
+        if (!headsup::Readable(list, 2 * sizeof(void*))) return false;
+        const auto* begin = *reinterpret_cast<const XInputCallback* const*>(list);
+        const auto* end   = *reinterpret_cast<const XInputCallback* const*>(list + sizeof(void*));
+        if (begin == nullptr || end < begin || end - begin > static_cast<ptrdiff_t>(kMostCallbacks) ||
+            !headsup::Readable(reinterpret_cast<const uint8_t*>(begin), static_cast<size_t>(end - begin) * sizeof(XInputCallback)))
+            return false;
+        std::vector<std::tuple<std::string, xinputgetstatecallback_f, xinputcallback_f>> ahead;
+        const XInputCallback* at = begin;
+        for (; at != end && at->button != OnXInput; ++at)
+        {
+            std::optional<std::string> alias = AliasOf(at->alias);
+            if (!alias) return false;
+            ahead.emplace_back(std::move(*alias), at->state, at->button);
+        }
+        if (at == end) return false;
+        for (const auto& [alias, state, button] : ahead)
+        {
+            xinput->RemoveCallback(alias.c_str());
+            xinput->AddCallback(alias.c_str(), state, button);
+        }
+        return true;
     }
 }
 
@@ -598,6 +670,7 @@ class HeadsUp final : public IPlugin
     // The windows the hook moves, as last given it (none until the first frame), and those it has seen.
     std::vector<headsup::ViewShift> m_PlacedShifts;      // what the window hook was last given
     std::vector<std::string> m_HiddenWindows;  // the windows the hook was last told to hide
+    std::vector<std::string> m_ExtraHidden;    // and those the extras asked to hide
     std::vector<headsup::WindowPlace> m_PlacedPins;
     std::vector<headsup::WindowPlace> m_WindowPlaces; // for the settings window, while it is open
     std::optional<std::string> m_WindowLog;   // /hu windowlog's file, while it runs
@@ -618,6 +691,7 @@ class HeadsUp final : public IPlugin
     std::string m_GamePearlFailure;               // why the game's pearl could not be read; empty when it was
     std::string m_PlayOnlineIconsFailure;         // why its PlayOnline icons could not be; empty when they were
     std::string m_NationCrestsFailure;            // why the nations' crests could not be; empty when they were
+    std::string m_ItemArtFailure;                 // why the item tooltip's pictures could not be; empty when they were
     headsup::WindowSkins m_WindowSkins;           // the game's window art, by Window Type
     std::array<std::string, headsup::kWindowTypes> m_SkinFailures; // why a type's art could not be read
     std::array<bool, headsup::kWindowTypes> m_SkinWarned{};        // whether that was said
@@ -626,6 +700,7 @@ class HeadsUp final : public IPlugin
     std::optional<headsup::ColorPicture> m_GamePearl;
     std::optional<headsup::PlayOnlineIcons> m_PlayOnlineIcons;
     std::optional<headsup::NationCrests> m_NationCrests;
+    std::optional<headsup::ItemArt> m_ItemArt;
     std::optional<int> m_PearlOutlineDrawn;       // the outline the pearl was last drawn with
     bool m_GameFontWarned = false;
     float m_MenuHeight  = 0.0f;
@@ -702,7 +777,6 @@ public:
         m_MenuHeight                  = config->GetFloat(kBootConfig, kRegistry, kMenuHeight, 0.0f);
         const char* padsin            = config->GetString(kBootConfig, kRegistry, kPadButtons);
         const headsup::PadBindings pad = headsup::PadBindingsFrom(padsin != nullptr ? padsin : "");
-        g_MenuInbox.taken             = headsup::InputTaken(pad);
         m_MenuInput                   = headsup::MenuInput(pad);
         size_t fonts = 0;
         for (const headsup::BundledFont* font = headsup::BundledFonts(fonts); fonts-- > 0; ++font)
@@ -740,6 +814,7 @@ public:
         core->GetInputManager()->GetKeyboard()->AddCallback(kName, nullptr, nullptr, OnKeyboard);
         core->GetInputManager()->GetController()->AddCallback(kName, nullptr, nullptr, OnDirectInput);
         core->GetInputManager()->GetXInput()->AddCallback(kName, nullptr, OnXInput);
+        if (!PutXInputFirst(core->GetInputManager()->GetXInput())) Note("could not take the controller ahead of the addons, so they may still act on buttons a HeadsUp window uses.");
         g_Rml = &m_Rml;
         return true;
     }
@@ -1061,7 +1136,7 @@ public:
             const std::string description = found->Description[0] != nullptr ? found->Description[0] : "";
             return headsup::dev::ItemFacts{found->Name[0] != nullptr ? found->Name[0] : "", found->Flags, found->StackSize,
                 found->Level, found->Races, found->Jobs, found->Damage, found->Delay,
-                headsup::Cp932ToUtf8(headsup::NamedElementMarks(description), [](const std::string& bytes) { return Cp932AsUtf8(bytes); })};
+                headsup::Cp932ToUtf8(headsup::KeptElementMarks(description), [](const std::string& bytes) { return Cp932AsUtf8(bytes); })};
         };
         const auto spellLevels = [](uint16_t id) {
             const ISpell* spell = g_Resources != nullptr ? g_Resources->GetSpellById(id) : nullptr;
@@ -1078,8 +1153,24 @@ public:
             return std::sqrt(x * x + y * y + z * z);
         };
         IPlayer* player = memory->GetPlayer();
+        std::vector<uint8_t> jobLevels(headsup::kJobSlots);
+        for (uint32_t job = 1; job < jobLevels.size(); ++job)
+            jobLevels[job] = player->GetJobLevel(job);
+        // The game's menu pixels in the overlay's.
+        const float acrossScale = m_MenuWidth > 0.0f ? m_Names.BackBufferWidth() / m_MenuWidth : 0.0f;
+        const float downScale   = m_MenuHeight > 0.0f ? m_Names.BackBufferHeight() / m_MenuHeight : 0.0f;
+        const auto gameWindows  = [&] {
+            std::vector<headsup::dev::GameWindow> shown;
+            for (const headsup::OpenWindow& w : headsup::WindowHook::Listed())
+                if (!w.hidden)
+                    shown.push_back({headsup::ShortName(w.key), static_cast<float>(w.left) * acrossScale, static_cast<float>(w.top) * downScale,
+                        static_cast<float>(w.right) * acrossScale, static_cast<float>(w.bottom) * downScale, w.keyboard});
+            return shown;
+        };
+        const auto menuLook = [&] { return headsup::MenuLookFor(MenuHostNow(), m_Settings); };
         use(headsup::dev::Host{Now(), m_Zone, KnowsSpell, command, sound, read, write, std::move(party), item, bagSize,
-            facts, spellLevels, distanceTo, entities->GetRace(m_SelfIndex), player->GetMainJob(), player->GetMainJobLevel()});
+            facts, spellLevels, distanceTo, entities->GetRace(m_SelfIndex), player->GetMainJob(), player->GetMainJobLevel(),
+            std::move(jobLevels), gameWindows, menuLook, g_PointerChose, m_Rml.PointerAt(), m_RmlMenu.open, m_RmlMenu.ExtraPageOpen()});
     }
 #endif
 
@@ -1634,7 +1725,7 @@ public:
         LockCursor(m_Settings.enabled && m_Settings.lockCursor);
         // The inbox first: it forgets the keys let go unseen each frame, with a window open or not.
         HoldGameKeys(g_MenuInbox.HoldsKeys() || m_Rml.HoldsKeys() ||
-                     headsup::WindowsHoldKeyboard(m_GameWindows.AnyOpen(), g_MenuInbox.chatOpen, [](uint32_t key) { return KeyDown(static_cast<uint8_t>(key)); }));
+                     headsup::WindowsHoldKeyboard(m_GameWindows.AnyOpen(), g_MenuInbox.chatOpen));
         m_NameHook.NewFrame(NameOwners());
         DrawPanel();
     }
@@ -1657,10 +1748,14 @@ public:
         const bool panel = headsup::BarOn(m_Settings);
         const headsup::HiddenWindows hidden{.helpBar = panel && helpGone, .netstat = panel && m_Settings.hideNetstat};
         const std::optional<headsup::HelpBand> band = HelpBandNow();
+        std::vector<std::string> extraHidden;
+#ifdef HEADSUP_DEV
+        if (m_Settings.enabled) extraHidden = headsup::dev::HiddenWindows();
+#endif
         const auto mode         = static_cast<size_t>(headsup::WindowHelpMode(m_Settings));
         const bool movesWindows = (band && band->bottom != 0 && m_Settings.shiftVanillaUi) ||
                                   !m_Settings.pinnedWindows.empty() || m_Settings.moveGameHelp ||
-                                  !m_Settings.hiddenWindows.empty();
+                                  !m_Settings.hiddenWindows.empty() || !extraHidden.empty();
         const bool fishBarHidden =
             m_Settings.enabled && m_Settings.fishStamina != headsup::FishBarShown::Vanilla && FishNow().has_value();
         // The panel also needs the hook to know when the game's map covers it.
@@ -1682,10 +1777,11 @@ public:
                                       .shift        = m_Settings.shiftVanillaUi,
                                       .moveGameHelp = m_Settings.moveGameHelp && !m_Settings.hideHelpBar})
                                 : std::nullopt);
-        if (m_Settings.hiddenWindows != m_HiddenWindows)
+        if (m_Settings.hiddenWindows != m_HiddenWindows || extraHidden != m_ExtraHidden)
         {
             m_HiddenWindows = m_Settings.hiddenWindows;
-            m_WindowHook.HideWindows(m_HiddenWindows);
+            m_ExtraHidden   = std::move(extraHidden);
+            m_WindowHook.HideWindows(m_HiddenWindows, m_ExtraHidden);
         }
         if (m_Settings.viewShifts[mode] != m_PlacedShifts)
         {
@@ -1737,14 +1833,15 @@ public:
 #endif
         for (const headsup::MenuEvent& event : events)
         {
-            const headsup::MenuAction action = m_MenuInput.Feed(event, now);
+            const headsup::MenuAction action = m_MenuInput.Feed(event, now, m_GameWindows.Repeat());
             m_GameWindows.Act(action);
 #ifdef HEADSUP_DEV
             headsup::TestMenuInput(m_GameWindows, event, action);
 #endif
         }
-        for (headsup::MenuAction action = m_MenuInput.Due(now); action != headsup::MenuAction::None; action = m_MenuInput.Due(now))
-            m_GameWindows.Act(action);
+        for (headsup::MenuAction action = m_MenuInput.Due(now, m_GameWindows.Repeat()); action != headsup::MenuAction::None;
+             action = m_MenuInput.Due(now, m_GameWindows.Repeat()))
+            m_GameWindows.Act(action, true);
         [[maybe_unused]] const std::vector<std::string> presses = m_GameWindows.TakePressed();
 #ifdef HEADSUP_DEV
         for (const std::string& press : presses)
@@ -1821,8 +1918,11 @@ public:
             .localZone        = LocalZoneNow(),
             .today            = TodayNow(),
 #ifdef HEADSUP_DEV
-            .extraPage        = [this](headsup::Form& form) {
-                WithDevHost([&](const headsup::dev::Host& host) { headsup::dev::DrawSettings(form, host); });
+            .extraPage        = [this](const std::string& key, headsup::Form& form) {
+                WithDevHost([&](const headsup::dev::Host& host) { headsup::dev::DrawSettings(key, form, host); });
+            },
+            .extraSwitch      = [this](const std::string& key, headsup::Form& form) {
+                WithDevHost([&](const headsup::dev::Host& host) { headsup::dev::PageSwitch(key, form, host); });
             },
 #endif
         };
@@ -2382,6 +2482,8 @@ private:
                  "): the connection widget shows only their counts.");
         if (!m_NationCrestsFailure.empty())
             Note("the nations' crests could not be read (" + m_NationCrestsFailure + "): the Zone widget shows no crests.");
+        if (!m_ItemArtFailure.empty())
+            Note("the item tooltip's frame and marks could not be read (" + m_ItemArtFailure + "): item tooltips show without them.");
     }
 
     // A file of the game's install where the game reads it: while XIPivot is loaded, the first of its overlays that
@@ -2509,6 +2611,7 @@ private:
             m_GamePearlFailure       = where;
             m_PlayOnlineIconsFailure = where;
             m_NationCrestsFailure    = where;
+            m_ItemArtFailure         = where;
             return;
         }
         headsup::Read<headsup::ColorPicture> pearl = headsup::ReadGamePearl(*bytes);
@@ -2520,6 +2623,9 @@ private:
         headsup::Read<headsup::NationCrests> crests = headsup::ReadNationCrests(*bytes);
         if (crests.value) m_NationCrests = std::move(crests.value);
         else m_NationCrestsFailure = where + crests.failure;
+        headsup::Read<headsup::ItemArt> art = headsup::ReadItemArt(*bytes);
+        if (art.value) m_ItemArt = std::move(art.value);
+        else m_ItemArtFailure = where + art.failure;
         headsup::Read<headsup::GameFontFace> font = headsup::ReadGameFont(*bytes);
         if (!font.value)
         {
@@ -2821,9 +2927,9 @@ private:
 #ifdef HEADSUP_DEV
         host.developer = true;
         if (m_WindowFile != nullptr) host.layout = &m_WindowFileView;
-        if (const headsup::dev::PageName extra = headsup::dev::SettingsPage(); extra.key != nullptr)
+        if (const std::vector<headsup::PageName> extras = headsup::dev::SettingsPages(); !extras.empty())
         {
-            m_ExtraLayout = headsup::WithExtraPage(*host.layout, extra.key, extra.name, m_ExtraPages);
+            m_ExtraLayout = headsup::WithExtraPages(*host.layout, extras, m_ExtraPages);
             host.layout   = &m_ExtraLayout;
         }
 #endif
@@ -3069,6 +3175,7 @@ private:
             [this](const std::string& name) {
                 if (std::optional<headsup::Image> piece = headsup::SkinImage(m_WindowSkins, name)) return piece;
                 if (std::optional<headsup::Image> picture = headsup::GamePictureImage(m_PlayOnlineIcons, m_NationCrests, name)) return picture;
+                if (std::optional<headsup::Image> art = headsup::ItemArtImage(m_ItemArt, name)) return art;
                 if (const std::optional<uint16_t> item = headsup::ItemOfSource(name)) return ItemPicture(*item);
                 if (std::optional<headsup::Image> status = headsup::StatusImage(name, GameStatusIcon)) return status;
                 return headsup::HostImage(name);

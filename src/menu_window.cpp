@@ -46,6 +46,7 @@ namespace headsup
         constexpr const char* kArrowsClass  = "arrows"; // a key box, which takes the arrows
         constexpr const char* kKeysClass    = "keys"; // a key box
         constexpr const char* kClearableClass = "clearable", *kFilledClass = "filled"; // around a clearable box, and while it holds text
+        constexpr const char* kHintAttribute = "hint"; // a text box's own hint, before a suffix
         constexpr const char* kPictureAttribute = "picture"; // its source, drawn by a decorator once its row is near the view
         constexpr const char* kSourceAttribute  = "src";
         constexpr const char* kDetailsAttribute = "details";
@@ -64,7 +65,6 @@ namespace headsup
         constexpr float kEntryGap    = 0.25f; // around a list's entries
         constexpr float kEntryPad    = 0.6f;  // an entry's text from its sides
         constexpr float kCogShare    = 0.7f;  // the cog's picture, of its button
-        constexpr float kListEdge    = 1.0f;  // pixels
         constexpr float kPictureSide = 1.5f;  // a square a little under the entry's height
         constexpr float kLeadWidth   = 2.2f;  // four digits
         constexpr float kClearSide   = 1.2f;  // a clearable box's cross, as wide as the room kept for it
@@ -93,7 +93,7 @@ namespace headsup
         // As tall as its rows and the gap above each, the last entry's own gap under it.
         float ListTall(int rows, int pixels)
         {
-            return (kEntryGap + static_cast<float>(rows) * (kEntryHeight + kEntryGap)) * static_cast<float>(pixels) + 2.0f * kListEdge;
+            return (kEntryGap + static_cast<float>(rows) * (kEntryHeight + kEntryGap)) * static_cast<float>(pixels) + 2.0f * kGameListEdge;
         }
         int RowsOf(const Rml::Element* list) { return list->GetAttribute<int>(kRowsAttribute, kGameListRows); }
         // The lists of other rows than the style's, inside an element.
@@ -160,7 +160,10 @@ namespace headsup
             const std::string side = Px(kEntryGap * pixels + kSelectedGrowth / 2.0f);
             css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Px(kListWidth * pixels + kSelectedGrowth) + ";height:" +
                    Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
-                   RcssColor(c.inset) + ";border:" + Px(kListEdge) + " " + RcssColor(c.border) + ";border-radius:" + Em(kRadius) + ";}";
+                   RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) + ";border-radius:" + Em(kRadius) + ";}";
+            css += std::string(".") + kGameTitledClass + "{background-color:" + RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) +
+                   ";border-radius:" + Em(kRadius) + ";}." + kGameTitledClass + " > ." + kListClass + "{background-color:transparent;border-color:transparent;}." +
+                   kGameTitledClass + " > ." + kTextClass + "{padding:0px " + Px(kGameListEdge + kEntryGap * pixels + kSelectedGrowth / 2.0f + kEntryPad * pixels) + ";}";
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
                    Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + Em(kRadius) +
                    ";background-color:" + RcssColor(c.control) + ";}";
@@ -185,10 +188,15 @@ namespace headsup
             css += std::string(".") + kClearableClass + "{position:relative;}." + kClearableClass + " input{display:block;padding-left:" + Em(kEntryPad + kClearSide) +
                    ";}";
             // A text box's line lifted as a button's is, so its capitals stand in its middle.
-            css += std::string("#") + kBodyId + " input.text{line-height:" + Px(kFrame * pixels - 2.0f * (kTextBoxBorder + static_cast<float>(look.textLift))) + ";}";
+            const std::string textLine = Px(kFrame * pixels - 2.0f * (kTextBoxBorder + static_cast<float>(look.textLift)));
+            css += std::string("#") + kBodyId + " input.text{line-height:" + textLine + ";}";
             css += clear + "{position:absolute;left:" + Em(kEntryPad / 2.0f) + ";top:50%;width:" + Em(kClearSide) + ";height:" + Em(kClearSide) +
                    ";margin-top:" + Em(-kClearSide / 2.0f) + ";visibility:hidden;}";
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";
+            const std::string suffix = std::string(".") + kClearableClass + " ." + kGameSuffixClass;
+            css += suffix + "{position:absolute;top:" + Px(kTextBoxBorder) + ";white-space:nowrap;overflow:hidden;pointer-events:none;visibility:hidden;color:" +
+                   RcssColor(c.muted) + ";line-height:" + textLine + ";}";
+            css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameSuffixClass + "{visibility:visible;}";
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
             css += std::string(".") + kKeysClass + "{caret-color:transparent;}";
             css += std::string(".") + kTextClass + "{color:" + RcssColor(c.label) + ";}." + kTextClass + "." + kBoldClass + "{" + Bold(c.label) + "}";
@@ -209,6 +217,8 @@ namespace headsup
             // Every ground is as wide as the selection's, which only lights it: sizing it on selection laid the whole window out again.
             const std::string grown = Px(-kSelectedGrowth / 2.0f);
             css += std::string(".") + kGameGroundClass + "{position:absolute;left:" + grown + ";right:" + grown + ";top:0px;height:100%;z-index:-1;pointer-events:none;}";
+            css += std::string(".") + kTabClass + ground + "{left:0px;right:0px;}";
+            css += cog + ground + "," + close + ground + "{top:" + grown + ";bottom:" + grown + ";height:auto;}";
             css += ".btn" + ground + "," + cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
             css += std::string(".") + kEntryClass + ground + "{border-radius:" + Em(kRadius) + ";}";
             css += std::string(".") + kTabClass + ground + "{border-radius:" + Em(kRadius) + " " + Em(kRadius) + " 0px 0px;}";
@@ -221,7 +231,10 @@ namespace headsup
             css += selected + ground + "{background-color:" + lit + ";}";
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";
-            css += std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass + "{background-color:" + lit + ";}";
+            // A picked entry is lit and bold as the selection is, but not grown.
+            const std::string picked = std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass;
+            css += picked + "{background-color:" + lit + ";color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
+            css += picked + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
             // Window Rounding, when set, rounds every control as it rounds the window.
             const std::string round = look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kRadius);
             css += std::string(".") + kGameRoundClass + "{border-radius:" + round + ";}";
@@ -230,7 +243,7 @@ namespace headsup
                 std::string rounded;
                 for (const std::string& part : {std::string(".btn"), std::string(".") + kEntryClass, cog, close})
                     rounded += part + "," + part + ground + ",";
-                css += rounded + "." + kListClass + ",#" + kBodyId + " input{border-radius:" + round + ";}";
+                css += rounded + "." + kListClass + ",." + kGameTitledClass + ",#" + kBodyId + " input{border-radius:" + round + ";}";
                 css += std::string(".") + kTabClass + ",." + kTabClass + ground + "{border-radius:" + round + " " + round + " 0px 0px;}";
             }
             return css;
@@ -329,6 +342,21 @@ namespace headsup
             if (Rml::Element* bar = window->GetElementById(kGameBarId)) window->GetElementById(kBarBoxId)->SetClass(kHiddenClass, bar->GetNumChildren() == 0);
         }
 
+        // A clearable box's suffix right after its text, cut off at the box's inside edge.
+        void PlaceSuffix(Rml::Element* clearable, Rml::ElementFormControlInput* box)
+        {
+            Rml::Element* suffix = clearable->QuerySelector(std::string(".") + kGameSuffixClass);
+            if (suffix == nullptr || box->GetValue().empty() || suffix->GetNumChildren() == 0) return;
+            const float from  = clearable->GetAbsoluteOffset(Rml::BoxArea::Padding).x;
+            const float left  = box->GetAbsoluteOffset(Rml::BoxArea::Content).x - from + static_cast<float>(Rml::ElementUtilities::GetStringWidth(box, box->GetValue()));
+            const float right = box->GetAbsoluteOffset(Rml::BoxArea::Content).x - from + box->GetBox().GetSize(Rml::BoxArea::Content).x;
+            const Rml::Property at(left, Rml::Unit::PX), wide(std::max(0.0f, right - left), Rml::Unit::PX);
+            if (const Rml::Property* was = suffix->GetLocalProperty(Rml::PropertyId::Left); was == nullptr || *was != at)
+                suffix->SetProperty(Rml::PropertyId::Left, at);
+            if (const Rml::Property* was = suffix->GetLocalProperty(Rml::PropertyId::Width); was == nullptr || *was != wide)
+                suffix->SetProperty(Rml::PropertyId::Width, wide);
+        }
+
         std::vector<Rml::Element*> Selectable(Rml::Element* within)
         {
             Rml::ElementList all;
@@ -349,6 +377,11 @@ namespace headsup
         return std::string("<div class=\"") + kListClass + "\" id=\"" + id + "\"" +
                (rows == kGameListRows ? std::string() : std::string(" ") + kRowsAttribute + "=\"" + std::to_string(rows) + "\"") + ">" +
                GameEntriesRml(id, entries) + "</div>";
+    }
+
+    std::string GameTitledListRml(const std::string& id, const std::string& title, const std::vector<GameEntry>& entries, int rows)
+    {
+        return std::string("<div class=\"") + kGameTitledClass + "\">" + GameTextRml(title, {}, true) + GameListRml(id, entries, rows) + "</div>";
     }
 
     std::string GameEntriesRml(const std::string& listId, const std::vector<GameEntry>& entries)
@@ -376,16 +409,17 @@ namespace headsup
     std::string GameLookStyle(const std::string& look, uint32_t color)
     {
         // Over the selection's own text color and bold copy, as RCSS has no currentColor.
-        return "." + look + "{color:" + RcssColor(color) + ";}#" + kBodyId + " div." + kGameNavClass + "." + kGameSelClass + "." + look + "{color:" +
-               RcssColor(color) + ";" + Bold(color) + "}";
+        return "." + look + "{color:" + RcssColor(color) + ";}#" + kBodyId + " div." + kGameNavClass + "." + kGameSelClass + "." + look + ",#" + kBodyId +
+               " div." + kGameNavClass + "." + kPickedClass + "." + look + "{color:" + RcssColor(color) + ";" + Bold(color) + "}";
     }
 
     std::string GameTextBoxRml(const std::string& id, const std::string& hint, bool clearable)
     {
-        const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) + "\"/>";
-        // The cross after the box, so it stands over it.
+        const std::string box = std::string("<input type=\"text\" class=\"") + kGameNavClass + "\" id=\"" + id + "\" placeholder=\"" + EscapedRml(hint) +
+                                "\" " + kHintAttribute + "=\"" + EscapedRml(hint) + "\"/>";
+        // The cross and the suffix after the box, so they stand over it.
         return clearable ? std::string("<div class=\"") + kClearableClass + "\">" + box + "<div class=\"" + kGameClearClass +
-                               "\"><div class=\"cross\"></div><div class=\"cross back\"></div></div></div>"
+                               "\"><div class=\"cross\"></div><div class=\"cross back\"></div></div><div class=\"" + kGameSuffixClass + "\"></div></div>"
                          : box;
     }
 
@@ -454,8 +488,11 @@ namespace headsup
             Rml::ElementList clearables;
             window.document->GetElementsByClassName(clearables, kClearableClass);
             for (Rml::Element* clearable : clearables)
-                if (const auto* box = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(clearable->GetChild(0)))
+                if (auto* box = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(clearable->GetChild(0)))
+                {
                     clearable->SetClass(kFilledClass, !box->GetValue().empty());
+                    PlaceSuffix(clearable, box);
+                }
         }
         ShowTip();
     }
@@ -474,8 +511,15 @@ namespace headsup
                                     : about->HasAttribute(kDetailsAttribute) ? about->GetAttribute<Rml::String>(kDetailsAttribute, "")
                                                                              : TipMarkup(about->GetAttribute<Rml::String>(kMenuTipTitleAttribute, ""),
                                                                                    about->GetAttribute<Rml::String>(kMenuTipAttribute, ""));
+        m_Detailed.reset();
         if (details.empty()) return HideTip();
-        const float scale = std::find_if(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.document == about->GetOwnerDocument(); })->tipScale;
+        const Window& window = *std::find_if(m_Open.begin(), m_Open.end(), [&](const Window& w) { return w.document == about->GetOwnerDocument(); });
+        if (window.detailsElsewhere && about->HasAttribute(kDetailsAttribute))
+        {
+            m_Detailed = GameDetailed{details, over != nullptr};
+            return HideTip();
+        }
+        const float scale = window.tipScale;
         if (m_Tip == nullptr && (m_Tip = m_Context->LoadDocumentFromMemory(TipRml(Scaled(*m_Look, scale)), kSource)) == nullptr) return;
         if (scale != std::exchange(m_TipScale, scale))
         {
@@ -614,7 +658,7 @@ namespace headsup
         ShowBar(document);
         document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
         m_Open.push_back({spec.id, parent, spec.settingsPage, spec.settingsCard, spec.style, document, spec.tabs.size(), 0, nullptr, false, spec.ownsCancel,
-            true, spec.scale, spec.tipScale});
+            true, spec.scale, spec.tipScale, spec.repeat, spec.detailsElsewhere});
         PullToFront();
         // Measured as it shows its first tab alone.
         ShowTab(m_Open.back(), 0, true);
@@ -665,7 +709,7 @@ namespace headsup
         m_TipUp = false;
     }
 
-    bool GameWindows::Act(MenuAction action)
+    bool GameWindows::Act(MenuAction action, bool held)
     {
         if (m_Open.empty()) return false;
         Window& window = m_Open.back();
@@ -674,7 +718,7 @@ namespace headsup
         case MenuAction::Up:
         case MenuAction::Down:
         case MenuAction::Left:
-        case MenuAction::Right: Move(window, action); break;
+        case MenuAction::Right: Move(window, action, held); break;
         case MenuAction::Confirm:
             if (window.selected != nullptr) Activate(window, window.selected);
             break;
@@ -690,6 +734,8 @@ namespace headsup
         case MenuAction::TabRight:
             if (window.tab + 1 < window.tabs) ShowTab(window, window.tab + 1, true);
             break;
+        case MenuAction::PageUp:
+        case MenuAction::PageDown: Page(window, action == MenuAction::PageDown); break;
         case MenuAction::None: break;
         }
         return true;
@@ -751,6 +797,15 @@ namespace headsup
         if (auto* box = IsTextBox(element) ? rmlui_dynamic_cast<Rml::ElementFormControlInput*>(element) : nullptr) box->SetValue(text);
     }
 
+    void GameWindows::SetSuffix(const std::string& window, const std::string& id, const std::string& text)
+    {
+        const Window* open    = Find(window);
+        Rml::Element* element = open != nullptr ? open->document->GetElementById(id) : nullptr;
+        if (!IsTextBox(element)) return;
+        element->SetAttribute("placeholder", element->GetAttribute<Rml::String>(kHintAttribute, "") + text);
+        if (Rml::Element* suffix = element->GetParentNode()->QuerySelector(std::string(".") + kGameSuffixClass)) suffix->SetInnerRML(EscapedRml(text));
+    }
+
     void GameWindows::SetScale(const std::string& window, float scale)
     {
         Window* open = Find(window);
@@ -763,6 +818,13 @@ namespace headsup
     {
         if (Window* open = Find(window)) open->tipScale = scale;
     }
+
+    void GameWindows::SetRepeat(const std::string& window, const MenuRepeat& repeat)
+    {
+        if (Window* open = Find(window)) open->repeat = repeat;
+    }
+
+    MenuRepeat GameWindows::Repeat() const { return m_Open.empty() ? MenuRepeat{} : m_Open.back().repeat; }
 
     void GameWindows::ShowTab(const std::string& window, size_t tab)
     {
@@ -861,7 +923,7 @@ namespace headsup
         Select(window, first != nullptr ? first : window.document->GetElementById(kMenuCloseId), true);
     }
 
-    void GameWindows::Move(Window& window, MenuAction move)
+    void GameWindows::Move(Window& window, MenuAction move, bool held)
     {
         if (window.selected != nullptr && window.selected->IsClassSet(kArrowsClass))
         {
@@ -904,7 +966,25 @@ namespace headsup
         }
         const std::optional<size_t> next = NextFocus(boxes, current, move);
         if (!next) return;
+        const bool vertical = move == MenuAction::Up || move == MenuAction::Down;
+        if (held && vertical && boxes[current].list != kNoList && boxes[*next].list != boxes[current].list) return;
         Select(window, elements[*next], true);
+    }
+
+    void GameWindows::Page(Window& window, bool down)
+    {
+        Rml::Element* list = window.selected != nullptr ? ListOf(window.selected) : nullptr;
+        if (list == nullptr) return;
+        const std::vector<Rml::Element*> entries = Selectable(list);
+        if (entries.empty()) return;
+        const auto at = static_cast<size_t>(std::find(entries.begin(), entries.end(), window.selected) - entries.begin());
+        Rml::Element* to = entries[PagedTo(at, entries.size(), static_cast<size_t>(RowsOf(list)), down)];
+        window.document->UpdateDocument();
+        const float top = list->GetAbsoluteOffset(Rml::BoxArea::Padding).y;
+        const float shownAt = window.selected->GetAbsoluteOffset(Rml::BoxArea::Border).y - top;
+        const float toInList = to->GetAbsoluteOffset(Rml::BoxArea::Border).y - top + list->GetScrollTop();
+        Select(window, to, true);
+        list->SetScrollTop(toInList - shownAt);
     }
 
     bool GameWindows::Typing() const
@@ -970,8 +1050,8 @@ namespace headsup
             }
             switch (key)
             {
-            case Rml::Input::KI_UP: Move(*window, MenuAction::Up); break;
-            case Rml::Input::KI_DOWN: Move(*window, MenuAction::Down); break;
+            case Rml::Input::KI_UP: Move(*window, MenuAction::Up, false); break;
+            case Rml::Input::KI_DOWN: Move(*window, MenuAction::Down, false); break;
             default: break;
             }
             return;

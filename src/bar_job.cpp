@@ -91,6 +91,7 @@ namespace headsup
         }
     }
 
+    static_assert(std::size(kJobNames) == kJobSlots);
     const char* JobName(uint8_t job) { return job < std::size(kJobNames) ? kJobNames[job] : ""; }
 
     std::string JobsText(uint8_t mainJob, uint8_t mainLevel, uint8_t subJob, uint8_t subLevel)

@@ -292,18 +292,21 @@ TEST(vanilla_ui_is_the_last_page_under_user_interface_wherever_the_file_puts_it)
     check(added.Layout());
 }
 
-TEST(an_added_page_is_the_last_under_user_interface_but_vanilla_ui)
+TEST(added_pages_are_the_last_under_user_interface_but_vanilla_ui_in_their_order)
 {
     const auto check = [](const WindowLayout& from) {
         std::vector<LayoutPage> owned;
-        const WindowLayout layout = WithExtraPage(from, "added", "Added", owned);
-        CHECK_EQ(layout.pages.size(), from.pages.size() + 1);
-        CHECK(layout.PageNamed("added") == Page::Extra);
-        CHECK(layout.PageOf(Page::Extra).child && layout.PageOf(Page::Extra).cardCount == 0);
+        const PageName added[] = {{"added", "Added"}, {"second", "Second"}};
+        const WindowLayout layout = WithExtraPages(from, added, owned);
+        CHECK_EQ(layout.pages.size(), from.pages.size() + 2);
+        CHECK(layout.PageNamed("added") == Page::Extra && layout.PageNamed("second") == Page::Extra);
+        CHECK(layout.PageOf(Page::Extra, "second").name == std::string_view("Second"));
+        CHECK(layout.PageOf(Page::Extra, "added").child && layout.PageOf(Page::Extra, "added").cardCount == 0);
         const std::vector<const LayoutPage*> pages = SidebarPages(layout);
         auto at = std::ranges::find(pages, Page::UserInterface, &LayoutPage::page);
         while (std::next(at) != pages.end() && (*std::next(at))->child) ++at;
-        CHECK((*at)->page == Page::VanillaUi && (*std::prev(at))->page == Page::Extra);
+        CHECK((*at)->page == Page::VanillaUi && (*std::prev(at))->key == std::string_view("second") &&
+              (*std::prev(at, 2))->key == std::string_view("added"));
     };
     check(kWindowLayout);
     for (const size_t place : {size_t{0}, kWindowLayout.pages.size()})

@@ -213,6 +213,13 @@ namespace headsup
         constexpr std::string_view kJeunoCrest    = "menu    jcre    ";
         constexpr std::string_view kAhtUrhganCrest = "menu    acre    ";
         constexpr int kMailU = 32, kMessengerU = 48, kPlayOnlineV = 48, kPlayOnlineSide = 16;
+        // The item tooltip's frame; its marks are 16 x 16 quarters of one picture: Aug, Rare, then Ex, Tmp.
+        constexpr std::string_view kItemFrameChunk = "ite1", kItemFramePicture = "menu    itemslot";
+        constexpr std::string_view kItemMarksChunk = "item", kItemMarksPicture = "menu    itemgenr";
+        constexpr int kItemMarkSide = 16, kRareU = 16, kRareV = 0, kExU = 0, kExV = 16;
+        constexpr std::array<std::pair<std::string_view, std::string_view>, kElementMarks> kElementPictures{{{"elfi", "font    elfire  "},
+            {"elic", "font    elice   "}, {"elwi", "font    elwind  "}, {"elea", "font    elearth "}, {"elth", "font    elthunde"},
+            {"elwa", "font    elwater "}, {"elho", "font    elholy  "}, {"elda", "font    eldark  "}}};
 
         // What a picture chunk's header says, or why it is no picture.
         struct PictureHeader
@@ -554,6 +561,26 @@ namespace headsup
         return {NationCrests{std::move(*sanDoria.value), std::move(*bastok.value), std::move(*windurst.value),
                     std::move(*beastmen.value), std::move(*jeuno.value), std::move(*ahtUrhgan.value)},
             {}};
+    }
+
+    Read<ItemArt> ReadItemArt(std::span<const uint8_t> dat)
+    {
+        Read<ColorPicture> frame = NamedPicture(dat, kItemFrameChunk, kItemFramePicture, "item frame");
+        if (!frame.value) return {std::nullopt, std::move(frame.failure)};
+        Read<ColorPicture> marks = NamedPicture(dat, kItemMarksChunk, kItemMarksPicture, "item marks");
+        if (!marks.value) return {std::nullopt, std::move(marks.failure)};
+        Read<ColorPicture> rare = Square(*marks.value, kRareU, kRareV, kItemMarkSide, "the Rare mark");
+        Read<ColorPicture> ex   = Square(*marks.value, kExU, kExV, kItemMarkSide, "the Ex mark");
+        if (!rare.value) return {std::nullopt, std::move(rare.failure)};
+        if (!ex.value) return {std::nullopt, std::move(ex.failure)};
+        ItemArt art{std::move(*frame.value), std::move(*rare.value), std::move(*ex.value), {}};
+        for (size_t e = 0; e < kElementMarks; ++e)
+        {
+            Read<ColorPicture> mark = NamedPicture(dat, kElementPictures[e].first, kElementPictures[e].second, "element marks");
+            if (!mark.value) return {std::nullopt, std::move(mark.failure)};
+            art.elements[e] = std::move(*mark.value);
+        }
+        return {std::move(art), {}};
     }
 
     Read<std::array<GlyphShape, kGlyphCount>> ReadGlyphShapes(std::span<const uint8_t> body, std::string_view picture, int width,
