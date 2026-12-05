@@ -31,6 +31,9 @@ namespace headsup
         constexpr size_t kMostSideBySide  = 4; // groups of a tall grid's lines set side by side before a card goes on
         constexpr size_t kSideBySideAbove = 6; // the lines a grid has before it is set in groups
         constexpr size_t kSocketLines     = 10; // the lines a socket shows, the rest scrolling
+        constexpr float kStackedIndent    = 0.8f;  // a stacked row's lines after its first, further in
+        constexpr float kStackedGap       = 0.3f;  // over a stacked row after another in its socket
+        constexpr float kTabHeadingGap    = 0.3f;  // more under the tabs over a tab's own title than over a socket
         constexpr float kScrollbar        = 0.25f; // a scrollbar's width
         constexpr size_t kMostTabsInRow   = 6;     // a card's tabs share rows of no more than this, evenly
 
@@ -231,6 +234,8 @@ namespace headsup
                     b.pieces.push_back(PopupPiece{PopupPiece::Kind::Text, x, inside, name.width, name.height, tab.name});
                 }
                 y += static_cast<float>(lines) * (tall + gap) - gap + metrics.rowGap;
+                const std::vector<PopupRow>& own = section.tabs[picked].rows;
+                if (!own.empty() && !own.front().nested) y += std::round(unit * kTabHeadingGap);
             }
             // Grid rows one after another with as many columns line them up: a grid carried on across rows, or cards.
             std::vector<std::vector<float>> runColumns(rows.size());
@@ -250,9 +255,10 @@ namespace headsup
             std::vector<TextSize> cells;
             std::vector<float> columns;
             const float socketPad = std::round(unit * kSocketPad), inset = std::round(unit * kSocketInset);
+            const float stackedIndent = std::round(unit * kStackedIndent), stackedGap = std::round(unit * kStackedGap);
             // A row's lines that scroll: a grid's but for its heads, which stay; any other row is one.
             const auto linesOf = [](const PopupRow& row) -> size_t {
-                if (row.kind != RowKind::Grid || row.columns <= 0) return 1;
+                if (row.kind != RowKind::Grid || row.columns <= 0 || (row.stacked && !row.cells.empty())) return 1;
                 const auto columns = static_cast<size_t>(row.columns);
                 const size_t head  = row.header ? columns : 0;
                 return row.cells.size() > head ? (row.cells.size() - head + columns - 1) / columns : 0;
@@ -352,7 +358,7 @@ namespace headsup
                 const float indent = row.nested || row.inset ? inset : 0.0f;
                 cells.clear();
                 columns = grid ? runColumns[r] : std::vector<float>{};
-                float rowWidth = 2.0f * indent;
+                float rowWidth = 2.0f * indent + (row.stacked ? stackedIndent : 0.0f);
                 for (size_t i = 0; i < row.cells.size(); ++i)
                 {
                     const TextSize s = cells.emplace_back(CellSize(row.cells[i], unit, measure));
@@ -392,7 +398,7 @@ namespace headsup
                     socket = Socket{b.pieces.size(), row.scroll};
                     for (size_t n = r; n < rows.size() && rows[n].nested; ++n)
                         socket->lines += linesOf(rows[n]);
-                    socket->shown = std::min(socket->lines, kSocketLines);
+                    socket->shown = std::min(socket->lines, row.most > 0 ? row.most : kSocketLines);
                     socket->from  = std::min(row.scrolled, socket->lines - socket->shown);
                     b.pieces.push_back(PopupPiece{PopupPiece::Kind::Socket, b.pad + current.left, y, 0.0f, 0.0f, {}});
                     y += socketPad;
@@ -416,6 +422,7 @@ namespace headsup
                 for (size_t c = 0; grid && c < columns.size(); ++c)
                     rowRight += columns[c] + (c + 1 < columns.size() ? gaps[c] : 0.0f);
                 bool shown       = showLine(row, grid && row.header);
+                if (row.stacked && shown && socket && socket->at - 1 > socket->from) y += stackedGap;
                 std::optional<float> drop = centered(0);
                 for (size_t i = 0; i < row.cells.size(); ++i)
                 {
@@ -423,9 +430,9 @@ namespace headsup
                     {
                         if (shown) y += lineHeight + metrics.rowGap;
                         lineHeight = 0.0f;
-                        x          = b.pad + current.left + indent;
-                        shown      = showLine(row, false);
-                        drop       = centered(i);
+                        x          = b.pad + current.left + indent + (row.stacked ? stackedIndent : 0.0f);
+                        if (!row.stacked) shown = showLine(row, false);
+                        drop = centered(i);
                     }
                     if (!shown) continue;
                     const PopupCell& cell = row.cells[i];

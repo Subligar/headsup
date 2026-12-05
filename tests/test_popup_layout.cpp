@@ -1647,7 +1647,7 @@ namespace
             for (const char* cell : {"Open", "closes in 2:00", "A shop, Somewhere"})
                 hours.cells.push_back(Word(cell));
         tab.rows.push_back(hours);
-        PopupRow title = LineOf("Today's Turn-Ins", Tone::Heading);
+        PopupRow title = LineOf("Today's Turn-ins", Tone::Heading);
         title.beside   = beside;
         tab.rows.push_back(title);
         PopupRow ranks = Grid(6, 0);
@@ -1699,11 +1699,85 @@ TEST(a_guilds_turn_ins_sit_beside_its_shops_so_fishing_is_no_taller_than_a_guild
     CHECK(Near(shops.y, turnIns.y) && Near(shops.height, turnIns.height));
     CHECK(Near(turnIns.x - (shops.x + shops.width), std::round(m.popupText * 0.45f)));
     CHECK(Near(shops.x - card.x, card.x + card.width - (turnIns.x + turnIns.width)));
-    CHECK(Near(Find(fishing, "Shop Hours")->x, shops.x) && Near(Find(fishing, "Today's Turn-Ins")->x, turnIns.x));
-    CHECK(Near(Find(fishing, "Shop Hours")->y, Find(fishing, "Today's Turn-Ins")->y));
+    CHECK(Near(Find(fishing, "Shop Hours")->x, shops.x) && Near(Find(fishing, "Today's Turn-ins")->x, turnIns.x));
+    CHECK(Near(Find(fishing, "Shop Hours")->y, Find(fishing, "Today's Turn-ins")->y));
     // The shops' socket as wide as its rows and their inset; nothing of the shops past it.
     const PopupPiece& place = *Find(fishing, "A shop, Somewhere");
     CHECK(place.x + place.width <= shops.x + shops.width - std::round(m.popupText * 0.9f) + 0.01f);
+}
+
+namespace
+{
+    // Shops as World Info's Guilds card lists them: a row each of a name and, under it, its hours, in one socket that
+    // shows the first row's most of them.
+    PopupContent Shops(size_t most, size_t scrolled, bool stacked)
+    {
+        PopupContent c;
+        c.title = {{"World Info", Tone::Normal}};
+        PopupSection s{"Guilds", {}};
+        for (const char* shop : {"Shop 0", "Shop 1", "Shop 2"})
+        {
+            PopupRow row = Grid(1, 0);
+            row.nested   = true;
+            row.stacked  = stacked;
+            row.cells    = {Word(shop), Word((std::string("Open ") + std::string(shop).back()).c_str())};
+            s.rows.push_back(row);
+        }
+        s.rows.front().most     = most;
+        s.rows.front().scroll   = "Guilds/Shops";
+        s.rows.front().scrolled = scrolled;
+        c.sections.push_back(s);
+        return c;
+    }
+}
+
+TEST(a_stacked_rows_lines_scroll_as_one_its_second_set_in_and_a_gap_over_each_after_the_first)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const float line   = 14.0f; // Fake's
+    const PopupLayout flat = LayoutPopup(Shops(0, 0, false), m, false, Fake);
+    const PopupLayout top  = LayoutPopup(Shops(2, 0, true), m, false, Fake);
+    // Unstacked, a row's two lines and the next row's are a rowGap apart and start at one x.
+    CHECK(Near(Find(flat, "Open 0")->x, Find(flat, "Shop 0")->x));
+    CHECK(Near(Find(flat, "Shop 1")->y, Find(flat, "Open 0")->y + line + m.rowGap));
+    // Stacked, the second line is set in, and a row after the first starts further down than a rowGap.
+    CHECK(Find(top, "Open 0")->x > Find(top, "Shop 0")->x);
+    CHECK(Near(Find(top, "Open 0")->y, Find(top, "Shop 0")->y + line + m.rowGap));
+    const float gap = Find(top, "Shop 1")->y - (Find(top, "Open 0")->y + line + m.rowGap);
+    CHECK(gap > 0.0f && gap < line);
+    // Two of the three show, so it scrolls by one row; its socket fits them, the second line's indent counted.
+    CHECK(Find(top, "Open 1") && !Find(top, "Shop 2"));
+    CHECK(top.scrolls.size() == 1 && top.scrolls.front().most == 1);
+    const PopupPiece& socket = *Of(top, PopupPiece::Kind::Socket).front();
+    CHECK(Find(top, "Open 1")->x + Find(top, "Open 1")->width <= socket.x + socket.width - (Find(top, "Shop 0")->x - socket.x) + 0.01f);
+    // Scrolled by one, the second row is the first shown, whole and where the first was; no row is cut in half.
+    const PopupLayout down = LayoutPopup(Shops(2, 1, true), m, false, Fake);
+    CHECK(!Find(down, "Shop 0") && !Find(down, "Open 0") && Find(down, "Open 2"));
+    CHECK(Near(Find(down, "Shop 1")->y, Find(top, "Shop 0")->y) && Near(down.height, top.height));
+}
+
+TEST(a_tab_that_starts_with_a_title_has_it_further_under_the_tabs_than_one_that_starts_with_a_socket)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const auto laid = [&](bool titled) {
+        PopupContent c;
+        c.title = {{"World Info", Tone::Normal}};
+        PopupRow first = LineOf("Shop Hours", Tone::Heading);
+        first.nested   = !titled;
+        PopupSection s{"Guilds", {}};
+        s.tabs = {PopupTab{Text("Fishing"), {first}}, PopupTab{Text("Smithing"), {first}}};
+        c.sections.push_back(s);
+        return LayoutPopup(c, m, false, Fake);
+    };
+    const auto chipFoot = [](const PopupLayout& l) {
+        const PopupPiece& chip = *Of(l, PopupPiece::Kind::Tab).front();
+        return chip.y + chip.height;
+    };
+    const PopupLayout socket = laid(false), titled = laid(true);
+    // A socket starts a rowGap under the tabs; a title a gap more.
+    CHECK(Near(Of(socket, PopupPiece::Kind::Socket).front()->y - chipFoot(socket), m.rowGap));
+    const float under = Find(titled, "Shop Hours")->y - chipFoot(titled);
+    CHECK(under > m.rowGap + 0.5f);
 }
 
 TEST(a_pop_out_wider_than_the_screen_shrinks_to_fit_and_one_that_fits_keeps_its_size)

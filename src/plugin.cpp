@@ -409,8 +409,9 @@ class HeadsUp final : public IPlugin
     headsup::Tracker m_Tracker;
     // UpdateTracker's, kept as members for their room.
     std::vector<headsup::ActorInput> m_Inputs;
-    headsup::PopupTestRun m_PopupTest; // the Damage Numbers page's samples, while it is open
+    headsup::PopupTestRun m_PopupTest; // the Combat Text page's samples, while it is open
     headsup::HeldPopups m_HeldPopups;   // the game's popups as HeadsUp shows them, past the game's end of them
+    headsup::PopupRun m_PopupRun;       // the frame's, by Combat Popups
     std::vector<uint32_t> m_AliveMobs; // which lose their placeholder timers
     std::vector<headsup::PetLink> m_Pets;
     std::vector<headsup::CheckCandidate> m_Checkable;
@@ -1400,12 +1401,13 @@ public:
 #endif
         StartHooks();
         m_ModelHook.NewFrame();
+        m_PopupRun = headsup::PopupRunOf(m_Settings, m_CombatPopups.Failed(), m_WindowTypeReader.DamagePopupsShown());
         m_CombatTextHook.NewFrame(Now(), !m_HeldPopups.Shown().empty() || PopupPreviewOn());
         m_CombatTextHook.SetLife(m_Settings.combatPopupDuration + m_Settings.combatPopupFade);
         m_CombatTextHook.SetRightAway(m_Settings.combatPopupRightAway);
-        m_CombatTextHook.SetSides(m_Settings.combatPopupSides);
+        m_CombatTextHook.SetPlacements(m_PopupRun.filter ? headsup::PopupPlacementsOf(m_Settings) : headsup::PopupPlacements{});
         m_PopupsDrawn = false;
-        m_CombatTextHook.Take(m_Settings.enabled && m_Settings.combatPopups && !m_CombatPopups.Failed());
+        m_CombatTextHook.Take(m_PopupRun.take);
         {
             IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
             IEntity* entity = m_AshitaCore->GetMemoryManager()->GetEntity();
@@ -1420,10 +1422,8 @@ public:
             }
             m_CombatTextHook.SetYou(m_SelfIndex, entity->GetPetTargetIndex(m_SelfIndex), std::span(members.data(), count));
         }
-        m_CombatTextHook.SetFilter(m_Settings.enabled && m_Settings.combatPopups ? m_Settings.combatPopupFilter : headsup::PopupFilter{});
-        m_CombatTextHook.SetStatuses(m_Settings.enabled && m_Settings.combatPopups && m_Settings.combatPopupStatuses &&
-                                         m_WindowTypeReader.DamagePopupsShown(),
-            m_PartyIds);
+        m_CombatTextHook.SetFilter(m_PopupRun.filter ? m_Settings.combatPopupFilter : headsup::PopupFilter{});
+        m_CombatTextHook.SetStatuses(m_PopupRun.statuses, m_PartyIds);
         PopTestSamples(Now());
         if (const std::string failure = m_CombatPopups.TakeFailure(); !failure.empty())
             Print("combat popups are off until HeadsUp reloads, and the game's are back: " + failure + ".");
@@ -2239,8 +2239,8 @@ private:
     float PopupsToX() const { return static_cast<float>(m_CombatTextHook.TargetWidth()) / m_Names.BackBufferWidth(); }
     float PopupsToY() const { return static_cast<float>(m_CombatTextHook.TargetHeight()) / m_Names.BackBufferHeight(); }
 
-    // While the Damage Numbers page is open, its samples run and the columns they go in show.
-    bool PopupPreviewOn() const { return m_RmlMenu.DamageNumbersPageOpen() && m_Settings.enabled && m_Settings.combatPopups; }
+    // While the Combat Text page is open, its samples run and the columns they go in show.
+    bool PopupPreviewOn() const { return m_RmlMenu.CombatTextPageOpen() && m_PopupRun.draw; }
 
     // A target's body from the game's name over it and the steady camera's row of its feet, in the scene image's pixels.
     std::optional<headsup::PopupBody> PopupBodyOf(uint32_t target, float toX, float toY) const
@@ -2259,7 +2259,7 @@ private:
     // Each kind's side, the start height, Spread and the nudge as the settings say, and each target's body.
     headsup::PopupPlacing PopupPlacingNow(float toX, float toY) const
     {
-        return headsup::PopupPlacing{m_Settings.combatPopupSides,
+        return headsup::PopupPlacing{headsup::PopupPlacementsOf(m_Settings),
             static_cast<float>(m_Settings.combatPopupHeight) / headsup::kPercent, static_cast<float>(m_Settings.combatPopupSpread) * toX,
             -static_cast<float>(m_Settings.combatPopupY) * toY,
             [this, toX, toY](uint32_t target) { return PopupBodyOf(target, toX, toY); }};
@@ -2274,12 +2274,21 @@ private:
 
     void DrawCombatPopupsBeforeSceneCopy()
     {
+        // The page's columns show before its first sample pops: the game draws popups into the image it draws names into.
+        if (PopupPreviewOn() && m_CombatTextHook.Target() == nullptr)
+            m_CombatTextHook.UseImage(m_NameHook.SceneTarget(), m_NameHook.SceneDepth());
         if (m_PopupsDrawn || m_CombatTextHook.Target() == nullptr || m_Names.BackBufferWidth() <= 0.0f ||
             m_Names.BackBufferHeight() <= 0.0f || !m_Names.DrawingToBackBuffer())
             return;
         m_PopupsDrawn = true;
+        if (!m_PopupRun.draw)
+        {
+            m_HeldPopups = {};
+            return;
+        }
         const bool preview = PopupPreviewOn();
-        if (m_HeldPopups.Update(m_CombatTextHook.Popups(), Now(), m_Settings.combatPopupDuration, m_Settings.combatPopupFade).empty() &&
+        if (m_HeldPopups.Update(m_CombatTextHook.Popups(), Now(), m_Settings.combatPopupDuration, m_Settings.combatPopupFade, preview)
+                .empty() &&
             !preview)
             return;
         const float toX = PopupsToX(), toY = PopupsToY();
@@ -2293,7 +2302,7 @@ private:
         const bool saved = WithSavedState([&] {
             if (FAILED(m_Device->SetRenderTarget(m_CombatTextHook.Target(), m_CombatTextHook.Depth()))) return;
             m_CombatPopups.Draw(m_Device, shown, headsup::CombatPopupFont(m_Settings), m_Settings.combatPopupFontWeight,
-                m_Settings.combatPopupOutline, headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, columns);
+                m_Settings.combatPopupOutline, headsup::ToArgb(m_Settings.combatPopupOutlineColor), toX, toY, columns, m_SelfIndex);
         });
         if (!saved) NotDrawn("combat popups are");
     }
@@ -3725,11 +3734,9 @@ private:
                 s.earthSecond = local->tm_sec;
             }
         }
-        // Today's guild point turn-ins while World Info or a pop-out with its cards shows: kept for the day in Japan,
-        // fetched again just after its reset, and none shown until then.
-        if ((headsup::AnyCopyShown(m_Settings, headsup::BarWidget::World) ||
-                headsup::PopupShows(m_Settings, m_BarInput.Shown(), headsup::BarWidget::World)) &&
-            s.unixMs != 0)
+        // Today's guild point turn-ins while World Info, a pop-out with its cards or a Guild Turn-in button shows: kept
+        // for the day in Japan, fetched again just after its reset, and none shown until then.
+        if (headsup::TurnInsShown(m_Settings, m_BarInput.Shown()) && s.unixMs != 0)
         {
             KeepTurnIns(s.unixMs, now);
             s.turnIns       = m_TurnIns && m_TurnInsDay == headsup::JstDay(s.unixMs) ? &*m_TurnIns : nullptr;
@@ -4252,7 +4259,6 @@ private:
         {
             const uintptr_t actor = entity->GetActorPointer(m_SelfIndex);
             if (actor == 0 || (entity->GetRenderFlags0(m_SelfIndex) & headsup::kDrawnRenderFlag) == 0) continue;
-            if (!m_Settings.combatPopupStatuses && headsup::IsStatusMessage(sample->message)) continue;
             const auto otherInput = std::find_if(m_Inputs.begin(), m_Inputs.end(),
                 [&](const headsup::ActorInput& input) { return input.index != m_SelfIndex; });
             const uint32_t other = otherInput != m_Inputs.end() ? otherInput->index : m_SelfIndex;

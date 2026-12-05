@@ -103,8 +103,8 @@ namespace headsup
         // Your currencies, your nation's conquest points and Imperial Standing as the newest of their packets and the
         // conquest packet say.
         CurrencyValues Currencies(Nation yours) const;
-        // Your craft ranks, from the last skills packet; none before one, or since another character zoned in.
-        const std::optional<CraftRanks>& Crafts() const { return m_Crafts; }
+        // Your craft ranks and levels, from the last skills packet; none before one, or since another character zoned in.
+        const std::optional<headsup::Crafts>& Crafts() const { return m_Crafts; }
         // Whether HeadsUp should ask for the currencies (kCurrencies1Request and _2) now: once after loading and once
         // after each login. open: the bar runs with the Gil widget on and the game is not zoning.
         bool CurrencyRequestDue(double now, bool open) const;
@@ -128,7 +128,7 @@ namespace headsup
         std::optional<double> m_ConquestAsked;
         CurrencyValues m_Currencies{}; // kept across zoning, not across characters
         std::optional<uint32_t> m_YourPoints; // your nation's conquest points, from a conquest packet newer than the currencies
-        std::optional<CraftRanks> m_Crafts;
+        std::optional<headsup::Crafts> m_Crafts;
         bool m_CurrenciesOwed = true;
         bool m_Loading        = false; // loaded mid-game, a zone-in long past
         std::optional<double> m_CurrenciesAsked;
