@@ -1599,7 +1599,6 @@ namespace headsup
             case BarWidget::Zone: return Sends(c, WindowWord::SendsConquest);
             case BarWidget::World: return Sends(c, WindowWord::SendsWorldConquest) + " " + Words(WordTip(c, WindowWord::SendsTurnIns));
             case BarWidget::Currency: return Sends(c, WindowWord::SendsCurrencies);
-            case BarWidget::Update: return Sends(c, WindowWord::SendsUpdateCheck);
             default: return {};
             }
         }
