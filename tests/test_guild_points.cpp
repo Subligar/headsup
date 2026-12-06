@@ -60,25 +60,29 @@ TEST(the_saved_answer_keeps_the_pattern_day_it_was_asked_on_and_is_due_again_the
     CHECK(!ReadGuildPatternsFile(""));
 }
 
-TEST(the_pattern_day_starts_fifteen_minutes_after_midnight_in_japan)
+TEST(an_answer_just_after_midnight_in_japan_is_todays_once_its_pattern_moves_on_from_yesterdays)
 {
     // 2026-11-30 15:00:00 UTC is midnight of 2026-12-01 in Japan, day 20788 from the epoch there. The server writes the
     // new pattern in its first tick after midnight and the site may serve a cached answer for 15 minutes after.
     constexpr int64_t kMidnight = 1796050800000LL, kSettle = 15 * 60'000;
     CHECK_EQ(JstDay(kMidnight), 20788);
-    CHECK_EQ(GuildPatternDay(kMidnight - 1), 20787);
-    CHECK_EQ(GuildPatternDay(kMidnight), 20787);
-    CHECK_EQ(GuildPatternDay(kMidnight + kSettle - 1), 20787);
-    CHECK_EQ(GuildPatternDay(kMidnight + kSettle), 20788);
-    // Kept from yesterday: not fetched again until the settle is over.
+    // Kept from yesterday (pattern 2): asked again right after midnight, and today's once the site's pattern differs.
     CHECK(!GuildPatternsDue(20787, kMidnight - 1));
-    CHECK(!GuildPatternsDue(20787, kMidnight + kSettle / 2));
-    CHECK(GuildPatternsDue(20787, kMidnight + kSettle));
-    // One asked for just after midnight (a load then) is yesterday's, not shown as today's, and fetched again.
-    const int64_t asked = GuildPatternDay(kMidnight + 5'000);
-    CHECK(asked != JstDay(kMidnight + 5'000));
-    CHECK(GuildPatternsDue(asked, kMidnight + kSettle));
-    CHECK(!GuildPatternsDue(GuildPatternDay(kMidnight + kSettle), kMidnight + kSettle + 1));
+    CHECK(GuildPatternsDue(20787, kMidnight));
+    CHECK(!GuildPatternsDayOf(2, kMidnight + 2'000, 20787, 2));
+    CHECK(GuildPatternsDayOf(6, kMidnight + 2'000, 20787, 2) == 20788);
+    // Today's pattern can be yesterday's again: that shows once the settle is over.
+    CHECK(!GuildPatternsDayOf(2, kMidnight + kSettle - 1, 20787, 2));
+    CHECK(GuildPatternsDayOf(2, kMidnight + kSettle, 20787, 2) == 20788);
+    // Without yesterday's to tell them apart, asked for only after the settle.
+    CHECK(!GuildPatternsDue(std::nullopt, kMidnight + kSettle / 2));
+    CHECK(!GuildPatternsDue(20786, kMidnight + kSettle / 2));
+    CHECK(!GuildPatternsDayOf(6, kMidnight + kSettle / 2, 20786, 2));
+    CHECK(!GuildPatternsDayOf(6, kMidnight + kSettle / 2, std::nullopt, 0));
+    CHECK(GuildPatternsDue(20786, kMidnight + kSettle));
+    // Before midnight an answer is that day's, and today's is not asked for again.
+    CHECK(GuildPatternsDayOf(2, kMidnight - 1, 20786, 2) == 20787);
+    CHECK(!GuildPatternsDue(20788, kMidnight + kSettle));
 }
 
 TEST(the_guild_asks_each_rank_for_a_rank_that_turns_daily_through_those_up_to_its_own)

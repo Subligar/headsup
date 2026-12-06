@@ -112,7 +112,7 @@ namespace
     constexpr int32_t kChatLineBytes = 4096; // Ashita's own buffer for one chat line
 #endif
     // The release tag's version, which the release workflow checks. Ashita takes one number: the major.minor at its front.
-    constexpr const char* kVersion           = "0.6.5";
+    constexpr const char* kVersion           = "0.6.6";
     // Before the addon host (LinuxXI's -1000 is seen to be), so an addon that skips blocked packets misses Auto-Check's.
     constexpr int32_t kPriority              = -1000;
     constexpr const char* kConfigAlias       = "headsup";
@@ -133,6 +133,7 @@ namespace
     constexpr const char* kTopPanelPage      = "toppanel"; // the settings window's page and card the Settings widget opens
     constexpr const char* kWidgetLayoutCard  = "layout";
     constexpr double kTurnInsRetry           = 600.0; // seconds after a fetch that got no answer
+    constexpr double kTurnInsSameRetry       = 60.0;  // seconds after one just past midnight that still gave yesterday's
     constexpr const char* kSettingsFile      = "settings.ini";
     constexpr const char* kNewFileSuffix     = ".new";          // after the process id: the file while it is written
     constexpr long kMaxSettingsBytes         = 4 * 1024 * 1024; // past this the file is not HeadsUp's to rewrite
@@ -3229,8 +3230,8 @@ private:
     std::string DedicationPath() { return ConfigPath(kDedicationFile); }
     std::string TurnInsPath() { return ConfigPath(kTurnInsFile); }
 
-    // The saved turn-ins at first, a fetch's answer as it comes, and a fetch when the pattern day has moved on from
-    // the one kept, never sooner than kTurnInsRetry after one that got no answer.
+    // The saved turn-ins at first, a fetch's answer as it comes, and a fetch when the day has moved on from the one
+    // kept, never sooner than kTurnInsRetry after one that got no answer or kTurnInsSameRetry after yesterday's again.
     void KeepTurnIns(int64_t unixMs, double now)
     {
         if (!std::exchange(m_TurnInsRead, true))
@@ -3246,14 +3247,16 @@ private:
         {
             std::optional<headsup::GuildPatterns> read = answer->ok ? headsup::ReadGuildPatterns(answer->body) : std::nullopt;
             m_TurnInsFailed = !read;
-            if (read)
+            const std::optional<int64_t> day = read ? headsup::GuildPatternsDayOf(read->pattern,
+                m_TurnInsAsked.value_or(unixMs), m_TurnInsDay, m_TurnIns ? m_TurnIns->pattern : 0) : std::nullopt;
+            if (day)
             {
                 m_TurnIns    = std::move(read);
-                m_TurnInsDay = headsup::GuildPatternDay(m_TurnInsAsked.value_or(unixMs));
-                if (!WriteText(TurnInsPath(), headsup::GuildPatternsFile(*m_TurnInsDay, answer->body))) Note("could not save the guild turn-ins to " + TurnInsPath() + ".");
+                m_TurnInsDay = day;
+                if (!WriteText(TurnInsPath(), headsup::GuildPatternsFile(*day, answer->body))) Note("could not save the guild turn-ins to " + TurnInsPath() + ".");
             }
             else
-                m_TurnInsRetry = now + kTurnInsRetry;
+                m_TurnInsRetry = now + (read ? kTurnInsSameRetry : kTurnInsRetry);
             m_TurnInsAsked.reset();
         }
         if (!m_TurnInsAsked && headsup::GuildPatternsDue(m_TurnInsDay, unixMs) && now >= m_TurnInsRetry)

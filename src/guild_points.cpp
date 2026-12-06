@@ -31,6 +31,8 @@ namespace headsup
         {
             return value != nullptr && value->kind == JsonValue::Kind::Text ? value->text : std::string();
         }
+
+        bool Settled(int64_t unixMs) { return JstDay(unixMs - kGuildPatternsSettleMs) == JstDay(unixMs); }
     }
 
     std::optional<int> CraftGuildNamed(std::string_view name)
@@ -98,7 +100,16 @@ namespace headsup
         return static_cast<uint8_t>(day % stops);
     }
 
-    int64_t GuildPatternDay(int64_t unixMs) { return JstDay(unixMs - kGuildPatternsSettleMs); }
+    std::optional<int64_t> GuildPatternsDayOf(int pattern, int64_t askedMs, std::optional<int64_t> keptDay, int keptPattern)
+    {
+        const int64_t day = JstDay(askedMs);
+        if (Settled(askedMs) || (keptDay == day - 1 && pattern != keptPattern)) return day;
+        return std::nullopt;
+    }
 
-    bool GuildPatternsDue(std::optional<int64_t> savedDay, int64_t unixMs) { return !savedDay || *savedDay != GuildPatternDay(unixMs); }
+    bool GuildPatternsDue(std::optional<int64_t> keptDay, int64_t unixMs)
+    {
+        const int64_t today = JstDay(unixMs);
+        return keptDay != today && (Settled(unixMs) || keptDay == today - 1);
+    }
 }
