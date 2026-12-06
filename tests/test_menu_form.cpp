@@ -100,24 +100,36 @@ TEST(a_page_with_a_description_says_it_on_the_page_above_its_first_card)
     CHECK(w.layout.PageOf(Page::Entities).description == nullptr && !w.Pass().blocks[2].bare);
 }
 
-TEST(an_added_page_is_drawn_by_its_readings_alone)
+TEST(added_pages_are_each_drawn_by_their_readings_alone_with_their_own_switch)
 {
     Window w;
     std::vector<LayoutPage> owned;
-    w.layout  = WithExtraPage(kWindowLayout, "added", "Added", owned);
-    int drawn = 0;
-    w.readings.extraPage = [&](Form& form) {
-        ++drawn;
+    const PageName added[] = {{"added", "Added"}, {"second", "Second"}};
+    w.layout = WithExtraPages(kWindowLayout, added, owned);
+    std::vector<std::string> drawn, switched;
+    bool on = false;
+    w.readings.extraPage = [&](const std::string& key, Form& form) {
+        drawn.push_back(key);
         if (!form.BeginCard("Added Card")) return;
         form.Note("Its own words.");
         form.EndCard();
     };
+    w.readings.extraSwitch = [&](const std::string& key, Form& form) {
+        switched.push_back(key);
+        if (key == "second") form.PageSwitch("second-on", on);
+    };
     CHECK(Has(w.Pass().blocks.front().rml, "<div class=\"nav child\" id=\"nav-added\">"));
-    CHECK_EQ(drawn, 0);
-    const Form form = w.Pass({{"nav-added", kClickEvent, ""}});
-    CHECK(w.state.page == Page::Extra && ClassOn(form, "nav-added", "picked"));
-    CHECK_EQ(drawn, 1);
-    CHECK_EQ(form.CardsShown(), 1);
+    CHECK(drawn.empty() && switched.empty());
+    const Form first = w.Pass({{"nav-added", kClickEvent, ""}});
+    CHECK(w.state.page == Page::Extra && ClassOn(first, "nav-added", "picked") && !ClassOn(first, "nav-second", "picked"));
+    CHECK(drawn == std::vector<std::string>{"added"} && switched == std::vector<std::string>{"added"});
+    CHECK_EQ(first.CardsShown(), 1);
+    const Form second = w.Pass({{"nav-second", kClickEvent, ""}});
+    CHECK(ClassOn(second, "nav-second", "picked") && !ClassOn(second, "nav-added", "picked"));
+    CHECK_EQ(drawn.back(), "second");
+    CHECK(second.blocks[1].id == kPageSwitchBlock && Has(second.blocks[1].rml, "second-on"));
+    w.Pass({{"second-on", kClickEvent, ""}});
+    CHECK(on);
 }
 
 TEST(the_credits_page_comes_after_feedback_and_shows_its_words_with_no_cards)

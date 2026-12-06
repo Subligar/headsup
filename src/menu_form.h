@@ -58,7 +58,8 @@ namespace headsup
         std::array<PartMark, kWidgetPartCount> partMarks{};
         std::string localZone; // the computer's time zone, as LocalZoneName names it
         CalendarDay today;     // the computer's date
-        std::function<void(Form&)> extraPage = {}; // draws Page::Extra's cards
+        // Draw an added page's cards, and what stands beside its title, by its key.
+        std::function<void(const std::string&, Form&)> extraPage = {}, extraSwitch = {};
     };
 
     // The Game Windows card's own state: its filter and whether it lists every window.
@@ -101,6 +102,7 @@ namespace headsup
     {
         FormState form;
         Page page          = Page::Entities;
+        std::string extraKey; // which page is shown while page is Page::Extra
         // A widget whose settings the panel's popup is to show, or stop showing when it shows them: a chip clicked in
         // the Layout, a clone made, a copy removed. Once, for the plugin.
         std::optional<PanelWidget> settingsAsked;

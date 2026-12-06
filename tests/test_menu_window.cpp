@@ -238,6 +238,89 @@ TEST(down_through_a_list_scrolls_it_and_stops_at_its_end_with_nothing_under_it)
     CHECK(w.windows.Selected().starts_with(kGameTabId));
 }
 
+namespace
+{
+    // Where an entry stands in its list's view, in pixels from the view's top.
+    float ShownAt(Rml::Element* entry, Rml::Element* list)
+    {
+        return entry->GetAbsoluteOffset(Rml::BoxArea::Border).y - list->GetAbsoluteOffset(Rml::BoxArea::Padding).y;
+    }
+}
+
+TEST(the_triggers_page_a_list_by_its_rows_shown_and_do_nothing_off_a_list)
+{
+    Windows w;
+    std::vector<GameEntry> items;
+    for (int i = 0; i < 30; ++i)
+        items.push_back({{"Item " + std::to_string(i)}});
+    constexpr int kRows = 12;
+    w.windows.Open({"long", "Long", {{"", GameRowRml(GameListRml("items", items, kRows) + GameButtonRml("use", "Use"))}}, "", "", ""});
+    Rml::Element* list = w.Element("long", "items");
+    w.windows.Select("long", "items-0");
+    w.Acts(MenuAction::PageDown);
+    CHECK_EQ(w.windows.Selected(), std::string("items-12"));
+    w.rml.context->Update();
+    CHECK(InView(w.Element("long", "items-12"), list));
+    w.Acts(MenuAction::PageDown, 2);
+    CHECK_EQ(w.windows.Selected(), std::string("items-29"));
+    w.windows.Select("long", "items-5");
+    w.Acts(MenuAction::PageUp);
+    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    w.windows.Select("long", "use");
+    w.Acts(MenuAction::PageDown);
+    CHECK_EQ(w.windows.Selected(), std::string("use"));
+}
+
+TEST(a_page_leaves_the_new_selection_where_the_last_one_stood_in_the_view_till_the_list_can_scroll_no_further)
+{
+    Windows w;
+    std::vector<GameEntry> items;
+    for (int i = 0; i < 30; ++i)
+        items.push_back({{"Item " + std::to_string(i)}});
+    constexpr int kRows = 6;
+    w.windows.Open({"long", "Long", {{"", GameListRml("items", items, kRows)}}, "", "", ""});
+    Rml::Element* list = w.Element("long", "items");
+    w.windows.Select("long", "items-3");
+    w.rml.context->Update();
+    const float third = ShownAt(w.Element("long", "items-3"), list);
+    w.Acts(MenuAction::PageDown);
+    CHECK_EQ(w.windows.Selected(), std::string("items-9"));
+    w.rml.context->Update();
+    CHECK(std::abs(ShownAt(w.Element("long", "items-9"), list) - third) < 0.5f);
+    w.Acts(MenuAction::PageDown);
+    w.rml.context->Update();
+    CHECK(std::abs(ShownAt(w.Element("long", "items-15"), list) - third) < 0.5f);
+    w.Acts(MenuAction::PageUp);
+    w.rml.context->Update();
+    CHECK(std::abs(ShownAt(w.Element("long", "items-9"), list) - third) < 0.5f);
+    // Near the end the list stops at its last rows and the selection moves down the view instead.
+    w.Acts(MenuAction::PageDown, 4);
+    CHECK_EQ(w.windows.Selected(), std::string("items-29"));
+    w.rml.context->Update();
+    CHECK(InView(w.Element("long", "items-29"), list));
+}
+
+TEST(a_held_move_stops_at_a_lists_ends_and_only_a_new_press_goes_past_them)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    w.windows.Select("bag", "items-1");
+    w.Acts(MenuAction::Up);
+    CHECK(w.windows.Act(MenuAction::Up, true));
+    CHECK_EQ(w.windows.Selected(), std::string("items-0"));
+    w.windows.Select("bag", "items-8");
+    CHECK(w.windows.Act(MenuAction::Down, true));
+    CHECK(w.windows.Act(MenuAction::Down, true));
+    CHECK_EQ(w.windows.Selected(), std::string("items-9"));
+    // Off a list a held move goes on as before.
+    w.windows.Select("bag", "use");
+    CHECK(w.windows.Act(MenuAction::Down, true));
+    CHECK_EQ(w.windows.Selected(), std::string("sort"));
+    w.windows.Select("bag", "items-0");
+    w.Acts(MenuAction::Up);
+    CHECK(w.windows.Selected().starts_with(kGameTabId));
+}
+
 TEST(down_past_a_lists_end_goes_to_the_button_under_the_list_not_one_beside_it)
 {
     Windows w;
@@ -692,7 +775,7 @@ TEST(the_selection_lights_a_ground_eight_pixels_wider_and_bolds_its_text_without
     Windows w;
     w.windows.Open(Bag());
     w.Settle();
-    for (const std::string& id : {std::string("use"), std::string("items-3"), std::string(kGameTabId) + "1", std::string(kMenuCloseId)})
+    for (const std::string& id : {std::string("use"), std::string("items-3")})
     {
         Rml::Element* element    = w.Element("bag", id);
         Rml::Element* ground     = GroundOf(element);
@@ -711,6 +794,36 @@ TEST(the_selection_lights_a_ground_eight_pixels_wider_and_bolds_its_text_without
         CHECK(!DrawnLarger(element));
     }
     CHECK_EQ(w.rml.Said(), "");
+}
+
+// How much taller than its element's inside a ground stands, in pixels, checking it stands about the same middle.
+namespace
+{
+    float Heightened(Rml::Element* element, Rml::Element* ground)
+    {
+        const float own = element->GetBox().GetSize(Rml::BoxArea::Padding).y, tall = ground->GetBox().GetSize(Rml::BoxArea::Border).y;
+        const float middle = element->GetAbsoluteOffset(Rml::BoxArea::Padding).y + own / 2.0f;
+        CHECK(std::abs(ground->GetAbsoluteOffset(Rml::BoxArea::Border).y + tall / 2.0f - middle) < 0.5f);
+        return tall - own;
+    }
+}
+
+TEST(a_selected_tab_keeps_its_size_and_the_cog_and_close_button_grow_as_much_both_ways)
+{
+    Windows w;
+    w.windows.Open(Bag());
+    w.Settle();
+    for (const std::string& id : {std::string(kGameTabId) + "1", std::string(kGameCogId), std::string(kMenuCloseId)})
+    {
+        Rml::Element* element = w.Element("bag", id);
+        Rml::Element* ground  = GroundOf(element);
+        w.PointAt("bag", id);
+        w.Settle();
+        CHECK_EQ(w.windows.Selected(), id);
+        const float grown = id == std::string(kGameTabId) + "1" ? 0.0f : 8.0f;
+        CHECK(std::abs(Widened(element, ground) - grown) < 0.01f);
+        CHECK(std::abs(Heightened(element, ground) - grown) < 0.01f);
+    }
 }
 
 TEST(a_selected_entry_is_lit_by_its_ground_alone_so_a_faded_look_shows_one_ground)
@@ -750,6 +863,14 @@ TEST(an_entrys_look_colors_its_text_and_the_selections_bold_copy_of_it)
     CHECK(SameColor(text->GetComputedValues().color(), kGold));
     const Rml::String bold = w.Element("bag", "items-1")->GetProperty("font-effect")->ToString();
     CHECK(bold.find(RcssColor(kGold)) != Rml::String::npos);
+    // Picked, with the selection elsewhere, it keeps its color, and so does its bold copy.
+    gold.picked = true;
+    w.windows.SetRml("bag", "items", GameEntriesRml("items", {{{"Ring"}}, gold}));
+    w.PointAt("bag", "items-0");
+    w.Settle();
+    Rml::Element* picked = w.Element("bag", "items-1");
+    CHECK(SameColor(picked->GetLastChild()->GetComputedValues().color(), kGold));
+    CHECK(picked->GetProperty("font-effect")->ToString().find(RcssColor(kGold)) != Rml::String::npos);
 }
 
 TEST(a_button_the_pointer_leaves_never_shows_through_as_it_eases_back)
@@ -823,11 +944,11 @@ TEST(a_new_selection_moves_and_sizes_nothing_so_the_window_is_not_laid_out_again
 
 namespace
 {
-    // An entry left lit in its list: its background as the selection's, its text neither bold nor grown.
+    // An entry left lit in its list: its background as the selection's, its text bold but not grown.
     bool KeptLit(Rml::Element* entry)
     {
         const Rml::Style::ComputedValues& look = entry->GetComputedValues();
-        return SameColor(look.background_color(), kPhoenixLit) && !look.has_font_effect() && !DrawnLarger(entry);
+        return SameColor(look.background_color(), kPhoenixLit) && look.has_font_effect() && !DrawnLarger(entry);
     }
 }
 
@@ -1124,6 +1245,41 @@ TEST(a_clearable_text_boxs_cross_and_text_stand_in_its_middle)
     CHECK(std::abs(middle(cross) - middle(box)) < 0.5f);
     // Its line is shorter than its inside by twice the lift, so its capitals stand in the middle as a button's do.
     CHECK_EQ(box->GetLineHeight(), box->GetBox().GetSize(Rml::BoxArea::Content).y - 2.0f * static_cast<float>(look.textLift));
+}
+
+TEST(a_clearable_text_boxs_suffix_follows_its_hint_while_empty_and_stands_dimmed_right_after_its_text)
+{
+    Windows w;
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search", true))}}, "", "", ""});
+    w.windows.SetSuffix("finder", "find", " (in Weapons)");
+    w.windows.Update(w.rml.context, kLook, {});
+    w.Settle();
+    Rml::Element* box    = w.Element("finder", "find");
+    Rml::Element* suffix = box->GetParentNode()->QuerySelector(std::string(".") + kGameSuffixClass);
+    CHECK(suffix != nullptr);
+    CHECK_EQ(box->GetAttribute<Rml::String>("placeholder", ""), std::string("Search (in Weapons)"));
+    CHECK(!suffix->IsVisible(true));
+    w.windows.SetValue("finder", "find", "sword");
+    w.windows.Update(w.rml.context, kLook, {});
+    w.Settle();
+    CHECK_EQ(w.windows.TextOf("finder", "find"), std::string("sword"));
+    CHECK(suffix->IsVisible(true));
+    CHECK_EQ(suffix->GetInnerRML(), std::string(" (in Weapons)"));
+    CHECK(SameColor(suffix->GetComputedValues().color(), kLook.colors.muted));
+    const float textEnd = box->GetAbsoluteOffset(Rml::BoxArea::Content).x + static_cast<float>(Rml::ElementUtilities::GetStringWidth(box, "sword"));
+    CHECK(std::abs(suffix->GetAbsoluteOffset(Rml::BoxArea::Border).x - textEnd) < 1.0f);
+    // Longer text moves it along.
+    w.windows.SetValue("finder", "find", "sword of");
+    w.windows.Update(w.rml.context, kLook, {});
+    w.Settle();
+    CHECK(suffix->GetAbsoluteOffset(Rml::BoxArea::Border).x > textEnd + 1.0f);
+    w.windows.SetSuffix("finder", "find", "");
+    w.windows.Update(w.rml.context, kLook, {});
+    w.Settle();
+    CHECK_EQ(suffix->GetInnerRML(), std::string());
+    w.windows.SetValue("finder", "find", "");
+    w.Settle();
+    CHECK_EQ(box->GetAttribute<Rml::String>("placeholder", ""), std::string("Search"));
 }
 
 TEST(what_is_typed_in_a_text_box_reads_back_and_set_value_replaces_it)
@@ -1551,6 +1707,29 @@ TEST(any_part_of_a_window_with_details_shows_them_under_the_pointer)
     CHECK_EQ(TipHolds(w), std::string("about-page"));
 }
 
+TEST(a_window_that_leaves_its_details_to_another_part_shows_no_tip_and_says_what_was_chosen_and_how)
+{
+    Windows w;
+    GameWindowSpec spec = Notes();
+    spec.detailsElsewhere = true;
+    w.windows.Open(spec);
+    // The keys chose the first entry as it opened.
+    CHECK_EQ(TipHolds(w), std::string());
+    CHECK(w.windows.Detailed() && w.windows.Detailed()->details.find("about-0") != std::string::npos && !w.windows.Detailed()->byPointer);
+    w.Acts(MenuAction::Down); // an entry with none
+    Frame(w);
+    CHECK(!w.windows.Detailed());
+    w.PointAt("notes", "notes-2");
+    CHECK_EQ(TipHolds(w), std::string());
+    CHECK(w.windows.Detailed() && w.windows.Detailed()->details.find("about-2") != std::string::npos && w.windows.Detailed()->byPointer);
+    // A window showing its own leaves nothing to another.
+    w.windows.Close("notes");
+    w.windows.Open(Notes());
+    w.PointAt("notes", "notes-2");
+    CHECK_EQ(TipHolds(w), std::string("about-2"));
+    CHECK(!w.windows.Detailed());
+}
+
 TEST(closing_a_window_puts_its_details_away)
 {
     Windows w;
@@ -1888,4 +2067,25 @@ TEST(an_entry_selected_at_the_top_scrolls_its_list_to_stand_first_in_view)
     CHECK(at >= top && at - top < w.Element("shelf", "items-40")->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f);
     CHECK(w.Element("shelf", "items-39")->GetAbsoluteOffset(Rml::BoxArea::Border).y < top);
     CHECK_EQ(w.windows.Selected(), std::string("items-40"));
+}
+
+TEST(a_titled_lists_title_stands_inside_its_lists_ground_over_its_entries)
+{
+    Windows w;
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTitledListRml("picks", "Filter by:", {{{"One"}}, {{"Two"}}}, 4))}}, "", "", ""});
+    w.windows.Update(w.rml.context, kLook, {});
+    w.Settle();
+    Rml::Element* list   = w.Element("finder", "picks");
+    Rml::Element* ground = list->GetParentNode();
+    Rml::Element* title  = list->GetPreviousSibling();
+    CHECK(title != nullptr && title->GetInnerRML() == "Filter by:");
+    // The ground a bare list has, the list itself bare inside it.
+    CHECK(SameColor(ground->GetComputedValues().background_color(), kLook.colors.inset) && ground->GetComputedValues().border_top_width() > 0.0f);
+    CHECK(list->GetComputedValues().background_color().alpha == 0);
+    const Rml::Rectanglef outer = BoxOf(ground), words = BoxOf(title), entries = BoxOf(list);
+    CHECK(words.Top() >= outer.Top() && words.Bottom() <= entries.Top() + 0.5f && entries.Bottom() <= outer.Bottom() + 0.5f);
+    // Its words start where the entries' do.
+    Rml::Element* first = w.Element("finder", "picks-0");
+    const float wordsLeft = title->GetAbsoluteOffset(Rml::BoxArea::Content).x, entryLeft = first->GetAbsoluteOffset(Rml::BoxArea::Content).x;
+    CHECK(std::abs(wordsLeft - entryLeft) < 1.0f);
 }

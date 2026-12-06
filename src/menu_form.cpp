@@ -247,10 +247,12 @@ namespace headsup
                 const LayoutPage& page = *shown;
                 if (!kindPages && KindOfPage(page.page)) continue;
                 const std::string id = kNavStart + std::string(page.key);
-                if (form.Clicked(id) && c.state.page != page.page)
+                const bool open = c.state.page == page.page && (page.page != Page::Extra || c.state.extraKey == page.key);
+                if (form.Clicked(id) && !open)
                 {
                     c.state.Leave();
                     c.state.page     = page.page;
+                    c.state.extraKey = page.page == Page::Extra ? page.key : "";
                     form.scrollToTop = true;
                 }
                 form.Raw(std::string("<div class=\"nav") + (page.child ? " child" : "") + "\" id=\"" + id + "\">" +
@@ -258,7 +260,8 @@ namespace headsup
             }
             for (const LayoutPage& page : c.layout.pages)
                 if (kindPages || !KindOfPage(page.page))
-                    form.Set(kNavStart + std::string(page.key), FormValueKind::Class, kPickedClass, {}, page.page == c.state.page);
+                    form.Set(kNavStart + std::string(page.key), FormValueKind::Class, kPickedClass, {},
+                        page.page == c.state.page && (page.page != Page::Extra || c.state.extraKey == page.key));
         }
 
         // A row of keys: each a chip that a click removes, and while there are fewer than most, a chip that takes
@@ -3509,6 +3512,7 @@ namespace headsup
             form.BeginBlock(kPageSwitchBlock);
             const std::string id = std::string(layout.PageOf(state.page).key) + "-on";
             if (!state.setup && state.page == Page::TopPanel) form.PageSwitch(id, s.showBar);
+            if (!state.setup && state.page == Page::Extra && readings.extraSwitch) readings.extraSwitch(state.extraKey, form);
             form.Fade(false);
         };
         if (state.setup)
@@ -3528,10 +3532,10 @@ namespace headsup
         Context c{form, s, readings, state, fonts, menuFonts, layout, KindOfPage(state.page)};
         Sidebar(c);
         pageSwitch(); // before the cards: switched off, they take nothing
-        const LayoutPage& page = layout.PageOf(state.page);
+        const LayoutPage& page = layout.PageOf(state.page, state.extraKey);
         form.pageKey           = page.key;
         if (page.description != nullptr) form.PageNote(page.description);
-        if (state.page == Page::Extra && readings.extraPage) readings.extraPage(form);
+        if (state.page == Page::Extra && readings.extraPage) readings.extraPage(state.extraKey, form);
         if (c.kind)
         {
             if (state.design.kind != *c.kind) state.design = DesignEditor{.kind = *c.kind};

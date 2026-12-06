@@ -147,11 +147,57 @@ TEST(the_arrows_enter_and_escape_are_the_windows_keys)
     CHECK(input.Feed(Key(0x27), 0.0) == MenuAction::Right);
     CHECK(input.Feed(Key(0x0D), 0.0) == MenuAction::Confirm);
     CHECK(input.Feed(Key(0x1B), 0.0) == MenuAction::Cancel);
-    CHECK(input.Feed(Key(0x26, false), 0.0) == MenuAction::None);
+    CHECK(input.Feed(Key(0x27, false), 0.0) == MenuAction::None);
     CHECK(input.Feed(Key('A'), 0.0) == MenuAction::None);
-    // Windows repeats a held key itself: each of its presses moves.
-    CHECK(input.Feed(Key(0x28), 0.1) == MenuAction::Down);
     CHECK(input.Due(10.0) == MenuAction::None);
+}
+
+namespace
+{
+    // Moves made over one second of holding a direction: what Feed gives for each of the events, sent every
+    // eventEvery seconds from 0 (a key's Windows repeats, or one press), plus what Due gives each millisecond.
+    int MovesInASecond(const MenuRepeat& repeat, const MenuEvent& event, double eventEvery)
+    {
+        MenuInput input;
+        int moves         = 0;
+        double nextEvent  = 0.0;
+        for (int ms = 0; ms <= 950; ++ms)
+        {
+            const double now = ms / 1000.0;
+            if (now >= nextEvent)
+            {
+                moves += input.Feed(event, now, repeat) != MenuAction::None;
+                nextEvent += eventEvery;
+            }
+            moves += input.Due(now, repeat) != MenuAction::None;
+        }
+        return moves;
+    }
+
+    // The first move at once, then one at the delay and one every interval after it, within the 0.95 s held.
+    int Expected(const MenuRepeat& repeat) { return 2 + static_cast<int>((0.95 - repeat.delay) / repeat.interval); }
+}
+
+TEST(a_held_arrow_key_moves_as_a_held_dpad_does_whatever_windows_repeats)
+{
+    const MenuRepeat standard;
+    CHECK_EQ(MovesInASecond(standard, Key(0x28), 1.0 / 30.0), Expected(standard));
+    CHECK_EQ(MovesInASecond(standard, Pad(1, 1), 10.0), Expected(standard));
+    const MenuRepeat quick{0.25, 0.06};
+    CHECK_EQ(MovesInASecond(quick, Key(0x28), 1.0 / 30.0), Expected(quick));
+    CHECK_EQ(MovesInASecond(quick, Hat(18000), 10.0), Expected(quick));
+}
+
+TEST(a_second_arrow_key_takes_over_the_hold_and_letting_go_of_it_stops_it)
+{
+    MenuInput input;
+    CHECK(input.Feed(Key(0x28), 0.0) == MenuAction::Down);
+    CHECK(input.Feed(Key(0x28), 0.05) == MenuAction::None); // Windows' repeat
+    CHECK(input.Feed(Key(0x26), 0.2) == MenuAction::Up);
+    CHECK(input.Feed(Key(0x28, false), 0.3) == MenuAction::None);
+    CHECK(input.Due(0.2 + kPadRepeatDelay) == MenuAction::Up);
+    CHECK(input.Feed(Key(0x26, false), 0.7) == MenuAction::None);
+    CHECK(input.Due(5.0) == MenuAction::None);
 }
 
 TEST(xinput_a_b_and_the_bumpers_confirm_cancel_and_change_tabs)
@@ -163,9 +209,48 @@ TEST(xinput_a_b_and_the_bumpers_confirm_cancel_and_change_tabs)
     CHECK(input.Feed(Pad(8, 1), 0.0) == MenuAction::TabLeft);
     CHECK(input.Feed(Pad(9, 1), 0.0) == MenuAction::TabRight);
     CHECK(input.Feed(Pad(14, 1), 0.0) == MenuAction::None);
-    // The triggers are not the windows'.
-    CHECK(input.Feed(Pad(16, 255), 0.0) == MenuAction::None);
     CHECK(input.Due(10.0) == MenuAction::None);
+}
+
+// A trigger tells how far it is pulled at each change, 0 to 255; past 30 it is down. Held, it pages again at the page
+// pace, not the arrows'.
+TEST(a_held_trigger_pages_at_once_then_again_at_the_page_pace_until_let_go)
+{
+    MenuRepeat repeat;
+    repeat.pageDelay    = 0.5;
+    repeat.pageInterval = 0.25;
+    MenuInput input;
+    CHECK(input.Feed(Pad(16, 20), 0.0, repeat) == MenuAction::None);
+    CHECK(input.Feed(Pad(16, 120), 0.0, repeat) == MenuAction::PageUp);
+    CHECK(input.Feed(Pad(16, 255), 0.1, repeat) == MenuAction::None); // pulled further, still the same hold
+    CHECK(input.Due(0.49, repeat) == MenuAction::None);
+    CHECK(input.Due(0.5, repeat) == MenuAction::PageUp);
+    CHECK(input.Due(0.74, repeat) == MenuAction::None);
+    CHECK(input.Due(0.75, repeat) == MenuAction::PageUp);
+    CHECK(input.Feed(Pad(16, 0), 0.8, repeat) == MenuAction::None);
+    CHECK(input.Due(10.0, repeat) == MenuAction::None);
+    CHECK(input.Feed(Pad(17, 255), 11.0, repeat) == MenuAction::PageDown);
+    CHECK(input.Due(11.5, repeat) == MenuAction::PageDown);
+    CHECK(input.Feed(Pad(17, 0), 11.6, repeat) == MenuAction::None);
+    // A DirectInput pad's buttons 6 and 7, as its L2 and R2 are as a rule.
+    CHECK(input.Feed(DirectButton(6, true), 20.0, repeat) == MenuAction::PageUp);
+    CHECK(input.Due(20.5, repeat) == MenuAction::PageUp);
+    CHECK(input.Feed(DirectButton(6, false), 20.6, repeat) == MenuAction::None);
+    CHECK(input.Feed(DirectButton(7, true), 21.0, repeat) == MenuAction::PageDown);
+    CHECK(input.Feed(DirectButton(7, false), 21.1, repeat) == MenuAction::None);
+    CHECK(input.Due(30.0, repeat) == MenuAction::None);
+}
+
+TEST(a_page_moves_by_the_rows_shown_and_stops_at_the_lists_ends)
+{
+    CHECK_EQ(PagedTo(0, 30, 12, true), size_t{12});
+    CHECK_EQ(PagedTo(12, 30, 12, true), size_t{24});
+    CHECK_EQ(PagedTo(25, 30, 12, true), size_t{29});
+    CHECK_EQ(PagedTo(29, 30, 12, true), size_t{29});
+    CHECK_EQ(PagedTo(5, 30, 12, false), size_t{0});
+    CHECK_EQ(PagedTo(20, 30, 12, false), size_t{8});
+    CHECK_EQ(PagedTo(0, 3, 12, true), size_t{2});
+    CHECK_EQ(PagedTo(2, 3, 12, false), size_t{0});
 }
 
 TEST(a_held_dpad_moves_at_once_then_repeats_after_the_delay)
@@ -254,9 +339,6 @@ TEST(the_pads_confirm_and_cancel_are_the_buttons_the_player_set_for_the_game)
     MenuInput swapped(PadBindingsFrom(kSwappedPadsin));
     CHECK(swapped.Feed(Pad(13, 1), 0.0) == MenuAction::Confirm);
     CHECK(swapped.Feed(Pad(12, 1), 0.0) == MenuAction::Cancel);
-    InputTaken taken(PadBindingsFrom(kSwappedPadsin));
-    CHECK(taken.Keep(Pad(13, 1), true));
-    CHECK(taken.Keep(Pad(12, 1), true));
     // A DirectInput pad's numbers are its buttons' own.
     MenuInput direct(PadBindingsFrom(kSwappedPadsin));
     CHECK(direct.Feed(DirectButton(0, true), 0.0) == MenuAction::Confirm);
@@ -272,9 +354,6 @@ TEST(a_trigger_set_as_confirm_confirms_once_each_pull)
     CHECK(input.Feed(Pad(17, 255), 0.0) == MenuAction::None);
     CHECK(input.Feed(Pad(17, 0), 0.0) == MenuAction::None);
     CHECK(input.Feed(Pad(17, 200), 0.0) == MenuAction::Confirm);
-    InputTaken taken(PadBindingsFrom("8,9,13,12,10,0,1,12,2,15"));
-    CHECK(!taken.Keep(Pad(17, 10), true));
-    CHECK(taken.Keep(Pad(17, 120), true));
 }
 
 TEST(a_confirm_or_cancel_left_unset_is_no_button)
@@ -282,7 +361,6 @@ TEST(a_confirm_or_cancel_left_unset_is_no_button)
     MenuInput input(PadBindingsFrom("8,9,13,12,10,-1,1,-1,2,15"));
     CHECK(input.Feed(Pad(12, 1), 0.0) == MenuAction::None);
     CHECK(input.Feed(Pad(13, 1), 0.0) == MenuAction::None);
-    CHECK(!InputTaken(PadBindingsFrom("8,9,13,12,10,-1,1,-1,2,15")).Keep(Pad(12, 1), true));
 }
 
 TEST(a_padsin_that_cannot_be_read_leaves_the_games_defaults)
@@ -323,6 +401,44 @@ TEST(a_release_is_kept_from_the_game_only_when_its_press_was)
     CHECK(!taken.Keep(Hat(0), false));
 }
 
+// Ashita hands a pad's change on to every callback after HeadsUp's, an addon's among them, with only a flag saying it
+// was blocked, which some addons never read: a change kept from the game reaches them as a release.
+TEST(a_pad_change_the_windows_keep_reaches_whatever_reads_it_after_them_as_a_release)
+{
+    InputTaken taken;
+    MenuEvent bumper = Pad(9, 1);
+    CHECK(taken.Take(bumper, true));
+    CHECK_EQ(bumper.value, 0);
+    MenuEvent let = Pad(9, 0);
+    CHECK(taken.Take(let, true));
+    CHECK_EQ(let.value, 0);
+    // DIDEVICEOBJECTDATA's dwData: a button is up with its top bit clear, a hat centred at -1.
+    MenuEvent button = DirectButton(4, true);
+    CHECK(taken.Take(button, true));
+    CHECK_EQ(button.value, 0);
+    MenuEvent hat = Hat(9000);
+    CHECK(taken.Take(hat, true));
+    CHECK_EQ(hat.value, -1);
+    // With no window open, or for what the windows leave alone, it stays as it was.
+    MenuEvent closed = Pad(8, 1);
+    CHECK(!taken.Take(closed, false));
+    CHECK_EQ(closed.value, 1);
+    MenuEvent stick = Pad(18, 32767);
+    CHECK(!taken.Take(stick, true));
+    CHECK_EQ(stick.value, 32767);
+}
+
+TEST(a_trigger_pulled_while_a_window_is_open_is_kept_from_the_game_with_its_release)
+{
+    InputTaken taken;
+    CHECK(!taken.Keep(Pad(17, 10), true)); // not pulled past its press yet
+    CHECK(taken.Keep(Pad(17, 200), true));
+    CHECK(taken.Keep(Pad(17, 255), true));
+    CHECK(taken.Keep(Pad(17, 0), true));
+    CHECK(!taken.Keep(Pad(16, 200), false));
+    CHECK(!taken.Keep(Pad(16, 0), true));
+}
+
 TEST(a_key_let_go_while_its_release_went_elsewhere_is_forgotten_and_takes_nothing_with_no_window_open)
 {
     InputTaken taken;
@@ -346,15 +462,21 @@ TEST(the_keyboard_stays_held_from_the_game_while_a_key_kept_from_it_is_down)
     CHECK(!taken.HoldsKeys(allDown));
 }
 
-TEST(only_what_the_windows_use_is_kept)
+TEST(while_a_window_is_open_every_pad_button_and_trigger_is_kept_but_the_sticks_and_other_keys_pass)
 {
     InputTaken taken;
-    CHECK(!taken.Keep(Key('A'), true));
-    CHECK(!taken.Keep(Pad(14, 1), true));
-    CHECK(!taken.Keep(Pad(16, 255), true));
-    CHECK(!taken.Keep(DirectButton(3, true), true));
+    for (const uint32_t button : {4u, 5u, 6u, 7u, 14u, 15u, 16u})
+    {
+        CHECK(taken.Keep(Pad(button, 200), true));
+        CHECK(taken.Keep(Pad(button, 0), true));
+    }
+    CHECK(!taken.Keep(Pad(18, 32767), true)); // the left stick
+    CHECK(!taken.Keep(Pad(21, -32768), true)); // the right stick
+    CHECK(taken.Keep(DirectButton(3, true), true));
+    CHECK(taken.Keep(DirectButton(9, true), true));
     CHECK(!taken.Keep({InputSource::DirectInput, 0, 100}, true)); // a DirectInput stick is left to the game
-    CHECK(taken.Keep(DirectButton(5, true), true));
+    CHECK(!taken.Keep(Key('A'), true)); // the keyboard is held from the game whole meanwhile
+    CHECK(!taken.Keep(Pad(15, 1), false));
 }
 
 TEST(while_a_game_windows_text_box_has_the_keyboard_only_enter_and_escape_go_to_the_windows)
@@ -378,15 +500,19 @@ TEST(while_the_games_chat_line_is_open_every_key_goes_to_the_game_but_a_game_win
     }
 }
 
-TEST(an_open_game_window_holds_the_keyboard_from_the_game_but_not_while_its_chat_line_is_open_or_space_or_slash_is_down)
+TEST(an_open_game_window_holds_the_keyboard_from_the_game_but_not_while_its_chat_line_is_open)
 {
-    constexpr uint32_t kSpace = 0x20, kSlash = 0xBF, kEnter = 0x0D; // Windows' virtual keys, '/' on a US keyboard
-    const auto down = [](std::optional<uint32_t> held) { return [held](uint32_t key) { return key == held; }; };
-    CHECK(WindowsHoldKeyboard(true, false, down(std::nullopt)));
-    CHECK(!WindowsHoldKeyboard(false, false, down(std::nullopt)));
-    CHECK(!WindowsHoldKeyboard(true, true, down(std::nullopt)));
-    CHECK(!WindowsHoldKeyboard(true, false, down(kSpace)));
-    CHECK(!WindowsHoldKeyboard(true, false, down(kSlash)));
-    CHECK(WindowsHoldKeyboard(true, false, down(kEnter))); // the windows' Confirm
-    CHECK(WindowsHoldKeyboard(true, false, down(uint32_t{'C'})));
+    CHECK(WindowsHoldKeyboard(true, false));
+    CHECK(!WindowsHoldKeyboard(false, false));
+    CHECK(!WindowsHoldKeyboard(true, true));
+}
+
+TEST(a_press_is_a_windows_key_or_a_pad_button_going_down_and_never_a_stick_or_a_letter)
+{
+    CHECK(MenuPress(Key(0x28)) && MenuPress(Key(0x0D)));
+    CHECK(!MenuPress(Key(0x28, false)) && !MenuPress(Key('A')));
+    CHECK(MenuPress(Pad(12, 1)) && !MenuPress(Pad(12, 0)));
+    CHECK(!MenuPress(Pad(18, 32767)) && !MenuPress(Pad(19, -32768)));
+    CHECK(MenuPress(Hat(9000)) && !MenuPress(Hat(kHatCentred)));
+    CHECK(MenuPress(DirectButton(3, true)) && !MenuPress(DirectButton(3, false)));
 }

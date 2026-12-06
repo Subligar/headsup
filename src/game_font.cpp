@@ -488,41 +488,35 @@ namespace headsup
         return {std::move(picture), {}};
     }
 
-    namespace
+    Read<ColorPicture> NamedPicture(std::span<const uint8_t> dat, std::string_view chunkName, std::string_view picture,
+        const std::string& what)
     {
-        // The named picture of a picture chunk (what, in a failure), whole.
-        Read<ColorPicture> NamedPicture(std::span<const uint8_t> dat, std::string_view chunkName, std::string_view picture,
-            const std::string& what)
-        {
-            const auto chunk = FindChunk(dat, chunkName, kPictureChunkType);
-            if (!chunk) return {std::nullopt, "it holds no " + what};
-            Read<ColorPicture> sheet = ReadColorPicture(*chunk);
-            if (!sheet.value) return sheet;
-            if (sheet.value->name != picture) return {std::nullopt, "its " + what + " are named " + sheet.value->name};
-            return sheet;
-        }
-
-        // The square of side pixels at u, v of a picture, or why not (what it would be, in a failure).
-        Read<ColorPicture> Square(const ColorPicture& sheet, int u, int v, int side, const std::string& what)
-        {
-            if (sheet.width < u + side || sheet.height < v + side) return {std::nullopt, "its picture is too small to hold " + what};
-            const size_t row = static_cast<size_t>(side) * kBytesPerPixel;
-            ColorPicture square{sheet.name, side, side, {}};
-            square.bgra.reserve(row * static_cast<size_t>(side));
-            for (int y = 0; y < side; ++y)
-            {
-                const auto from = sheet.bgra.begin() +
-                                  static_cast<std::ptrdiff_t>((static_cast<size_t>(v + y) * static_cast<size_t>(sheet.width) + static_cast<size_t>(u)) * kBytesPerPixel);
-                square.bgra.insert(square.bgra.end(), from, from + static_cast<std::ptrdiff_t>(row));
-            }
-            bool seen = false;
-            for (size_t p = kBytesPerPixel - 1; p < square.bgra.size(); p += kBytesPerPixel)
-                seen = seen || square.bgra[p] != 0;
-            if (!seen) return {std::nullopt, "its " + what + " shows nothing"};
-            return {std::move(square), {}};
-        }
+        const auto chunk = FindChunk(dat, chunkName, kPictureChunkType);
+        if (!chunk) return {std::nullopt, "it holds no " + what};
+        Read<ColorPicture> sheet = ReadColorPicture(*chunk);
+        if (!sheet.value) return sheet;
+        if (sheet.value->name != picture) return {std::nullopt, "its " + what + " are named " + sheet.value->name};
+        return sheet;
     }
 
+    Read<ColorPicture> Square(const ColorPicture& sheet, int u, int v, int side, const std::string& what)
+    {
+        if (sheet.width < u + side || sheet.height < v + side) return {std::nullopt, "its picture is too small to hold " + what};
+        const size_t row = static_cast<size_t>(side) * kBytesPerPixel;
+        ColorPicture square{sheet.name, side, side, {}};
+        square.bgra.reserve(row * static_cast<size_t>(side));
+        for (int y = 0; y < side; ++y)
+        {
+            const auto from = sheet.bgra.begin() +
+                              static_cast<std::ptrdiff_t>((static_cast<size_t>(v + y) * static_cast<size_t>(sheet.width) + static_cast<size_t>(u)) * kBytesPerPixel);
+            square.bgra.insert(square.bgra.end(), from, from + static_cast<std::ptrdiff_t>(row));
+        }
+        bool seen = false;
+        for (size_t p = kBytesPerPixel - 1; p < square.bgra.size(); p += kBytesPerPixel)
+            seen = seen || square.bgra[p] != 0;
+        if (!seen) return {std::nullopt, "its " + what + " shows nothing"};
+        return {std::move(square), {}};
+    }
     Read<ColorPicture> ReadGamePearl(std::span<const uint8_t> dat)
     {
         Read<ColorPicture> sheet = NamedPicture(dat, kStatusChunk, kStatusPicture, "status icons");

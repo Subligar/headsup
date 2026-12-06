@@ -115,6 +115,8 @@ namespace headsup
         std::span<const LayoutWord> words;
 
         const LayoutPage& PageOf(Page page) const;
+        // Page::Extra's by its key, as several share it; any other page as PageOf.
+        const LayoutPage& PageOf(Page page, std::string_view key) const;
         std::optional<Page> PageNamed(std::string_view key) const;
         std::span<const LayoutCard> CardsOf(const LayoutPage& page) const;
         std::span<const LayoutSetting> SettingsOf(const LayoutCard& card) const;

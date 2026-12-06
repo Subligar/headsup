@@ -28,8 +28,12 @@ namespace headsup
     constexpr const char* kAshitaModule = "Ashita.dll";
     // The folder a loaded module was loaded from, without its last separator; empty when it is not loaded.
     std::string ModuleFolder(const char* module);
+    // The game's code as loaded (its module's base is bytes less rva); none when it cannot be read.
+    std::optional<ImageSection> GameCodeSection();
     // The plugin's CodeWriter.
     bool WriteCode(uint8_t* at, const uint8_t* bytes, size_t count);
+    // Whether every byte from at on is committed memory the plugin can read.
+    bool Readable(const uint8_t* at, size_t bytes);
 
     // An entity whose names the hook may meet this frame, and what becomes of them: kept, hidden or replaced.
     struct NameOwner
@@ -229,8 +233,9 @@ namespace headsup
         bool Running() const { return m_Call.at != nullptr; }
         // Which of the game's windows are skipped from now on.
         void Hide(HiddenWindows hidden);
-        // The windows, by short name, whose draws are dropped from now on (Base Game UI's Hide).
-        void HideWindows(const std::vector<std::string>& names);
+        // The windows, by short name, whose draws are dropped from now on: the player's (Base Game UI's Hide), whose
+        // rectangles take no click, and the extras', which leave the clicks to the game.
+        void HideWindows(const std::vector<std::string>& names, const std::vector<std::string>& extras);
         // While the game draws one of those, every draw call it makes is one to drop.
         static bool Silent();
         // While hide is set the game's fish bar is dropped: the party window's draws above its own rectangle.
@@ -253,6 +258,8 @@ namespace headsup
         std::vector<WindowPlace> Places() const;
         // The line the windows went under in the last frame placed, in the game's menu pixels; 0 before one.
         int WindowsBand() const;
+        // The game's windows in its list now, in its order; none while the list is not found.
+        static std::vector<OpenWindow> Listed();
         // The windows that drew since the last call, by short name, sorted: those open now.
         std::vector<std::string> TakeOpen();
         // The windows noted since HeadsUp loaded, by short name, in the order they came.

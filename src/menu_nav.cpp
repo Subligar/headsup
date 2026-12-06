@@ -39,7 +39,6 @@ namespace headsup
 
         // Windows' virtual keys, which a pure file cannot take from its headers.
         constexpr uint32_t kKeyLeft = 0x25, kKeyUp = 0x26, kKeyRight = 0x27, kKeyDown = 0x28, kKeyEnter = 0x0D, kKeyEscape = 0x1B;
-        constexpr std::array kChatKeys{uint32_t{0x20}, uint32_t{0xBF}}; // Space and '/': each opens the game's chat line
         // Ashita's XInput numbers: a button is its bit's place in XINPUT_GAMEPAD's wButtons, then the triggers (16, 17)
         // and the sticks' axes.
         constexpr uint32_t kPadUp = 0, kPadDown = 1, kPadLeft = 2, kPadRight = 3, kPadStart = 4, kPadBack = 5, kPadLeftThumb = 6,
@@ -60,8 +59,10 @@ namespace headsup
         constexpr uint32_t kHatCentred = 0xFFFF;
         constexpr int32_t kHatQuarter  = 9000;
         constexpr int32_t kButtonDown = 0x80;
-        // DirectInput numbers a pad's buttons its own way: these are an Xbox pad's bumpers.
-        constexpr uint32_t kDirectTabLeft = 4, kDirectTabRight = 5;
+        // What a let-go button and a centred hat report, and Ashita's XInput state for a button that is up.
+        constexpr int32_t kButtonUp = 0, kHatLetGo = -1, kPadLetGo = 0;
+        // DirectInput numbers a pad's buttons its own way: these are an Xbox pad's bumpers, and most pads' L2 and R2.
+        constexpr uint32_t kDirectTabLeft = 4, kDirectTabRight = 5, kDirectPageUp = 6, kDirectPageDown = 7;
         constexpr std::array kHatMoves{MenuAction::Up, MenuAction::Right, MenuAction::Down, MenuAction::Left};
 
         MenuAction KeyAction(uint32_t vk)
@@ -91,6 +92,8 @@ namespace headsup
             case kPadRight: return MenuAction::Right;
             case kPadLeftBumper: return MenuAction::TabLeft;
             case kPadRightBumper: return MenuAction::TabRight;
+            case kPadLeftTrigger: return MenuAction::PageUp;
+            case kPadRightTrigger: return MenuAction::PageDown;
             default: return MenuAction::None;
             }
         }
@@ -110,6 +113,8 @@ namespace headsup
             {
             case kDirectTabLeft: return MenuAction::TabLeft;
             case kDirectTabRight: return MenuAction::TabRight;
+            case kDirectPageUp: return MenuAction::PageUp;
+            case kDirectPageDown: return MenuAction::PageDown;
             default: return MenuAction::None;
             }
         }
@@ -141,14 +146,17 @@ namespace headsup
         }
 
         bool Moves(MenuAction action) { return action >= MenuAction::Up && action <= MenuAction::Right; }
+        bool Pages(MenuAction action) { return action == MenuAction::PageUp || action == MenuAction::PageDown; }
+        double DelayOf(MenuAction move, const MenuRepeat& repeat) { return Pages(move) ? repeat.pageDelay : repeat.delay; }
+        double IntervalOf(MenuAction move, const MenuRepeat& repeat) { return Pages(move) ? repeat.pageInterval : repeat.interval; }
 
-        // Whether the windows act on this input: whether it holds its key or button down.
+        // Whether the windows keep this input: whether it holds its key or button down.
         struct MenuControl
         {
             bool down = false;
         };
 
-        std::optional<MenuControl> ControlOf(const MenuEvent& event, const PadBindings& pad)
+        std::optional<MenuControl> ControlOf(const MenuEvent& event)
         {
             switch (event.source)
             {
@@ -156,17 +164,17 @@ namespace headsup
                 if (KeyAction(event.code) == MenuAction::None) return std::nullopt;
                 return MenuControl{event.value != 0};
             case InputSource::XInput:
-                if (PadAction(event.code, pad) == MenuAction::None) return std::nullopt;
+                if (event.code > kPadRightTrigger) return std::nullopt; // a stick's axis
                 return MenuControl{PadDown(event)};
             case InputSource::DirectInput:
                 if (event.code == kHatOffset) return MenuControl{!HatCentred(event.value)};
-                if (event.code < kFirstButton || DirectButtonAction(event.code, pad) == MenuAction::None) return std::nullopt;
+                if (event.code < kFirstButton || event.code >= kFirstButton + kDirectButtons) return std::nullopt;
                 return MenuControl{(event.value & kButtonDown) != 0};
             }
             return std::nullopt;
         }
 
-        constexpr std::array kActionNames{"None", "Up", "Down", "Left", "Right", "Confirm", "Cancel", "TabLeft", "TabRight"};
+        constexpr std::array kActionNames{"None", "Up", "Down", "Left", "Right", "Confirm", "Cancel", "TabLeft", "TabRight", "PageUp", "PageDown"};
         constexpr std::array kSourceNames{"Key", "XInput", "DirectInput"};
     }
 
@@ -200,6 +208,12 @@ namespace headsup
         return best;
     }
 
+    size_t PagedTo(size_t at, size_t count, size_t rows, bool down)
+    {
+        if (count == 0) return 0;
+        return down ? std::min(at + rows, count - 1) : at - std::min(at, rows);
+    }
+
     PadBindings PadBindingsFrom(std::string_view padsin)
     {
         PadBindings pad;
@@ -224,9 +238,15 @@ namespace headsup
         return pad;
     }
 
+    bool MenuPress(const MenuEvent& event)
+    {
+        const std::optional<MenuControl> control = ControlOf(event);
+        return control && control->down;
+    }
+
     bool InputTaken::Keep(const MenuEvent& event, bool open)
     {
-        const std::optional<MenuControl> control = ControlOf(event, m_Pad);
+        const std::optional<MenuControl> control = ControlOf(event);
         if (!control) return false;
         const auto key = std::pair(event.source, event.code);
         const auto at  = m_Down.find(key);
@@ -242,6 +262,14 @@ namespace headsup
         return open;
     }
 
+    bool InputTaken::Take(MenuEvent& event, bool open)
+    {
+        if (!Keep(event, open)) return false;
+        if (event.source == InputSource::XInput) event.value = kPadLetGo;
+        if (event.source == InputSource::DirectInput) event.value = event.code == kHatOffset ? kHatLetGo : kButtonUp;
+        return true;
+    }
+
     bool InputTaken::HoldsKeys(const std::function<bool(uint32_t)>& keyDown)
     {
         const auto key = [](const auto& down) { return down.first.first == InputSource::Keyboard; };
@@ -249,11 +277,18 @@ namespace headsup
         return std::any_of(m_Down.begin(), m_Down.end(), [&](const auto& down) { return key(down) && down.second; });
     }
 
-    MenuAction MenuInput::Change(Hold& hold, MenuAction move, double now)
+    MenuAction MenuInput::Change(Hold& hold, MenuAction move, double now, const MenuRepeat& repeat)
     {
         if (move == hold.move) return MenuAction::None;
-        hold = {move, now + kPadRepeatDelay};
+        hold = {move, now + DelayOf(move, repeat)};
         return move;
+    }
+
+    MenuAction MenuInput::Held(MenuAction action, bool down, double now, const MenuRepeat& repeat)
+    {
+        if (down) return Change(m_Hold, action, now, repeat);
+        if (m_Hold.move == action) Change(m_Hold, MenuAction::None, now, repeat);
+        return MenuAction::None;
     }
 
     MenuAction MenuInput::Once(std::set<uint32_t>& held, uint32_t code, bool down, MenuAction action)
@@ -272,50 +307,51 @@ namespace headsup
         return (!typing && !chatOpen) || (windowsBox && (action == MenuAction::Confirm || action == MenuAction::Cancel));
     }
 
-    bool WindowsHoldKeyboard(bool open, bool chatOpen, const std::function<bool(uint32_t)>& keyDown)
-    {
-        return open && !chatOpen && std::none_of(kChatKeys.begin(), kChatKeys.end(), keyDown);
-    }
+    bool WindowsHoldKeyboard(bool open, bool chatOpen) { return open && !chatOpen; }
 
-    MenuAction MenuInput::Feed(const MenuEvent& event, double now)
+    MenuAction MenuInput::Feed(const MenuEvent& event, double now, const MenuRepeat& repeat)
     {
         switch (event.source)
         {
         case InputSource::Keyboard:
         {
-            // Windows repeats a held key's press: an arrow moves again each time, but Confirm and Cancel act once.
+            // Windows repeats a held key's press at its own pace: the hold's pace is the windows'.
             const MenuAction action = KeyAction(event.code);
-            if (action == MenuAction::None || Moves(action)) return event.value != 0 ? action : MenuAction::None;
-            return Once(m_Keys, event.code, event.value != 0, action);
+            if (action == MenuAction::None) return MenuAction::None;
+            if (!Moves(action)) return Once(m_Keys, event.code, event.value != 0, action);
+            return Held(action, event.value != 0, now, repeat);
         }
         case InputSource::XInput:
         {
             const MenuAction action = PadAction(event.code, m_Bindings);
             const bool down         = PadDown(event);
             if (action == MenuAction::None) return MenuAction::None;
-            if (!Moves(action)) return Once(m_Held, event.code, down, action);
-            if (down) return Change(m_Pad, action, now);
-            if (m_Pad.move == action) Change(m_Pad, MenuAction::None, now);
-            return MenuAction::None;
+            if (!Moves(action) && !Pages(action)) return Once(m_Held, event.code, down, action);
+            return Held(action, down, now, repeat);
         }
         case InputSource::DirectInput:
-            if (event.code == kHatOffset) return Change(m_Pad, HatMove(event.value), now);
-            if (event.code < kFirstButton || (event.value & kButtonDown) == 0) return MenuAction::None;
-            return DirectButtonAction(event.code, m_Bindings);
+        {
+            if (event.code == kHatOffset) return Change(m_Hold, HatMove(event.value), now, repeat);
+            if (event.code < kFirstButton) return MenuAction::None;
+            const MenuAction action = DirectButtonAction(event.code, m_Bindings);
+            const bool down         = (event.value & kButtonDown) != 0;
+            if (Pages(action)) return Held(action, down, now, repeat);
+            return down ? action : MenuAction::None;
+        }
         }
         return MenuAction::None;
     }
 
-    MenuAction MenuInput::Due(double now)
+    MenuAction MenuInput::Due(double now, const MenuRepeat& repeat)
     {
-        if (m_Pad.move == MenuAction::None || now < m_Pad.next) return MenuAction::None;
-        m_Pad.next = now + kPadRepeatInterval;
-        return m_Pad.move;
+        if (m_Hold.move == MenuAction::None || now < m_Hold.next) return MenuAction::None;
+        m_Hold.next = now + IntervalOf(m_Hold.move, repeat);
+        return m_Hold.move;
     }
 
     void MenuInput::Reset()
     {
-        m_Pad = {};
+        m_Hold = {};
         m_Held.clear();
         m_Keys.clear();
     }
