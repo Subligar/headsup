@@ -18,7 +18,14 @@
             {"key": "scale-with-distance", "name": "Scale with Distance", "tip": "Automatically scales nameplates based on distance to the player character."},
             {"key": "min-size", "name": "Min Scale", "indent": true, "tip": "The minimum scale for the nameplate. This affects its size when far away."},
             {"key": "max-size", "name": "Max Size", "indent": true, "tip": "The maximum scale for the nameplate. This affects its size when very close."},
-            {"key": "grow-in-reach", "name": "Grow in Area Spell Reach", "tip": "While you pick the target of an area spell, the game makes the names in its reach bigger, but not the ones close to you. If enabled, every nameplate in its reach grows, close ones too: at least a quarter bigger, or as much as the game's name if that is more, even past Max Size. Default is on."},
+            {
+              "key": "show-spell-reach",
+              "name": "Show Spell Reach",
+              "tip": "When casting a spell, this setting increases the size of nameplates for entities within reach of your spell. This is done in vanilla, at about 1.25x scale.",
+              "words": [
+                {"key": "off", "name": "OFF"}
+              ]
+            },
             {"key": "auto-check", "name": "Auto-Check Mobs", "tip": "Automatically check all nearby enemies to get their exact level and difficulty."},
             {"key": "look-up-players", "name": "Look Up Players", "tip": "Asks the search server for the job and level of every player near you, as the friend list does; they are not told. Anonymous players stay hidden."},
             {"key": "stack-names", "name": "Stack Names", "tip": "If enabled, when nameplates would overlap, they instead stack on top of each other. NOTE: Your target's nameplate will be prioritized and stay in place."},
@@ -157,8 +164,9 @@
                 {"key": "currency-2", "name": "Currency 2", "tip": "The currency the widget's Currency 2 buttons show. Default is Conquest Points, your nation's."},
                 {"key": "custom-icons", "name": "Use Custom Icons", "tip": "When the widget and its pop-out show HeadsUp's own weather pictures in place of the game's element icons. Default is {default}."},
                 {"key": "ship", "name": "Tracked Ship", "tip": "The boat or airship whose next sailing the Ship button shows."},
-                {"key": "guild", "name": "Tracked Guild", "tip": "The guild shop whose hours the Guild button shows."},
-                {"key": "supply-flags", "name": "Supply Run Flags", "tip": "Puts a flag before each supply run in the pop-out's Conquest card: yellow while its supply run is available, green once it's complete and red where there is none. Off, the words alone. Default is {default}."},
+                {"key": "shop", "name": "Tracked Shop", "tip": "The guild shop whose hours the Guild Shop button shows."},
+                {"key": "turn-in-1", "name": "Tracked Guild 1", "tip": "The guild whose turn-in the Guild Turn-in 1 button shows. Auto picks the guild of your highest craft. Default is Auto."},
+                {"key": "turn-in-2", "name": "Tracked Guild 2", "tip": "The guild whose turn-in the Guild Turn-in 2 button shows. Auto picks the guild of your second highest craft. Default is Auto."},
                 {"key": "bag-1", "name": "Bag 1", "tip": "The bag the widget's Bag 1 buttons show. Hover the widget for every bag. Default is {default}."},
                 {"key": "bag-2", "name": "Bag 2", "tip": "The bag the widget's Bag 2 buttons show. Default is {default}."},
                 {"key": "local-timezone", "name": "Local Timezone", "tip": "The zone of the Local Time button. Automatic is your computer's. Another zone goes before the time, as in PDT 21:07. Default is Automatic."},
@@ -284,13 +292,33 @@
       ]
     },
     {
-      "key": "damagenumbers",
-      "name": "Damage Numbers",
+      "key": "combattext",
+      "name": "Combat Text",
       "child": true,
       "description": "Improves the appearance of combat text that appears on-screen, and allows you to customize it.",
       "cards": [
         {
-          "key": "damage-appearance",
+          "key": "combat-visibility",
+          "name": "Visibility",
+          "settings": [
+            {
+              "key": "combat-popup-mode",
+              "name": "Combat Popups",
+              "tip": "Which combat popups show. Default: Heads Up.",
+              "options": [
+                {"name": "Hidden", "tip": "Hides every combat popup, the game's own too."},
+                {"name": "Vanilla", "tip": "Shows the game's own combat popups, untouched."},
+                {"name": "Heads Up", "tip": "Draws the game's combat popups in HeadsUp's text, with the settings on this page."}
+              ]
+            },
+            {"key": "combat-popup-on-self", "name": "On Self", "tip": "Shows popups for what is done to you and your pet. Default: On."},
+            {"key": "combat-popup-on-mobs-by-you", "name": "On Mobs by You", "tip": "Shows popups for what you and your pet do to enemies. Default: On."},
+            {"key": "combat-popup-on-mobs-by-others", "name": "On Mobs by Others", "tip": "Shows popups for what everyone else does to enemies. Default: On."},
+            {"key": "combat-popup-on-players", "name": "On Players", "tip": "Shows popups for what is done to other players and their pets, by anyone. Default: On."}
+          ]
+        },
+        {
+          "key": "combat-appearance",
           "name": "Appearance",
           "settings": [
             {"key": "combat-popup-font", "name": "Font", "tip": "The font the numbers are drawn in. Default: Marcellus SC."},
@@ -308,18 +336,20 @@
                 {"name": "Black"}
               ]
             },
-            {"key": "combat-popup-size", "name": "Text Size", "tip": "How tall the numbers are up close, in pixels. Farther off they shrink, as the game's do. Default: 43 px."},
+            {"key": "combat-popup-size", "name": "Text Size", "tip": "How tall the numbers are up close, in pixels. Farther off they shrink, as the game's do. Default: 32 px."},
             {"key": "combat-popup-words", "name": "Detailed Miss", "tip": "Shows what a miss was: Evade, Parry, Shadow, Resist and the like. Turn this off to see the game's plain Miss for all of them. Default: On."},
             {"key": "combat-popup-labels", "name": "Show Labels", "tip": "Shows what an amount is: 20 MP, 300 TP, Drain 55. Turn this off to see the game's bare number. Default: On."},
             {"key": "combat-popup-skillchain-names", "name": "Show Skillchain Names", "tip": "Puts a skillchain's name before its damage: Fusion 412. Turn this off to see the game's plain number. Default: On."},
-            {"key": "combat-popup-statuses", "name": "Show Status Effects", "tip": "Pops the name of a buff or debuff over what it lands on, when you, your pet or your party cast it or take it. The game has no popup for these. Default: On."},
             {"key": "combat-popup-outline", "name": "Outline", "tip": "How thick the edge around the text is, in pixels, and its color. Default: 3 px, black."},
-            {"key": "combat-popup-duration", "name": "Duration", "tip": "How many seconds the numbers stay fully visible before they start to fade. Default: 0.4 s."},
-            {"key": "combat-popup-fade", "name": "Fade Speed", "tip": "How many seconds the numbers take to go from fully visible to gone once they start fading. Default: 0.4 s."},
+            {"key": "combat-popup-height", "name": "Initial Height", "tip": "How high up what they happened to the numbers start: 0% at its feet, 100% at the top of its head, so they reach its head on a Tarutaru or a Behemoth alike. Default: 90%."},
+            {"key": "combat-popup-spread", "name": "Spread", "tip": "How far the Left and Right columns sit out from what they happened to, past its body. Default: 0 px."},
+            {"key": "combat-popup-y", "name": "Vertical Offset", "tip": "Moves the numbers up by this many pixels, or down by a number below 0. Default: 0 px."},
+            {"key": "combat-popup-duration", "name": "Duration", "tip": "How many seconds the numbers stay fully visible before they start to fade. Default: 0.5 s."},
+            {"key": "combat-popup-fade", "name": "Fade Speed", "tip": "How many seconds the numbers take to go from fully visible to gone once they start fading. At 0 they vanish as soon as their duration is up. Default: 0.5 s."},
             {
               "key": "combat-popup-timing",
               "name": "Popup Timing",
-              "tip": "When each number pops. Default: Instant.",
+              "tip": "How quickly popups appear. Default: Vanilla.",
               "options": [
                 {"name": "Vanilla", "tip": "Pops each number when the spell or swing lands, as the game does."},
                 {"name": "Instant", "tip": "Pops each number as soon as its result arrives, before the spell or swing lands, and spreads numbers that start together so each one reads."}
@@ -328,7 +358,33 @@
           ]
         },
         {
-          "key": "damage-show",
+          "key": "combat-colors",
+          "name": "Colors",
+          "description": "The colors of each kind of combat popup.",
+          "settings": [
+            {"key": "combat-popup-custom-colors", "name": "Custom Colors", "tip": "Colors each kind of popup with its pick below. Turn this off to see every popup in the game's own color. Default: On."},
+            {"key": "combat-popup-dealt-color", "name": "Damage You Deal", "tip": "The color of the damage you and your pet deal. Damage between other players and mobs always keeps the game's color. Default: Vanilla Color."},
+            {"key": "combat-popup-taken-color", "name": "Damage You Take", "tip": "The color of the damage you and your pet take. Default: Vanilla Color."},
+            {"key": "combat-popup-recovery-color", "name": "Recovery", "tip": "The color of HP, MP and TP anyone recovers. Default: Vanilla Color."},
+            {"key": "combat-popup-miss-color", "name": "Miss", "tip": "The color of a miss, evade, parry, resist and the like, whoever it is on. Default: Vanilla Color."},
+            {"key": "combat-popup-critical-color", "name": "Critical Hits", "tip": "The color of critical hits, yours and everyone else's. Default: Vanilla Color."},
+            {"key": "combat-popup-burst-color", "name": "Magic Bursts", "tip": "The color of magic burst damage. Default: Vanilla Color."},
+            {"key": "combat-popup-skillchain-color", "name": "Skillchains", "tip": "The color of a skillchain's name and number. Default: By Element."},
+            {"key": "combat-popup-spell-color", "name": "Spells", "tip": "The color of the damage a spell does. Default: Vanilla Color."},
+            {"key": "combat-popup-buff-color", "name": "Buffs", "tip": "The color of a buff's name. Default: Vanilla Color."},
+            {"key": "combat-popup-debuff-color", "name": "Debuffs", "tip": "The color of a debuff's name. Default: Vanilla Color."}
+          ]
+        },
+        {
+          "key": "combat-placement",
+          "name": "Placement",
+          "description": "Where popups go, and which ones pop. Each kind goes in its column: left of whoever it lands on, centered on them, or right of them. Drag a kind to another column to move it there, or uncheck it so it never pops.",
+          "settings": [
+            {"key": "combat-popup-columns"}
+          ]
+        },
+        {
+          "key": "combat-show",
           "name": "Show",
           "description": "Pick which numbers pop and where: on you and your pet, on your party and alliance and their pets, on other players and their pets, or on enemies. A number you turn off is never popped, and its line in the chat log stays.",
           "settings": [
@@ -342,8 +398,8 @@
                 {"key": "spell", "name": "Spell", "tip": "The damage a spell does. Default: all on."},
                 {"key": "miss", "name": "Miss", "tip": "A miss, evade, parry, resist and the like. Default: all on."},
                 {"key": "recovery", "name": "Recovery", "tip": "HP, MP and TP recovered. Default: all on."},
-                {"key": "buffs", "name": "Buffs", "tip": "A buff's name, while Show Status Effects is on. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."},
-                {"key": "debuffs", "name": "Debuffs", "tip": "A debuff's name, while Show Status Effects is on. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."}
+                {"key": "buffs", "name": "Buffs", "tip": "A buff's name. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."},
+                {"key": "debuffs", "name": "Debuffs", "tip": "A debuff's name. These only pop when you, your pet or your party cast it or take it, whatever Others says. Default: all on."}
               ]
             },
             {
@@ -356,17 +412,6 @@
                 {"name": "Everyone's", "tip": "What anyone does."}
               ]
             }
-          ]
-        },
-        {
-          "key": "damage-placement",
-          "name": "Placement",
-          "description": "Each kind of number goes in its column: left of what it happened to, centered on it, or right of it. Drag a kind to another column to move it there.",
-          "settings": [
-            {"key": "combat-popup-columns"},
-            {"key": "combat-popup-height", "name": "Initial Height", "tip": "How high up what they happened to the numbers start: 0% at its feet, 100% at the top of its head, so they reach its head on a Tarutaru or a Behemoth alike. Default: 90%."},
-            {"key": "combat-popup-spread", "name": "Spread", "tip": "How far the Left and Right columns sit out from what they happened to, past its body. Default: 0 px."},
-            {"key": "combat-popup-y", "name": "Vertical Offset", "tip": "Moves the numbers up by this many pixels, or down by a number below 0. Default: 0 px."}
           ]
         }
       ]
@@ -800,24 +845,6 @@
                 {"key": "pet", "name": "Pet"}
               ]
             }
-          ]
-        },
-        {
-          "key": "colors-combat-popups",
-          "name": "Combat Popups",
-          "description": "The colors of each kind of combat popup, while Damage Numbers is on.",
-          "settings": [
-            {"key": "combat-popup-custom-colors", "name": "Custom Colors", "tip": "Colors each kind of popup with its pick below. Turn this off to see every popup in the game's own color. Default: On."},
-            {"key": "combat-popup-dealt-color", "name": "Damage You Deal", "tip": "The color of the damage you and your pet deal. Damage between other players and mobs always keeps the game's color. Default: Vanilla Color."},
-            {"key": "combat-popup-taken-color", "name": "Damage You Take", "tip": "The color of the damage you and your pet take. Default: Vanilla Color."},
-            {"key": "combat-popup-recovery-color", "name": "Recovery", "tip": "The color of HP, MP and TP anyone recovers. Default: Vanilla Color."},
-            {"key": "combat-popup-miss-color", "name": "Miss", "tip": "The color of a miss, evade, parry, resist and the like, whoever it is on. Default: Vanilla Color."},
-            {"key": "combat-popup-critical-color", "name": "Critical Hits", "tip": "The color of critical hits, yours and everyone else's. Default: Vanilla Color."},
-            {"key": "combat-popup-burst-color", "name": "Magic Bursts", "tip": "The color of magic burst damage. Default: Vanilla Color."},
-            {"key": "combat-popup-skillchain-color", "name": "Skillchains", "tip": "The color of a skillchain's name and number. Default: By Element."},
-            {"key": "combat-popup-spell-color", "name": "Spells", "tip": "The color of the damage a spell does. Default: Vanilla Color."},
-            {"key": "combat-popup-buff-color", "name": "Buffs", "tip": "The color of a buff's name. Default: Vanilla Color."},
-            {"key": "combat-popup-debuff-color", "name": "Debuffs", "tip": "The color of a debuff's name. Default: Vanilla Color."}
           ]
         }
       ]
@@ -1286,8 +1313,8 @@
         {"name": "Magic Bursts", "tip": "Magic burst damage."},
         {"name": "Skillchains", "tip": "A skillchain's name and number."},
         {"name": "Spells", "tip": "The damage a spell does."},
-        {"name": "Buffs", "tip": "A buff's name, while Show Status Effects is on."},
-        {"name": "Debuffs", "tip": "A debuff's name, while Show Status Effects is on."}
+        {"name": "Buffs", "tip": "A buff's name, when you, your pet or your party cast it or take it."},
+        {"name": "Debuffs", "tip": "A debuff's name, when you, your pet or your party cast it or take it."}
       ]
     },
     {
@@ -1398,7 +1425,7 @@
         {"name": "Job & EXP", "tip": "Jobs, levels and EXP to the next level, with a bar. Hover for EXP per hour."},
         {"name": "Party", "tip": "Party size and the lowest HP and MP. Hover for each member."},
         {"name": "Status Timers", "tip": "The time left on each status you pin. Hover for your favorite statuses, with a pin to show one here, and every other status with a star to add it to them."},
-        {"name": "World Info", "tip": "The next ship, a weather, a guild's hours, the RSE, the moon or how many regions each nation holds, as you pick. Hover for every ship, the guilds with today's turn-ins from Phoenix's website, the calendar and each nation's regions."},
+        {"name": "World Info", "tip": "The next ship, a weather, a guild shop's hours, your guild turn-ins, the RSE, the moon or how many regions each nation holds, as you pick. Hover for every ship, the guilds with today's turn-ins from Phoenix's website, the calendar and each nation's regions."},
         {"name": "Settings", "tip": "Just the settings cog. Click it to open these settings on the Top Panel page, at Widget Layout."},
         {"name": "Home Point", "tip": "The zone your home point is in."},
         {"name": "Placeholder Timers", "tip": "The respawn timers of the NMs and placeholders that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under NM Placeholder Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
@@ -1697,7 +1724,9 @@
         {"name": "Pinned Status #5", "tip": "The status pinned fifth in the pop-out, with its time left. Its pin turns it on and off."},
         {"name": "Pinned Status #6", "tip": "The status pinned sixth in the pop-out, with its time left. Its pin turns it on and off."},
         {"name": "Ship", "tip": "Your Tracked Ship's next sailing and how long until it."},
-        {"name": "Guild", "tip": "Your Tracked Guild's shop: open or closed, and how long until that changes."},
+        {"name": "Guild Shop", "tip": "Your Tracked Shop: open or closed, and how long until that changes."},
+        {"name": "Guild Turn-in 1", "tip": "The item Tracked Guild 1 asks you to turn in today at your rank, with its points (NQ/HQ)."},
+        {"name": "Guild Turn-in 2", "tip": "The item Tracked Guild 2 asks you to turn in today at your rank, with its points (NQ/HQ)."},
         {"name": "San d'Oria", "tip": "San d'Oria's crest and how many regions it holds."},
         {"name": "Bastok", "tip": "Bastok's crest and how many regions it holds."},
         {"name": "Windurst", "tip": "Windurst's crest and how many regions it holds."},
@@ -1856,7 +1885,6 @@
     {"key": "switch-on", "name": "On"},
     {"key": "switched-off-top-panel", "name": "These settings are the top panel's, which is off: the Top Panel page switches it on."},
     {"key": "switched-off-headsup", "name": "HeadsUp is off: the HeadsUp Config page switches it on."},
-    {"key": "switched-off-damage-numbers", "name": "HeadsUp's damage numbers are off, so the game draws its own: the switch beside this page's title turns them on."},
     {"key": "key-add", "name": "+ Add Key"},
     {"key": "key-waiting", "name": "Press a Key..."},
     {"key": "always", "name": "Always", "tip": "This line is always visible as long as the nameplate as a whole is visible."},

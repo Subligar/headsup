@@ -27,7 +27,7 @@ namespace headsup
         PerfFps, PerfSent, PerfReceived, PerfPercent, PerfMemory, PerfMessages,
         PartyCount, PartyHealth, PartyIcon,
         StatusPin1, StatusPin2, StatusPin3, StatusPin4, StatusPin5, StatusPin6,
-        WorldShip, WorldGuild, WorldSanDoria, WorldBastok, WorldWindurst, WorldBeastmen,
+        WorldShip, WorldShop, WorldTurnIn1, WorldTurnIn2, WorldSanDoria, WorldBastok, WorldWindurst, WorldBeastmen,
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
         CustomName, // a created widget's Name

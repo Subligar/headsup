@@ -72,6 +72,7 @@ namespace headsup
     static_assert(static_cast<int>(CombatPopupShowRow::Debuffs) == static_cast<int>(PopupShowRow::Debuffs),
         "gen_window.py: combat-popup-show rows in PopupShowRow's order");
     static_assert(OptionCount(SettingPiece::CombatPopupOnEnemies) == kPopupActorsCount, "settings_window.json: combat-popup-on-enemies");
+    static_assert(OptionCount(SettingPiece::CombatPopupMode) == kPopupModeCount, "settings_window.json: combat-popup-mode");
     static_assert(ListCount(WindowList::PopupTargets) == kPopupTargetCount, "settings_window.json: popup-targets");
     static_assert(static_cast<int>(ToughnessColorsRow::IncrediblyTough) == static_cast<int>(LabelShade::IncrediblyTough),
         "gen_window.py: toughness-colors rows in LabelShade's order");

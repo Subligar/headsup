@@ -20,6 +20,17 @@ namespace headsup
     constexpr const char* kCraftRankNames[kExpert + 1] = {"Amateur", "Recruit", "Initiate", "Novice", "Apprentice",
         "Journeyman", "Craftsman", "Artisan", "Adept", "Veteran", "Expert"};
 
+    // Your rank (0 Amateur on) and whole skill level in a craft.
+    struct CraftSkill
+    {
+        uint8_t rank   = 0;
+        uint16_t level = 0;
+        bool operator==(const CraftSkill&) const = default;
+    };
+    using Crafts = std::array<CraftSkill, kCraftGuilds>; // by guild id
+    // A Tracked Guild that follows your skills (AutoGuild) in place of a guild id.
+    constexpr int kAutoGuild = -1;
+
     struct GuildTurnIn
     {
         uint8_t rank = 0;      // the site's: the rank of the guild's table, not of who is asked for it
@@ -35,8 +46,11 @@ namespace headsup
         bool operator==(const GuildPatterns&) const = default;
     };
 
-    // The guild the shops name "Fishing" ... "Cooking".
+    // The guild the shops name "Fishing" ... "Cooking", and back.
     std::optional<int> CraftGuildNamed(std::string_view name);
+    const char* CraftGuildName(int guild);
+    // The guild of your nth highest craft by level (0 the highest), a tie going to the guild first in the list.
+    int AutoGuild(const Crafts& crafts, int nth);
     // The site's answer, or nothing for any other: a guild whose name is not its id's is left out.
     std::optional<GuildPatterns> ReadGuildPatterns(std::string_view json);
 

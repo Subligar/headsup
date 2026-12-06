@@ -129,15 +129,23 @@ namespace headsup
 
     namespace
     {
-        // Plain damage between others goes where yours dealt goes on a mob and where yours taken goes on a player or pet;
-        // a popup tied to no message goes where yours dealt goes.
-        PopupSide SideOf(const std::optional<PopupEvent>& e, const PopupSides& sides)
+        // The kind a popup counts as for its column and whether it pops: plain damage between others is damage you deal
+        // on a mob and damage you take on a player or pet.
+        PopupType CountsAs(std::optional<PopupType> type, uint32_t target)
         {
-            const PopupType kind = !e        ? PopupType::Dealt
-                                   : e->type ? *e->type
-                                   : e->target < kFirstPlayerIndex ? PopupType::Dealt
-                                                                   : PopupType::Taken;
-            return sides[static_cast<size_t>(kind)];
+            return type ? *type : target < kFirstPlayerIndex ? PopupType::Dealt : PopupType::Taken;
+        }
+
+        // A popup tied to no message goes where yours dealt goes on you.
+        PopupSide SideOf(const std::optional<PopupEvent>& e, const PopupPlacements& placements)
+        {
+            const PopupEvent event = e.value_or(PopupEvent{});
+            return placements[static_cast<size_t>(event.landing)].sides[static_cast<size_t>(CountsAs(event.type, event.target))];
+        }
+
+        PopupLanding LandingIn(PopupTarget where)
+        {
+            return where == PopupTarget::You ? PopupLanding::Self : where == PopupTarget::Enemies ? PopupLanding::Mobs : PopupLanding::Players;
         }
     }
 
@@ -290,16 +298,25 @@ namespace headsup
         const std::optional<PopupType> type = Typed(event);
         const PopupShowRow row              = type ? kShowRows[static_cast<size_t>(*type)] : PopupShowRow::Damage;
         const PopupTarget where             = PlaceOf(event.target);
+        const PopupTarget actor             = PlaceOf(event.actor);
         if ((m_Filter.shown[static_cast<size_t>(row)] & (1u << static_cast<unsigned>(where))) == 0) return false;
-        if (where != PopupTarget::Enemies || m_Filter.onEnemies == PopupActors::Everyone) return true;
-        const PopupTarget actor = PlaceOf(event.actor);
-        return actor == PopupTarget::You || (actor == PopupTarget::Party && m_Filter.onEnemies == PopupActors::Party);
+        if (where == PopupTarget::Enemies && m_Filter.onEnemies != PopupActors::Everyone && actor != PopupTarget::You &&
+            (actor != PopupTarget::Party || m_Filter.onEnemies != PopupActors::Party))
+            return false;
+        const PopupLanding landing = LandingIn(where);
+        const bool visible         = landing == PopupLanding::Self      ? m_Filter.onSelf
+                                     : landing == PopupLanding::Players ? m_Filter.onPlayers
+                                     : actor == PopupTarget::You        ? m_Filter.onMobsByYou
+                                                                        : m_Filter.onMobsByOthers;
+        const uint16_t kind = static_cast<uint16_t>(1u << static_cast<unsigned>(CountsAs(type, event.target)));
+        return visible && (m_Placements[static_cast<size_t>(landing)].shown & kind) != 0;
     }
 
     bool PopupTies::Decided(PopupEvent event)
     {
         const bool shows = Shows(event);
         event.type       = Typed(event);
+        event.landing    = LandingIn(PlaceOf(event.target));
         m_Last           = event;
         if (shows) m_Pending = event;
         return shows;
@@ -319,7 +336,7 @@ namespace headsup
         {
             const PopupEvent& e = m_Tasks.events[i];
             if (m_Spread && m_Tasks.keys[i] != 0 && e.target == event.target && m_Now - e.started < m_Life &&
-                SideOf(e, m_Sides) == SideOf(event, m_Sides))
+                SideOf(e, m_Placements) == SideOf(event, m_Placements))
                 held[e.line] = true;
         }
         event.started = m_Now;
@@ -335,7 +352,9 @@ namespace headsup
 
     PopupEvent SampleEvent(const PopupSample& sample, uint32_t you, uint32_t other)
     {
-        return PopupEvent{sample.message, sample.yours ? you : other, you, sample.kind};
+        PopupEvent event{sample.message, sample.yours ? you : other, you, sample.kind};
+        event.sample = true;
+        return event;
     }
 
     namespace
@@ -471,6 +490,24 @@ namespace headsup
     PopupSwitches PopupSwitchesOf(const Settings& settings) { return PopupSwitches{settings.combatPopupWords, settings.combatPopupLabels,
             settings.combatPopupCustomColors, settings.combatPopupSkillchainNames}; }
 
+    PopupRun PopupRunOf(const Settings& settings, bool drawFailed, bool damageShown)
+    {
+        if (!settings.enabled) return {};
+        switch (settings.combatPopupMode)
+        {
+        case PopupMode::Hidden: return {.take = true};
+        case PopupMode::HeadsUp: return {!drawFailed, true, true, damageShown};
+        default: return {};
+        }
+    }
+
+    PopupPlacements PopupPlacementsOf(const Settings& settings)
+    {
+        PopupPlacements placements;
+        placements.fill(settings.combatPopupPlacement);
+        return placements;
+    }
+
     std::string CombatPopupWords(std::string_view text, std::optional<PopupEvent> event, const PopupSwitches& on)
     {
         if (text == std::string_view(&kMissGlyph, 1)) return std::string(event && on.words ? MissWord(event->message) : kMissWord);
@@ -555,7 +592,7 @@ namespace headsup
             const uint32_t alpha = std::min(Channel(p.color, kAlphaShift) * kCombatPopupModulate, kOpaqueAlpha);
             const std::optional<PopupBody> body = p.event && placing.bodyOf ? placing.bodyOf(p.event->target) : std::nullopt;
             const uint32_t color = on.colors ? PickedColor(p, colors) : ShownColor(p.color, kCombatPopupModulate);
-            const PopupSide side = SideOf(p.event, placing.sides);
+            const PopupSide side = SideOf(p.event, placing.placements);
             shown.push_back(Place(ShownCombatPopup{CombatPopupWords(p.text, p.event, on), color, alpha,
                                       ScreenPoint{p.box.CenterX(), p.box.CenterY()}, p.box.Height() * scale, p.depth,
                                       kCentered, p.event ? p.event->target : 0, side},
@@ -584,16 +621,41 @@ namespace headsup
         return columns;
     }
 
+    std::vector<SquareQuad> FitColumns(std::vector<SquareQuad> columns, const std::vector<ShownCombatPopup>& popups,
+        const std::vector<SquareQuad>& quads, uint32_t you, ColumnGrowths& grown)
+    {
+        if (columns.size() != grown.size()) return columns;
+        for (size_t i = 0; i < std::min(popups.size(), quads.size()); ++i)
+        {
+            if (popups[i].target != you) continue;
+            const SquareQuad& c = columns[static_cast<size_t>(popups[i].side)];
+            const SquareQuad& q = quads[i];
+            ColumnGrowth& g     = grown[static_cast<size_t>(popups[i].side)];
+            g = ColumnGrowth{std::max(g.left, c.x - q.x), std::max(g.top, c.y - q.y), std::max(g.right, q.x + q.width - c.x - c.width),
+                std::max(g.bottom, q.y + q.height - c.y - c.height)};
+        }
+        for (size_t side = 0; side < columns.size(); ++side)
+        {
+            const ColumnGrowth& g = grown[side];
+            SquareQuad& c         = columns[side];
+            c                     = SquareQuad{c.x - g.left, c.y - g.top, c.width + g.left + g.right, c.height + g.top + g.bottom};
+        }
+        return columns;
+    }
+
     float CombatPopupScale(int textSize, float screenHeight)
     {
         return static_cast<float>(textSize) / (kCloseCombatPopupShare * screenHeight);
     }
 
     const std::vector<CombatPopup>& HeldPopups::Update(const std::vector<CombatPopup>& drawn, double now, double duration,
-        double fade)
+        double fade, bool samples)
     {
+        const auto sample = [](const CombatPopup& p) { return p.event && p.event->sample; };
+        if (!samples) std::erase_if(m_Held, [&](const Held& h) { return sample(h.popup); });
         for (const CombatPopup& p : drawn)
         {
+            if (!samples && sample(p)) continue;
             const auto same = std::ranges::find_if(m_Held, [&](const Held& h) {
                 return h.seen == m_Last && h.popup.particle == p.particle && std::string_view(h.popup.text) == p.text;
             });

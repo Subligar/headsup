@@ -201,7 +201,7 @@ namespace headsup
     bool RmlMenu::TakeDebugRequest() { return std::exchange(m_State.debugRequested, false); }
     bool RmlMenu::TakeCaseMove() { return std::exchange(m_State.caseMoveRequested, false); }
     bool RmlMenu::TakeCaseTest() { return std::exchange(m_State.caseTestRequested, false); }
-    bool RmlMenu::DamageNumbersPageOpen() const { return open && !InSetup() && m_State.page == Page::DamageNumbers; }
+    bool RmlMenu::CombatTextPageOpen() const { return open && !InSetup() && m_State.page == Page::CombatText; }
     bool RmlMenu::TakeNoticeTest() { return std::exchange(m_State.noticeTestRequested, false); }
     bool RmlMenu::NoticesPageOpen() const { return open && !InSetup() && m_State.page == Page::Notifications; }
     std::optional<NoticeKind> RmlMenu::TakeSoundPicked() { return std::exchange(m_State.soundPicked, std::nullopt); }

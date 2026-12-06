@@ -66,6 +66,8 @@ namespace
             Frames(2);
         }
         ~Window() { menu.Close(); }
+        // A designer button's picture, as the plugin reads it.
+        void MarkPart(WidgetPart part, const PartMark& mark) { m_Readings.partMarks[static_cast<size_t>(part)] = mark; }
         // The game's window art read, as the plugin hands it over.
         void Skin(const GameSkinLook& look)
         {
@@ -2152,10 +2154,10 @@ TEST(the_world_info_widget_offers_its_tracked_ship_and_guild)
     Window window;
     WidgetOptions& world = window.settings.Widget(BarWidget::World);
     world.on             = true;
-    world.design         = DesignFrom(BarWidget::World, "ship | guild");
+    world.design         = DesignFrom(BarWidget::World, "ship | shop");
     window.Page("toppanel");
     window.Click("toppanel-layout-chip-" + std::to_string(SlotOf(BarWidget::World)));
-    CHECK(window.Shows("toppanel-widgets-ship-world") && window.Shows("toppanel-widgets-guild-world"));
+    CHECK(window.Shows("toppanel-widgets-ship-world") && window.Shows("toppanel-widgets-shop-world"));
     window.Click("toppanel-widgets-ship-world");
     CHECK(window.Click("toppanel-widgets-ship-world-o-2"));
     CHECK_EQ(world.worldRoute, 2);
@@ -2615,6 +2617,50 @@ TEST(a_designer_button_dropped_on_a_buttons_right_half_goes_after_it)
     CHECK_EQ(DesignText(BarWidget::Job, window.settings.Widget(job).design), "jobs bar earned tonext | percent -perhour -chain");
 }
 
+// The card "Easier use of widget designers": a click anywhere on a button toggles it, and a drag only moves it.
+TEST(a_click_anywhere_on_a_designer_button_toggles_it_and_a_drag_only_moves_it)
+{
+    Window window;
+    const PanelWidget job{BarWidget::Job};
+    window.settings.Widget(job).on     = true;
+    window.settings.Widget(job).design = DesignFrom(BarWidget::Job, "jobs earned tonext | percent bar");
+    window.shown = job;
+    window.MarkPart(WidgetPart::JobEarned, PartMark{Icon::Star});
+    window.Frames(3);
+    const auto design = [&] { return DesignText(BarWidget::Job, window.settings.Widget(job).design); };
+    Rml::ElementList lines;
+    window.Find(kMenuViewBodyId)->GetElementsByClassName(lines, "design-line");
+    Rml::Element* earned = lines[0]->GetChild(1);
+    CHECK(earned->IsClassSet("dchip"));
+    const std::string id = earned->GetId();
+    // Near its right end, on its name and away from its toggle.
+    const Rml::Vector2f name{earned->GetAbsoluteOffset(Rml::BoxArea::Border).x + 0.9f * earned->GetBox().GetSize(Rml::BoxArea::Border).x,
+        window.Center(id).y};
+    Rml::ElementList marks;
+    earned->GetElementsByClassName(marks, "dmark");
+    CHECK_EQ(marks.size(), 1u);
+    const Rml::Vector2f mark = marks[0]->GetAbsoluteOffset(Rml::BoxArea::Border) + marks[0]->GetBox().GetSize(Rml::BoxArea::Border) / 2.0f;
+    CHECK(window.ClickAt(name));
+    CHECK_EQ(design(), "jobs -earned tonext | percent bar -perhour -chain");
+    CHECK(window.ClickAt(name));
+    CHECK_EQ(design(), "jobs earned tonext | percent bar -perhour -chain");
+    // On its picture too.
+    CHECK(window.ClickAt(mark));
+    CHECK_EQ(design(), "jobs -earned tonext | percent bar -perhour -chain");
+    CHECK(window.ClickAt(mark));
+    CHECK_EQ(design(), "jobs earned tonext | percent bar -perhour -chain");
+    // Its toggle still toggles it once.
+    CHECK(window.Click(id + "-on"));
+    CHECK_EQ(design(), "jobs -earned tonext | percent bar -perhour -chain");
+    CHECK(window.Click(id + "-on"));
+    lines.clear();
+    window.Find(kMenuViewBodyId)->GetElementsByClassName(lines, "design-line");
+    Rml::Element* percent = lines[1]->GetChild(0);
+    CHECK(window.Drag(percent->GetId(), name - window.Center(percent->GetId())));
+    window.Frames(2);
+    CHECK_EQ(design(), "jobs earned percent tonext | bar -perhour -chain");
+}
+
 TEST(a_created_widgets_listed_button_dragged_onto_a_line_goes_in_and_one_dragged_off_the_lines_goes_back)
 {
     Window window;
@@ -2730,20 +2776,32 @@ TEST(the_top_panels_switch_is_on_its_pages_title_line_and_turns_the_panel_off_an
     CHECK(!window.Shows("toppanel-on"));
 }
 
-TEST(the_damage_numbers_switch_sits_on_the_titles_line_and_their_page_runs_the_samples_while_open)
+TEST(the_combat_text_page_picks_combat_popups_from_its_dropdown_and_runs_the_samples_while_open)
 {
     Window window;
-    window.Page("damagenumbers");
-    Rml::Element* title = window.Find(kMenuPageTitleId);
-    Rml::Element* on    = window.Find("damagenumbers-on");
-    CHECK(on != nullptr && window.Shows("damagenumbers-on") && window.Find(std::string(kPageSwitchBlock) + "-test") == nullptr);
-    const auto middle = [](Rml::Element* e) { return e->GetAbsoluteOffset(Rml::BoxArea::Border).y + e->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f; };
-    CHECK(std::abs(middle(on) - middle(title)) < 2.0f);
-    CHECK(window.Click("damagenumbers-on") && !window.settings.combatPopups);
-    CHECK(window.Click("damagenumbers-on") && window.settings.combatPopups);
-    CHECK(window.menu.DamageNumbersPageOpen());
+    window.Page("combattext");
+    CHECK(window.Find("combattext-on") == nullptr);
+    const std::string mode = "combattext-combat-visibility-combat-popup-mode";
+    CHECK(window.Shows(mode));
+    window.Click(mode);
+    CHECK(window.Click(mode + "-o-1") && window.settings.combatPopupMode == PopupMode::Vanilla);
+    window.Click(mode);
+    CHECK(window.Click(mode + "-o-2") && window.settings.combatPopupMode == PopupMode::HeadsUp);
+    CHECK(window.menu.CombatTextPageOpen());
     window.Page("theme");
-    CHECK(!window.menu.DamageNumbersPageOpen());
+    CHECK(!window.menu.CombatTextPageOpen());
+}
+
+TEST(a_combat_popup_kinds_check_switches_it_without_moving_it_and_a_drag_moves_it_without_switching_it)
+{
+    Window window;
+    window.Page("combattext");
+    const std::string card = "combattext-combat-placement", miss = card + "-popup-kind-" + std::to_string(static_cast<int>(PopupType::Miss));
+    const PopupPlacement& self = window.settings.combatPopupPlacement;
+    CHECK(window.Click(miss + "-on"));
+    CHECK(self.shown == 0x3F7 && self.sides[static_cast<size_t>(PopupType::Miss)] == PopupSide::Right);
+    CHECK(window.Drag(miss, card + "-popup-column-end-1"));
+    CHECK(self.shown == 0x3F7 && self.sides[static_cast<size_t>(PopupType::Miss)] == PopupSide::Middle);
 }
 
 TEST(the_settings_window_or_a_game_window_comes_to_the_front_as_it_is_clicked_or_opened)

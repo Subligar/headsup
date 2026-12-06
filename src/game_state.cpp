@@ -78,7 +78,7 @@ namespace headsup
                     next.caught = caught->item;
             break;
         case kSkillsPacket:
-            if (const auto crafts = ParseCraftRanks(data, size)) m_Crafts = *crafts;
+            if (const auto crafts = ParseCrafts(data, size)) m_Crafts = *crafts;
             break;
         case kWeatherPacket:
             if (const auto weather = ParseWeather(data, size)) m_Weather = *weather;

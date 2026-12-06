@@ -154,8 +154,7 @@ TEST(the_palettes_are_on_their_own_colors_page_under_the_theme_above_the_config_
           side.find("id=\"nav-theme\"") < side.find("id=\"nav-colors\"") &&
           side.find("id=\"nav-colors\"") < side.find("id=\"nav-configmenu\""));
     const char* kPalettes[] = {
-        "colors-aggression", "colors-toughness", "colors-claim-status", "colors-targeting", "colors-entity-type",
-        "colors-combat-popups"};
+        "colors-aggression", "colors-toughness", "colors-claim-status", "colors-targeting", "colors-entity-type"};
     w.state.page      = Page::Colors;
     const Form colors = w.Pass();
     for (const char* card : kPalettes)
@@ -163,6 +162,12 @@ TEST(the_palettes_are_on_their_own_colors_page_under_the_theme_above_the_config_
         CHECK(Block(entities, (std::string("entities-") + card).c_str()) == nullptr);
         CHECK(Block(colors, (std::string("colors-") + card).c_str()) != nullptr);
     }
+    // The combat popups' colors are on the Combat Text page, after its Appearance.
+    CHECK(Block(colors, "colors-colors-combat-popups") == nullptr && Block(colors, "colors-combat-colors") == nullptr);
+    w.state.page      = Page::CombatText;
+    const Form combat = w.Pass();
+    const auto at     = [&](const char* id) { return std::ranges::find(combat.blocks, std::string(id), &FormBlock::id); };
+    CHECK(at("combattext-combat-colors") != combat.blocks.end() && at("combattext-combat-appearance") < at("combattext-combat-colors"));
 }
 
 TEST(the_kind_pages_leave_the_sidebar_while_nameplates_and_outlines_are_both_off)
@@ -349,22 +354,22 @@ TEST(a_created_widgets_edit_choice_shows_its_widget_designer_or_its_pop_out_desi
 TEST(a_created_widget_shows_the_settings_of_the_widgets_it_borrows_from_and_they_set_those_widgets)
 {
     Window w;
-    const PanelWidget made = *CreateWidget(w.settings), world{BarWidget::World};
+    const PanelWidget made = *CreateWidget(w.settings), dps{BarWidget::Dps};
     w.readings.settingsOf  = {made};
     const auto rml   = [](const Form& f) { return Block(f, "toppanel-widgets")->rml; };
     const auto shown = [&](const Form& f, const char* id) { return Has(rml(f), (std::string("id=\"") + id + "\"").c_str()); };
-    const char* flags = "toppanel-widgets-supply-flags-custom";
-    const char* ship  = "toppanel-widgets-ship-custom";
-    // Nothing of World Info's yet: none of its settings.
-    CHECK(!shown(w.Pass(), flags) && !shown(w.Pass(), ship));
-    // World Info's Conquest card in its pop-out: Supply Run Flags, with its other settings, and a switch there sets
-    // World Info's own, which the card shows by.
-    w.settings.Widget(made).popup = PopupDesignFrom(BarWidget::Custom, "world.conquest");
+    const char* pets = "toppanel-widgets-include-pets-custom";
+    const char* ship = "toppanel-widgets-ship-custom";
+    // Nothing of DPS Meter's or World Info's yet: none of their settings.
+    CHECK(!shown(w.Pass(), pets) && !shown(w.Pass(), ship));
+    // DPS Meter's Members card in its pop-out: Include Pets, with its other settings, and a switch there sets the
+    // DPS Meter's own, which the card shows by.
+    w.settings.Widget(made).popup = PopupDesignFrom(BarWidget::Custom, "dps.members");
     const Form card = w.Pass();
-    CHECK(shown(card, flags) && !shown(card, ship));
-    CHECK(w.settings.Widget(world).supplyFlags);
-    w.Pass({{flags, kClickEvent, ""}});
-    CHECK(!w.settings.Widget(world).supplyFlags && w.settings.Widget(made).supplyFlags);
+    CHECK(shown(card, pets) && !shown(card, ship));
+    CHECK(w.settings.Widget(dps).dpsPets);
+    w.Pass({{pets, kClickEvent, ""}});
+    CHECK(!w.settings.Widget(dps).dpsPets && w.settings.Widget(made).dpsPets);
     // Its Ship button on a line: Tracked Ship too, as World Info's own shows while its button is.
     w.settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.ship");
     CHECK(shown(w.Pass(), ship));
@@ -797,12 +802,14 @@ TEST(only_the_lines_above_the_bottom_one_have_an_alignment)
     }
 }
 
-TEST(grow_in_area_spell_reach_starts_on_and_its_switch_turns_it_off)
+TEST(show_spell_reach_starts_at_a_quarter_more_and_its_slider_steps_by_a_twentieth)
 {
     Window w;
-    CHECK(w.settings.growInReach);
-    CHECK(w.Pass({{"entities-nameplates-grow-in-reach", kClickEvent, ""}}).changed);
-    CHECK(!w.settings.growInReach);
+    CHECK_EQ(w.settings.spellReachScale, 1.25f);
+    CHECK(w.Pass({{"entities-nameplates-show-spell-reach", kChangeEvent, "15"}}).changed);
+    CHECK_EQ(w.settings.spellReachScale, 1.75f);
+    w.Pass({{"entities-nameplates-show-spell-reach", kChangeEvent, "0"}});
+    CHECK_EQ(w.settings.spellReachScale, 1.0f);
 }
 
 TEST(show_line_to_entity_shows_under_stack_names_only_while_that_is_on)
@@ -855,16 +862,11 @@ TEST(a_page_whose_cards_are_all_switched_off_says_what_switches_them_on)
     w.state.page       = Page::TopPanel;
     CHECK_EQ(shown(w.Pass()).size(), size_t{1});
     CHECK(shown(w.Pass()) != off);
-    // With the damage numbers off, theirs says so, and not that the top panel is.
-    const std::string panelNote = Block(w.Pass(), shown(w.Pass())[0].c_str())->rml;
-    w.settings.combatPopups = false;
-    w.state.page            = Page::DamageNumbers;
-    const std::vector<std::string> numbers = shown(w.Pass());
-    CHECK_EQ(numbers.size(), size_t{2}); // the page's description, then the one card
-    std::string numbersNote = Block(w.Pass(), numbers.back().c_str())->rml;
-    for (size_t at; (at = numbersNote.find("damagenumbers")) != std::string::npos;)
-        numbersNote.replace(at, std::string("damagenumbers").size(), "toppanel"); // the same ids, so only the note differs
-    CHECK(numbersNote != panelNote);
+    // The Combat Text page always has its Visibility card, whatever Combat Popups is.
+    w.settings.combatPopupMode = PopupMode::Vanilla;
+    w.state.page               = Page::CombatText;
+    const std::vector<std::string> combat = shown(w.Pass());
+    CHECK(combat.size() == 2 && combat.back() == "combattext-combat-visibility"); // after the page's description
 }
 
 TEST(the_cursor_style_list_has_headsups_styles_then_the_folders_files)
@@ -2084,8 +2086,8 @@ TEST(world_infos_designer_has_a_button_for_each_thing_it_can_tell_and_each_natio
     w.readings.settingsOf  = {world};
     const std::string chip = "id=\"toppanel-widgets-part-" + std::to_string(SlotOf(world)) + "-";
     const std::string rml  = Block(w.Pass(), "toppanel-widgets")->rml;
-    for (const WidgetPart part : {WidgetPart::WorldShip, WidgetPart::WorldGuild, WidgetPart::WorldSanDoria, WidgetPart::WorldBastok,
-             WidgetPart::WorldWindurst, WidgetPart::WorldBeastmen})
+    for (const WidgetPart part : {WidgetPart::WorldShip, WidgetPart::WorldShop, WidgetPart::WorldTurnIn1, WidgetPart::WorldTurnIn2,
+             WidgetPart::WorldSanDoria, WidgetPart::WorldBastok, WidgetPart::WorldWindurst, WidgetPart::WorldBeastmen})
         CHECK(Has(rml, (chip + std::to_string(static_cast<int>(part)) + "\"").c_str()));
 }
 
@@ -2096,10 +2098,30 @@ TEST(world_infos_tracked_ship_and_guild_show_only_with_their_buttons_on)
     w.settings.Widget(world).on = true;
     w.readings.settingsOf       = {world};
     const auto rows = [&] { return Block(w.Pass(), "toppanel-widgets")->rml; };
-    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "ship | -guild");
-    CHECK(Has(rows(), "toppanel-widgets-ship-world") && !Has(rows(), "toppanel-widgets-guild-world"));
-    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "guild | -ship");
-    CHECK(!Has(rows(), "toppanel-widgets-ship-world") && Has(rows(), "toppanel-widgets-guild-world"));
+    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "ship | -shop");
+    CHECK(Has(rows(), "toppanel-widgets-ship-world") && !Has(rows(), "toppanel-widgets-shop-world"));
+    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "shop | -ship");
+    CHECK(!Has(rows(), "toppanel-widgets-ship-world") && Has(rows(), "toppanel-widgets-shop-world"));
+}
+
+TEST(world_infos_tracked_guilds_show_only_with_their_turn_in_buttons_on_and_pick_a_guild)
+{
+    Window w;
+    const PanelWidget world{BarWidget::World};
+    w.settings.Widget(world).on = true;
+    w.readings.settingsOf       = {world};
+    const auto rows = [&] { return Block(w.Pass(), "toppanel-widgets")->rml; };
+    const std::string first = "toppanel-widgets-turn-in-1-world", second = "toppanel-widgets-turn-in-2-world";
+    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "ship | -turnin1 -turnin2");
+    CHECK(!Has(rows(), first.c_str()) && !Has(rows(), second.c_str()));
+    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "turnin1 | -turnin2");
+    CHECK(Has(rows(), first.c_str()) && !Has(rows(), second.c_str()));
+    w.settings.Widget(world).design = DesignFrom(BarWidget::World, "turnin2 | -turnin1");
+    CHECK(!Has(rows(), first.c_str()) && Has(rows(), second.c_str()));
+    // Auto first, then the guilds Fishing to Cooking: the 9th option is Alchemy, guild 7.
+    w.Pass({{second, kClickEvent, ""}});
+    w.Pass({{second + kOptionIdInfix + "8", kClickEvent, ""}});
+    CHECK((w.settings.Widget(world).worldTurnIns == std::array{kAutoGuild, 7}));
 }
 
 TEST(feedback_is_sent_only_once_its_fields_are_filled_and_the_card_says_how_it_went)
@@ -2183,23 +2205,6 @@ TEST(the_home_point_widgets_settings_have_no_designer_and_a_wrap_text_switch)
     CHECK(w.settings.Widget(home).wrapText);
     w.Pass({{"toppanel-widgets-wrap-text-homepoint", kClickEvent, ""}});
     CHECK(!w.settings.Widget(home).wrapText);
-}
-
-TEST(supply_run_flags_shows_only_for_the_world_info_widget_and_switches_its_flags)
-{
-    Window w;
-    const PanelWidget world{BarWidget::World}, zone{BarWidget::Zone};
-    w.settings.Widget(world).on = w.settings.Widget(zone).on = true;
-    const auto rows = [&](PanelWidget widget) {
-        w.readings.settingsOf = {widget};
-        const Form form = w.Pass();
-        return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
-    };
-    CHECK(!Has(rows(zone), "supply-flags"));
-    CHECK(Has(rows(world), "supply-flags"));
-    CHECK(w.settings.Widget(world).supplyFlags);
-    w.Pass({{"toppanel-widgets-supply-flags-world", kClickEvent, ""}});
-    CHECK(!w.settings.Widget(world).supplyFlags);
 }
 
 TEST(the_dps_widgets_settings_have_no_designer_and_set_its_seconds_and_pets)
@@ -2352,16 +2357,34 @@ TEST(a_widgets_tips_name_a_copys_own_defaults)
         if (!named(static_cast<WidgetTabsRow>(row.row), BarWidget::Job, 1).empty()) CHECK(Said(row.tip).find(kDefaultMark) != std::string_view::npos);
 }
 
-TEST(the_damage_numbers_page_takes_changes_only_while_its_titles_switch_is_on)
+namespace
+{
+    const std::string kPopupMode = "combattext-combat-visibility-combat-popup-mode";
+    void PickPopupMode(Window& w, PopupMode mode)
+    {
+        w.Pass({{kPopupMode, kClickEvent, ""}});
+        w.Pass({{kPopupMode + "-o-" + std::to_string(static_cast<int>(mode)), kClickEvent, ""}});
+    }
+}
+
+TEST(the_combat_text_page_takes_changes_only_while_combat_popups_are_headsups)
 {
     Window w;
-    w.state.page            = Page::DamageNumbers;
-    w.settings.combatPopups = false;
-    const std::string card = "damagenumbers-damage-appearance", size = card + "-combat-popup-size", font = card + "-combat-popup-font";
-    w.Pass({{size, kChangeEvent, "150"}});
-    CHECK_EQ(w.settings.combatPopupSize, kDefaultCombatPopupSize);
-    w.Pass({{"damagenumbers-on", kClickEvent, ""}});
-    CHECK(w.settings.combatPopups);
+    w.state.page = Page::CombatText;
+    const std::string card = "combattext-combat-appearance", size = card + "-combat-popup-size", font = card + "-combat-popup-font";
+    CHECK(Block(w.Pass(), "combattext-on") == nullptr);
+    for (const PopupMode mode : {PopupMode::Hidden, PopupMode::Vanilla})
+    {
+        PickPopupMode(w, mode);
+        CHECK(w.settings.combatPopupMode == mode);
+        const Form form = w.Pass();
+        CHECK(ClassOn(form, card.c_str(), kOffClass) && ClassOn(form, (size + "-label-row").c_str(), kOffClass));
+        CHECK(!ClassOn(form, "combattext-combat-visibility", kOffClass) && !ClassOn(form, (kPopupMode + "-label-row").c_str(), kOffClass));
+        w.Pass({{size, kChangeEvent, "150"}});
+        CHECK_EQ(w.settings.combatPopupSize, kDefaultCombatPopupSize);
+    }
+    PickPopupMode(w, PopupMode::HeadsUp);
+    CHECK(w.settings.combatPopupMode == PopupMode::HeadsUp && !ClassOn(w.Pass(), card.c_str(), kOffClass));
     CHECK(w.Pass({{size, kChangeEvent, "60"}}).changed);
     CHECK_EQ(w.settings.combatPopupSize, 60);
     CHECK(w.Pass({{font, kClickEvent, ""}}).popup);
@@ -2379,14 +2402,14 @@ TEST(the_damage_numbers_page_takes_changes_only_while_its_titles_switch_is_on)
 TEST(a_combat_popup_types_color_is_picked_only_while_the_card_is_on)
 {
     Window w;
-    w.state.page            = Page::Colors;
-    w.settings.combatPopups = false;
-    const std::string miss = "colors-colors-combat-popups-combat-popup-miss-color";
+    w.state.page            = Page::CombatText;
+    w.settings.combatPopupMode = PopupMode::Vanilla;
+    const std::string miss = "combattext-combat-colors-combat-popup-miss-color";
     const ColorPick& pick  = w.settings.combatPopupColors[static_cast<size_t>(PopupType::Miss)];
     w.Pass({{miss, kClickEvent, ""}});
     w.Pass({{miss + "-o-0", kClickEvent, ""}});
     CHECK(pick.source == ColorSource::Game);
-    w.settings.combatPopups = true;
+    w.settings.combatPopupMode = PopupMode::HeadsUp;
     CHECK(w.Pass({{miss, kClickEvent, ""}}).popup);
     w.Pass({{miss + "-o-0", kClickEvent, ""}});
     CHECK(pick.source == ColorSource::Custom);
@@ -2396,8 +2419,8 @@ TEST(a_combat_popup_types_color_is_picked_only_while_the_card_is_on)
 TEST(with_custom_colors_off_the_combat_popup_color_picks_take_no_change)
 {
     Window w;
-    w.state.page = Page::Colors;
-    const std::string card = "colors-colors-combat-popups", miss = card + "-combat-popup-miss-color";
+    w.state.page = Page::CombatText;
+    const std::string card = "combattext-combat-colors", miss = card + "-combat-popup-miss-color";
     const ColorPick& pick  = w.settings.combatPopupColors[static_cast<size_t>(PopupType::Miss)];
     w.Pass({{card + "-combat-popup-custom-colors", kClickEvent, ""}});
     CHECK(!w.settings.combatPopupCustomColors);
@@ -2409,8 +2432,8 @@ TEST(with_custom_colors_off_the_combat_popup_color_picks_take_no_change)
 TEST(only_the_skillchains_color_can_be_its_elements)
 {
     Window w;
-    w.state.page = Page::Colors;
-    const std::string card = "colors-colors-combat-popups";
+    w.state.page = Page::CombatText;
+    const std::string card = "combattext-combat-colors";
     const auto pickLast    = [&](PopupType type, const std::string& key) {
         const std::string row = card + "-" + key;
         w.Pass({{row, kClickEvent, ""}});
@@ -2425,8 +2448,8 @@ TEST(only_the_skillchains_color_can_be_its_elements)
 TEST(the_damage_numbers_outline_takes_its_thickness_and_color_on_one_row_and_the_duration_and_fade_their_seconds)
 {
     Window w;
-    w.state.page = Page::DamageNumbers;
-    const std::string card = "damagenumbers-damage-appearance", outline = card + "-combat-popup-outline";
+    w.state.page = Page::CombatText;
+    const std::string card = "combattext-combat-appearance", outline = card + "-combat-popup-outline";
     const Form form = w.Pass();
     const FormBlock* block = Block(form, card.c_str());
     CHECK(block != nullptr);
@@ -2443,27 +2466,29 @@ TEST(the_damage_numbers_outline_takes_its_thickness_and_color_on_one_row_and_the
     CHECK_EQ(w.settings.combatPopupFade, 1.3f);
     CHECK(w.Pass({{card + "-combat-popup-duration", kChangeEvent, "2.5"}}).changed);
     CHECK_EQ(w.settings.combatPopupDuration, 2.5f);
+    CHECK(w.Pass({{card + "-combat-popup-fade", kChangeEvent, "0"}}).changed);
+    CHECK_EQ(w.settings.combatPopupFade, 0.0f);
 }
 
 TEST(popup_timing_is_vanilla_or_instant_and_instant_starts_them_early)
 {
     Window w;
-    w.state.page = Page::DamageNumbers;
-    const std::string timing = "damagenumbers-damage-appearance-combat-popup-timing";
-    CHECK(w.settings.combatPopupRightAway);
-    CHECK(w.Pass({{timing, kClickEvent, ""}}).popup);
-    w.Pass({{timing + "-o-0", kClickEvent, ""}});
+    w.state.page = Page::CombatText;
+    const std::string timing = "combattext-combat-appearance-combat-popup-timing";
     CHECK(!w.settings.combatPopupRightAway);
-    w.Pass({{timing, kClickEvent, ""}});
+    CHECK(w.Pass({{timing, kClickEvent, ""}}).popup);
     w.Pass({{timing + "-o-1", kClickEvent, ""}});
     CHECK(w.settings.combatPopupRightAway);
+    w.Pass({{timing, kClickEvent, ""}});
+    w.Pass({{timing + "-o-0", kClickEvent, ""}});
+    CHECK(!w.settings.combatPopupRightAway);
 }
 
 TEST(popup_font_weight_picks_gdis_weight_thin_to_black)
 {
     Window w;
-    w.state.page = Page::DamageNumbers;
-    const std::string weight = "damagenumbers-damage-appearance-combat-popup-font-weight";
+    w.state.page = Page::CombatText;
+    const std::string weight = "combattext-combat-appearance-combat-popup-font-weight";
     CHECK(w.Pass({{weight, kClickEvent, ""}}).popup);
     w.Pass({{weight + "-o-5", kClickEvent, ""}});
     CHECK_EQ(w.settings.combatPopupFontWeight, 700);
@@ -2477,14 +2502,14 @@ TEST(popup_font_weight_picks_gdis_weight_thin_to_black)
 
 namespace
 {
-    const std::string kShowCard = "damagenumbers-damage-show-";
+    const std::string kShowCard = "combattext-combat-show-";
     std::string ShowToggle(std::string_view row, int target) { return kShowCard + std::string(row) + "-combat-popup-show-s-" + std::to_string(target); }
 }
 
 TEST(the_show_cards_toggles_switch_where_each_kind_of_number_pops_and_whose_count_on_enemies)
 {
     Window w;
-    w.state.page     = Page::DamageNumbers;
+    w.state.page     = Page::CombatText;
     const auto shown = [&](PopupShowRow row) { return w.settings.combatPopupFilter.shown[static_cast<size_t>(row)]; };
     CHECK(w.Pass({{ShowToggle("damage", 1), kClickEvent, ""}}).changed); // Party
     CHECK_EQ(shown(PopupShowRow::Damage), 0x0D);
@@ -2505,49 +2530,49 @@ TEST(the_show_cards_toggles_switch_where_each_kind_of_number_pops_and_whose_coun
     CHECK(w.settings.combatPopupFilter.onEnemies == PopupActors::Party);
 }
 
-TEST(the_show_card_fades_with_damage_numbers_and_its_status_rows_with_show_status_effects)
+TEST(the_show_card_fades_while_headsup_does_not_draw_the_popups)
 {
     Window w;
-    w.state.page = Page::DamageNumbers;
+    w.state.page = Page::CombatText;
     const PopupFilter all;
-    w.settings.combatPopups = false;
+    w.settings.combatPopupMode = PopupMode::Vanilla;
     for (const std::string_view row : {"damage", "buffs", "debuffs"})
         w.Pass({{ShowToggle(row, 0), kClickEvent, ""}});
     const std::string enemies = kShowCard + "combat-popup-on-enemies";
     CHECK(!w.Pass({{enemies, kClickEvent, ""}}).popup);
     CHECK(w.settings.combatPopupFilter == all);
-    w.settings.combatPopups        = true;
-    w.settings.combatPopupStatuses = false;
-    for (const std::string_view row : {"buffs", "debuffs"})
-        w.Pass({{ShowToggle(row, 0), kClickEvent, ""}});
-    CHECK(w.settings.combatPopupFilter == all);
-    w.Pass({{ShowToggle("damage", 0), kClickEvent, ""}});
-    CHECK_EQ(w.settings.combatPopupFilter.shown[static_cast<size_t>(PopupShowRow::Damage)], 0x0E);
-    w.settings.combatPopupStatuses = true;
+    w.settings.combatPopupMode = PopupMode::HeadsUp;
     w.Pass({{ShowToggle("buffs", 0), kClickEvent, ""}});
     CHECK_EQ(w.settings.combatPopupFilter.shown[static_cast<size_t>(PopupShowRow::Buffs)], 0x0E);
 }
 
 namespace
 {
-    const std::string kPopupCard = "damagenumbers-damage-placement";
-    std::string KindChip(PopupType type) { return kPopupCard + "-popup-kind-" + std::to_string(static_cast<int>(type)); }
-    std::string ColumnEnd(PopupSide side) { return kPopupCard + "-popup-column-end-" + std::to_string(static_cast<int>(side)); }
+    const std::string kPopupCard = "combattext-combat-placement";
+    std::string KindChip(PopupType type)
+    {
+        return kPopupCard + "-popup-kind-" + std::to_string(static_cast<int>(type));
+    }
+    std::string ColumnEnd(PopupSide side)
+    {
+        return kPopupCard + "-popup-column-end-" + std::to_string(static_cast<int>(side));
+    }
 }
 
 TEST(a_combat_popup_kind_dragged_to_a_column_goes_there_and_all_are_spread_and_nudged_only_while_they_are_on)
 {
     Window w;
-    w.state.page            = Page::DamageNumbers;
-    w.settings.combatPopups = false;
-    const std::string x = kPopupCard + "-combat-popup-spread", y = kPopupCard + "-combat-popup-y", height = kPopupCard + "-combat-popup-height";
-    const PopupSide& spell    = w.settings.combatPopupSides[static_cast<size_t>(PopupType::Spell)];
-    const PopupSide& recovery = w.settings.combatPopupSides[static_cast<size_t>(PopupType::Recovery)];
+    w.state.page            = Page::CombatText;
+    w.settings.combatPopupMode = PopupMode::Vanilla;
+    const std::string look = "combattext-combat-appearance";
+    const std::string x = look + "-combat-popup-spread", y = look + "-combat-popup-y", height = look + "-combat-popup-height";
+    const PopupSide& spell    = w.settings.combatPopupPlacement.sides[static_cast<size_t>(PopupType::Spell)];
+    const PopupSide& recovery = w.settings.combatPopupPlacement.sides[static_cast<size_t>(PopupType::Recovery)];
     w.Pass({{ColumnEnd(PopupSide::Middle), kDropEvent, KindChip(PopupType::Spell)}, {x, kChangeEvent, "40"}, {height, kChangeEvent, "50"}});
     CHECK(spell == PopupSide::Right && w.settings.combatPopupSpread == kDefaultCombatPopupSpread && w.settings.combatPopupHeight == 90);
-    w.settings.combatPopups = true;
+    w.settings.combatPopupMode = PopupMode::HeadsUp;
     CHECK(w.Pass({{ColumnEnd(PopupSide::Middle), kDropEvent, KindChip(PopupType::Spell)}}).changed);
-    CHECK(spell == PopupSide::Middle && w.settings.combatPopupSides[static_cast<size_t>(PopupType::Dealt)] == PopupSide::Right);
+    CHECK(spell == PopupSide::Middle && w.settings.combatPopupPlacement.sides[static_cast<size_t>(PopupType::Dealt)] == PopupSide::Right);
     CHECK(w.Pass({{KindChip(PopupType::Spell), kDropEvent, KindChip(PopupType::Recovery)}}).changed);
     CHECK(recovery == PopupSide::Middle);
     CHECK(!w.Pass({{ColumnEnd(PopupSide::Middle), kDropEvent, KindChip(PopupType::Recovery)}}).changed);
@@ -2557,27 +2582,51 @@ TEST(a_combat_popup_kind_dragged_to_a_column_goes_there_and_all_are_spread_and_n
     CHECK(w.settings.combatPopupSpread == 40 && w.settings.combatPopupY == -25 && w.settings.combatPopupHeight == 50);
 }
 
-TEST(status_popups_switch_with_damage_numbers_on_and_their_colors_are_picked_only_while_they_pop)
+TEST(a_combat_popup_kinds_check_switches_it_on_and_off_and_leaves_the_others)
 {
     Window w;
-    w.state.page            = Page::DamageNumbers;
-    w.settings.combatPopups = false;
-    const std::string statuses = "damagenumbers-damage-appearance-combat-popup-statuses",
-                      buff     = "colors-colors-combat-popups-combat-popup-buff-color";
-    const ColorPick& pick  = w.settings.combatPopupColors[static_cast<size_t>(PopupType::Buff)];
-    w.Pass({{statuses, kClickEvent, ""}});
-    CHECK(w.settings.combatPopupStatuses);
-    w.settings.combatPopups = true;
-    w.Pass({{statuses, kClickEvent, ""}});
-    CHECK(!w.settings.combatPopupStatuses);
-    w.state.page = Page::Colors;
-    w.Pass({{buff, kClickEvent, ""}});
-    w.Pass({{buff + "-o-0", kClickEvent, ""}});
-    CHECK(pick.source == ColorSource::Game);
-    w.settings.combatPopupStatuses = true;
-    CHECK(w.Pass({{buff, kClickEvent, ""}}).popup);
-    w.Pass({{buff + "-o-0", kClickEvent, ""}});
-    CHECK(pick.source == ColorSource::Custom);
+    w.state.page             = Page::CombatText;
+    const uint16_t& shown    = w.settings.combatPopupPlacement.shown;
+    const std::string toggle = KindChip(PopupType::Miss) + "-on";
+    CHECK(ClassOn(w.Pass(), KindChip(PopupType::Miss).c_str(), "on"));
+    CHECK(w.Pass({{toggle, kClickEvent, ""}}).changed);
+    CHECK_EQ(shown, 0x3F7);
+    CHECK(!ClassOn(w.Pass(), KindChip(PopupType::Miss).c_str(), "on") && ClassOn(w.Pass(), KindChip(PopupType::Dealt).c_str(), "on"));
+    CHECK(w.Pass({{ColumnEnd(PopupSide::Middle), kDropEvent, KindChip(PopupType::Miss)}}).changed);
+    CHECK(w.settings.combatPopupPlacement.sides[static_cast<size_t>(PopupType::Miss)] == PopupSide::Middle && shown == 0x3F7);
+    w.Pass({{toggle, kClickEvent, ""}});
+    CHECK_EQ(shown, 0x3FF);
+}
+
+TEST(each_visibility_switch_flips_its_own_setting)
+{
+    Window w;
+    w.state.page = Page::CombatText;
+    using Toggle = bool PopupFilter::*;
+    const std::pair<const char*, Toggle> switches[] = {{"on-self", &PopupFilter::onSelf}, {"on-mobs-by-you", &PopupFilter::onMobsByYou},
+        {"on-mobs-by-others", &PopupFilter::onMobsByOthers}, {"on-players", &PopupFilter::onPlayers}};
+    for (const auto& [key, field] : switches)
+    {
+        const PopupFilter before = w.settings.combatPopupFilter;
+        CHECK(w.Pass({{std::string("combattext-combat-visibility-combat-popup-") + key, kClickEvent, ""}}).changed);
+        PopupFilter want = before;
+        want.*field      = !(before.*field);
+        CHECK(w.settings.combatPopupFilter == want);
+    }
+    PickPopupMode(w, PopupMode::Vanilla);
+    w.Pass({{"combattext-combat-visibility-combat-popup-on-self", kClickEvent, ""}});
+    CHECK(!w.settings.combatPopupFilter.onSelf);
+}
+
+TEST(the_combat_text_page_has_one_placement_and_it_stays_while_only_mobs_or_players_pop)
+{
+    Window w;
+    w.state.page   = Page::CombatText;
+    PopupFilter& f = w.settings.combatPopupFilter;
+    f.onSelf       = false;
+    const Form form = w.Pass();
+    CHECK(Block(form, kPopupCard.c_str()) != nullptr);
+    CHECK(Block(form, "combattext-combat-placement-mobs") == nullptr && Block(form, "combattext-combat-placement-players") == nullptr);
 }
 
 TEST(the_notifications_page_sets_the_look_of_every_notification)

@@ -61,7 +61,7 @@ namespace headsup
         bool TakeCaseMove();
         bool TakeCaseTest();
         // The plugin pops a sample of each kind over you, again and again, while this is so.
-        bool DamageNumbersPageOpen() const;
+        bool CombatTextPageOpen() const;
         bool TakeNoticeTest();
         std::optional<FriendsIncluded> TakeIncludedAsked();
         std::optional<NoticeKind> TakeSoundPicked();

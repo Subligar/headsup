@@ -152,9 +152,11 @@ namespace headsup
         bool trailing = false; // Grid: its columns after the first against the card's right edge, as they are to each other
         bool inset  = false; // in from the card's sides as far as a socket's rows, to line up with a socket under it
         bool roomy  = false; // Grid: its columns further apart
+        bool stacked = false; // Grid in a socket: its lines scroll as one, those after the first set in, a gap above it after another
         // A socket's first row: what its scrolling is kept by, and how many of its lines it is scrolled past.
         std::string scroll{};
         size_t scrolled = 0;
+        size_t most     = 0; // the most of its socket's lines it shows; 0 for the usual
         bool operator==(const PopupRow&) const = default;
     };
 
