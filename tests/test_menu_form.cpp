@@ -2788,13 +2788,14 @@ TEST(each_widget_that_makes_headsup_send_packets_warns_of_it_on_its_chip)
 {
     Window w;
     w.state.page = Page::TopPanel;
-    for (const BarWidget kind : {BarWidget::Zone, BarWidget::World, BarWidget::Currency, BarWidget::Bags})
+    for (const BarWidget kind : {BarWidget::Zone, BarWidget::World, BarWidget::Currency, BarWidget::Bags, BarWidget::Update})
         if (!Placed(w.settings.barSections, PanelWidget{kind})) w.settings.barSections[0].push_back(PanelWidget{kind});
     const FormBlock* layout = Block(w.Pass(), "toppanel-layout");
     const auto chip         = [](BarWidget kind) { return "toppanel-layout-chip-" + std::to_string(SlotOf(PanelWidget{kind})); };
     for (const BarWidget kind : {BarWidget::Zone, BarWidget::World, BarWidget::Currency})
         CHECK(WarnsOfPackets(layout, chip(kind), "class=\"wname\""));
     CHECK(!WarnsOfPackets(layout, chip(BarWidget::Bags), "class=\"wname\""));
+    CHECK(!WarnsOfPackets(layout, chip(BarWidget::Update), "class=\"wname\""));
     // World Info asks for the standings on its own, Zone widget or not, and also fetches the guilds' turn-ins from
     // Phoenix's website; the Zone widget does neither of World Info's.
     const auto chipSays = [&](BarWidget kind, WindowWord word)
