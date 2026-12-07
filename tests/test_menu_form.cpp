@@ -2220,7 +2220,7 @@ TEST(the_home_point_widgets_settings_have_no_designer_and_a_wrap_text_switch)
     CHECK(!w.settings.Widget(home).wrapText);
 }
 
-TEST(the_dps_widgets_settings_have_no_designer_and_set_its_seconds_and_pets)
+TEST(the_dps_widgets_settings_have_no_designer_set_its_pets_and_damage_and_ask_for_a_reset)
 {
     Window w;
     const PanelWidget dps{BarWidget::Dps}, zone{BarWidget::Zone};
@@ -2231,11 +2231,14 @@ TEST(the_dps_widgets_settings_have_no_designer_and_set_its_seconds_and_pets)
         return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
     };
     const std::string other = rows(zone);
-    CHECK(!Has(other, "average-over") && !Has(other, "include-pets"));
+    CHECK(!Has(other, "include-pets") && !Has(other, "show-damage") && !Has(other, "reset-damage"));
     const std::string shown = rows(dps);
-    CHECK(!Has(shown, "class=\"design\"") && Has(shown, "average-over") && Has(shown, "include-pets"));
-    w.Pass({{"toppanel-widgets-include-pets-dps", kClickEvent, ""}, {"toppanel-widgets-average-over-dps", kChangeEvent, "25"}});
-    CHECK(!w.settings.Widget(dps).dpsPets && w.settings.Widget(dps).dpsSeconds == 25);
+    CHECK(!Has(shown, "class=\"design\"") && Has(shown, "include-pets") && Has(shown, "show-damage"));
+    w.Pass({{"toppanel-widgets-include-pets-dps", kClickEvent, ""}, {"toppanel-widgets-show-damage-dps", kClickEvent, ""}});
+    CHECK(!w.settings.Widget(dps).dpsPets && w.settings.Widget(dps).dpsDamage);
+    CHECK(!w.state.dpsResetRequested);
+    CHECK(!w.Pass({{"toppanel-widgets-reset-damage-dps", kClickEvent, ""}}).changed);
+    CHECK(w.state.dpsResetRequested);
 }
 
 TEST(show_mem_text_shows_with_the_performance_widgets_memory_button_and_switches_its_label)

@@ -6,72 +6,102 @@
 
 namespace headsup
 {
-    void DamageMeter::SetFighters(std::vector<Fighter> fighters) { m_Fighters = std::move(fighters); }
+    void DamageMeter::SetFighters(std::vector<Fighter> fighters, bool alliance)
+    {
+        m_Fighters = std::move(fighters);
+        m_Alliance = alliance;
+    }
+
+    DpsGroup DamageMeter::Group() const
+    {
+        return m_Alliance ? DpsGroup::Alliance : m_Fighters.size() > 1 ? DpsGroup::Party : DpsGroup::Alone;
+    }
 
     void DamageMeter::Add(double now, uint32_t actor, uint32_t damage)
     {
-        while (!m_Hits.empty() && now - m_Hits.front().at >= kMaxDpsSeconds)
-            m_Hits.pop_front();
         if (damage == 0) return;
-        for (const Fighter& f : m_Fighters)
-        {
-            const bool pet = f.pet == actor;
-            if (f.id == actor || pet)
-            {
-                m_Hits.push_back({now, f.id, damage, pet});
-                return;
-            }
-        }
+        const auto fighter = std::ranges::find_if(m_Fighters, [&](const Fighter& f) { return f.id == actor || f.pet == actor; });
+        if (fighter == m_Fighters.end()) return;
+        if (m_Fought && now - m_LastHit <= kFightIdleSeconds) m_Clock += now - m_LastHit;
+        m_Fought  = true;
+        m_LastHit = now;
+        auto total = std::ranges::find(m_Totals, fighter->id, &Total::id);
+        if (total == m_Totals.end()) total = m_Totals.insert(m_Totals.end(), Total{fighter->id, fighter->name});
+        (fighter->id == actor ? total->own : total->pet) += damage;
     }
 
-    std::vector<DpsRow> DamageMeter::Rows(double now, int seconds, bool pets) const
+    void DamageMeter::Reset()
     {
-        std::vector<double> dealt(m_Fighters.size(), 0.0);
-        for (const Hit& hit : m_Hits)
-        {
-            if (now - hit.at >= seconds || (hit.pet && !pets)) continue;
-            const auto f = std::ranges::find(m_Fighters, hit.fighter, &Fighter::id);
-            if (f != m_Fighters.end()) dealt[static_cast<size_t>(f - m_Fighters.begin())] += hit.damage;
-        }
+        m_Totals.clear();
+        m_Clock  = 0.0;
+        m_Fought = false;
+    }
+
+    std::vector<DpsRow> DamageMeter::Rows(bool pets) const
+    {
+        const uint32_t you = m_Fighters.empty() ? 0 : m_Fighters.front().id;
+        const double seconds = std::max(m_Clock, kMinDpsSeconds);
         std::vector<DpsRow> rows;
-        for (size_t i = 0; i < m_Fighters.size(); ++i)
-            if (dealt[i] > 0) rows.push_back({m_Fighters[i].name, dealt[i] / seconds, i == 0});
-        std::ranges::stable_sort(rows, std::ranges::greater{}, &DpsRow::dps);
+        double all = 0.0;
+        for (const Total& t : m_Totals)
+        {
+            const double damage = t.own + (pets ? t.pet : 0.0);
+            if (damage <= 0.0) continue;
+            rows.push_back({t.name, damage, 0.0, damage / seconds, t.id == you});
+            all += damage;
+        }
+        for (DpsRow& row : rows)
+            row.share = row.damage / all;
+        std::ranges::stable_sort(rows, std::ranges::greater{}, &DpsRow::damage);
         return rows;
     }
 
     namespace
     {
-        std::string Figure(double dps) { return Grouped(static_cast<uint64_t>(std::lround(dps))); }
+        std::string Figure(double value) { return Grouped(static_cast<uint64_t>(std::lround(value))); }
     }
 
-    std::vector<PartContent> DpsParts(const std::vector<DpsRow>& rows, bool party, WidgetContent& base)
+    std::vector<PartContent> DpsParts(const std::vector<DpsRow>& rows, DpsGroup group, bool damage, WidgetContent& base)
     {
         double yours = 0.0, total = 0.0;
         for (const DpsRow& row : rows)
         {
-            if (row.you) yours = row.dps;
-            total += row.dps;
+            const double figure = damage ? row.damage : row.dps;
+            if (row.you) yours = figure;
+            total += figure;
         }
         base.figures  = true;
         base.hasPopup = !rows.empty();
-        return {{WidgetPart::DpsYou, ListOf(Text(Figure(yours)), Text(" DPS", Tone::Dim))},
-            {WidgetPart::DpsParty, party ? ListOf(Text("Party ", Tone::Dim), Text(Figure(total))) : std::vector<Span>{}}};
+        std::vector<Span> groupLine;
+        if (group != DpsGroup::Alone)
+            groupLine = ListOf(Text(group == DpsGroup::Alliance ? "Alliance " : "Party ", Tone::Dim), Text(Figure(total)));
+        return {{WidgetPart::DpsYou, ListOf(Text(Figure(yours)), Text(damage ? " DMG" : " DPS", Tone::Dim))},
+            {WidgetPart::DpsParty, std::move(groupLine)}};
     }
 
     PopupContent DpsPopup(const std::vector<DpsRow>& rows)
     {
-        constexpr int kColumns = 2; // name and DPS
+        constexpr const char* kHeads[] = {"", "Damage", "Share", "DPS"};
+        constexpr int kColumns         = static_cast<int>(std::size(kHeads));
         PopupContent popup;
         popup.title = ListOf(Text("DPS"));
         if (rows.empty()) return popup;
-        PopupRow grid = Grid(kColumns, kColumns * rows.size());
+        PopupRow grid = Grid(kColumns, kColumns * (rows.size() + 1));
+        grid.header   = true;
+        const auto figure = [&](std::string text, Tone tone = Tone::Normal) {
+            PopupCell cell = Cell(Text(std::move(text), tone));
+            cell.align     = Align::Right;
+            grid.cells.push_back(std::move(cell));
+        };
+        grid.cells.push_back(Cell(Text(kHeads[0], Tone::Dim)));
+        for (int c = 1; c < kColumns; ++c)
+            figure(kHeads[c], Tone::Dim);
         for (const DpsRow& row : rows)
         {
             grid.cells.push_back(Cell(Text(row.name)));
-            PopupCell figure = Cell(Text(Figure(row.dps)));
-            figure.align     = Align::Right;
-            grid.cells.push_back(std::move(figure));
+            figure(Figure(row.damage));
+            figure(Figure(row.share * kPercent) + "%");
+            figure(Figure(row.dps));
         }
         popup.sections = ListOf(Section(CardKind::DpsMembers, "", ListOf(std::move(grid))));
         return popup;

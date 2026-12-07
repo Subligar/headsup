@@ -1478,11 +1478,10 @@ namespace
         BarState state;
         FullState()
         {
-            damage.SetFighters({{1, 0, "You"}, {2, 0, "Bo"}});
+            damage.SetFighters({{1, 0, "You"}, {2, 0, "Bo"}}, false);
             damage.Add(100.0, 1, 300);
             damage.Add(101.0, 2, 120);
-            state.damage    = &damage;
-            state.damageNow = 105.0;
+            state.damage = &damage;
             // East Ronfaure's Carrion Worm, one of Bigmouth Billy's placeholders: its popup counts down.
             target.mob      = MobById(17191194);
             target.serverId = 17191194;
@@ -1566,11 +1565,7 @@ namespace
         if (needs.memory) s.memory = full.memory;
         if (needs.cpu) s.cpuPercent = full.cpuPercent;
         if (needs.linuxxi) s.linuxxi = full.linuxxi;
-        if (needs.dps)
-        {
-            s.damage    = full.damage;
-            s.damageNow = full.damageNow;
-        }
+        if (needs.dps) s.damage = full.damage;
         return s;
     }
 
@@ -4228,30 +4223,32 @@ TEST(the_update_widget_shows_a_newer_releases_version_beside_its_icon_and_takes_
     CHECK(HasCopies(BarWidget::Update) && Combines(BarWidget::Update) && Aligns(BarWidget::Update));
 }
 
-TEST(the_dps_widget_shows_your_dps_over_your_partys_with_each_member_in_its_pop_out)
+TEST(the_dps_widget_shows_your_dps_over_your_alliances_with_each_member_in_its_pop_out)
 {
     Settings settings;
     DamageMeter damage;
-    damage.SetFighters({{1, 11, "You"}, {2, 0, "Bo"}});
+    // Cy is in another party of your alliance.
+    damage.SetFighters({{1, 11, "You"}, {2, 0, "Bo"}, {30, 0, "Cy"}}, true);
     damage.Add(0.0, 1, 100);
     damage.Add(5.0, 11, 300); // your pet
     damage.Add(6.0, 2, 200);
+    damage.Add(10.0, 30, 400);
     BarState state;
-    state.damage    = &damage;
-    state.damageNow = 9.0;
+    state.damage = &damage;
     const PanelWidget dps{BarWidget::Dps};
     CHECK(!Content(dps, state, settings).shown); // off on a new install
     settings.Widget(dps).on = true;
     WidgetContent w = Content(dps, state, settings);
-    CHECK_EQ(Joined(w.title), "40 DPS");
-    CHECK_EQ(Joined(w.subtitle), "Party 60");
+    CHECK_EQ(Joined(w.title), "40 DPS"); // 400 over the 10 s clock
+    CHECK_EQ(Joined(w.subtitle), "Alliance 100");
     CHECK(w.hasPopup && w.figures);
-    CHECK(Lines(BarPopupContent(dps, state, settings).sections.at(0)) == std::vector<std::string>{"You40Bo20"});
-    // Each copy by its own seconds and pets.
-    settings.Widget(dps).dpsSeconds = 5;
-    settings.Widget(dps).dpsPets    = false;
+    // Under its column heads, each fighter's damage, share and DPS; You and Cy tie, and You hit first.
+    CHECK(Lines(BarPopupContent(dps, state, settings).sections.at(0)).at(0).ends_with("You40040%40Cy40040%40Bo20020%20"));
+    // Each copy by its own pets and Show Damage.
+    settings.Widget(dps).dpsPets   = false;
+    settings.Widget(dps).dpsDamage = true;
     w = Content(dps, state, settings);
-    CHECK_EQ(Joined(w.title), "0 DPS");
-    CHECK_EQ(Joined(w.subtitle), "Party 40");
+    CHECK_EQ(Joined(w.title), "100 DMG");
+    CHECK_EQ(Joined(w.subtitle), "Alliance 700");
     CHECK(HasCopies(BarWidget::Dps) && Combines(BarWidget::Dps) && Aligns(BarWidget::Dps));
 }
