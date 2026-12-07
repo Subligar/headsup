@@ -137,7 +137,7 @@ namespace
     constexpr const char* kSettingsFile      = "settings.ini";
     constexpr const char* kNewFileSuffix     = ".new";          // after the process id: the file while it is written
     constexpr long kMaxSettingsBytes         = 4 * 1024 * 1024; // past this the file is not HeadsUp's to rewrite
-    constexpr double kLinkshellReadSeconds   = 1.0;             // between two reads of the linkshells you wear
+    constexpr double kFriendReadSeconds      = 1.0;             // between two reads of the game's friend list
     constexpr const char* kSection           = "settings";
     constexpr uint32_t kLockedOn             = 0x01; // ITarget::GetLockedOnFlags
     constexpr int kCaptureFrames             = 120;
@@ -597,8 +597,7 @@ class HeadsUp final : public IPlugin
     headsup::GameState m_GameState;
     std::unordered_set<uint16_t> m_BuffSynced; // you and your party, from the buffs the game keeps, this frame
     std::vector<uint32_t> m_PartyIds;           // server IDs of you, your party and alliance, this frame
-    std::vector<std::string> m_Linkshells;      // the linkshells you wear, as last read
-    std::optional<double> m_LinkshellsReadAt;
+    std::optional<double> m_FriendsReadAt;
     headsup::FriendListReader m_FriendList;
     std::vector<uint32_t> m_Friends; // the characters your friends play, by server id in ascending order
     std::vector<headsup::FriendEntry> m_FriendEntries; // the friend list as last read, for the notices and Friends Included
@@ -4125,25 +4124,6 @@ private:
         return headsup::CasterOf(reading);
     }
 
-    // The names of the linkshells you wear, from their items: Phoenix equips a linkshell from any container.
-    std::vector<std::string> WornLinkshells() const
-    {
-        IInventory* inventory = m_AshitaCore->GetMemoryManager()->GetInventory();
-        std::vector<std::string> names;
-        for (uint32_t container = 0; container < kContainers; ++container)
-        {
-            const uint32_t last = headsup::LastItemSlot(inventory->GetContainerCountMax(container));
-            for (uint32_t slot = headsup::kGilSlot + 1; slot <= last; ++slot)
-            {
-                const Ashita::FFXI::item_t* item = inventory->GetContainerItem(container, slot);
-                if (item == nullptr) continue;
-                std::string name = headsup::WornLinkshellName(item->Flags, item->Extra, sizeof(item->Extra));
-                if (!name.empty()) names.push_back(std::move(name));
-            }
-        }
-        return names;
-    }
-
     // Look Up Players: the players in view, their looks changing, the last answer taken and the next request sent.
     void UpdateLookups(const std::vector<headsup::ActorInput>& inputs, double now)
     {
@@ -4231,9 +4211,9 @@ private:
         IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
         m_SelfIndex     = static_cast<uint16_t>(party->GetMemberTargetIndex(0));
         UpdateParty(party, player);
-        if (!m_LinkshellsReadAt || now - *m_LinkshellsReadAt >= kLinkshellReadSeconds)
+        if (!m_FriendsReadAt || now - *m_FriendsReadAt >= kFriendReadSeconds)
         {
-            // The game's own friend list, read with them: a friend is told by the character the list says they play.
+            // A friend is told by the character the game's own friend list says they play.
             const bool inZone = m_Player.level > 0 && player->GetIsZoning() == 0;
             const uint8_t* slots = inZone ? m_FriendList.Slots() : nullptr;
             m_Friends            = slots != nullptr ? headsup::FriendCharacters(slots) : std::vector<uint32_t>{};
@@ -4243,8 +4223,7 @@ private:
                 for (const headsup::FriendNews& news : m_FriendWatch.Read(party->GetMemberServerId(0), m_FriendEntries, now))
                     if (headsup::NoticeWanted(news, m_Settings, Included())) Notify(news.kind, news.name, false, now, news.aka);
             }
-            m_Linkshells       = WornLinkshells();
-            m_LinkshellsReadAt = now;
+            m_FriendsReadAt = now;
         }
         const uint32_t count = std::min<uint32_t>(entity->GetEntityMapSize(), headsup::kMaxEntities);
         m_Inputs.clear();
@@ -4324,7 +4303,6 @@ private:
                 .claimed        = isMob && headsup::IsClaimed(claim),
                 .party          = isPlayer && headsup::InYourParty(serverId, self, m_PartyIds),
                 .isFriend       = isPlayer && headsup::IsFriend(m_Friends, serverId),
-                .linkshell      = isPlayer && headsup::SharesLinkshell(m_GameState.PlayerCheckOf(serverId), m_Linkshells),
                 .engaged        = state == kEngagedStatus,
                 .untargetable   = m_GameState.Untargetable(index),
                 .calledForHelp  = isMob && m_GameState.CalledForHelp(index),

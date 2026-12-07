@@ -67,12 +67,11 @@ TEST(a_claim_wins_over_the_placeholder_which_wins_over_the_nature)
     CHECK(MobRowOf(Nature::NoData, false, true, false) == Category::Dead);
 }
 
-TEST(a_party_member_outranks_a_friend_who_outranks_a_linkshell_co_member)
+TEST(a_party_member_outranks_a_friend)
 {
-    CHECK(PlayerRowOf(true, true, true) == PlayerRow::PartyMember);
-    CHECK(PlayerRowOf(false, true, true) == PlayerRow::Friend);
-    CHECK(PlayerRowOf(false, false, true) == PlayerRow::LinkshellMember);
-    CHECK(PlayerRowOf(false, false, false) == PlayerRow::Player);
+    CHECK(PlayerRowOf(true, true) == PlayerRow::PartyMember);
+    CHECK(PlayerRowOf(false, true) == PlayerRow::Friend);
+    CHECK(PlayerRowOf(false, false) == PlayerRow::Player);
 }
 
 TEST(the_plate_kind_and_row_follow_the_state)
@@ -207,8 +206,12 @@ TEST(each_condition_holds_for_its_state_alone)
     CHECK(holds(ShowCondition::PartyMember, party) && !holds(ShowCondition::Friend, party));
     party.playerRow = PlayerRow::Friend;
     CHECK(holds(ShowCondition::Friend, party));
-    party.playerRow = PlayerRow::LinkshellMember;
-    CHECK(holds(ShowCondition::LinkshellMember, party));
+    for (const PlayerRow row : {PlayerRow::Player, PlayerRow::PartyMember, PlayerRow::Friend})
+    {
+        party.playerRow = row;
+        CHECK(!holds(ShowCondition::Unused, party));
+    }
+    CHECK(!holds(ShowCondition::Unused, yours));
     CHECK(!holds(ShowCondition::PartyMember, yours)); // a mob is never a party member
 }
 
@@ -238,7 +241,7 @@ TEST(generally_holds_while_the_entity_is_in_none_of_its_kinds_special_states)
     player.kind  = EntityKind::Player;
     player.alive = true;
     CHECK(LineShows(generally, player, false));
-    for (const PlayerRow row : {PlayerRow::PartyMember, PlayerRow::Friend, PlayerRow::LinkshellMember})
+    for (const PlayerRow row : {PlayerRow::PartyMember, PlayerRow::Friend})
     {
         player.playerRow = row;
         CHECK(!LineShows(generally, player, false));

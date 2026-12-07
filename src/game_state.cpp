@@ -2,7 +2,6 @@
 
 #include "zones.h"
 
-#include <algorithm>
 #include <utility>
 
 namespace headsup
@@ -248,10 +247,4 @@ namespace headsup
     }
 
     std::vector<uint16_t> GameState::TakeLookChanges() { return std::exchange(m_LookChanges, {}); }
-
-    bool SharesLinkshell(const PlayerCheck* check, std::span<const std::string> yours)
-    {
-        if (check == nullptr || check->general.linkshell.empty()) return false;
-        return std::ranges::find(yours, check->general.linkshell) != yours.end();
-    }
 }

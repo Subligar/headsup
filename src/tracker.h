@@ -67,7 +67,6 @@ namespace headsup
         PetRow petRow       = PetRow::Others; // a pet's, by its owner
         bool party          = false;
         bool isFriend       = false;
-        bool linkshell      = false;
         bool engaged        = false;
         bool untargetable   = false; // the server says it cannot be targeted, as a Chigoe until it engages
         bool calledForHelp  = false; // a mob whose claimer called for help

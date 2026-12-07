@@ -196,8 +196,7 @@ TEST(unchecking_a_condition_under_always_turns_always_off_and_keeps_the_rest)
 {
     const std::span<const ShowCondition> offered = ConditionsFor(PlateKind::Players);
     const uint32_t all = ConditionBit(ShowCondition::Generally) | ConditionBit(ShowCondition::Targeted) |
-                         ConditionBit(ShowCondition::PartyMember) | ConditionBit(ShowCondition::Friend) |
-                         ConditionBit(ShowCondition::LinkshellMember);
+                         ConditionBit(ShowCondition::PartyMember) | ConditionBit(ShowCondition::Friend);
     LineShow show; // Always, nothing checked under it
     CHECK(ToggleCondition(show, offered, 3)); // the list's fourth row: Party Member
     CHECK(!show.always);

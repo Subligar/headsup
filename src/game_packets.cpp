@@ -28,9 +28,6 @@ namespace headsup
         constexpr uint32_t kInspectGeneralLeast = 0x29; // through the master flags
         constexpr uint8_t kGeneralMode          = 0x01;
         constexpr size_t kLinkshellBytes        = 16;
-        // Phoenix's ItemLockFlg::Linkshell on the item, and where its Exdata::Linkshell keeps the packed name.
-        constexpr uint32_t kWornLinkshellFlags  = 0x13;
-        constexpr size_t kItemLinkshell = 0x09, kItemLinkshellBytes = 15;
         constexpr uint32_t kInspectName = 0x80, kInspectTitle = 0x90, kInspectMessageBytes = 0x94;
         constexpr size_t kNameBytes             = 16;
         constexpr uint32_t kEntityIndex = 0x08, kEntitySends = 0x0A, kEntityFlags = 0x21;
@@ -213,11 +210,5 @@ namespace headsup
         PartyInvite invite{std::string(name, strnlen(name, kNameBytes)), data[kKindAt] == kAllianceKind};
         if (invite.name.empty()) return std::nullopt;
         return invite;
-    }
-
-    std::string WornLinkshellName(uint32_t itemFlags, const uint8_t* extra, size_t extraBytes)
-    {
-        if (extra == nullptr || itemFlags != kWornLinkshellFlags || extraBytes < kItemLinkshell + kItemLinkshellBytes) return {};
-        return LinkshellName(extra + kItemLinkshell, kItemLinkshellBytes);
     }
 }
