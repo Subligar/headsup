@@ -39,8 +39,8 @@ namespace headsup
         void Release();
         // The most Game help's bar can cover while it is on, in back buffer pixels.
         std::optional<BarRect> HelpBarReach() const { return m_HelpReach; }
-        // The top bar's bottom, its under line counted, while it draws; 0 while it does not.
-        float BarBottomNow() const { return m_BarBottom; }
+        // Where the top bar is on the screen, its under line counted, while it draws; empty while it does not.
+        BarRect PanelNow() const { return m_Panel; }
         // Where the open popup's settings go on the screen while it shows them, in back buffer pixels.
         std::optional<BarRect> SettingsBody() const { return m_SettingsBody; }
 
@@ -203,6 +203,8 @@ namespace headsup
         std::array<Divider, kDividerCount> m_Dividers;
         Rml::Element* m_RightCap = nullptr;
         std::optional<float> m_RightCapLeft;
+        Rml::Element* m_PanelBox = nullptr;
+        std::optional<float> m_PanelLeft, m_PanelTop, m_PanelWidth;
         Rml::Element* m_Help = nullptr;
         // What the help bar's markup was made from, with Background.
         std::optional<std::pair<HelpBarParts, bool>> m_HelpDrawn;
@@ -217,6 +219,7 @@ namespace headsup
             std::array<Rml::Element*, kPopupLayers> elements{}; // in each of m_PopupDocuments, made as needed
             bool marked = false; // its markup is the layout's
             std::optional<float> left, top, width, height;
+            std::optional<bool> rises;
             Memo<PopupKey, FittedPopup> layout;
             // The widest it has been since it opened, which it keeps as its text changes with the time; its content's,
             // its settings' (settings) or its preview's beside them (preview), apart.
@@ -233,7 +236,7 @@ namespace headsup
         Memo<FitKey, std::string> m_TitleFit, m_SubtitleFit;
         std::vector<FaceDigit> m_WidestDigits;
         std::optional<BarRect> m_HelpReach;
-        float m_BarBottom = 0.0f;
+        BarRect m_Panel;
         std::optional<BarRect> m_SettingsBody;
     };
 }

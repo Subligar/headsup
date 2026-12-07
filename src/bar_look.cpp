@@ -247,9 +247,25 @@ namespace headsup
 
     float UnderLine(const BarPalette& palette) { return palette.underLine != 0 ? 1.0f : 0.0f; }
     float BarBottom(const BarPalette& palette, const BarMetrics& metrics) { return metrics.height + UnderLine(palette); }
-    float HelpBarTop(const BarPalette& palette, const BarMetrics& metrics)
+    BarRect PanelRect(const Settings& s, float tall, float screenWidth, float screenHeight)
     {
-        return BarBottom(palette, metrics) + std::round(metrics.gap);
+        const float width = std::round(screenWidth * static_cast<float>(s.barWidth) / kMaxBarWidth);
+        const float lowest = std::max(0.0f, screenHeight - tall);
+        const float y      = s.barPosition == BarPosition::Top      ? 0.0f
+                             : s.barPosition == BarPosition::Bottom ? lowest
+                                                                    : std::clamp(static_cast<float>(s.barY), 0.0f, lowest);
+        return BarRect{std::round((screenWidth - width) * static_cast<float>(s.barX) / kMaxBarX), y, width, tall};
+    }
+
+    PanelRoom PanelSide(const BarRect& panel, float screenHeight)
+    {
+        return panel.y + panel.height / 2.0f > screenHeight / 2.0f ? PanelRoom{0.0f, panel.y, true}
+                                                                   : PanelRoom{panel.y + panel.height, screenHeight, false};
+    }
+
+    float HelpBarTop(const BarRect& panel, const BarMetrics& metrics, float screenHeight)
+    {
+        return (PanelSide(panel, screenHeight).up ? 0.0f : panel.y + panel.height) + std::round(metrics.gap);
     }
     float HelpBarLeft(const BarMetrics& metrics) { return std::round(metrics.gap); }
     float HelpBarPad(const BarMetrics& metrics) { return std::round(metrics.gap * kHelpPadShare); }

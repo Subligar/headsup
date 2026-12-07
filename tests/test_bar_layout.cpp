@@ -122,10 +122,10 @@ TEST(hit_tests_popup_placement_and_fitting_text)
     CHECK(WidgetAt(l, 960.0f, 18.0f) == BarWidget::Target);
     CHECK(!WidgetAt(l, 500.0f, 18.0f).has_value());
     const BarRect target = *RectOf(l, BarWidget::Target);
-    const BarRect under  = PlacePopup(target, 36.0f, 400.0f, 300.0f, 1920.0f, 1080.0f, 8.0f, 0.0f);
+    const BarRect under  = PlacePopup(target, PanelRoom{36.0f, 1080.0f}, 400.0f, 300.0f, 1920.0f, 8.0f, 0.0f);
     CHECK(Near(under.x, 760.0f) && Near(under.y, 44.0f) && Near(under.height, 300.0f));
     const BarRect edge =
-        PlacePopup(*RectOf(l, BarWidget::EarthTime), 36.0f, 400.0f, 2000.0f, 1920.0f, 1080.0f, 8.0f, 0.0f);
+        PlacePopup(*RectOf(l, BarWidget::EarthTime), PanelRoom{36.0f, 1080.0f}, 400.0f, 2000.0f, 1920.0f, 8.0f, 0.0f);
     CHECK(Near(edge.x, 1920.0f - 8.0f - 400.0f) && Near(edge.height, 1080.0f - 44.0f - 8.0f));
     auto measure = [](const std::string& s) { return 7.0f * static_cast<float>(s.size()); };
     CHECK(FitText("Goblin Bounty Hunter", 1000.0f, measure) == "Goblin Bounty Hunter");
@@ -231,10 +231,10 @@ TEST(a_dragged_popup_is_kept_by_its_edges_nearest_the_screens_sides_and_grows_aw
     const PopupSpot bottomRight = SpotOf(BarRect{1500.0f, 600.0f, 300.0f, 400.0f}, W, H);
     CHECK(bottomRight == (PopupSpot{120, 80, true, true})); // 1920 - 1800 and 1080 - 1000
     // Placed back at another size, its kept edges stay and it grows away from them.
-    CHECK(PlaceAtSpot(topLeft, 500.0f, 450.0f, W, H, top, 0.0f) == (BarRect{100.0f, 200.0f, 500.0f, 450.0f}));
-    CHECK(PlaceAtSpot(bottomRight, 500.0f, 450.0f, W, H, top, 0.0f) == (BarRect{1300.0f, 550.0f, 500.0f, 450.0f}));
+    CHECK(PlaceAtSpot(topLeft, 500.0f, 450.0f, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{100.0f, 200.0f, 500.0f, 450.0f}));
+    CHECK(PlaceAtSpot(bottomRight, 500.0f, 450.0f, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{1300.0f, 550.0f, 500.0f, 450.0f}));
     // Never off the screen or over the panel.
-    const BarRect big = PlaceAtSpot(topLeft, 1900.0f, 1000.0f, W, H, top, 0.0f);
+    const BarRect big = PlaceAtSpot(topLeft, 1900.0f, 1000.0f, W, H, PanelRoom{top, H}, 0.0f);
     CHECK(big.x >= 0.0f && big.y >= top && big.x + big.width <= W && big.y + big.height <= H);
 }
 
@@ -243,20 +243,20 @@ TEST(a_popup_shows_where_it_is_dragged_else_at_its_kept_spot_else_under_its_widg
     constexpr float W = 1920.0f, H = 1080.0f, top = 40.0f;
     const BarRect under{800.0f, 44.0f, 300.0f, 200.0f};
     CHECK(!PlacedSpot(std::nullopt, std::nullopt));
-    CHECK(PopupAt(under, 200.0f, std::nullopt, W, H, top, 0.0f) == under);
+    CHECK(PopupAt(under, 200.0f, std::nullopt, W, H, PanelRoom{top, H}, 0.0f) == under);
     const PopupSpot kept{120, 80, true, true};
     CHECK(PlacedSpot(std::nullopt, kept) == kept);
-    CHECK(PopupAt(under, 200.0f, kept, W, H, top, 0.0f) == (BarRect{1500.0f, 800.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, kept, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{1500.0f, 800.0f, 300.0f, 200.0f}));
     // Dragged, by its top left, wherever it was kept.
     const std::optional<PopupSpot> dragged = PlacedSpot(BarRect{400.0f, 500.0f, 300.0f, 200.0f}, kept);
     CHECK(dragged == (PopupSpot{400, 500, false, false}));
-    CHECK(PopupAt(under, 200.0f, dragged, W, H, top, 0.0f) == (BarRect{400.0f, 500.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, dragged, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{400.0f, 500.0f, 300.0f, 200.0f}));
     // Open, it stays across where it opened while its widget changes width, on the screen, and grows from there.
-    CHECK(PopupAt(under, 200.0f, std::nullopt, W, H, top, 0.0f, 700.0f) == (BarRect{700.0f, 44.0f, 300.0f, 200.0f}));
-    CHECK(PopupAt(BarRect{800.0f, 44.0f, 500.0f, 200.0f}, 200.0f, std::nullopt, W, H, top, 0.0f, 1600.0f) ==
+    CHECK(PopupAt(under, 200.0f, std::nullopt, W, H, PanelRoom{top, H}, 0.0f, 700.0f) == (BarRect{700.0f, 44.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(BarRect{800.0f, 44.0f, 500.0f, 200.0f}, 200.0f, std::nullopt, W, H, PanelRoom{top, H}, 0.0f, 1600.0f) ==
           (BarRect{1420.0f, 44.0f, 500.0f, 200.0f}));
     // A spot of its own wins over where it opened.
-    CHECK(PopupAt(under, 200.0f, kept, W, H, top, 0.0f, 700.0f) == (BarRect{1500.0f, 800.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, kept, W, H, PanelRoom{top, H}, 0.0f, 700.0f) == (BarRect{1500.0f, 800.0f, 300.0f, 200.0f}));
 }
 
 // The card "Pop-out repositioning bugs": dragged low, a pop-out was laid out for the room under it, its cards flowed
@@ -269,7 +269,7 @@ TEST(a_placed_popup_keeps_its_size_wherever_it_goes_on_the_screen_and_under_the_
         for (float x = -300.0f; x <= W + 300.0f; x += 150.0f)
             for (float y = -300.0f; y <= H + 300.0f; y += 150.0f)
             {
-                const BarRect at = PopupAt(under, under.height, PlacedSpot(BarRect{x, y, under.width, under.height}, std::nullopt), W, H, top, 0.0f);
+                const BarRect at = PopupAt(under, under.height, PlacedSpot(BarRect{x, y, under.width, under.height}, std::nullopt), W, H, PanelRoom{top, H}, 0.0f);
                 CHECK(Near(at.width, under.width) && Near(at.height, under.height));
                 CHECK(at.x >= 0.0f && at.x + at.width <= W && at.y >= top && at.y + at.height <= H);
                 // Where it fits, it is where it was put.
@@ -285,32 +285,32 @@ TEST(a_popup_kept_near_an_edge_is_pushed_in_while_too_big_and_opens_at_its_spot_
     constexpr float W = 1920.0f, H = 1080.0f, top = 40.0f;
     const BarRect under{900.0f, 46.0f, 300.0f, 200.0f};
     const PopupSpot nearRight{1700, 300, false, false}, nearBottom{100, 900, false, false};
-    CHECK(PopupAt(under, 200.0f, nearRight, W, H, top, 0.0f) == (BarRect{1620.0f, 300.0f, 300.0f, 200.0f}));
-    CHECK(PopupAt(BarRect{900.0f, 46.0f, 150.0f, 200.0f}, 200.0f, nearRight, W, H, top, 0.0f) == (BarRect{1700.0f, 300.0f, 150.0f, 200.0f}));
-    CHECK(PopupAt(under, 200.0f, nearBottom, W, H, top, 0.0f) == (BarRect{100.0f, 880.0f, 300.0f, 200.0f}));
-    CHECK(PopupAt(under, 100.0f, nearBottom, W, H, top, 0.0f) == (BarRect{100.0f, 900.0f, 300.0f, 100.0f}));
+    CHECK(PopupAt(under, 200.0f, nearRight, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{1620.0f, 300.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(BarRect{900.0f, 46.0f, 150.0f, 200.0f}, 200.0f, nearRight, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{1700.0f, 300.0f, 150.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, nearBottom, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{100.0f, 880.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 100.0f, nearBottom, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{100.0f, 900.0f, 300.0f, 100.0f}));
     // Kept from the right, it is pushed off the left edge the same way.
     const PopupSpot nearLeft{1700, 300, true, false};
-    CHECK(PopupAt(under, 200.0f, nearLeft, W, H, top, 0.0f) == (BarRect{0.0f, 300.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, nearLeft, W, H, PanelRoom{top, H}, 0.0f) == (BarRect{0.0f, 300.0f, 300.0f, 200.0f}));
     // Kept above the panel's bottom, it shows under it.
-    CHECK(PopupAt(under, 200.0f, PopupSpot{100, 0, false, false}, W, H, top, 0.0f).y == top);
+    CHECK(PopupAt(under, 200.0f, PopupSpot{100, 0, false, false}, W, H, PanelRoom{top, H}, 0.0f).y == top);
 }
 
 // The card: on Ornate a popup has a ring drawn outside its box, which a popup pushed to the screen's left or right
 // edge left a few pixels off the screen.
 TEST(a_popup_pushed_onto_the_screen_keeps_its_ring_on_it_too)
 {
-    constexpr float W = 1920.0f, H = 1080.0f, ring = 6.0f, top = 40.0f + ring;
+    constexpr float W = 1920.0f, H = 1080.0f, ring = 6.0f, edge = 40.0f, top = edge + ring;
     const BarRect under{900.0f, 46.0f, 300.0f, 200.0f};
     const PopupSpot pastLeft{-50, 300, false, false}, pastRight{-50, 300, true, false}, pastBottom{100, -50, false, true};
-    CHECK(PopupAt(under, 200.0f, pastLeft, W, H, top, ring) == (BarRect{ring, 300.0f, 300.0f, 200.0f}));
-    CHECK(PopupAt(under, 200.0f, pastRight, W, H, top, ring) == (BarRect{W - ring - 300.0f, 300.0f, 300.0f, 200.0f}));
-    CHECK(PopupAt(under, 200.0f, pastBottom, W, H, top, ring) == (BarRect{100.0f, H - ring - 200.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, pastLeft, W, H, PanelRoom{edge, H}, ring) == (BarRect{ring, 300.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, pastRight, W, H, PanelRoom{edge, H}, ring) == (BarRect{W - ring - 300.0f, 300.0f, 300.0f, 200.0f}));
+    CHECK(PopupAt(under, 200.0f, pastBottom, W, H, PanelRoom{edge, H}, ring) == (BarRect{100.0f, H - ring - 200.0f, 300.0f, 200.0f}));
     // One too big for the screen is cut to it, ring and all.
-    const BarRect big = PlaceAtSpot(PopupSpot{0, 0, false, false}, W, H, W, H, top, ring);
+    const BarRect big = PlaceAtSpot(PopupSpot{0, 0, false, false}, W, H, W, H, PanelRoom{edge, H}, ring);
     CHECK(big == (BarRect{ring, top, W - 2.0f * ring, H - ring - top}));
     // Open under its widget where it opened, as its widget grows.
-    CHECK(PopupAt(BarRect{800.0f, 46.0f, 500.0f, 200.0f}, 200.0f, std::nullopt, W, H, top, ring, 1600.0f).x == W - ring - 500.0f);
+    CHECK(PopupAt(BarRect{800.0f, 46.0f, 500.0f, 200.0f}, 200.0f, std::nullopt, W, H, PanelRoom{edge, H}, ring, 1600.0f).x == W - ring - 500.0f);
 }
 
 TEST(a_pinned_popup_drags_by_its_title_row_and_tells_where_it_was_left)
@@ -890,16 +890,16 @@ TEST(a_popup_and_its_outer_ring_keep_the_gap_from_the_screen_and_the_bar)
     const float gap = 6.0f, ring = 3.0f, bar = 37.0f, screenW = 1280.0f, screenH = 720.0f;
     for (const float widgetX : {0.0f, 400.0f, 1250.0f})
     {
-        const BarRect p = PlacePopup(BarRect{widgetX, 3.0f, 30.0f, 29.0f}, bar, 300.0f, 2000.0f, screenW, screenH, gap,
+        const BarRect p = PlacePopup(BarRect{widgetX, 3.0f, 30.0f, 29.0f}, PanelRoom{bar, screenH}, 300.0f, 2000.0f, screenW, gap,
                                      ring);
         CHECK(p.x - ring >= gap - 0.01f && p.x + p.width + ring <= screenW - gap + 0.01f);
         CHECK(p.y - ring >= bar + gap - 0.01f && p.y + p.height + ring <= screenH - gap + 0.01f);
         // Cut to the room there is, which a popup can be laid out for beforehand.
-        CHECK(Near(p.height, PopupRoom(bar, screenH, gap, ring)));
+        CHECK(Near(p.height, PopupRoom(PanelRoom{bar, screenH}, gap, ring)));
         CHECK(Near(p.y + p.height + ring, screenH - gap));
     }
     // A screen too small for it still gives a popup no negative size.
-    const BarRect tiny = PlacePopup(BarRect{0.0f, 0.0f, 10.0f, 10.0f}, 30.0f, 300.0f, 200.0f, 200.0f, 35.0f, gap, ring);
+    const BarRect tiny = PlacePopup(BarRect{0.0f, 0.0f, 10.0f, 10.0f}, PanelRoom{30.0f, 35.0f}, 300.0f, 200.0f, 200.0f, gap, ring);
     CHECK(tiny.height >= 0.0f && tiny.width >= 0.0f);
 }
 
@@ -1146,7 +1146,7 @@ namespace
         }
         void Frame()
         {
-            shown = PopupAt(under, under.height, PlacedSpot(c.input.DraggedPopup(BarWidget::Target), spot), W, H, kPanelBottom, 0.0f);
+            shown = PopupAt(under, under.height, PlacedSpot(c.input.DraggedPopup(BarWidget::Target), spot), W, H, PanelRoom{kPanelBottom, H}, 0.0f);
             SetPopup(c.input, shown, {}, {}, {}, {}, BarRect{shown.x, shown.y, shown.width, kTitleRow});
             if (const auto moved = c.input.TakeMoved()) spot = SpotOf(moved->second, W, H);
         }
@@ -1981,4 +1981,62 @@ TEST(neighbours_are_the_widget_spacing_apart_and_a_separator_between_them_adds_i
         CHECK(Near(dw.x - (dz.x + dz.width), kSpacing + diamond));
         CHECK(d.dividers.size() == 2 && Near(d.dividers[0], (dz.x + dz.width + dw.x) / 2.0f));
     }
+}
+
+TEST(over_a_panel_in_the_screens_lower_half_a_popup_opens_upward_a_gap_above_it_and_cut_to_the_room)
+{
+    const BarRect widget{900.0f, 1038.0f, 120.0f, 36.0f};
+    const PanelRoom over{0.0f, 1034.0f, true};
+    const BarRect popup = PlacePopup(widget, over, 400.0f, 300.0f, 1920.0f, 4.0f, 0.0f);
+    CHECK(Near(popup.y, 1034.0f - 4.0f - 300.0f) && Near(popup.height, 300.0f));
+    const BarRect tall = PlacePopup(widget, over, 400.0f, 2000.0f, 1920.0f, 4.0f, 0.0f);
+    CHECK(Near(tall.height, 1034.0f - 8.0f) && Near(tall.y, 4.0f));
+    CHECK(Near(PopupRoom(over, 4.0f, 0.0f), 1026.0f));
+}
+
+TEST(a_dragged_popup_keeps_to_the_room_on_the_panels_side_above_it_as_below_it)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, ring = 6.0f;
+    const PanelRoom over{0.0f, 1034.0f, true};
+    // Left low, it is held over the panel; left above the screen, on it.
+    CHECK(PlaceAtSpot(PopupSpot{100, 900, false, false}, 300.0f, 200.0f, W, H, over, 0.0f).y == 834.0f);
+    CHECK(PlaceAtSpot(PopupSpot{100, -50, false, false}, 300.0f, 200.0f, W, H, over, ring).y == ring);
+    CHECK(PlaceAtSpot(PopupSpot{100, 900, false, false}, 300.0f, 200.0f, W, H, over, ring).y == 1034.0f - ring - 200.0f);
+    // Kept from the screen's bottom, under a panel at the top, it stays where it was left.
+    CHECK(PlaceAtSpot(PopupSpot{100, 80, false, true}, 300.0f, 200.0f, W, H, PanelRoom{40.0f, H}, 0.0f).y == 800.0f);
+}
+
+TEST(a_narrow_panel_takes_clicks_only_where_it_is_drawn)
+{
+    // Half the screen wide at the right end: laid out in its own width, moved to x 960.
+    const BarLayout local = Layout(960.0f, kPills, BarShape::Pills, Widths(100, 0, 120, 200, 90, 60, 50), 0.0f);
+    const BarLayout l     = MovedTo(local, 960.0f, 0.0f);
+    const BarRect target  = *RectOf(local, BarWidget::Target);
+    CHECK(RectOf(l, BarWidget::Target)->x == target.x + 960.0f);
+    std::array<bool, kPanelSlots> popups{};
+    BarInput input;
+    input.Frame(l, popups);
+    CHECK(input.Over(target.x + 960.0f + 5.0f, 18.0f) && input.Over(1000.0f, 2.0f));
+    CHECK(!input.Over(100.0f, 18.0f));
+    CHECK(WidgetAt(l, target.x + 960.0f + 5.0f, 18.0f) == BarWidget::Target);
+}
+
+TEST(the_hover_holds_across_the_gap_up_to_a_popup_over_a_panel_at_the_bottom)
+{
+    const BarLayout l = MovedTo(Layout(1920.0f, kPills, BarShape::Pills, Widths(100, 0, 120, 200, 90, 60, 50), 0.0f),
+        0.0f, 1044.0f);
+    std::array<bool, kPanelSlots> popups{};
+    popups[SlotOf(BarWidget::Target)] = true;
+    BarInput input;
+    input.Frame(l, popups);
+    input.Move(960.0f, 1044.0f + 18.0f);
+    CHECK(input.Open() == BarWidget::Target);
+    SetPopup(input, BarRect{760.0f, 740.0f, 400.0f, 300.0f}); // its bottom 4 px over the panel
+    for (const float y : {1046.0f, 1043.0f, 1041.0f, 1000.0f})
+    {
+        input.Move(960.0f, y);
+        CHECK(input.Open() == BarWidget::Target);
+    }
+    input.Move(500.0f, 1042.0f); // beside the popup's column, on no widget
+    CHECK(!input.Open().has_value());
 }

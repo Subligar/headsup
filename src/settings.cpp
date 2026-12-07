@@ -132,6 +132,9 @@ namespace headsup
             {"noticeDown", &Settings::noticeDown, kFishBarUnplaced, kCasePlaceWhole},
             {"friendNoticeVolume", &Settings::friendNoticeVolume, 0, kMaxNoticeVolume, kPercentStep},
             {"partyNoticeVolume", &Settings::partyNoticeVolume, 0, kMaxNoticeVolume, kPercentStep},
+            {"barY", &Settings::barY, 0, kMaxBarY},
+            {"barWidth", &Settings::barWidth, kMinBarWidth, kMaxBarWidth},
+            {"barX", &Settings::barX, 0, kMaxBarX},
             {"helpBarX", &Settings::helpBarX, -kMaxHelpBarOffset, kMaxHelpBarOffset},
             {"helpBarY", &Settings::helpBarY, -kMaxHelpBarOffset, kMaxHelpBarOffset}};
 
@@ -408,6 +411,8 @@ namespace headsup
         constexpr const char* kNoticeAnchorKey                  = "noticeAnchor";
         constexpr const char* kNoticeAlignKey                   = "noticeAlign";
         constexpr const char* kNoticeEdgeKey                    = "noticeEdge";
+        constexpr const char* kBarPositionKey                   = "barPosition";
+        const char* const kBarPositionNames[kBarPositionCount]  = {"top", "bottom", "custom"};
         const char* const kNoticeEdgeNames[kNoticeEdgeCount]    = {"top", "bottom"};
         constexpr const char* kInvitePlaceKey                   = "partyNoticePlace";
         const char* const kInvitePlaceNames[kInvitePlaceCount]  = {"auto", "top", "bottom"};
@@ -1239,6 +1244,9 @@ namespace headsup
         return s.enabled && s.showBar;
     }
 
+    bool ShiftsWindows(const Settings& s) { return s.shiftVanillaUi && s.barPosition != BarPosition::Custom; }
+    bool ShiftsTopWindows(const Settings& s) { return s.shiftVanillaUi && s.barPosition == BarPosition::Top; }
+
     bool BarRuns(const Settings& s, uint8_t loginStatus)
     {
         return BarOn(s) && loginStatus == kLoginInGame;
@@ -1526,6 +1534,7 @@ namespace headsup
         if (static_cast<int>(s.noticeAnchor) >= kHelpAnchorCount) s.noticeAnchor = d.noticeAnchor;
         if (static_cast<int>(s.noticeAlign) >= kHelpAnchorCount) s.noticeAlign = d.noticeAlign;
         if (static_cast<int>(s.noticeEdge) >= kNoticeEdgeCount) s.noticeEdge = d.noticeEdge;
+        if (static_cast<int>(s.barPosition) >= kBarPositionCount) s.barPosition = d.barPosition;
         if (static_cast<int>(s.partyNoticePlace) >= kInvitePlaceCount) s.partyNoticePlace = d.partyNoticePlace;
         if (static_cast<int>(s.noticeFit) >= kNoticeFitCount) s.noticeFit = d.noticeFit;
         if (static_cast<int>(s.noticeStyle) >= kNoticeStyleCount) s.noticeStyle = d.noticeStyle;
@@ -2092,6 +2101,8 @@ namespace headsup
                 store.GetString(kNoticeAlignKey, ""), static_cast<int>(s.noticeAlign)));
             s.noticeEdge = static_cast<NoticeEdge>(NameIndex(kNoticeEdgeNames, kNoticeEdgeCount,
                 store.GetString(kNoticeEdgeKey, ""), static_cast<int>(s.noticeEdge)));
+            s.barPosition = static_cast<BarPosition>(NameIndex(kBarPositionNames, kBarPositionCount,
+                store.GetString(kBarPositionKey, ""), static_cast<int>(s.barPosition)));
             s.partyNoticePlace = static_cast<InvitePlace>(NameIndex(kInvitePlaceNames, kInvitePlaceCount,
                 store.GetString(kInvitePlaceKey, ""), static_cast<int>(s.partyNoticePlace)));
             s.noticeFit = static_cast<NoticeFit>(NameIndex(kNoticeFitNames, kNoticeFitCount,
@@ -2219,6 +2230,7 @@ namespace headsup
         store.Set(kNoticeAnchorKey, kHelpAnchorNames[static_cast<int>(s.noticeAnchor)]);
         store.Set(kNoticeAlignKey, kHelpAnchorNames[static_cast<int>(s.noticeAlign)]);
         store.Set(kNoticeEdgeKey, kNoticeEdgeNames[static_cast<int>(s.noticeEdge)]);
+        store.Set(kBarPositionKey, kBarPositionNames[static_cast<int>(s.barPosition)]);
         store.Set(kInvitePlaceKey, kInvitePlaceNames[static_cast<int>(s.partyNoticePlace)]);
         store.Set(kNoticeFitKey, kNoticeFitNames[static_cast<int>(s.noticeFit)]);
         store.Set(kNoticeStyleKey, kNoticeStyleNames[static_cast<int>(s.noticeStyle)]);

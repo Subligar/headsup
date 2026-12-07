@@ -3029,3 +3029,51 @@ TEST(a_bars_padding_fades_until_its_position_takes_the_bars_out_of_their_line)
     CHECK(w.Pass({{kPadding, kChangeEvent, "12"}}).changed);
     CHECK_EQ(bars.padding, 12);
 }
+
+TEST(the_panels_position_shows_its_height_only_at_custom_and_hides_shift_vanilla_ui_there)
+{
+    Window w;
+    w.state.page = Page::TopPanel;
+    const std::string card = "toppanel-top-panel", position = card + "-panel-position";
+    const auto shows = [&](const Form& form, const std::string& id) {
+        return Has(Block(form, card.c_str())->rml, ("id=\"" + card + "-" + id + "\"").c_str());
+    };
+    const Form top = w.Pass();
+    CHECK(!shows(top, "vertical-position") && shows(top, "shift-vanilla-ui"));
+    w.Pass({{position, kClickEvent, ""}});
+    CHECK(w.Pass({{position + "-o-2", kClickEvent, ""}}).changed);
+    CHECK(w.settings.barPosition == BarPosition::Custom);
+    const Form custom = w.Pass();
+    CHECK(shows(custom, "vertical-position") && !shows(custom, "shift-vanilla-ui"));
+    CHECK(w.Pass({{card + "-vertical-position", kCommitEvent, "300"}}).changed);
+    CHECK_EQ(w.settings.barY, 300);
+    w.Pass({{position, kClickEvent, ""}});
+    w.Pass({{position + "-o-0", kClickEvent, ""}});
+    CHECK(w.settings.barPosition == BarPosition::Top && w.settings.shiftVanillaUi);
+    CHECK(shows(w.Pass(), "shift-vanilla-ui"));
+}
+
+TEST(the_panels_place_along_its_edge_fades_while_it_is_the_screens_width)
+{
+    Window w;
+    w.state.page = Page::TopPanel;
+    const char* across = "toppanel-top-panel-horizontal-position-label-row";
+    CHECK(ClassOn(w.Pass(), across, kOffClass));
+    w.settings.barWidth = 50;
+    CHECK(!ClassOn(w.Pass(), across, kOffClass));
+}
+
+TEST(the_window_groups_and_auto_adjust_are_for_a_panel_at_the_top_and_fade_at_the_bottom)
+{
+    Window w;
+    w.state.page = Page::VanillaUi;
+    const char* startsAt = "vanillaui-window-groups-starts-at";
+    CHECK(!ClassOn(w.Pass(), startsAt, kOffClass));
+    w.settings.barPosition = BarPosition::Bottom;
+    CHECK(ClassOn(w.Pass(), startsAt, kOffClass));
+    w.readings.windowsBand = 80;
+    w.readings.barBand     = 50;
+    const Settings before  = w.settings;
+    w.Pass({{"vanillaui-base-game-ui-auto-adjust", kClickEvent, ""}});
+    CHECK(w.settings == before);
+}

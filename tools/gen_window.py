@@ -198,6 +198,7 @@ PIECES = Pieces(
         'theme': Setting(words={'built-in': True, 'custom': True, 'copy': True, 'copy-again': True, 'delete': True, 'rename': True}), 'window-type': Setting(), 'widget-background': Setting(), 'show-separator': Setting(options=4), 'title-font': Setting(), 'text-font': Setting(),
         'height': Setting(), 'font-ratio': Setting(), 'line-separation': Setting(), 'icon-scale': Setting(), 'widget-spacing': Setting(), 'panel-rounding': Setting(), 'widget-padding': Setting(), 'corner-rounding': Setting(), 'text-scale': Setting(), 'popup-width': Setting(), 'popup-height': Setting(), 'popup-rounding': Setting(), 'section-rounding': Setting(),
         'hide-readout': Setting(), 'hide-chat-expanded': Setting(), 'shift-vanilla-ui': Setting(),
+        'panel-position': Setting(options=3), 'vertical-position': Setting(), 'panel-width': Setting(), 'horizontal-position': Setting(),
         'background-style': Setting(options=3),
         'separator-style': Setting(options=5, nameless=frozenset({1, 2, 3})), 'theme-background': Setting(),
         'theme-top': Setting(), 'theme-middle': Setting(), 'theme-bottom': Setting(), 'background-opacity': Setting(),

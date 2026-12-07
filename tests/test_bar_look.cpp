@@ -449,3 +449,54 @@ TEST(the_panels_fonts_are_the_players_where_they_load_and_the_themes_where_they_
     const PanelFonts none = PanelFontsOf(s, shape, [](const std::string&) { return false; });
     CHECK_EQ(std::string(none.text), kDetailFont);
 }
+
+TEST(the_panel_sits_at_the_top_the_bottom_or_its_own_height_held_on_the_screen)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, tall = 46.0f;
+    Settings s;
+    CHECK(PanelRect(s, tall, W, H) == (BarRect{0.0f, 0.0f, W, tall}));
+    s.barPosition = BarPosition::Bottom;
+    CHECK(PanelRect(s, tall, W, H) == (BarRect{0.0f, 1034.0f, W, tall})); // 1080 - 46
+    s.barPosition = BarPosition::Custom;
+    s.barY        = 500;
+    CHECK(PanelRect(s, tall, W, H).y == 500.0f);
+    s.barY = 5000;
+    CHECK(PanelRect(s, tall, W, H).y == 1034.0f);
+}
+
+TEST(a_narrow_panel_sits_along_its_edge_by_its_share_of_the_room_it_leaves)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, tall = 46.0f;
+    Settings s;
+    s.barWidth = 50;
+    CHECK(PanelRect(s, tall, W, H) == (BarRect{480.0f, 0.0f, 960.0f, tall}));
+    s.barX = 0;
+    CHECK(PanelRect(s, tall, W, H).x == 0.0f);
+    s.barX = 100;
+    CHECK(PanelRect(s, tall, W, H).x == 960.0f);
+    s.barPosition = BarPosition::Bottom;
+    CHECK(PanelRect(s, tall, W, H) == (BarRect{960.0f, 1034.0f, 960.0f, tall}));
+    s.barWidth = 100;
+    CHECK(PanelRect(s, tall, W, H).x == 0.0f);
+}
+
+TEST(popups_open_under_a_panel_in_the_screens_upper_half_and_over_one_in_its_lower_half)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, tall = 46.0f;
+    CHECK(PanelSide(BarRect{0.0f, 0.0f, W, tall}, H) == (PanelRoom{tall, H, false}));
+    CHECK(PanelSide(BarRect{0.0f, 1034.0f, W, tall}, H) == (PanelRoom{0.0f, 1034.0f, true}));
+    // Its middle at 539 and 541 against the screen's 540.
+    CHECK(PanelSide(BarRect{0.0f, 516.0f, W, tall}, H) == (PanelRoom{562.0f, H, false}));
+    CHECK(PanelSide(BarRect{0.0f, 518.0f, W, tall}, H) == (PanelRoom{0.0f, 518.0f, true}));
+}
+
+TEST(the_help_bar_sits_a_gap_under_a_panel_that_opens_down_and_at_the_screens_top_else)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, tall = 46.0f;
+    BarMetrics m{};
+    m.gap = 4.0f;
+    CHECK(HelpBarTop(BarRect{0.0f, 0.0f, W, tall}, m, H) == 50.0f);
+    CHECK(HelpBarTop(BarRect{0.0f, 1034.0f, W, tall}, m, H) == 4.0f);
+    CHECK(HelpBarTop(BarRect{0.0f, 200.0f, W, tall}, m, H) == 250.0f);
+    CHECK(HelpBarTop(BarRect{0.0f, 800.0f, W, tall}, m, H) == 4.0f);
+}
