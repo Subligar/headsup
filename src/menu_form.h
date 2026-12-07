@@ -35,10 +35,11 @@ namespace headsup
         // In the game's menu pixels: the line the game's windows went under last frame, and the panel's own lowest
         // reach without its help line; 0 while the panel is off.
         int windowsBand = 0, barBand = 0;
+        int menuRight = 0, menuBottom = 0; // the game's menu resolution, where its windows are placed
         Nation nation = Nation::None; // yours, once known
         int screenWidth = 0, screenHeight = 0; // the overlay's pixels, where the fishing bar goes; 0 before it runs
         const std::vector<std::string>* seenWindows = nullptr; // the game's windows seen under Game help's bar
-        const std::vector<WindowPlace>* windowPlaces = nullptr; // where each window seen last stood
+        const std::vector<WindowStand>* windowPlaces = nullptr; // where each window seen last stood
         const std::vector<std::string>* cursorFiles = nullptr; // the cursors folder's files, without their extensions
         const std::vector<std::string>* themeFiles  = nullptr; // the themes folder's, the same way
         const GameSkinLook* skin = nullptr; // the game's window art of the Window Type in use, once it is read

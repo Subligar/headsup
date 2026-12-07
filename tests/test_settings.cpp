@@ -942,7 +942,8 @@ TEST(the_window_placement_saves_and_loads_back_its_switches_places_and_each_mode
     s.shiftVanillaUi = false;
     s.placedUnder    = {30, 70};
     s.hiddenWindows  = {"statcom", "inventor"};
-    s.pinnedWindows  = {WindowPlace{"equip", 100, 200}};
+    s.pinnedWindows  = {WindowPlace{"equip", 100, 200}, WindowPlace{"partywin", 1904, 1064, WindowAnchor::Auto},
+         WindowPlace{"logwindo", 16, 1064, WindowAnchor::BottomLeft}};
     s.viewShifts[static_cast<int>(HelpMode::On)]  = {ViewShift{std::string(first), 20}};
     s.viewShifts[static_cast<int>(HelpMode::Off)] = {
         ViewShift{std::string(second), -6}, ViewShift{std::string(first), 3}};
@@ -955,6 +956,10 @@ TEST(the_window_placement_saves_and_loads_back_its_switches_places_and_each_mode
     const std::vector<ViewShift> clamped = {{std::string(first), kMaxWindowOffset}};
     CHECK(read.viewShifts[static_cast<int>(HelpMode::On)] == clamped);
     CHECK_EQ(read.placedUnder[static_cast<int>(HelpMode::Off)], kMaxWindowOffset);
+    // Places saved before anchors stay on their pixel: held by their top left, as then.
+    file.values["pinnedWindows"] = "equip:100,200 partywin:1792,1030";
+    CHECK((LoadSettings(file).pinnedWindows == std::vector<WindowPlace>{{"equip", 100, 200, WindowAnchor::TopLeft},
+                                                   {"partywin", 1792, 1030, WindowAnchor::TopLeft}}));
 }
 
 TEST(the_game_menus_places_save_and_load_back_and_a_broken_or_repeated_one_goes)

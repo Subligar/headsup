@@ -987,24 +987,36 @@ namespace headsup
         return field;
     }
 
+    namespace
+    {
+        // A place's anchor as saved, in WindowAnchor's order; Top Left is saved as no anchor.
+        constexpr std::array<std::string_view, kWindowAnchorCount> kWindowAnchorNames = {"auto", "top-left",
+            "top-middle", "top-right", "right", "bottom-right", "bottom-middle", "bottom-left", "left"};
+        // Each anchor's point in halves of the window's width and height from its top left.
+        constexpr std::array<std::pair<int, int>, kWindowAnchorCount> kAnchorHalves = {
+            {{0, 0}, {0, 0}, {1, 0}, {2, 0}, {2, 1}, {2, 2}, {1, 2}, {0, 2}, {0, 1}}};
+    }
+
     std::vector<WindowPlace> PlacesFrom(std::string_view text, bool (*named)(std::string_view name), int low, int high)
     {
         std::vector<WindowPlace> places;
         while (!text.empty() && places.size() < kMaxWindowKeys)
         {
-            const std::string_view entry = NextField(text, ' ');
-            const size_t colon = entry.find(':'), comma = entry.find(',', colon == std::string_view::npos ? 0 : colon);
-            if (colon == std::string_view::npos || comma == std::string_view::npos) continue;
-            const std::string_view name = entry.substr(0, colon);
+            std::string_view entry      = NextField(text, ' ');
+            const std::string_view name = NextField(entry, ':');
+            const std::string_view xs = NextField(entry, ','), ys = NextField(entry, ',');
             int x = 0, y = 0;
             const auto number = [](std::string_view digits, int& out) {
                 const auto [end, problem] = std::from_chars(digits.data(), digits.data() + digits.size(), out);
-                return problem == std::errc{} && end == digits.data() + digits.size();
+                return !digits.empty() && problem == std::errc{} && end == digits.data() + digits.size();
             };
-            if (!named(name) || !number(entry.substr(colon + 1, comma - colon - 1), x) || !number(entry.substr(comma + 1), y) ||
+            const bool anchored = entry.data() > ys.data() + ys.size();
+            const auto anchor   = std::ranges::find(kWindowAnchorNames, entry);
+            if (!named(name) || !number(xs, x) || !number(ys, y) || (anchored && anchor == kWindowAnchorNames.end()) ||
                 std::ranges::any_of(places, [&](const WindowPlace& p) { return p.name == name; }))
                 continue;
-            places.push_back(WindowPlace{std::string(name), std::clamp(x, low, high), std::clamp(y, low, high)});
+            places.push_back(WindowPlace{std::string(name), std::clamp(x, low, high), std::clamp(y, low, high),
+                anchored ? static_cast<WindowAnchor>(anchor - kWindowAnchorNames.begin()) : WindowAnchor::TopLeft});
         }
         return places;
     }
@@ -1014,15 +1026,40 @@ namespace headsup
         return PlacesFrom(text, [](std::string_view name) {
             const std::optional<WindowKey> key = KeyFromShortName(name);
             return key && MovableWindow(*key);
-        }, 0, kMaxWindowOffset);
+        }, 0, kMaxWindowPlace);
     }
 
     std::string WindowPlaceText(const std::vector<WindowPlace>& places)
     {
         std::string text;
         for (const WindowPlace& p : places)
+        {
             text += (text.empty() ? "" : " ") + p.name + ":" + std::to_string(p.x) + "," + std::to_string(p.y);
+            if (p.anchor != WindowAnchor::TopLeft) (text += ",") += kWindowAnchorNames[static_cast<size_t>(p.anchor)];
+        }
         return text;
+    }
+
+    WindowAnchor AutoAnchor(WindowSpot point, int screenRight, int screenBottom)
+    {
+        const bool left = OnLeftSide(point.left, screenRight);
+        if (HangsFromTop(point.top, screenBottom)) return left ? WindowAnchor::TopLeft : WindowAnchor::TopRight;
+        return left ? WindowAnchor::BottomLeft : WindowAnchor::BottomRight;
+    }
+
+    WindowSpot CornerOf(WindowAnchor anchor, WindowSpot point, int width, int height, int screenRight, int screenBottom)
+    {
+        if (anchor == WindowAnchor::Auto) anchor = AutoAnchor(point, screenRight, screenBottom);
+        const auto [across, down] = kAnchorHalves[static_cast<size_t>(anchor)];
+        return WindowSpot{point.left - width * across / 2, point.top - height * down / 2};
+    }
+
+    WindowSpot PointOf(WindowAnchor anchor, WindowSpot corner, int width, int height, int screenRight, int screenBottom)
+    {
+        if (anchor == WindowAnchor::Auto)
+            anchor = AutoAnchor(WindowSpot{corner.left + width / 2, corner.top + height / 2}, screenRight, screenBottom);
+        const auto [across, down] = kAnchorHalves[static_cast<size_t>(anchor)];
+        return WindowSpot{corner.left + width * across / 2, corner.top + height * down / 2};
     }
 
     std::vector<std::string> HiddenWindowsFrom(std::string_view text)

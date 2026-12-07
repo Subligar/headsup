@@ -8,7 +8,7 @@ namespace headsup
     constexpr float kCardTitleScale = 1.12f;
     constexpr float kWindowWidth    = 50.0f;
     constexpr float kWindowHeight   = 36.0f;
-    constexpr float kMinWindowWidth  = 42.0f; // a row of two mode dropdowns and a few letters of its label
+    constexpr float kMinWindowWidth  = 50.0f; // a game window's row on Vanilla UI: Keep, X, Y, Anchor
     constexpr float kMinWindowHeight = 16.0f;
     constexpr float kWindowKeptOn    = 0.2f; // a share of each side: dragged off the screen, this much stays on
     constexpr float kGutter         = 1.0f;  // around the window's parts and between cards
@@ -34,6 +34,7 @@ namespace headsup
     constexpr float kNumberWidth    = 4.2f;  // a number to type
     constexpr float kNumberName     = 1.1f;  // the X or Y before it
     constexpr float kFilterWidth    = 12.0f;
+    constexpr float kAnchorWidth    = 8.4f;  // a window's anchor: Bottom Middle
     constexpr float kChipHeight     = 1.9f;
     constexpr float kChipDot        = 0.5f;
     constexpr float kTickBox        = 0.9f; // the box before a row of a list of checks
