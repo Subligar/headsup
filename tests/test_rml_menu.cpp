@@ -1720,6 +1720,7 @@ TEST(a_setting_of_something_switched_off_is_not_shown)
     CHECK(!window.Shows(least + "-label-row")); // its row with it, label and all
     CHECK(window.Click("entities-nameplates-scale-with-distance"));
     CHECK(window.Shows(least));
+    window.settings.cursorStyle = CursorStyle::Feather;
     window.Page("targetcursor");
     CHECK(window.Shows(cursor));
     window.Click("targetcursor-target-cursor-cursor-style");

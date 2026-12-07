@@ -1405,7 +1405,7 @@ namespace headsup
         return kNoSound;
     }
 
-    int DefaultCursorWidth() { return NaturalCursorWidth(kDefaultCursorStyle, kDefaultCursorHeight); }
+    int DefaultCursorWidth() { return NaturalCursorWidth(CursorStyle::Feather, kDefaultCursorHeight); }
 
     const char* CursorStyleName(CursorStyle style) { return kCursorStyleNames[static_cast<int>(style)]; }
 
@@ -1987,6 +1987,8 @@ namespace headsup
                 s.cursorStyle = CursorStyle::Vanilla;
             else if (wasArrow)
                 s.cursorStyle = CursorStyle::Triangle;
+            else if (file)
+                s.cursorStyle = CursorStyle::Feather;
             s.cursorFile   = store.GetString(kCursorFileKey, "");
             const std::string icon = store.GetString(kPointerIconKey, kNoText);
             if (icon != kNoText)

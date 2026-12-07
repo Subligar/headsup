@@ -893,7 +893,7 @@ TEST(the_cursor_style_list_has_headsups_styles_then_the_folders_files)
     // Each of HeadsUp's own styles, then each file of the folder: six rows, the last the second file.
     CHECK(Has(open.popup->rml, "targetcursor-target-cursor-cursor-style-o-5") && !Has(open.popup->rml, "targetcursor-target-cursor-cursor-style-o-6"));
     CHECK(Has(open.popup->rml, ">Gold Arrow<") && Has(open.popup->rml, ">sword<"));
-    CHECK(ClassOn(open, "targetcursor-target-cursor-cursor-style-o-2", "picked")); // the feather, a new install's
+    CHECK(ClassOn(open, "targetcursor-target-cursor-cursor-style-o-0", "picked")); // the game's own, a new install's
     w.state.cursorsRequested = false;
     w.Pass();
     CHECK(!w.state.cursorsRequested); // once, when it opens: not every pass it stays open
@@ -970,7 +970,8 @@ TEST(the_games_own_cursor_has_no_settings_and_a_picture_no_color)
     Window w;
     w.state.page = Page::TargetCursor;
     const auto hidden = [&](const Form& form, const char* row) { return ClassOn(form, row, "off"); };
-    const Form feather = w.Pass();
+    w.settings.cursorStyle = CursorStyle::Feather;
+    const Form feather     = w.Pass();
     CHECK(!hidden(feather, "targetcursor-target-cursor-width-label-row") && !hidden(feather, "targetcursor-target-cursor-color-label-row"));
     w.settings.cursorStyle = CursorStyle::Chocobo;
     const Form chocobo = w.Pass();

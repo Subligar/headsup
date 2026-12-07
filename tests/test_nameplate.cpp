@@ -25,6 +25,13 @@ namespace
 {
     const PlayerState kIdle;
 
+    Settings HeadsUpCursor()
+    {
+        Settings s;
+        s.cursorStyle = CursorStyle::Feather;
+        return s;
+    }
+
     // The game's arrow anchors on screen: from a capture targeting a Telepoint, which has no name, its anchor sat one
     // unit above it at (1400, 608).
     CursorTargets Anchored(uint16_t target, uint16_t subTarget)
@@ -39,7 +46,7 @@ namespace
 
 TEST(a_target_without_a_name_gets_a_cursor_at_the_games_arrow)
 {
-    const Settings s;
+    const Settings s = HeadsUpCursor();
     const auto lone = LoneCursors(Anchored(554, 0), s, kIdle, {});
     CHECK_EQ(lone.size(), 1u);
     CHECK(lone[0].index == 554 && lone[0].target == TargetState::Targeted && lone[0].x == 1400.0f && lone[0].y == 608.0f);
@@ -59,7 +66,7 @@ TEST(a_targeted_door_gets_the_cursor_at_the_games_anchor)
 {
     constexpr uint32_t kEntities = 2304;
     constexpr float kReportRounding = 0.05f; // the report prints one decimal
-    const Settings s;
+    const Settings s = HeadsUpCursor();
     // Slot 0 was active with index 0 and the model flag, slot 1 neither.
     const uint16_t empty = SlotTarget(0, false, false, kEntities);
     CursorTargets door   = TargetsFromSlots(false, SlotTarget(0, true, true, kEntities), empty, false);
@@ -93,7 +100,7 @@ TEST(a_cursor_without_a_nameplate_shows_only_while_its_anchor_is_on_screen)
 
 TEST(while_picking_the_candidate_takes_the_sub_anchor_and_the_target_the_main_one)
 {
-    const Settings s;
+    const Settings s = HeadsUpCursor();
     CursorTargets t = Anchored(1105, 554);
     t.outOfRange    = true;
     const auto lone = LoneCursors(t, s, kIdle, {});
@@ -112,14 +119,13 @@ TEST(while_picking_the_candidate_takes_the_sub_anchor_and_the_target_the_main_on
 
 TEST(a_cursor_is_drawn_for_your_target_and_the_one_you_are_picking_alone)
 {
-    const Settings s;
+    const Settings s            = HeadsUpCursor();
     const CursorTargets picking = Anchored(1105, 554);
     CHECK(CursorShown(1105, s, kIdle, picking) && CursorShown(554, s, kIdle, picking));
     CHECK(!CursorShown(700, s, kIdle, picking));
     CHECK(!CursorShown(0, s, kIdle, picking) && !CursorShown(0, s, kIdle, CursorTargets{})); // index 0 is no entity, target or not
-    Settings off;
-    off.cursorStyle = CursorStyle::Vanilla;
-    CHECK(!CursorShown(1105, off, kIdle, picking));
+    // A new install keeps the game's own arrows.
+    CHECK(!CursorShown(1105, DefaultSettings(), kIdle, picking));
     CursorTargets unhooked   = picking;
     unhooked.gameArrowsShown = true; // the game draws its own arrows
     CHECK(!CursorShown(1105, s, kIdle, unhooked) && !CursorShown(554, s, kIdle, unhooked));
@@ -402,7 +408,7 @@ TEST(a_frame_redraws_textures_until_its_budget_is_spent_but_always_draws_a_first
 
 TEST(in_a_conversation_hide_during_conversation_takes_every_cursor)
 {
-    Settings s;
+    Settings s = HeadsUpCursor();
     const PlayerState talking{20, false, true};
     const CursorTargets picking = Anchored(1105, 554);
     CHECK(CursorShown(1105, s, talking, picking) && !LoneCursors(picking, s, talking, {}).empty());
@@ -414,7 +420,7 @@ TEST(in_a_conversation_hide_during_conversation_takes_every_cursor)
 
 TEST(no_cursor_is_drawn_over_arrows_the_game_could_not_be_kept_from_drawing)
 {
-    const Settings s;
+    const Settings s = HeadsUpCursor();
     CursorTargets targets{1105, 0, false};
     targets.gameArrowsShown = true;
     targets.anchored        = true;
