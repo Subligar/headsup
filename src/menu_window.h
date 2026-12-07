@@ -91,6 +91,7 @@ namespace headsup
     std::string GameMarkRml(DrawnMark mark);
     constexpr float kGameMarkSide = 1.0f; // a mark's and a star's, in ems of the window's text
     constexpr float kGameListEdge = 1.0f; // a list's and a titled list's ground's edge, in pixels
+    constexpr float kGameEntryHeight = 1.8f, kGameEntryGap = 0.25f; // a list's entry and the gap around each, in ems
     // Parts standing right of the window, one under another, the first level with where the aside stands in the markup.
     std::string GameAsideRml(const std::string& rml);
     // A box in the window's own look in every theme, its ground, edge, corners and padding as the window's, for a part

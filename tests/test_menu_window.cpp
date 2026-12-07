@@ -853,7 +853,8 @@ namespace
     }
 }
 
-TEST(a_selected_tab_keeps_its_size_and_the_cog_and_close_button_grow_as_much_both_ways)
+// "Make it so the close and settings cog buttons do not change size when hovered or clicked."
+TEST(a_selected_tab_cog_and_close_button_keep_their_size)
 {
     Windows w;
     w.windows.Open(Bag());
@@ -865,9 +866,9 @@ TEST(a_selected_tab_keeps_its_size_and_the_cog_and_close_button_grow_as_much_bot
         w.PointAt("bag", id);
         w.Settle();
         CHECK_EQ(w.windows.Selected(), id);
-        const float grown = id == std::string(kGameTabId) + "1" ? 0.0f : 8.0f;
-        CHECK(std::abs(Widened(element, ground) - grown) < 0.01f);
-        CHECK(std::abs(Heightened(element, ground) - grown) < 0.01f);
+        CHECK(SameColor(ground->GetComputedValues().background_color(), kPhoenixLit));
+        CHECK(std::abs(Widened(element, ground)) < 0.01f);
+        CHECK(std::abs(Heightened(element, ground)) < 0.01f);
     }
 }
 
@@ -1203,10 +1204,26 @@ TEST(a_dim_entry_is_muted_and_a_picked_button_is_filled)
     CHECK(!SameColor(w.Element("bag", "items-1")->GetComputedValues().color(), kLook.colors.muted));
     CHECK(w.Element("bag", "all")->GetComputedValues().has_decorator());
     CHECK(!w.Element("bag", "some")->GetComputedValues().has_decorator());
-    // Selected, a dim entry stays muted.
-    w.windows.Select("bag", "items-0");
+}
+
+// "Make it so dimmed items in any item list are much less dimmed when they are hovered."
+TEST(a_dim_entry_under_the_pointer_or_selected_takes_the_label_color)
+{
+    constexpr uint32_t kPhoenixLabel = 0xFFD9C2BE;
+    Windows w;
+    w.windows.Open({"finder", "Find",
+        {{"", GameColumnRml(GameTextBoxRml("find", "Search") + GameListRml("found", {{{"Cesti"}, true}, {{"Lizard Cesti"}, true}}))}}, "", "", ""});
+    const auto color = [&](const char* id) { return w.Element("finder", id)->GetComputedValues().color(); };
+    // The pointer over one while the text box keeps the selection: hovered alone.
+    w.PointAt("finder", "found-1");
     w.Settle();
-    CHECK(SameColor(w.Element("bag", "items-0")->GetComputedValues().color(), kLook.colors.muted));
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    CHECK(SameColor(color("found-1"), kPhoenixLabel) && SameColor(color("found-0"), kLook.colors.muted));
+    // Selected by the keys, with the pointer elsewhere.
+    w.windows.Select("finder", "found-0");
+    w.PointAt("finder", "find");
+    w.Settle();
+    CHECK(SameColor(color("found-0"), kPhoenixLabel) && SameColor(color("found-1"), kLook.colors.muted));
 }
 
 TEST(a_picked_entry_is_lit_while_the_selection_is_elsewhere)
@@ -1311,6 +1328,10 @@ TEST(a_clearable_text_boxs_suffix_follows_its_hint_while_empty_and_stands_dimmed
     CHECK(suffix->IsVisible(true));
     CHECK_EQ(suffix->GetInnerRML(), std::string(" (in Weapons)"));
     CHECK(SameColor(suffix->GetComputedValues().color(), kLook.colors.muted));
+    // "Add a space before the (in X) text": it starts the suffix's line, where RmlUi drops a space it may wrap at.
+    const auto* words = rmlui_dynamic_cast<Rml::ElementText*>(suffix->GetChild(0));
+    CHECK(words != nullptr && words->GetLines().size() == 1u);
+    CHECK_EQ(words->GetLines().front().width, Rml::ElementUtilities::GetStringWidth(suffix, " (in Weapons)"));
     const float textEnd = box->GetAbsoluteOffset(Rml::BoxArea::Content).x + static_cast<float>(Rml::ElementUtilities::GetStringWidth(box, "sword"));
     CHECK(std::abs(suffix->GetAbsoluteOffset(Rml::BoxArea::Border).x - textEnd) < 1.0f);
     // Longer text moves it along.

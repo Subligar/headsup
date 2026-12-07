@@ -61,8 +61,6 @@ namespace headsup
         constexpr float kTitleSize   = 1.3f; // smaller than the settings window's
         constexpr float kTopTabSize  = 1.1f; // a tab's text in the title bar, in a title's place
         constexpr float kListWidth   = 14.0f;
-        constexpr float kEntryHeight = 1.8f;
-        constexpr float kEntryGap    = 0.25f; // around a list's entries
         constexpr float kEntryPad    = 0.6f;  // an entry's text from its sides
         constexpr float kCogShare    = 0.7f;  // the cog's picture, of its button
         constexpr float kPictureSide = 1.5f;  // a square a little under the entry's height
@@ -93,7 +91,7 @@ namespace headsup
         // As tall as its rows and the gap above each, the last entry's own gap under it.
         float ListTall(int rows, int pixels)
         {
-            return (kEntryGap + static_cast<float>(rows) * (kEntryHeight + kEntryGap)) * static_cast<float>(pixels) + 2.0f * kGameListEdge;
+            return (kGameEntryGap + static_cast<float>(rows) * (kGameEntryHeight + kGameEntryGap)) * static_cast<float>(pixels) + 2.0f * kGameListEdge;
         }
         int RowsOf(const Rml::Element* list) { return list->GetAttribute<int>(kRowsAttribute, kGameListRows); }
         // The lists of other rows than the style's, inside an element.
@@ -130,7 +128,7 @@ namespace headsup
             const auto pixels      = static_cast<float>(look.fontPixels);
             const std::string close = std::string("#") + kMenuCloseId, cog = std::string("#") + kGameCogId;
             const std::string section = Px(static_cast<float>(look.sectionRounding)), content = Px(static_cast<float>(look.contentRounding));
-            const std::string entry = RoundingUpTo(look.contentRounding, kEntryHeight * pixels), tab = RoundingUpTo(look.contentRounding, 2.0f * kTabHeight * pixels);
+            const std::string entry = RoundingUpTo(look.contentRounding, kGameEntryHeight * pixels), tab = RoundingUpTo(look.contentRounding, 2.0f * kTabHeight * pixels);
             std::string css = MenuStyle(look);
             css += "body{width:" + Em(kWidth) + ";height:auto;min-width:0px;min-height:0px;padding:" + Em(kGutter) + ";font-size:" +
                    Px(pixels) + ";}";
@@ -159,15 +157,15 @@ namespace headsup
             css += std::string(".") + kColumnClass + "{display:flex;flex-direction:column;gap:" + Em(kControlGap) + ";}";
             const float listTall = ListTall(kGameListRows, look.fontPixels);
             // Either side of a list's entries, the room a grown one takes.
-            const std::string side = Px(kEntryGap * pixels + kSelectedGrowth / 2.0f);
+            const std::string side = Px(kGameEntryGap * pixels + kSelectedGrowth / 2.0f);
             css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Px(kListWidth * pixels + kSelectedGrowth) + ";height:" +
-                   Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
+                   Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kGameEntryGap) + " " + side + " 0px " + side + ";background-color:" +
                    RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) + ";border-radius:" + section + ";}";
             css += std::string(".") + kGameTitledClass + "{background-color:" + RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) +
                    ";border-radius:" + section + ";}." + kGameTitledClass + " > ." + kListClass + "{background-color:transparent;border-color:transparent;}." +
-                   kGameTitledClass + " > ." + kTextClass + "{padding:0px " + Px(kGameListEdge + kEntryGap * pixels + kSelectedGrowth / 2.0f + kEntryPad * pixels) + ";}";
-            css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
-                   Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + entry +
+                   kGameTitledClass + " > ." + kTextClass + "{padding:0px " + Px(kGameListEdge + kGameEntryGap * pixels + kSelectedGrowth / 2.0f + kEntryPad * pixels) + ";}";
+            css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kGameEntryHeight) + ";margin-bottom:" + Em(kGameEntryGap) + ";padding:0px " +
+                   Em(kEntryPad) + ";line-height:" + Em(kGameEntryHeight) + ";white-space:nowrap;border-radius:" + entry +
                    ";background-color:" + RcssColor(c.control) + ";}";
             css += std::string(".") + kEntryClass + ":hover{background-color:" + RcssColor(c.hover) + ";}";
             css += std::string(".") + kFillClass + "{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}";
@@ -196,7 +194,7 @@ namespace headsup
                    ";margin-top:" + Em(-kClearSide / 2.0f) + ";visibility:hidden;}";
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameClearClass + "{visibility:visible;}";
             const std::string suffix = std::string(".") + kClearableClass + " ." + kGameSuffixClass;
-            css += suffix + "{position:absolute;top:" + Px(kTextBoxBorder) + ";white-space:nowrap;overflow:hidden;pointer-events:none;visibility:hidden;color:" +
+            css += suffix + "{position:absolute;top:" + Px(kTextBoxBorder) + ";white-space:pre;overflow:hidden;pointer-events:none;visibility:hidden;color:" +
                    RcssColor(c.muted) + ";line-height:" + textLine + ";}";
             css += std::string(".") + kClearableClass + "." + kFilledClass + " ." + kGameSuffixClass + "{visibility:visible;}";
             css += clear + ":hover .cross{background-color:" + RcssColor(c.text) + ";}";
@@ -219,8 +217,7 @@ namespace headsup
             // Every ground is as wide as the selection's, which only lights it: sizing it on selection laid the whole window out again.
             const std::string grown = Px(-kSelectedGrowth / 2.0f);
             css += std::string(".") + kGameGroundClass + "{position:absolute;left:" + grown + ";right:" + grown + ";top:0px;height:100%;z-index:-1;pointer-events:none;}";
-            css += std::string(".") + kTabClass + ground + "{left:0px;right:0px;}";
-            css += cog + ground + "," + close + ground + "{top:" + grown + ";bottom:" + grown + ";height:auto;}";
+            css += std::string(".") + kTabClass + ground + "," + cog + ground + "," + close + ground + "{left:0px;right:0px;}";
             css += cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
             // A button's ground stands inside its edge.
             css += ".btn" + ground + "{border-radius:" + RoundingUpTo(look.contentRounding, kFrame * pixels - 2.0f * kPillEdge) + ";}." + kEntryClass + ground +
@@ -232,7 +229,8 @@ namespace headsup
             const std::string lit = RcssColor(LitGround(c)), selected = std::string("#") + kBodyId + " div." + kGameNavClass + "." + kGameSelClass;
             css += selected + "{background-color:" + lit + ";border-color:transparent;color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
             css += std::string(".") + kEntryClass + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";}";
-            css += selected + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
+            css += std::string(".") + kEntryClass + "." + kDimClass + ":hover{color:" + RcssColor(c.label) + ";}";
+            css += selected + "." + kDimClass + "{color:" + RcssColor(c.label) + ";" + Bold(c.label) + "}";
             css += selected + ground + "{background-color:" + lit + ";}";
             // An entry is lit by its ground alone: under a faded look its own would show as a second ground.
             css += selected + "." + kEntryClass + "{background-color:transparent;}";
@@ -574,7 +572,7 @@ namespace headsup
     {
         if (!std::exchange(window.picturesDue, false)) return;
         // Every entry stands at the same pitch from the list's top.
-        const float pitch = (kEntryHeight + kEntryGap) * static_cast<float>(Scaled(*m_Look, window.scale).fontPixels);
+        const float pitch = (kGameEntryHeight + kGameEntryGap) * static_cast<float>(Scaled(*m_Look, window.scale).fontPixels);
         Rml::ElementList lists;
         window.document->GetElementsByClassName(lists, kListClass);
         const auto view = [&](Rml::Element* list) {
