@@ -83,6 +83,8 @@ namespace headsup
         std::optional<JobReport> job; // nullopt while the game reports no job
         std::optional<ConnectionReport> connection;
         Party party{}; // empty slots for no one
+        bool partyLeads = false; // you lead your party
+        std::string partyArmed; // the party control waiting for its second press (Armed)
         std::vector<ActiveStatus> statuses; // yours
         std::optional<MemoryReport> memory; // nullopt before the first whole walk of the space
         std::optional<double> cpuPercent;   // of one core; nullopt before two samples

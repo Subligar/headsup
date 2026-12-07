@@ -41,3 +41,36 @@ TEST(a_members_max_is_their_figure_at_full_and_otherwise_kept_while_it_still_fit
     CHECK_EQ(PoolMax(1300, 90, 1200), 1444u);  // more than the kept max
     CHECK_EQ(PoolMax(0, 0, 0), 0u);            // dead and never seen: unknown
 }
+
+TEST(each_party_control_gives_the_games_own_command)
+{
+    CHECK_EQ(std::string(PartyCommand(kPartyInvitePress)), std::string("/pcmd add <t>"));
+    CHECK_EQ(std::string(PartyCommand(kPartyLeavePress)), std::string("/pcmd leave"));
+    CHECK_EQ(std::string(PartyCommand(kPartyLeaderPress)), std::string("/pcmd leader <t>"));
+    CHECK_EQ(std::string(PartyCommand(kPartyDisbandPress)), std::string("/pcmd breakup"));
+    CHECK(PartyCommand("open settings") == nullptr);
+}
+
+TEST(invite_runs_at_once_and_the_other_controls_on_a_second_press_within_five_seconds)
+{
+    PartyArm arm;
+    CHECK_EQ(std::string(TakePartyPress(arm, kPartyInvitePress, 10.0)), std::string("/pcmd add <t>"));
+    for (const char* press : {kPartyLeavePress, kPartyLeaderPress, kPartyDisbandPress})
+    {
+        CHECK(TakePartyPress(arm, press, 20.0) == nullptr);
+        CHECK_EQ(Armed(arm, 21.0), std::string_view(press));
+        CHECK(TakePartyPress(arm, press, 21.0) == PartyCommand(press));
+        CHECK(Armed(arm, 21.0).empty()); // done: a third press asks again
+    }
+}
+
+TEST(a_party_controls_question_runs_out_and_never_carries_to_another_control)
+{
+    PartyArm arm;
+    CHECK(TakePartyPress(arm, kPartyLeavePress, 0.0) == nullptr);
+    CHECK(Armed(arm, 6.0).empty());
+    CHECK(TakePartyPress(arm, kPartyLeavePress, 6.0) == nullptr); // too late: asks again
+    CHECK(TakePartyPress(arm, kPartyDisbandPress, 7.0) == nullptr); // Leave asked, not Disband
+    CHECK_EQ(Armed(arm, 7.0), std::string_view(kPartyDisbandPress));
+    CHECK(TakePartyPress(arm, kPartyDisbandPress, 8.0) != nullptr);
+}
