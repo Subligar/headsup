@@ -391,6 +391,7 @@ namespace headsup
         BarPlacement barSections = DefaultPlacement(); // where each widget sits, by BarSection
         bool hideHelpBar = false; // skip the game's own help bar across the top of the screen
         bool hideNetstat = false; // and its connection readout (S, R and %) at the top right
+        bool hidePanelChatExpanded = true; // hide the panel, its pop-outs and the help bar while the chat log is expanded
         int screenshotKey        = 0;    // the virtual-key code that turns screenshot mode on and off, 0 for none
         bool screenshotHidesGame = true; // screenshot mode takes the game's own windows and chat too
         bool phTimers          = false; // above your name, a respawn timer for each placeholder or NM that dies near you

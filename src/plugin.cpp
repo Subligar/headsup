@@ -1575,7 +1575,7 @@ public:
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
         StartRml();
         g_BarOn     = headsup::BarRuns(m_Settings, loginStatus) && m_Rml.Running();
-        g_BarHidden = m_UiHidden;
+        g_BarHidden = m_UiHidden || (m_Settings.hidePanelChatExpanded && headsup::ChatExpanded(m_OpenWindows));
         // Opening Region Info asks the server for the conquest standings; HeadsUp asks the same once per zone-in, and
         // again while the Zone or World Info popup shows them.
         const auto opened = [&](headsup::BarWidget w) { return headsup::PopupShows(m_Settings, m_BarInput.Shown(), w); };
@@ -1664,7 +1664,7 @@ public:
         // Off, the bar is given nothing to show, and releases what it made.
         if (m_Rml.Running())
             m_RmlBar.Update(m_Rml, g_BarOn ? BarStateNow(now) : headsup::BarState{}, m_Settings, SkinNow(),
-                m_Names.BackBufferWidth(), m_Names.BackBufferHeight(), m_BarInput, m_UiHidden);
+                m_Names.BackBufferWidth(), m_Names.BackBufferHeight(), m_BarInput, g_BarHidden);
         for (const std::string& press : m_BarInput.TakePresses())
             if (press == headsup::kOpenSettingsPress)
                 m_RmlMenu.OpenPage(kTopPanelPage, kWidgetLayoutCard);
