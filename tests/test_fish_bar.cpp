@@ -21,6 +21,15 @@ TEST(a_hooked_fish_shows_the_bar_as_the_game_draws_it_against_its_full_stamina)
     CHECK(!FishShare(FishStamina{0, 100, 100}).has_value());
 }
 
+TEST(a_fish_with_no_stamina_left_is_spent_before_its_bar_eases_down)
+{
+    // The record holds the real stamina beside the bar the game eases down to it (LESSONS.md, the fishing fight).
+    CHECK(!FishSpent(FishStamina{2277, 1445, 1710}));
+    CHECK(FishSpent(FishStamina{2277, 0, 300}));
+    CHECK(!FishSpent(FishStamina{2277, 1, 1}));
+    CHECK(!FishSpent(FishStamina{0, 0, 0}));
+}
+
 TEST(only_a_fish_on_the_line_counts_as_hooked)
 {
     CHECK(FishHooked(57) && FishHooked(38));
@@ -226,6 +235,29 @@ TEST(the_fishing_bar_takes_its_height_text_line_and_the_catchs_color)
     rml.context->Update();
     CHECK_EQ(Name(rml)->GetInnerRML(), "Item");
     CHECK(Fill(rml)->GetProperty(Rml::PropertyId::Decorator)->ToString().find("#ff8c1a") == std::string::npos);
+    CHECK_EQ(rml.Said(), "");
+    bar.Close();
+}
+
+TEST(the_fishing_bar_fades_while_the_fish_has_no_stamina_left)
+{
+    test::RmlSession rml;
+    Settings settings;
+    FishBar bar;
+    const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
+    FishBarView view = Showing(0.0f);
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    CHECK_EQ(Bar(rml)->GetComputedValues().opacity(), 1.0f);
+    // The same place and share: only the fish running out changes.
+    view.spent = true;
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    CHECK(Bar(rml)->GetComputedValues().opacity() < 1.0f && Bar(rml)->IsVisible());
+    view.spent = false;
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    CHECK_EQ(Bar(rml)->GetComputedValues().opacity(), 1.0f);
     CHECK_EQ(rml.Said(), "");
     bar.Close();
 }

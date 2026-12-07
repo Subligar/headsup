@@ -21,6 +21,8 @@ namespace headsup
     };
     // The share of its bar the game draws, 0 to 1; nothing for a fish of no stamina.
     std::optional<float> FishShare(const FishStamina& fish);
+    // Out of stamina and safe to reel in, though the bar the game eases down may still show a sliver.
+    bool FishSpent(const FishStamina& fish);
     // Your status while a fish is on the line, in today's fishing and in the old: the record stays a few seconds past it.
     constexpr uint32_t kHookedStatus = 57, kOldHookedStatus = 38;
     bool FishHooked(uint32_t status);
@@ -36,6 +38,7 @@ namespace headsup
     constexpr const char* kFishBarId     = "fishbar";
     constexpr const char* kFishFillId    = "fishfill";
     constexpr const char* kFishNameId    = "fishname";
+    constexpr const char* kFishSpentClass = "spent";
     // The line over its top left, as the game's bar has its name: as tall as its text and a little more.
     int FishNameHeight(int textSize);
 
@@ -55,6 +58,7 @@ namespace headsup
         std::string line;
         std::optional<uint32_t> fill;
         const char* font = kDetailFont;
+        bool spent = false; // FishSpent
     };
 
     // HeadsUp's own fishing bar, which the game draws in its party window: a document of the overlay's that drags to

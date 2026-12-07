@@ -2941,7 +2941,8 @@ private:
         // The player's font where RmlUi can read it, the theme's where it cannot.
         const char* font = headsup::FishBarFont(m_Settings);
         return headsup::FishBarView{*share, headsup::FishLine(m_Settings.fishBarLine, caught),
-            headsup::FishFill(m_Settings, caught), m_Rml.EnsureFont(font) ? font : headsup::kDetailFont};
+            headsup::FishFill(m_Settings, caught), m_Rml.EnsureFont(font) ? font : headsup::kDetailFont,
+            headsup::FishSpent(*fish)};
     }
 
     std::optional<headsup::PlayOnlineCounts> PlayOnlineNow()

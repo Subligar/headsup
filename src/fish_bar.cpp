@@ -15,6 +15,7 @@ namespace headsup
         constexpr float kFrameRound = 4.0f;
 
         constexpr float kNameLineShare = 1.2f; // of its text size
+        constexpr float kFishSpentOpacity = 0.4f;
 
         std::string FishBarRml(const BarPalette& p, int height, int textSize, const std::string& font,
             std::optional<uint32_t> fill, bool draggable)
@@ -24,6 +25,7 @@ namespace headsup
             std::string css = "body{display:block;width:100%;height:100%;pointer-events:none;z-index:5;}";
             css += "div{display:block;}";
             css += std::string(".") + kHiddenClass + "{display:none;}";
+            css += std::string(".") + kFishSpentClass + "{opacity:" + std::to_string(kFishSpentOpacity) + ";}";
             css += std::string("#") + kFishBarId + "{position:absolute;box-sizing:border-box;height:" +
                    Px(static_cast<float>(height)) + ";padding:" + Px(kFramePad) + ";border:1px " +
                    RcssColor(p.panelBorder) + ";border-radius:" + Px(kFrameRound) + ";decorator:vertical-gradient(" +
@@ -45,6 +47,8 @@ namespace headsup
         if (fish.full <= 0) return std::nullopt;
         return std::clamp(static_cast<float>(fish.drawn) / static_cast<float>(fish.full), 0.0f, 1.0f);
     }
+
+    bool FishSpent(const FishStamina& fish) { return fish.full > 0 && fish.now <= 0; }
 
     ScreenBox VerticesBox(const void* vertices, uint32_t count, uint32_t stride)
     {
@@ -107,6 +111,7 @@ namespace headsup
         }
         m_Bar->SetClass(kHiddenClass, !view);
         if (!view) return moved;
+        m_Bar->SetClass(kFishSpentClass, view->spent);
         if (view->line != m_Line)
         {
             m_Name->SetInnerRML(EscapedRml(view->line));
