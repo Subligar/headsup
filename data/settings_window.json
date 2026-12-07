@@ -1491,7 +1491,7 @@
       "key": "tags",
       "options": [
         {"name": "Name", "tip": "The name of the entity."},
-        {"name": "Level", "tip": "Shows the entity's current level. NOTE: For mobs, this will show a range until you /check the mob. You can also enable the Auto-Check Mobs feature in the 'Nameplates & Outlines/Nameplates' section. For players, this shows once you /check them, or with the Auto-Check Mobs feature on once the server has sent it (it does when you come upon them, not when they arrive beside you), unless they are anonymous."},
+        {"name": "Level", "tip": "Shows the entity's current level. NOTE: For mobs, this will show a range until you /check the mob. You can also enable the Auto-Check Mobs feature in the 'Nameplates & Outlines/Nameplates' section. For players, this shows once HeadsUp knows it: from your party, once you /check them, or with the Look Up Players feature on in the same section, unless they are anonymous."},
         {"name": "Difficulty", "tip": "Shows initials indicating the mob's difficulty for your current level (TW for Too Weak, EP for Easy Prey, and so on). NOTE: Shows a range of possibilities until you /check the mob, unless you have the Auto-Check Mobs feature enabled in the 'Nameplates & Outlines/Nameplates' section."},
         {"name": "ID", "tip": "The last three hex digits of the mob's ID. Example: [106]."},
         {"name": "Server ID", "tip": "The mob's full server ID in decimal. Example: [17190918]."},
@@ -1512,7 +1512,7 @@
         {"name": "Job", "tip": "Shows the player's job and subjob (example: WAR/NIN). NOTE: Only shows after you use /check on the player."},
         {"name": "Owner", "tip": "Shows the name of the pet's owner."},
         {"name": "Title", "tip": "Shows the player's title. NOTE: Only shows after you use /check on the player."},
-        {"name": "Job & Level", "tip": "Shows each job after its level, such as 75 WAR / 37 NIN. A level not known yet is left out (75 WAR / NIN). If only the level is known, it shows Level 75. If neither is known, it shows nothing."},
+        {"name": "Job & Level", "tip": "Shows each job after its level, such as 75 WAR / 37 NIN. A level not known yet is left out (75 WAR / NIN). If only the level is known, it shows Level 75. If neither is known, it shows nothing. HeadsUp knows a player's jobs from your party, once you /check them, or with the Look Up Players feature on in the 'Nameplates & Outlines/Nameplates' section. Anonymous players show nothing."},
         {"name": "Subjob Level", "tip": "Shows the level of the player's subjob (example: 37) once HeadsUp knows it: from your party, a check, or Look Up Players. Put it after Job to read as WAR/NIN 37."},
         {"name": "Fish", "tip": "The word Fish."},
         {"name": "Size", "tip": "What is on the line, as the game tells you when it bites: Small Fish, Large Fish, Item or Monster."},

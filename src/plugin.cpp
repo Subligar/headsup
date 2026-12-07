@@ -4174,8 +4174,7 @@ private:
         const headsup::PlayerSync sync                    = m_GameState.SyncOf(index);
         return headsup::KnownJobs(index == m_SelfIndex ? &m_OwnJobs : nullptr,
             member != m_PartyJobs.end() ? &member->second : nullptr, reported ? &*reported : nullptr,
-            headsup::SeenLevel(m_Settings.autoCheck || m_Settings.lookUpPlayers, sync.level, m_GameState.PlayerStatusOf(index, m_SelfIndex)), sync.held,
-            sync.sameJob);
+            headsup::SeenLevel(m_Settings.autoCheck || m_Settings.lookUpPlayers, sync.level, m_GameState.PlayerStatusOf(index, m_SelfIndex)));
     }
 
     // Your own title is the client's; another player's comes with a check of them.
