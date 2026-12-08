@@ -337,6 +337,9 @@ namespace headsup
         constexpr const char* kMenuFontKey      = "menuFont";
         constexpr const char* kBlueMagicLearnedKey = "blueMagicLearned";
         constexpr const char* kBlueLearnedNames[kBlueLearnedCount] = {"star", "plain"};
+        constexpr const char* kDropRatesThKey = "dropRatesTh", *kThLevelsListedKey = "thLevelsListed";
+        constexpr const char* kDropRatesThNames[kDropRatesThCount]       = {"beside", "replace", "all"};
+        constexpr const char* kThLevelsListedNames[kThLevelsListedCount] = {"4", "8", "12"};
         constexpr const char* kFishBarFontKey = "fishBarFont", *kFishBarLineKey = "fishBarLine";
         constexpr const char* kCombatPopupFontKey = "combatPopupFont";
         // The Status Timers' Design held the Pinned Status #1 to #6 buttons: never read it or give it another meaning.
@@ -2093,6 +2096,10 @@ namespace headsup
             s.combatPopupFont = store.GetString(kCombatPopupFontKey, s.combatPopupFont.c_str());
             s.blueMagicLearned = static_cast<BlueLearned>(NameIndex(kBlueLearnedNames, kBlueLearnedCount,
                 store.GetString(kBlueMagicLearnedKey, ""), static_cast<int>(s.blueMagicLearned)));
+            s.dropRatesTh = static_cast<DropRatesTh>(NameIndex(kDropRatesThNames, kDropRatesThCount,
+                store.GetString(kDropRatesThKey, ""), static_cast<int>(s.dropRatesTh)));
+            s.thLevelsListed = static_cast<ThLevelsListed>(NameIndex(kThLevelsListedNames, kThLevelsListedCount,
+                store.GetString(kThLevelsListedKey, ""), static_cast<int>(s.thLevelsListed)));
             s.helpBarAnchor = static_cast<HelpAnchor>(NameIndex(kHelpAnchorNames, kHelpAnchorCount,
                 store.GetString(kHelpAnchorKey, ""), static_cast<int>(s.helpBarAnchor)));
             s.noticeAnchor = static_cast<HelpAnchor>(NameIndex(kHelpAnchorNames, kHelpAnchorCount,
@@ -2250,6 +2257,8 @@ namespace headsup
         store.Set(kFishBarLineKey, s.fishBarLine.c_str());
         store.Set(kCombatPopupFontKey, s.combatPopupFont.c_str());
         store.Set(kBlueMagicLearnedKey, kBlueLearnedNames[static_cast<int>(s.blueMagicLearned)]);
+        store.Set(kDropRatesThKey, kDropRatesThNames[static_cast<int>(s.dropRatesTh)]);
+        store.Set(kThLevelsListedKey, kThLevelsListedNames[static_cast<int>(s.thLevelsListed)]);
         // A copy's keys are written while it is on the panel; the first copy's always.
         for (int slot = 0; slot < kPanelSlots; ++slot)
             if (const PanelWidget w = WidgetInSlot(slot); IsFirstCopy(w) || Placed(s.barSections, w))

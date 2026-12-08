@@ -54,6 +54,7 @@
 #include "shot_watch.h"
 #include "status_track.h"
 #include "tracker.h"
+#include "treasure_hunter.h"
 #include "window_skin.h"
 #include "linuxxi_report.h"
 #include "memory_query.h"
@@ -725,6 +726,7 @@ class HeadsUp final : public IPlugin
     std::optional<headsup::DedicationSave> m_DedicationSaved;
     std::optional<std::pair<uint32_t, double>> m_LastDefeat; // the mob of the last defeat message, and when
     std::unordered_map<uint32_t, std::pair<int, double>> m_DeadLevels; // a dead mob's checked level, and when it died
+    headsup::MobTreasureHunters m_TreasureHunters;
 
 public:
     const char* GetName(void) const override { return kName; }
@@ -1094,6 +1096,7 @@ public:
     }
 
     // The only chat lines HeadsUp keeps out: the checker and simplelog addons' reports of a check HeadsUp made by itself.
+    // Phoenix's answer to !th gives your target's Treasure Hunter.
     bool HandleIncomingText(int32_t mode, bool indent, const char* message, int32_t* modifiedMode, bool* modifiedIndent,
         char* modifiedMessage, bool injected, bool blocked) override
     {
@@ -1102,8 +1105,12 @@ public:
         UNREFERENCED_PARAMETER(modifiedMode);
         UNREFERENCED_PARAMETER(modifiedIndent);
         UNREFERENCED_PARAMETER(modifiedMessage);
-        UNREFERENCED_PARAMETER(injected);
         UNREFERENCED_PARAMETER(blocked);
+        if (message != nullptr && !injected)
+            if (const std::optional<int> level = headsup::TreasureHunterAnswerOf(message))
+                if (const headsup::ActorInfo* target = m_Tracker.FindIndex(m_CursorTargets.target);
+                    target != nullptr && target->kind == headsup::EntityKind::Mob)
+                    m_TreasureHunters.Learned(target->serverId, *level);
 #ifdef HEADSUP_DEV
         if (message != nullptr && !injected && m_Settings.enabled)
         {
@@ -1213,6 +1220,10 @@ public:
             }
         if (!injected) TrackStatuses(id, data, size);
         if (!injected && id == headsup::kActionPacket) BonusAction(data, size);
+        if (!injected && id == headsup::kActionPacket)
+            if (const std::optional<headsup::ParsedAction> action = headsup::ParseAction(data, size))
+                if (const std::optional<headsup::MobTreasureHunter> proc = headsup::TreasureHunterProcOf(*action))
+                    m_TreasureHunters.Learned(proc->mob, proc->level);
         const headsup::PacketFollowUp next = m_GameState.Received(id, data, size);
         if (next.zonedIn)
         {
@@ -1224,6 +1235,7 @@ public:
             SaveDedication();
             m_DeadLevels.clear();
             m_LastDefeat.reset();
+            m_TreasureHunters.Clear();
             m_Case.reset();
             m_CaseCaught.reset();
             m_CaseSound.Stop();
@@ -1237,6 +1249,7 @@ public:
         if (next.check) OnCheckReply(*next.check);
         if (next.guardEvent) HeardOverseer(*next.guardEvent);
         if (next.mobDied) m_LastDefeat = std::pair{*next.mobDied, Now()};
+        if (next.mobDied) m_TreasureHunters.Forget(*next.mobDied);
         if (next.gained) GainedExp(*next.gained);
         if (next.mobDied && headsup::PhTimersRun(m_Settings))
             if (const auto mob = headsup::SightingOf(headsup::MobById(*next.mobDied))) m_PhTimers.Died(Now(), *mob);
@@ -3999,6 +4012,8 @@ private:
             s.spellName = SpellName;
             s.knowsSpell = KnowsSpell;
             s.caster    = m_Player.caster;
+            if (s.target != nullptr && s.target->kind == headsup::EntityKind::Mob)
+                s.treasureHunter = std::max(YourTreasureHunter(), m_TreasureHunters.Of(s.target->serverId));
             if (needs.targetExp && s.target != nullptr && s.target->kind == headsup::EntityKind::Mob && s.target->alive)
                 s.targetExp = TargetExpNow(*s.target, now);
         }
@@ -4120,6 +4135,16 @@ private:
         if (entry == nullptr || entry->Index == 0) return 0;
         const Ashita::FFXI::item_t* item = inventory->GetContainerItem((entry->Index >> kContainerShift) & kSlotBits, entry->Index & kSlotBits);
         return item != nullptr ? item->Id : 0;
+    }
+
+    // Your Treasure Hunter from your jobs and gear as the game holds them now.
+    int YourTreasureHunter() const
+    {
+        IPlayer* player = m_AshitaCore->GetMemoryManager()->GetPlayer();
+        uint16_t equipped[headsup::kEquipSlotCount] = {};
+        for (uint32_t slot = 0; slot < headsup::kEquipSlotCount; ++slot) equipped[slot] = EquippedItem(slot);
+        return headsup::TreasureHunterOf(player->GetMainJob(), player->GetMainJobLevel(), player->GetSubJob(),
+            player->GetSubJobLevel(), equipped);
     }
 
     // Your magic accuracy as the game knows it; nullopt before the game reports your level.
@@ -4332,6 +4357,8 @@ private:
             });
         }
         m_StatusTrack.Keep(m_Living);
+        for (const headsup::ActorInput& input : m_Inputs)
+            if (input.kind == headsup::EntityKind::Mob) m_TreasureHunters.Engaged(input.serverId, input.engaged);
         const std::unordered_map<uint16_t, uint16_t> petOwners = headsup::PetOwners(m_Pets);
         for (headsup::ActorInput& input : m_Inputs)
             if (const auto owner = petOwners.find(input.index); owner != petOwners.end())

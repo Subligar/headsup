@@ -207,32 +207,34 @@ class Output(unittest.TestCase):
             self.assertEqual(gen.read_commit(meta), 'abc123')
 
 
-ITEMS_HEADER = 'id\tmacc\telementMacc\tstaffBonus\tskill'
-# Phoenix's sql/item_mods.sql: an Ice Staff's ice staff bonus, a Wizard's Petasos' magic accuracy and a Cornette.
-ITEMS = (ITEMS_HEADER + '\n17547\t0\t0,0,0,0,0,0,0,0\t0,1,0,0,0,0,0,0\t0\n'
-         '17352\t0\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t42\n')
+ITEMS_HEADER = 'id\tmacc\telementMacc\tstaffBonus\tskill\ttreasureHunter'
+# Phoenix's sql/item_mods.sql: an Ice Staff's ice staff bonus, a Cornette and a Thief's Knife's Treasure Hunter.
+ITEMS = (ITEMS_HEADER + '\n16480\t0\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\t1\n'
+         '17547\t0\t0,0,0,0,0,0,0,0\t0,1,0,0,0,0,0,0\t0\t0\n17352\t0\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t42\t0\n')
 
 
 class Items(unittest.TestCase):
     def test_items_in_order(self):
-        rows = ITEMS_HEADER + '\n17352\t0\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t42\n15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\n'
+        rows = ITEMS_HEADER + '\n17352\t0\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t42\t0\n15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\t0\n'
         with self.assertRaises(gen.DataError) as caught:
             gen.parse_items(rows, 'i.tsv')
         self.assertIn('i.tsv:3: ids must be strictly increasing', str(caught.exception))
 
     def test_an_item_s_values(self):
-        text = ITEMS_HEADER + '\n15080\t3\t0,2,0,0,0,0,0,-1\t0,1,0,0,0,0,0,0\t42\n'
+        text = ITEMS_HEADER + '\n15080\t3\t0,2,0,0,0,0,0,-1\t0,1,0,0,0,0,0,0\t42\t2\n'
         self.assertEqual(gen.parse_items(text), [{'id': 15080, 'macc': 3, 'elementMacc': [0, 2, 0, 0, 0, 0, 0, -1],
-                                                  'staffBonus': [0, 1, 0, 0, 0, 0, 0, 0], 'skill': 42}])
+                                                  'staffBonus': [0, 1, 0, 0, 0, 0, 0, 0], 'skill': 42,
+                                                  'treasureHunter': 2}])
         self.assertEqual(gen.generate_items(gen.parse_items(text), 'abc').splitlines()[2:],
                          ['const ItemMagic kItemMagic[] = {', '    {15080, 3, {0, 2, 0, 0, 0, 0, 0, -1}, '
-                          '{0, 1, 0, 0, 0, 0, 0, 0}, 42},', '};'])
+                          '{0, 1, 0, 0, 0, 0, 0, 0}, 42, 2},', '};'])
 
     def test_bad_rows_name_their_line(self):
-        for row, message in (('15080\t3\t0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0', 'elementMacc must be 8 whole numbers'),
-                             ('15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t256', 'skill must be a whole number'),
-                             ('0\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0', 'id must be a whole number from 1'),
-                             ('15080\t3\t0,0,0,0,0,0,0,0\t0', 'expected 5 columns')):
+        for row, message in (('15080\t3\t0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\t0', 'elementMacc must be 8 whole numbers'),
+                             ('15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t256\t0', 'skill must be a whole number'),
+                             ('15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\t-1', 'treasureHunter must be a whole number'),
+                             ('0\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0\t0', 'id must be a whole number from 1'),
+                             ('15080\t3\t0,0,0,0,0,0,0,0\t0,0,0,0,0,0,0,0\t0', 'expected 6 columns')):
             with self.subTest(message=message):
                 with self.assertRaises(gen.DataError) as caught:
                     gen.parse_items(ITEMS_HEADER + '\n' + row + '\n', 'i.tsv')

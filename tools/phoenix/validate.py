@@ -36,14 +36,17 @@ EXPECTED_MAGIC_EVASION = {
     17293331: [80, 83],
 }
 MAGIC_EVASION = schema.STAT_ORDER.index('MagicEvasion')
-# Items with magic accuracy, an element's, an elemental staff bonus or an instrument's skill: about 1,400 in Phoenix's
-# sql/item_mods.sql and sql/item_weapon.sql, so fewer means the dump missed whole kinds.
+# Items with magic accuracy, an element's, an elemental staff bonus, an instrument's skill or Treasure Hunter: about
+# 1,400 in Phoenix's sql/item_mods.sql and sql/item_weapon.sql, so fewer means the dump missed whole kinds.
 MIN_ITEMS = 1000
-ICE_STAFF, CORNETTE = 17547, 17344  # Phoenix sql/item_basic.sql
+ICE_STAFF, CORNETTE, THIEFS_KNIFE = 17547, 17344, 16480  # Phoenix sql/item_basic.sql
 # id: the item as phoenix_items.tsv has it, from sql/item_mods.sql and sql/item_weapon.sql (a wind instrument is 42).
 EXPECTED_ITEMS = {
-    ICE_STAFF: {'id': ICE_STAFF, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0, 2, -2, 0, 0, 0, 0, 0], 'skill': 0},
-    CORNETTE: {'id': CORNETTE, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 42},
+    ICE_STAFF: {'id': ICE_STAFF, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0, 2, -2, 0, 0, 0, 0, 0], 'skill': 0,
+                'treasureHunter': 0},
+    CORNETTE: {'id': CORNETTE, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 42, 'treasureHunter': 0},
+    THIEFS_KNIFE: {'id': THIEFS_KNIFE, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 0,
+                   'treasureHunter': 1},
 }
 # id: EXP_LVL_MOD, set by the mob's spawn script
 EXPECTED_LEVEL_MODS = {
@@ -226,7 +229,7 @@ def check_drops(records, lists, min_looting=MIN_LOOTING, min_lists=MIN_DROP_LIST
 def check_items(items, min_items=MIN_ITEMS):
     problems = []
     if len(items) < min_items:
-        problems.append(f'only {len(items)} items with magic accuracy or an instrument (expected at least {min_items})')
+        problems.append(f'only {len(items)} items with magic accuracy, an instrument or Treasure Hunter (expected at least {min_items})')
     by_id = {item['id']: item for item in items}
     for item_id, expected in EXPECTED_ITEMS.items():
         if item_id not in by_id:
