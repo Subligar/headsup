@@ -31,6 +31,11 @@ namespace headsup
         if (!m_Zone) m_Zone = zone;
     }
 
+    void GameState::HeldCrafts(const headsup::Crafts& crafts)
+    {
+        if (!m_Crafts) m_Crafts = crafts;
+    }
+
     PacketFollowUp GameState::Received(uint16_t id, const uint8_t* data, uint32_t size)
     {
         PacketFollowUp next;

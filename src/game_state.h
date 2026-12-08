@@ -101,6 +101,9 @@ namespace headsup
         CurrencyValues Currencies(Nation yours) const;
         // Your craft ranks and levels, from the last skills packet; none before one, or since another character zoned in.
         const std::optional<headsup::Crafts>& Crafts() const { return m_Crafts; }
+        // Your craft ranks as the game holds them, for a HeadsUp loaded after the last skills packet; that packet's word
+        // stands over it.
+        void HeldCrafts(const headsup::Crafts& crafts);
         // Whether HeadsUp should ask for the currencies (kCurrencies1Request and _2) now: once after loading and once
         // after each login. open: the bar runs with the Gil widget on and the game is not zoning.
         bool CurrencyRequestDue(double now, bool open) const;
