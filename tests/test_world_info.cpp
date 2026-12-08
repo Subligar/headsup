@@ -84,13 +84,8 @@ TEST(the_rse_takes_a_race_and_a_place_each_vanadiel_week)
     CHECK_EQ(next.endsIn, (5 + 8) * kVanaDay);
 }
 
-TEST(the_next_full_and_new_moons_are_the_days_of_100_and_0_percent)
+TEST(seconds_to_a_day_count_to_its_start)
 {
-    const uint32_t full = NextMoonDay(0, true), fresh = NextMoonDay(0, false);
-    CHECK(VanaAt(At(full)).moonPercent == 100 && VanaAt(At(fresh)).moonPercent == 0);
-    CHECK(full == 46 && fresh == 4);
-    // From a full moon, the next one is a cycle on.
-    CHECK_EQ(NextMoonDay(full, true), full + 84);
     CHECK_EQ(SecondsToDay(At(3, 100.0), 4), kVanaDay - 100.0);
 }
 

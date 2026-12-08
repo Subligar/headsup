@@ -3457,7 +3457,13 @@ TEST(world_infos_buttons_each_tell_their_name_and_then_its_countdown_dim_in_pare
     state.unixMs = kEarthsdayTen;
     // The RSE and the moon are the pop-out's alone.
     CHECK(std::ranges::find(PartsOf(BarWidget::World), WidgetPart::WorldShip) != PartsOf(BarWidget::World).end());
-    CHECK(PartsOf(BarWidget::World).size() == 8);
+    CHECK(PartsOf(BarWidget::World).size() == 9);
+    // Day 9 is day 47 of the moon's cycle, in the ores' days 45 to 51: they close at day 14, 5 days less 10 hours away.
+    CHECK_EQ(shown("ores"), "Ores (Closes in 4:24:00)");
+    // 2026-10-08 09:00 is day 69, 60 days before the next day 45, less 9 hours of today.
+    state.unixMs = 1791417600000LL;
+    CHECK_EQ(shown("ores"), "Ores (Opens in 57:14:24)");
+    state.unixMs = kEarthsdayTen;
     // The name in the line's tone, the countdown dim.
     const WidgetContent ship = Content(BarWidget::World, state, WorldShowing("ship |"));
     CHECK(ship.title.front().tone == Tone::Normal && ship.title.back().tone == Tone::Dim);
@@ -3481,18 +3487,35 @@ TEST(the_world_info_popup_has_conquest_beside_travel_over_the_calendar_and_guild
           !all.sections[2].beside && !all.sections[3].beside && !all.sections[3].under);
     const std::vector<std::string> lines = Lines(all.sections[2]);
     // Who, then where and when on the right, the time last and alone; the tally is in the Conquest card's heading.
-    CHECK_EQ(lines.size(), static_cast<size_t>(4));
+    CHECK_EQ(lines.size(), static_cast<size_t>(11));
     CHECK_EQ(lines[0], "RSE Hume Female Gusgen Mines");
     CHECK_EQ(lines[1], std::string("Next RSE Elvaan Male ") + RseAt(kEarthsdayTen, 1).place + kDot + "6:19:12");
-    CHECK_EQ(lines[2], "Full Moon 35:07:12");
-    // The next new moon is day 88.
-    CHECK_EQ(lines[3], "New Moon " + Countdown(SecondsToDay(kEarthsdayTen, 88)));
+    // Day 9 is day 47 of the moon's cycle, 10 hours (1440 s) in: each line counts to the day its phase starts, by the
+    // cycle days of the facts (Waxing Crescent 45 to 58, First Quarter from 59, Waxing Gibbous 66, Full 80, Waning
+    // Gibbous 3, Last Quarter 17, Waning Crescent 25, New 38), and the ores to day 52, where they end.
+    const auto in = [](int days) { return Countdown(days * 3456.0 - 1440.0); };
+    CHECK_EQ(lines[2], "Elemental Ores Closes in " + in(5));
+    CHECK_EQ(lines[3], "Waxing Crescent Ends in " + in(12));
+    CHECK_EQ(lines[4], "First Quarter In " + in(12));
+    CHECK_EQ(lines[5], "Waxing Gibbous In " + in(19));
+    CHECK_EQ(lines[6], "Full Moon In " + in(33));
+    CHECK_EQ(lines[7], "Waning Gibbous In " + in(40));
+    CHECK_EQ(lines[8], "Last Quarter In " + in(54));
+    CHECK_EQ(lines[9], "Waning Crescent In " + in(62));
+    CHECK_EQ(lines[10], "New Moon In " + in(75));
     for (const PopupRow& row : all.sections[2].rows)
     {
         CHECK(row.kind == RowKind::Pair);
         CHECK(row.cells[0].text.front().tone == Tone::Dim); // the line's name
     }
     CHECK_EQ(all.sections[2].rows[1].cells[1].text.back().text, "6:19:12");
+    // At 2026-10-08 09:00, day 69 (64% waxing gibbous): the ores open on the next day 45, 60 days less 9 hours on,
+    // and the phase now ends at day 80, eleven days less 9 hours on.
+    state.unixMs = 1791417600000LL;
+    const std::vector<std::string> later = Lines(PanelPopupContent(BarWidget::World, state, settings).sections[2]);
+    CHECK_EQ(later[2], "Elemental Ores Opens in " + Countdown(60 * 3456.0 - 9 * 144.0));
+    CHECK_EQ(later[3], "Waxing Gibbous Ends in " + Countdown(11 * 3456.0 - 9 * 144.0));
+    CHECK_EQ(later[4], "Full Moon In " + Countdown(11 * 3456.0 - 9 * 144.0));
 }
 
 TEST(each_kind_of_ship_has_a_tab_of_its_routes)

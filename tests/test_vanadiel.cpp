@@ -14,6 +14,26 @@ namespace
     // The Earth time a quarter into the epoch's day whose place in the moon's cycle is daysmod: Phoenix's daysmod is
     // (day + 38) % 84 (the facts).
     int64_t OnCycleDay(int daysmod) { return kVanaEpochUnixMs + ((daysmod - 38 + 84) % 84) * kDayMs + kDayMs / 4; }
+
+    // Each name's days of the cycle, from the facts' phase formula and common.lua's thresholds: the first row a
+    // phase reaches, waning 94 Full, 61 Waning Gibbous, 41 Last Quarter, 11 Waning Crescent, then New; waxing 90
+    // Full, 56 Waxing Gibbous, 39 First Quarter, 6 Waxing Crescent, then New; on days 0 and 42 neither.
+    struct Phase
+    {
+        int first, last;
+        const char* name;
+    };
+    constexpr Phase kPhases[] = {{0, 2, "Full Moon"}, {3, 16, "Waning Gibbous"}, {17, 24, "Last Quarter"},
+        {25, 37, "Waning Crescent"}, {38, 44, "New Moon"}, {45, 58, "Waxing Crescent"}, {59, 65, "First Quarter"},
+        {66, 79, "Waxing Gibbous"}, {80, 83, "Full Moon"}};
+    constexpr int kCycleDays = 84;
+
+    const char* NameOnCycleDay(int daysmod)
+    {
+        for (const Phase& phase : kPhases)
+            if (daysmod % kCycleDays >= phase.first && daysmod % kCycleDays <= phase.last) return phase.name;
+        return "";
+    }
 }
 
 TEST(vanadiel_time_follows_phoenixs_clock)
@@ -53,17 +73,6 @@ TEST(the_moon_is_named_as_phoenix_names_it)
 
 TEST(every_day_of_the_moons_cycle_has_the_name_phoenix_gives_it)
 {
-    // Each name's days of the cycle, from the facts' phase formula and common.lua's thresholds: the first row a
-    // phase reaches, waning 94 Full, 61 Waning Gibbous, 41 Last Quarter, 11 Waning Crescent, then New; waxing 90
-    // Full, 56 Waxing Gibbous, 39 First Quarter, 6 Waxing Crescent, then New; on days 0 and 42 neither.
-    struct Phase
-    {
-        int first, last;
-        const char* name;
-    };
-    constexpr Phase kPhases[] = {{0, 2, "Full Moon"}, {3, 16, "Waning Gibbous"}, {17, 24, "Last Quarter"},
-        {25, 37, "Waning Crescent"}, {38, 44, "New Moon"}, {45, 58, "Waxing Crescent"}, {59, 65, "First Quarter"},
-        {66, 79, "Waxing Gibbous"}, {80, 83, "Full Moon"}};
     int days = 0;
     for (const Phase& phase : kPhases)
         for (int daysmod = phase.first; daysmod <= phase.last; ++daysmod, ++days)
@@ -72,6 +81,33 @@ TEST(every_day_of_the_moons_cycle_has_the_name_phoenix_gives_it)
             CHECK_EQ(MoonPhaseName(t.moonPercent, t.moonDirection), phase.name);
         }
     CHECK_EQ(days, 84);
+}
+
+TEST(each_phase_says_whether_it_is_on_and_when_that_changes_on_every_day_of_the_cycle)
+{
+    const double intoDay = kDaySeconds / 4.0;
+    for (const Phase& phase : kPhases)
+        for (int daysmod = 0; daysmod < kCycleDays; ++daysmod)
+        {
+            const bool on = std::string(NameOnCycleDay(daysmod)) == phase.name;
+            int ahead     = 1;
+            while ((std::string(NameOnCycleDay(daysmod + ahead)) == phase.name) == on)
+                ++ahead;
+            const MoonSpan span = PhaseSpan(OnCycleDay(daysmod), phase.name);
+            CHECK_EQ(span.now, on);
+            CHECK_EQ(span.changeIn, ahead * kDaySeconds - intoDay);
+        }
+}
+
+TEST(ores_come_with_phoenixs_lesser_waxing_crescent_days_45_to_51)
+{
+    // Phoenix's percent waxing is round(100 (daysmod - 42) / 42): day 44 is 5%, 45 is 7%, 51 is 21% and 52 is 24%,
+    // and pxi_digging_logic.lua wants 6% to 21% waxing.
+    for (int daysmod = 0; daysmod < kCycleDays; ++daysmod)
+        CHECK_EQ(OreMoon(OnCycleDay(daysmod)).now, daysmod >= 45 && daysmod <= 51);
+    CHECK_EQ(OreMoon(OnCycleDay(44)).changeIn, 0.75 * kDaySeconds);
+    CHECK_EQ(OreMoon(OnCycleDay(45)).changeIn, 6.75 * kDaySeconds);
+    CHECK_EQ(OreMoon(OnCycleDay(52)).changeIn, 76.75 * kDaySeconds);
 }
 
 TEST(the_next_phase_from_an_exactly_full_or_new_moon)
