@@ -37,6 +37,8 @@
 #include "notice_sound.h"
 #include "note_log.h"
 #include "outline.h"
+#include "outline_math.h"
+#include "xiris_outline_api.h"
 #include "ph_timers.h"
 #include "player_status.h"
 #include "pointer_keys.h"
@@ -480,6 +482,27 @@ class HeadsUp final : public IPlugin
     double m_LastSaveMs   = 0.0;
     size_t m_LastSaveKeys = 0; // how many keys the last save had for the file
     headsup::Tracker m_Tracker;
+    XIrisSubmitOutlines m_SubmitOutlines = nullptr;
+    std::vector<XIrisActorOutline> m_RendererOutlines;
+
+    void PublishOutlines(bool visible)
+    {
+        if (!m_SubmitOutlines) return;
+        m_RendererOutlines.clear();
+        if (visible && m_Settings.enabled && m_Settings.outlines && m_Tracker.OutlinedCount())
+        {
+            const float pixels = headsup::OutlinePixels(m_Settings.outlineThickness);
+            for (const auto actor : m_Tracker.Actors())
+            {
+                const auto* info = m_Tracker.Find(actor);
+                if (!info || !info->outline || !info->outlineAlpha || !info->serverId) continue;
+                const uint32_t argb = (info->argb & 0xFFFFFFu) | (uint32_t(info->outlineAlpha) << 24);
+                m_RendererOutlines.push_back({actor, info->serverId, argb, pixels, uint32_t(m_Settings.smoothness)});
+            }
+        }
+        m_SubmitOutlines(m_RendererOutlines.data(), uint32_t(m_RendererOutlines.size()));
+    }
+
     // UpdateTracker's, kept as members for their room.
     std::vector<headsup::ActorInput> m_Inputs;
     headsup::PopupTestRun m_PopupTest; // the Combat Text page's samples, while it is open
@@ -823,6 +846,8 @@ public:
 
     void Release(void) override
     {
+        PublishOutlines(false);
+        m_SubmitOutlines = nullptr;
         const headsup::CNumbers numbers;
         SavePending();
         SaveDedication();
@@ -895,6 +920,10 @@ public:
 
     bool Direct3DInitialize(IDirect3DDevice8* device) override
     {
+        // The renderer is already loaded by the client before Ashita initializes the device.
+        const auto symbol = GetProcAddress(GetModuleHandleW(L"d3d8.dll"), "XIrisSubmitActorOutlinesV1");
+        static_assert(sizeof(symbol) == sizeof(m_SubmitOutlines));
+        std::memcpy(&m_SubmitOutlines, &symbol, sizeof(symbol));
         m_Device      = device;
         m_ReadTexture = !headsup::GetTextureLeaks();
         HookPresent(device);
@@ -1559,6 +1588,7 @@ public:
         }
         else
             UpdateBonuses();
+        PublishOutlines(loginStatus == headsup::kLoginInGame && !Unseen() && !headsup::HiddenInEvent(m_Settings, m_Player));
         const bool mapShown = headsup::MapShown(m_OpenWindows);
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
         StartRml();
