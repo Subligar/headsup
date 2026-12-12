@@ -2839,11 +2839,11 @@ namespace headsup
                 break;
             case SettingPiece::PopupWidth:
                 form.Fade(!BarOn(s));
-                form.SliderFloat(label.c_str(), s.popupWidthScale, kMinPopupBoxScale, kMaxPopupScale, kScalePlaces, kTimes, tip);
+                form.SliderFloat(label.c_str(), s.popupWidthScale, kMinPopupBoxScale, kMaxPopupBoxScale, kScalePlaces, kTimes, tip);
                 break;
             case SettingPiece::PopupHeight:
                 form.Fade(!BarOn(s));
-                form.SliderFloat(label.c_str(), s.popupHeightScale, kMinPopupBoxScale, kMaxPopupScale, kScalePlaces, kTimes, tip);
+                form.SliderFloat(label.c_str(), s.popupHeightScale, kMinPopupBoxScale, kMaxPopupBoxScale, kScalePlaces, kTimes, tip);
                 break;
             case SettingPiece::PanelRounding:
             case SettingPiece::CornerRounding:
