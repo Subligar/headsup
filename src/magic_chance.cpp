@@ -48,10 +48,6 @@ namespace headsup
         // Each MagicSkill's ID in Phoenix's skill types, and the instrument songs add half of.
         constexpr int kSkillIds[kMagicSkillCount] = {32, 35, 36, 37, 40};
         constexpr int kWindInstrument             = 42;
-        constexpr uint16_t kSkillValue            = 0x7FFF; // the rest is the cap flag
-        // charutils::BuildingCharSkillsTable: a skill neither job has is sent as 0 with the cap flag, one never
-        // raised as a plain 0.
-        constexpr uint16_t kJobLacksSkill = 0x8000;
         constexpr int kStaffAccuracy              = 10;     // a staff bonus point's
         constexpr int16_t kElementalSealEffect = 79, kDarkSealEffect = 345; // Phoenix's data/status_effects.yaml
 

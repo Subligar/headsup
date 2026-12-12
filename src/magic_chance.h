@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bar_skills.h"
 #include "mobdata.h"
 
 #include <array>
@@ -58,8 +59,6 @@ namespace headsup
         bool darkSeal = false;
     };
 
-    // Phoenix's skill IDs (data/enums/skill_type.yaml), the order of Ashita's combat skills.
-    constexpr int kCombatSkillCount = 48;
     // Your equipment slots, Ashita's main (0) to back (15); the ranged slot holds an instrument.
     constexpr int kEquipSlotCount = 16, kRangedSlot = 2;
     // The game's own numbers for a Caster, as the plugin reads them.
