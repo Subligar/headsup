@@ -62,12 +62,6 @@ namespace headsup
             {56, kCraftGuildNames[8], "cooking", SkillGroup::Crafting},
         };
 
-        const SkillInfo* SkillInfoOf(int id)
-        {
-            const auto* it = std::ranges::lower_bound(kSkills, id, {}, &SkillInfo::id);
-            return it != std::end(kSkills) && it->id == id ? it : nullptr;
-        }
-
         // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
         std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
         {
@@ -80,8 +74,24 @@ namespace headsup
 
     std::span<const SkillInfo> Skills() { return kSkills; }
 
+    const SkillInfo* SkillInfoOf(int id)
+    {
+        const auto* it = std::ranges::lower_bound(kSkills, id, {}, &SkillInfo::id);
+        return it != std::end(kSkills) && it->id == id ? it : nullptr;
+    }
+
+    const char* SkillKey(int pick)
+    {
+        if (pick == kSkillNone) return kSkillNoneKey;
+        if (pick == kMainWeapon) return kMainWeaponKey;
+        const SkillInfo* skill = SkillInfoOf(pick);
+        return skill != nullptr ? skill->key : nullptr;
+    }
+
     std::optional<int> SkillNamed(std::string_view key)
     {
+        if (key == kSkillNoneKey) return kSkillNone;
+        if (key == kMainWeaponKey) return kMainWeapon;
         const auto* it = std::ranges::find(kSkills, key, &SkillInfo::key);
         return it != std::end(kSkills) ? std::optional<int>(it->id) : std::nullopt;
     }

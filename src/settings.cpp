@@ -321,6 +321,8 @@ namespace headsup
         constexpr const char* kBarSecondCurrencyKey = "barCurrency2";
         constexpr const char* kBarBagKey      = "barBag";
         constexpr const char* kBarSecondBagKey = "barBag2";
+        constexpr const char* kBarSkillKey       = "barSkill"; // the Skills widget's, by SkillKey
+        constexpr const char* kBarSecondSkillKey = "barSkill2";
         constexpr const char* kWeatherIconsKey = "weatherIcons"; // the Forecast widget's, by kCustomIconsNames
         const char* const kCustomIconsNames[kCustomIconsCount] = {"never", "missing", "always"};
         constexpr const char* kWorldRouteKey    = "barWorldRoute";
@@ -431,7 +433,7 @@ namespace headsup
         constexpr const char* kNoticeSoundKeys[] = {"friendNoticeOnlineSound", "friendNoticeOfflineSound", "partyNoticeSound"};
         static_assert(std::size(kNoticeSoundFields) == std::size(kNoticeSoundKeys));
         const char* const kBarWidgetKeys[] = {"barZone", "barWeather", "barTarget", "barGil", "barBags",
-            "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barCustom"};
+            "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barSkills", "barCustom"};
         static_assert(std::size(kBarWidgetKeys) == kBarWidgetCount);
         const char* const kBarSectionKeys[] = {"barLeft", "barCenter", "barRight"};
         static_assert(std::size(kBarSectionKeys) == kBarSectionCount);
@@ -1501,6 +1503,8 @@ namespace headsup
                 if (w.*which < kYourConquestCurrency || w.*which >= kCurrencyCount) w.*which = fresh.*which;
             for (int WidgetOptions::* const which : {&WidgetOptions::bag, &WidgetOptions::secondBag})
                 if (w.*which < 0 || w.*which >= kContainerCount) w.*which = fresh.*which;
+            for (int WidgetOptions::* const which : {&WidgetOptions::skill, &WidgetOptions::secondSkill})
+                if (SkillKey(w.*which) == nullptr) w.*which = fresh.*which;
             if (w.clockZone && static_cast<int>(*w.clockZone) >= kClockZoneCount) w.clockZone = fresh.clockZone;
             if (static_cast<int>(w.weatherIcons) >= kCustomIconsCount) w.weatherIcons = fresh.weatherIcons;
             if (static_cast<int>(w.iconSide) >= kIconSideCount) w.iconSide = fresh.iconSide;
@@ -1658,6 +1662,11 @@ namespace headsup
                 o.dpsPets   = flag(kDpsPetsKey, o.dpsPets);
                 o.dpsDamage = flag(kDpsDamageKey, o.dpsDamage);
                 break;
+            case BarWidget::Skills:
+                for (const auto& [key, which] : {std::pair{kBarSkillKey, &WidgetOptions::skill},
+                         std::pair{kBarSecondSkillKey, &WidgetOptions::secondSkill}})
+                    if (const std::optional<int> skill = SkillNamed(text(key))) o.*which = *skill;
+                break;
             case BarWidget::StatusTimers:
                 o.statusDisplay = static_cast<StatusDisplay>(NameIndex(kStatusDisplayNames, kStatusDisplayCount,
                     text(kStatusDisplayKey), static_cast<int>(o.statusDisplay)));
@@ -1779,6 +1788,10 @@ namespace headsup
             case BarWidget::Dps:
                 flag(kDpsPetsKey, o.dpsPets);
                 flag(kDpsDamageKey, o.dpsDamage);
+                break;
+            case BarWidget::Skills:
+                text(kBarSkillKey, SkillKey(o.skill));
+                text(kBarSecondSkillKey, SkillKey(o.secondSkill));
                 break;
             case BarWidget::StatusTimers:
                 text(kStatusDisplayKey, kStatusDisplayNames[static_cast<int>(o.statusDisplay)]);

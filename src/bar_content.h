@@ -187,8 +187,9 @@ namespace headsup
         StatusFavorites, StatusBuffs, StatusDebuffs,
         WorldConquest, WorldTravel, WorldCalendar, WorldGuilds,
         DpsMembers,
+        SkillsCombat, SkillsMagic, SkillsCrafts,
     };
-    constexpr int kCardKindCount = static_cast<int>(CardKind::DpsMembers) + 1;
+    constexpr int kCardKindCount = static_cast<int>(CardKind::SkillsCrafts) + 1;
 
     struct PopupSection
     {

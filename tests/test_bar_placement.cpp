@@ -198,6 +198,7 @@ TEST(a_combined_widget_names_its_partner_as_the_settings_file_does)
     CHECK(PanelWidgetNamed("phTimers") == std::optional<PanelWidget>(BarWidget::PhTimers));
     CHECK(PanelWidgetNamed("dps") == std::optional<PanelWidget>(BarWidget::Dps));
     CHECK(PanelWidgetNamed("update") == std::optional<PanelWidget>(BarWidget::Update));
+    CHECK(PanelWidgetNamed("skills") == std::optional<PanelWidget>(BarWidget::Skills));
     CHECK(!PanelWidgetNamed("") && !PanelWidgetNamed("target:2") && !PanelWidgetNamed("nothing"));
 }
 

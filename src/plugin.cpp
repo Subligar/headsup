@@ -3971,6 +3971,21 @@ private:
             s.connection = m_Connection.Report(now, m_AshitaCore->GetMemoryManager()->GetPlayer()->GetIsZoning() != 0);
             s.connection->playOnline = m_PlayOnlineCounts;
         }
+        if (needs.skills)
+        {
+            if (const Ashita::FFXI::player_t* raw = m_AshitaCore->GetMemoryManager()->GetPlayer()->GetRawStructure(); raw != nullptr)
+            {
+                headsup::SkillReading skills;
+                static_assert(sizeof(raw->CombatSkills) == sizeof(skills.combat));
+                static_assert(sizeof(raw->CraftSkills) == sizeof(skills.crafts));
+                std::memcpy(skills.combat.data(), &raw->CombatSkills, sizeof(skills.combat));
+                std::memcpy(skills.crafts.data(), &raw->CraftSkills, sizeof(skills.crafts));
+                s.skills = skills;
+            }
+            const uint16_t weapon = EquippedItem(headsup::kMainSlot);
+            const IItem* item     = weapon != 0 && g_Resources != nullptr ? g_Resources->GetItemById(weapon) : nullptr;
+            s.mainWeaponSkill     = item != nullptr ? item->Skill : headsup::kSkillNone;
+        }
         if (needs.party)
         {
             IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();

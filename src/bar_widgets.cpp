@@ -1252,6 +1252,81 @@ namespace headsup
             return parts;
         }
 
+        // A skill's level over its cap, in the game's blue while capped.
+        Span SkillLevelSpan(const SkillNow& skill)
+        {
+            std::string text = std::to_string(skill.level) + " / " + std::to_string(skill.cap);
+            return skill.capped ? Colored(std::move(text), kSkillCappedColor) : Text(std::move(text));
+        }
+
+        JobSample JobsOf(const BarState& state) { return state.job ? state.job->sample : JobSample{}; }
+
+        // The icon, then each pick's name and level over its cap: Main Weapon is the main hand's skill, Hand-to-Hand
+        // with nothing there, and None shows nothing.
+        std::vector<PartContent> SkillParts(const BarState& state, const WidgetOptions& o, WidgetContent& base)
+        {
+            base.hasPopup = state.skills.has_value();
+            std::vector<PartContent> parts{{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}};
+            const WidgetPart names[] = {WidgetPart::Skill1Name, WidgetPart::Skill2Name},
+                             levels[] = {WidgetPart::Skill1Level, WidgetPart::Skill2Level};
+            const int picked[] = {o.skill, o.secondSkill};
+            for (size_t i = 0; i < std::size(picked); ++i)
+            {
+                const int weapon = state.mainWeaponSkill != kSkillNone ? state.mainWeaponSkill : kEmptyHandSkill;
+                const int id     = picked[i] == kMainWeapon ? weapon : picked[i];
+                const SkillInfo* skill = SkillInfoOf(id);
+                if (skill == nullptr)
+                {
+                    parts.push_back({names[i], {}});
+                    parts.push_back({levels[i], {}});
+                    continue;
+                }
+                const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
+                parts.push_back({names[i], ListOf(Text(skill->name))});
+                parts.push_back({levels[i], ListOf(now ? SkillLevelSpan(*now) : Text("-"))});
+            }
+            return parts;
+        }
+
+        // A card each for combat, magic and crafting: each skill your jobs have, a craft with its rank, and no card with
+        // none of them.
+        PopupContent SkillsPopup(const BarState& state)
+        {
+            PopupContent popup;
+            popup.title = ListOf(Text("Skills"));
+            if (!state.skills) return popup;
+            struct SkillCard
+            {
+                SkillGroup group;
+                CardKind card;
+                const char* heading;
+            };
+            constexpr int kSkillColumns = 2, kCraftColumns = 3; // the name, a craft's rank, the level over the cap
+            constexpr SkillCard kSkillCards[] = {{SkillGroup::Combat, CardKind::SkillsCombat, "Combat Skills"},
+                {SkillGroup::Magic, CardKind::SkillsMagic, "Magic Skills"}, {SkillGroup::Crafting, CardKind::SkillsCrafts, "Crafting"}};
+            const JobSample jobs = JobsOf(state);
+            for (const SkillCard& card : kSkillCards)
+            {
+                const bool crafts = card.group == SkillGroup::Crafting;
+                PopupRow grid     = Grid(crafts ? kCraftColumns : kSkillColumns, 0);
+                for (const SkillInfo& skill : Skills())
+                {
+                    if (skill.group != card.group) continue;
+                    const std::optional<SkillNow> now = SkillOf(*state.skills, skill.id, jobs);
+                    if (!now) continue;
+                    grid.cells.push_back(Cell(Text(skill.name)));
+                    if (crafts) grid.cells.push_back(Cell(Text(kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)], Tone::Dim)));
+                    PopupCell level = Cell(SkillLevelSpan(*now));
+                    level.align     = Align::Right;
+                    grid.cells.push_back(std::move(level));
+                }
+                if (grid.cells.empty()) continue;
+                grid.spread = true;
+                popup.sections.push_back(Section(card.card, card.heading, ListOf(std::move(grid))));
+            }
+            return popup;
+        }
+
         // The favorites at the top, then every currency in a scrolling list sorted as its tab says, each with a star
         // that adds it to the favorites or takes it off.
         PopupContent CurrencyPopup(const BarState& state, const Settings& settings)
@@ -1729,6 +1804,7 @@ namespace headsup
             case BarWidget::Update: return {};
             case BarWidget::Dps:
                 return DpsParts(DpsRowsOf(state, o), state.damage != nullptr ? state.damage->Group() : DpsGroup::Alone, o.dpsDamage, base);
+            case BarWidget::Skills: return SkillParts(state, o, base);
             case BarWidget::HomePoint:
                 base.wrap = o.wrapText;
                 return {{WidgetPart::HomePointIcon, ListOf(Mark(Icon::HomePoint))},
@@ -2011,7 +2087,8 @@ namespace headsup
     {
         if (loaded)
         {
-            held = {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses, state.unixMs, state.homePoint};
+            held = {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses, state.unixMs, state.homePoint,
+                state.skills, state.mainWeaponSkill};
             return;
         }
         const double since = static_cast<double>(state.unixMs - held.unixMs) / kMsPerSecond;
@@ -2022,6 +2099,8 @@ namespace headsup
         state.bags     = held.bags;
         state.statuses = held.statuses;
         state.homePoint = held.homePoint;
+        state.skills    = held.skills;
+        state.mainWeaponSkill = held.mainWeaponSkill;
         for (ActiveStatus& status : state.statuses)
             if (status.secondsLeft) status.secondsLeft = std::max(0.0, *status.secondsLeft - since);
     }
@@ -2071,7 +2150,8 @@ namespace headsup
         const bool perfPopup = opened(BarWidget::Performance);
         needs.conquest   = opened(BarWidget::World) || opened(BarWidget::Currency);
         needs.frames     = (perf & PerfBit(PerfPart::Fps)) != 0 || perfPopup;
-        needs.job        = either(BarWidget::Job);
+        needs.skills     = either(BarWidget::Skills);
+        needs.job        = either(BarWidget::Job) || needs.skills;
         needs.connection = (perf & kConnectionParts) != 0 || perfPopup;
         needs.party      = either(BarWidget::Party);
         needs.dps        = either(BarWidget::Dps);
@@ -2461,6 +2541,7 @@ namespace headsup
         case BarWidget::PhTimers:
         case BarWidget::Update: break;
         case BarWidget::Dps: return DpsPopup(DpsRowsOf(state, o));
+        case BarWidget::Skills: return SkillsPopup(state);
         case BarWidget::HomePoint:
             popup.title = ListOf(Text("Home Point")); // its settings pop-out's
             break;

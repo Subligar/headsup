@@ -60,7 +60,7 @@ namespace headsup
     };
 
     // Your equipment slots, Ashita's main (0) to back (15); the ranged slot holds an instrument.
-    constexpr int kEquipSlotCount = 16, kRangedSlot = 2;
+    constexpr int kEquipSlotCount = 16, kMainSlot = 0, kRangedSlot = 2;
     // The game's own numbers for a Caster, as the plugin reads them.
     struct CasterReading
     {

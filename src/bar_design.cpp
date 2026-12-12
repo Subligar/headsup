@@ -28,6 +28,7 @@ namespace headsup
             P::WorldBastok, P::WorldWindurst, P::WorldBeastmen, P::WorldOres};
         constexpr P kHomePoint[] = {P::HomePointName};
         constexpr P kDps[]       = {P::DpsYou, P::DpsParty};
+        constexpr P kSkills[]    = {P::Skill1Name, P::Skill1Level, P::Skill2Name, P::Skill2Level};
 
         // By WidgetPart.
         constexpr const char* kFileNames[kWidgetPartCount] = {"name", "region", "crest", "nation", "coordinates", "icon", "weather",
@@ -36,13 +37,13 @@ namespace headsup
             "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
-            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "name"};
+            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "name2", "level2", "name"};
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
             "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
-            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "name |"};
+            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "name1 level1 | name2 level2", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';
 
@@ -78,7 +79,8 @@ namespace headsup
             {W::Party, "party.members"}, {W::StatusTimers, "statusTimers.favorites"},
             {W::StatusTimers, "statusTimers.buffs"}, {W::StatusTimers, "statusTimers.debuffs"},
             {W::World, "world.conquest"}, {W::World, "world.travel"}, {W::World, "world.calendar"},
-            {W::World, "world.guilds"}, {W::Dps, "dps.members"}};
+            {W::World, "world.guilds"}, {W::Dps, "dps.members"}, {W::Skills, "skills.combat"},
+            {W::Skills, "skills.magic"}, {W::Skills, "skills.crafts"}};
 
         // By BarWidget: each pop-out's cards as it laid them out before it had a design.
         constexpr const char* kPopupDefaults[kBarWidgetCount] = {"zone.influence zone.players | zone.travel | zone.shops",
@@ -91,7 +93,8 @@ namespace headsup
             "performance.connection performance.session | performance.memory performance.processor"
             " | performance.playOnline performance.linuxxi performance.lua",
             "job.exp", "party.members", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
-            "world.conquest world.travel/world.calendar | world.guilds", "", "", "", "dps.members", "", ""};
+            "world.conquest world.travel/world.calendar | world.guilds", "", "", "", "dps.members", "",
+            "skills.combat skills.magic | skills.crafts", ""};
         constexpr const char* kNoCards = "none"; // a pop-out design with no card, which "" would not be
 
         bool Holds(std::span<const WidgetPart> parts, WidgetPart part) { return std::ranges::find(parts, part) != parts.end(); }
@@ -260,6 +263,7 @@ namespace headsup
         case BarWidget::EarthTime: return P::ClockIcon;
         case BarWidget::HomePoint: return P::HomePointIcon;
         case BarWidget::Party: return P::PartyIcon;
+        case BarWidget::Skills: return P::SkillsIcon;
         default: return std::nullopt;
         }
     }
@@ -300,6 +304,7 @@ namespace headsup
         case BarWidget::World: return kWorld;
         case BarWidget::HomePoint: return kHomePoint;
         case BarWidget::Dps: return kDps;
+        case BarWidget::Skills: return kSkills;
         }
         return {};
     }
@@ -512,6 +517,7 @@ namespace headsup
         case WidgetPart::ClockIcon: return PartMark{Icon::Clock};
         case WidgetPart::HomePointIcon: return PartMark{Icon::HomePoint};
         case WidgetPart::PartyIcon: return PartMark{Icon::Person};
+        case WidgetPart::SkillsIcon: return PartMark{Icon::Slashing};
         case WidgetPart::ZoneCrest:
         case WidgetPart::WorldSanDoria: return PartMark{std::nullopt, GamePicture::SanDoriaCrest};
         case WidgetPart::WorldBastok: return PartMark{std::nullopt, GamePicture::BastokCrest};

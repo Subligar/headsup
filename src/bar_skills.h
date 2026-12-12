@@ -13,7 +13,8 @@ namespace headsup
     struct JobSample;
 
     // Phoenix's skill IDs (data/enums/skill_type.yaml), 0 its own none. A pick of the main hand's skill is kMainWeapon.
-    constexpr int kSkillNone = 0, kMainWeapon = -1;
+    constexpr int kSkillNone = 0, kMainWeapon = -1, kEmptyHandSkill = 1; // an empty main hand fights Hand-to-Hand
+    constexpr const char* kSkillNoneKey = "none";
     constexpr const char* kMainWeaponKey = "weapon";
     // Ashita's combat skills are in skill ID order; its craft skills start at Fishing.
     constexpr int kCombatSkillCount = 48, kCraftSkillCount = 16;
@@ -23,6 +24,7 @@ namespace headsup
     // raised as a plain 0.
     constexpr uint16_t kJobLacksSkill = kSkillCapped;
     constexpr int kCraftLevelsPerRank = 10;
+    constexpr uint32_t kSkillCappedColor = 0xFF80C8FF; // a blue like the game's for a capped skill, not taken from it
 
     enum class SkillGroup : uint8_t
     {
@@ -39,6 +41,9 @@ namespace headsup
     };
     // Every skill a player can show, by ID: no automaton skills, Synergy, riding or digging.
     std::span<const SkillInfo> Skills();
+    const SkillInfo* SkillInfoOf(int id); // nullptr for one Skills leaves out
+    // A pick's saved key and back: kSkillNoneKey, kMainWeaponKey or a skill's. nullptr for no pick.
+    const char* SkillKey(int pick);
     std::optional<int> SkillNamed(std::string_view key);
 
     // Your skill words as the game keeps them (Ashita's CombatSkills and CraftSkills).
