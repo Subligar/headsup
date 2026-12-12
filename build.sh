@@ -30,6 +30,7 @@ generate() {
     python3 "$ROOT/tools/gen_shapes.py"
     python3 "$ROOT/tools/gen_zones.py"
     python3 "$ROOT/tools/gen_titles.py"
+    python3 "$ROOT/tools/gen_skill_caps.py"
     python3 "$ROOT/tools/gen_durations.py"
     python3 "$ROOT/tools/gen_world.py"
     python3 "$ROOT/tools/gen_fishing.py"
