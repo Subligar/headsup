@@ -6,6 +6,8 @@
 #include "fonts.h"
 #include "game_font.h"
 #include "layout_edit.h"
+#include "menu_document.h"
+#include "menu_sizes.h"
 #include "menu_state.h"
 #include "menu_window.h"
 #include "plate_template.h"
@@ -515,6 +517,33 @@ TEST(a_list_of_checks_stays_open_while_its_rows_are_checked)
     CHECK(window.Shows("mobs-line-style-line-visibility-mobs1-o-1"));
     window.Click("mobs-line-style-line-visibility-mobs1");
     CHECK(!window.Shows("mobs-line-style-line-visibility-mobs1-o-1"));
+}
+
+TEST(a_row_of_a_list_of_checks_leads_with_a_box_filled_and_ticked_while_it_is_on)
+{
+    Window window;
+    window.Page("mobs");
+    window.Click("mobs-line-style-line-style-t-1");
+    window.Click("mobs-line-style-line-visibility-mobs1");
+    // Always goes off, and the conditions with it, but for the one clicked back on.
+    window.Click("mobs-line-style-line-visibility-mobs1-o-0");
+    window.Click("mobs-line-style-line-visibility-mobs1-o-1");
+    window.Frames(30);
+    Rml::Element* off = window.Find("mobs-line-style-line-visibility-mobs1-o-0")->GetChild(0);
+    Rml::Element* on  = window.Find("mobs-line-style-line-visibility-mobs1-o-1")->GetChild(0);
+    const Rml::Vector2f box = on->GetBox().GetSize(Rml::BoxArea::Border);
+    CHECK(box.x > 0.0f && box.x == box.y && box == off->GetBox().GetSize(Rml::BoxArea::Border));
+    CHECK_EQ(off->GetComputedValues().background_color().alpha, 0);
+    const MenuColors colors = MenuColorsFor(window.settings, nullptr);
+    const uint32_t accent   = colors.accent;
+    const Rml::Colourb fill = on->GetComputedValues().background_color();
+    CHECK(fill.alpha == 255 && fill.red == ((accent >> 16) & 0xFF) && fill.green == ((accent >> 8) & 0xFF) && fill.blue == (accent & 0xFF));
+    // The checkmark is drawn in the color that reads on the accent, at the box's size.
+    const int pixels         = static_cast<int>(std::lround(kTickBox * static_cast<float>(window.settings.menuFontSize)));
+    const std::string check  = DrawnMarkSource(DrawnMark::Check, OnAccent(colors), pixels);
+    const auto& loads        = window.Render().loads;
+    CHECK(std::ranges::find(loads, check) != loads.end());
+    CHECK_EQ(window.Said(), "");
 }
 
 TEST(a_swatch_opens_the_color_picker_and_closes_it)
