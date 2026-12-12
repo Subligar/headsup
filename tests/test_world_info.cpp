@@ -2,6 +2,7 @@
 #include "vanadiel.h"
 #include "test.h"
 
+#include <cmath>
 #include <cstring>
 #include <map>
 
@@ -25,7 +26,7 @@ namespace
 
 TEST(a_ship_is_boarding_from_its_door_opening_until_it_leaves)
 {
-    const TravelRoute airship{"Airships", "Jeuno to San d'Oria", 864, 1, {{28, 182}}, "Airship to San d'Oria", kJeunoRegion};
+    const TravelRoute airship{"Airships", "Jeuno to San d'Oria", 864, 1, {{28, 182}}, "Airship to San d'Oria", kJeunoRegion, 0, {}};
     // 100 s into a cycle: its door opened 72 s ago and it leaves in 82.
     const Sailing aboard = NextSailing(airship, At(0, 864.0 + 100.0));
     CHECK(aboard.boarding && aboard.boardIn == 0.0 && aboard.leaveIn == 82.0);
@@ -36,7 +37,7 @@ TEST(a_ship_is_boarding_from_its_door_opening_until_it_leaves)
 
 TEST(a_route_of_two_runs_sails_with_the_sooner)
 {
-    const TravelRoute barge{"Barge", "Central to South Landing", 3456, 2, {{678, 752}, {2790, 2864}}, "Barge to South Landing", 2};
+    const TravelRoute barge{"Barge", "Central to South Landing", 3456, 2, {{678, 752}, {2790, 2864}}, "Barge to South Landing", 2, 0, {}};
     CHECK_EQ(NextSailing(barge, At(0, 1000.0)).leaveIn, 2864.0 - 1000.0);
     CHECK_EQ(NextSailing(barge, At(0, 3000.0)).leaveIn, 3456.0 - 3000.0 + 752.0);
 }
@@ -134,4 +135,73 @@ TEST(the_high_quality_turn_ins_are_phoenixs_recipes_high_qualities)
     // Hellfire Axe and Sword are what Inferno Axe and Sword make at high quality (sql/synth_recipes.sql).
     CHECK(HighQualityTurnIn(16713) && HighQualityTurnIn(16928));
     CHECK(!HighQualityTurnIn(16709) && !HighQualityTurnIn(16594) && !HighQualityTurnIn(0));
+}
+
+namespace
+{
+    // Zones by Phoenix's data/enums/zone.yaml.
+    constexpr uint16_t kValkurmDunes = 103, kEldiemeNecropolis = 195, kShipBoundForSelbina = 220, kLowerJeuno = 245,
+                       kPortJeuno = 246, kMhaura = 249;
+
+    std::string Nearest(uint16_t zone, const WorldPoint& you, int64_t unixMs = 0)
+    {
+        const std::optional<size_t> route = NearestRoute(zone, you, unixMs);
+        return route ? TravelRoutes()[*route].name : "";
+    }
+}
+
+TEST(the_nearest_ship_in_port_jeuno_is_the_berth_you_stand_in)
+{
+    // scripts/zones/Port_Jeuno/Zone.lua: box 474, San d'Oria's berth, is x -84.1 to -51.9, y 7.1 to 12.9 and z 113.1 to
+    // 141.2; 475, Bastok's, is x -86.1 to -53.9 at z -141.2 to -113.1.
+    CHECK_EQ(Nearest(kPortJeuno, WorldPoint{-68.0f, 10.0f, 127.0f}), std::string("Jeuno to San d'Oria"));
+    CHECK_EQ(Nearest(kPortJeuno, WorldPoint{-70.0f, 10.0f, -127.15f}), std::string("Jeuno to Bastok"));
+}
+
+TEST(the_nearest_ship_from_another_zone_is_measured_from_where_its_way_out_lands_you)
+{
+    // Lower Jeuno's way into Port Jeuno (z6t4) lands you at (-150.73, -3.899, -19.9): 113.95 yalms from Bastok's berth,
+    // 149.16 from San d'Oria's, 159.23 from Windurst's and 186.75 from Kazham's. Measured from where the way is in
+    // Lower Jeuno, (29.694, -3.019, 41.444), Kazham's would be nearest.
+    CHECK_EQ(Nearest(kLowerJeuno, WorldPoint{0.0f, 0.0f, 0.0f}), std::string("Jeuno to Bastok"));
+    // Valkurm Dunes' way into Selbina (z2v4) is at (60.003, -7.529, -154.537).
+    CHECK_EQ(Nearest(kValkurmDunes, WorldPoint{60.0f, -7.5f, -150.0f}), std::string("Selbina to Mhaura"));
+}
+
+TEST(the_nearest_ship_zones_away_is_by_the_whole_walk_added_up)
+{
+    // From the middle of The Eldieme Necropolis the ways out add up to 179.28 yalms at its way into Batallia Downs,
+    // 821.70 at Upper Jeuno's gate, 1087.48 at Lower Jeuno's and 1118.92 at Port Jeuno's, then the 113.95 to Bastok's
+    // berth: 1232.87. Carpenters' Landing's barges are fewer ways off through Batallia Downs and Jugner Forest, and
+    // farther.
+    CHECK_EQ(Nearest(kEldiemeNecropolis, WorldPoint{0.0f, 0.0f, 0.0f}), std::string("Jeuno to Bastok"));
+}
+
+TEST(of_two_ships_at_one_dock_the_nearest_is_the_one_leaving_next_or_just_gone)
+{
+    // Mhaura's two boats board in box 493, whose middle is (-1.45, -3.25, -7.3). In their 1152 s cycle the Selbina
+    // boat leaves at 2 s and the Whitegate boat at 578 s (data/zones/mhaura/zone.yaml).
+    const WorldPoint dock{-1.45f, -3.25f, -7.3f};
+    CHECK_EQ(Nearest(kMhaura, dock, At(0, 1152.0)), std::string("Mhaura to Selbina"));
+    // Three seconds in it left a second ago, and is still yours while its departure plays.
+    CHECK_EQ(Nearest(kMhaura, dock, At(0, 1152.0 + 3.0)), std::string("Mhaura to Selbina"));
+    CHECK_EQ(Nearest(kMhaura, dock, At(0, 1152.0 + 30.0)), std::string("Mhaura to Whitegate"));
+}
+
+TEST(a_turned_boarding_box_is_measured_turned)
+{
+    // Port Windurst's box 416 is turned by -2.3562 about its middle, (249.47, 69.175): this place lands at x 258.66,
+    // z 55.74 inside it, and is 1.96 yalms short of the box on x as it lies unturned.
+    const DockBox turned{{235.43f, -6.8f, 53.05f}, {263.51f, -1.0f, 85.3f}, -2.3562f};
+    const DockBox unturned{turned.low, turned.high, 0.0f};
+    const WorldPoint place{233.47f, -4.0f, 72.175f};
+    CHECK_EQ(DockDistance(turned, place), 0.0f);
+    CHECK(std::abs(DockDistance(unturned, place) - 1.96f) < 0.01f);
+    // Height counts too: 3 yalms over the box's top.
+    CHECK(std::abs(DockDistance(unturned, WorldPoint{249.0f, -9.8f, 69.0f}) - 3.0f) < 0.001f);
+}
+
+TEST(aboard_a_ship_no_dock_can_be_walked_to)
+{
+    CHECK(!NearestRoute(kShipBoundForSelbina, WorldPoint{0.0f, 0.0f, 0.0f}, 0));
 }

@@ -2,12 +2,12 @@ import pathlib
 import tempfile
 import unittest
 
-from tooling import load
+from tooling import ROOT, load
 
 world = load('tools/phoenix/world.py')
 
 SELBINA = ('id: 248\ntransport:\n  ship: 17793088\n  runs:\n    selbina_mhaura_boat:\n      door: _6ww\n'
-           '      dock: [-1.000, -2.000, -3.000, 64]\n      voyage:\n        - ship_bound_for_selbina\n'
+           '      dock: [-1.000, -2.000, -3.000, 64]\n      boundary: 485\n      voyage:\n        - ship_bound_for_selbina\n'
            '      every:     1152\n      disembark:   25\n      offset:     920\n      phases:\n'
            '        - state:     arriving\n          animation: animation_19\n          seconds:   41\n'
            '          moves:\n            - to: dock\n        - state:     docked\n          seconds:   192\n'
@@ -15,16 +15,32 @@ SELBINA = ('id: 248\ntransport:\n  ship: 17793088\n  runs:\n    selbina_mhaura_b
            '          animation: animation_20\n'
            'npcs: {}\n')
 # Two runs of one name, a decorative one without a door, and a phase left to take what is left of the cycle.
-LANDING = ('transport:\n  ship: 16785748\n  runs:\n    barge_central_south_day:\n      door: _02t\n'
+LANDING = ('transport:\n  ship: 16785748\n  runs:\n    barge_central_south_day:\n      door: _02t\n      boundary: 3\n'
            '      every:     3456\n      offset:     647\n      phases:\n        - state:     arriving\n'
            '          seconds:   31\n        - state:     docked\n          seconds:   69\n        - state:     closing\n'
            '          seconds:   5\n        - state:     departing\n          seconds:   100\n'
            '        - state:     holding\n'
            '    barge_south_oos_day:\n      every:  3456 # out of service, carries nobody\n      offset: 1265\n'
            '      phases:\n        - state:     arriving\n\n'
-           '    barge_central_south_night:\n      door: _02t\n      every:     3456\n      offset:    3000\n'
+           '    barge_central_south_night:\n      door: _02t\n      boundary: 3\n      every:     3456\n      offset:    3000\n'
            '      phases:\n        - state:     arriving\n          seconds:   31\n        - state:     docked\n'
            '          seconds:   69\n        - state:     closing\n          seconds:   5\n        - state:     departing\n')
+# Two ways out of Selbina before its ship: one to Valkurm Dunes, arriving with a facing, and a door back into Selbina.
+WAYS = ('zonelines:\n\n  z6w0:\n    from:  [38.989, -14.559, 39.955]\n    to:    valkurm_dunes\n'
+        '    at:    [57.770, -8.000, -147.330, 3.9]\n    scale: [1.000, 4.000]\n\n  zmr0:\n'
+        '    from:  [-8.000, -3.000, 13.500]\n    to:    selbina # the Mog House\n    at:    [-8.500, -3.000, 15.000]\n\n')
+ZONE_IDS = 'zone:\n  carpenters_landing:                2\n  valkurm_dunes:                  103\n  selbina:                        248\n'
+ZONE_FOLDERS = ("INSERT INTO `zone_settings` VALUES (2,'127.0.0.1',54230,'Carpenters_Landing');\n"
+                "INSERT INTO `zone_settings` VALUES (248,'127.0.0.1',54230,'Selbina');\n")
+# Selbina's boarding box beside one that is no dock, and the central landing's, which is turned.
+ZONE_SCRIPTS = {
+    'Selbina/Zone.lua': ('zoneObject.onInitialize = function(zone)\n'
+                         '    zone:registerCuboidTriggerArea(1, 0, 0.0, -50, 20, 0.0, -35) -- no dock\n'
+                         '    zone:registerCuboidTriggerArea(485, -2.9, -6.6, -77.7, 19.6, 0.1, -59.5) -- Mhaura boat boarding area\n'),
+    'Carpenters_Landing/Zone.lua': ('    zone:registerCuboidTriggerArea(2,  232.38, -15.0, -552.54,  260.38, 2.2, -509.42)\n'
+                                    '    zone:registerCuboidTriggerArea(3, -145.76, -15.0,   57.95, -102.64, 2.2,   85.95, -0.7854)\n'),
+}
+SELBINA_BOX = ('-2.9', '-6.6', '-77.7', '19.6', '0.1', '-59.5')
 NAMES = {'selbina_mhaura_boat': ('Boats', 'Selbina to Mhaura')}
 LANDING_NAMES = {'barge_central_south_day': ('Barge', 'Central to South Landing'),
                  'barge_central_south_night': ('Barge', 'Central to South Landing')}
@@ -57,6 +73,9 @@ def checkout(root: pathlib.Path, zones=None, shops: str = GUILD_SHOPS, scripts=N
     files['scripts/data/guild_shops.lua'] = shops
     files['sql/synth_recipes.sql'] = recipes
     files['sql/guild_item_points.sql'] = turn_ins
+    files['data/enums/zone.yaml'] = ZONE_IDS
+    files['sql/zone_settings.sql'] = ZONE_FOLDERS
+    files.update({f'scripts/zones/{path}': text for path, text in ZONE_SCRIPTS.items()})
     files.update({f'scripts/zones/{path}': text for path, text in (scripts or NPC_SCRIPTS).items()})
     for relative, text in files.items():
         path = root / relative
@@ -70,12 +89,60 @@ class Travel(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             routes = world.build_travel(checkout(pathlib.Path(tmp)), NAMES)
         # Docked 41 s after the 920 s offset; departing 41 + 192 + 1 s after it, past the 1152 s cycle's end.
-        self.assertEqual(routes, [('Boats', 'Selbina to Mhaura', 1152, [(961, 2)])])
+        # And it leaves Selbina (248) from the box its boundary names, 485.
+        self.assertEqual(routes, [('Boats', 'Selbina to Mhaura', 1152, [(961, 2)], 248, SELBINA_BOX)])
 
     def test_runs_of_one_name_are_one_route_and_runs_without_a_door_are_left_out(self):
         with tempfile.TemporaryDirectory() as tmp:
             routes = world.build_travel(checkout(pathlib.Path(tmp), {'carpenters_landing': LANDING}), LANDING_NAMES)
-        self.assertEqual(routes, [('Barge', 'Central to South Landing', 3456, [(678, 752), (3031, 3105)])])
+        self.assertEqual(routes, [('Barge', 'Central to South Landing', 3456, [(678, 752), (3031, 3105)], 2,
+                                   ('-145.76', '-15.0', '57.95', '-102.64', '2.2', '85.95', '-0.7854'))])
+
+    def test_a_boundary_the_zone_has_no_box_for_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), {'selbina': SELBINA.replace('boundary: 485', 'boundary: 486')})
+            with self.assertRaises(world.WorldDataError) as raised:
+                world.build_travel(root, NAMES)
+        self.assertIn('486', str(raised.exception))
+
+    def test_a_run_with_a_door_and_no_boundary_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), {'selbina': SELBINA.replace('      boundary: 485\n', '')})
+            with self.assertRaises(world.WorldDataError) as raised:
+                world.build_travel(root, NAMES)
+        self.assertIn('selbina_mhaura_boat', str(raised.exception))
+
+    def test_runs_of_one_name_boarding_in_two_boxes_are_an_error(self):
+        landing = LANDING.replace('door: _02t\n      boundary: 3\n      every:     3456\n      offset:    3000',
+                                  'door: _02t\n      boundary: 2\n      every:     3456\n      offset:    3000')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), {'carpenters_landing': landing})
+            with self.assertRaises(world.WorldDataError) as raised:
+                world.build_travel(root, LANDING_NAMES)
+        self.assertIn('Central to South Landing', str(raised.exception))
+
+
+class Zonelines(unittest.TestCase):
+    def test_each_way_out_with_where_it_is_where_it_leads_and_where_you_arrive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = world.build_zonelines(checkout(pathlib.Path(tmp), {'selbina': WAYS + SELBINA}))
+        # The facing after the arrival is left out, and the door back into Selbina is a way like any other.
+        self.assertEqual(lines, [(248, ('38.989', '-14.559', '39.955'), 103, ('57.770', '-8.000', '-147.330')),
+                                 (248, ('-8.000', '-3.000', '13.500'), 248, ('-8.500', '-3.000', '15.000'))])
+
+    def test_a_way_to_a_zone_phoenix_does_not_list_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), {'selbina': WAYS.replace('valkurm_dunes', 'atlantis') + SELBINA})
+            with self.assertRaises(world.WorldDataError) as raised:
+                world.build_zonelines(root)
+        self.assertIn('atlantis', str(raised.exception))
+
+    def test_a_way_without_its_arrival_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), {'selbina': WAYS.replace('    at:    [57.770, -8.000, -147.330, 3.9]\n', '') + SELBINA})
+            with self.assertRaises(world.WorldDataError) as raised:
+                world.build_zonelines(root)
+        self.assertIn('z6w0', str(raised.exception))
 
     def test_a_run_without_a_name_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -153,14 +220,18 @@ class Guilds(unittest.TestCase):
 
 
 class Write(unittest.TestCase):
-    def test_writes_all_three_files(self):
+    def test_writes_all_four_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / 'out'
-            world.write(out, [('Boats', 'Selbina to Mhaura', 1152, [(961, 2)])],
-                        [('Woodworking', 'Chaupire', "Northern San d'Oria", 6, 21, 0)], [16713, 16928])
+            world.write(out, [('Boats', 'Selbina to Mhaura', 1152, [(961, 2)], 248, SELBINA_BOX)],
+                        [('Woodworking', 'Chaupire', "Northern San d'Oria", 6, 21, 0)], [16713, 16928],
+                        [(248, ('38.989', '-14.559', '39.955'), 103, ('57.770', '-8.000', '-147.330'))])
             self.assertEqual((out / 'phoenix_turnin_hq.tsv').read_text(encoding='utf-8'), 'item\n16713\n16928\n')
             self.assertEqual((out / 'phoenix_travel.tsv').read_text(encoding='utf-8'),
-                             'group\tname\tevery\tdepartures\nBoats\tSelbina to Mhaura\t1152\t961:2\n')
+                             'group\tname\tevery\tdepartures\tzone\tbox\n'
+                             'Boats\tSelbina to Mhaura\t1152\t961:2\t248\t-2.9,-6.6,-77.7,19.6,0.1,-59.5\n')
+            self.assertEqual((out / 'phoenix_zonelines.tsv').read_text(encoding='utf-8'),
+                             'zone\tfrom\tto\tat\n248\t38.989,-14.559,39.955\t103\t57.770,-8.000,-147.330\n')
             self.assertEqual((out / 'phoenix_guilds.tsv').read_text(encoding='utf-8'),
                              'guild\tshops\tzone\topen\tclose\tholiday\n'
                              "Woodworking\tChaupire\tNorthern San d'Oria\t6\t21\t0\n")
@@ -169,10 +240,26 @@ class Write(unittest.TestCase):
 @unittest.skipUnless((REAL / 'scripts' / 'data' / 'guild_shops.lua').is_file(), 'no Phoenix checkout')
 class RealCheckout(unittest.TestCase):
     def test_every_run_with_a_door_has_a_name(self):
-        routes = {name: (every, departures) for _, name, every, departures in world.build_travel(REAL)}
+        routes = {name: (every, departures) for _, name, every, departures, _, _ in world.build_travel(REAL)}
         # Phoenix's Jeuno airship to San d'Oria: docked 26 s and departing 180 s after its 2 s offset.
         self.assertEqual(routes["Jeuno to San d'Oria"], (864, [(28, 182)]))
         self.assertEqual(len(routes['Central to South Landing'][1]), 2)
+
+    def test_every_route_has_its_zone_and_box_and_its_times_are_the_data_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp)
+            world.write(out, world.build_travel(REAL), [], [], [])
+            written = [line.split('\t') for line in (out / 'phoenix_travel.tsv').read_text(encoding='utf-8').splitlines()]
+        kept = [line.split('\t') for line in (ROOT / 'data' / 'phoenix_travel.tsv').read_text(encoding='utf-8').splitlines()]
+        self.assertEqual(written, kept)
+        places = {row[1]: (row[4], row[5]) for row in written}
+        # Port Jeuno (246) and its San d'Oria berth, box 474 of scripts/zones/Port_Jeuno/Zone.lua; Port Windurst's is turned.
+        self.assertEqual(places["Jeuno to San d'Oria"], ('246', '-84.1,7.1,113.1,-51.9,12.9,141.2'))
+        self.assertEqual(places['Windurst to Jeuno'], ('240', '235.43,-6.8,53.05,263.51,-1.0,85.3,-2.3562'))
+
+    def test_port_jeunos_way_into_lower_jeuno(self):
+        # z6u2 of data/zones/port_jeuno/zone.yaml: Port Jeuno is 246 and Lower Jeuno 245.
+        self.assertIn((246, ('-150.994', '-6.324', '-22.820'), 245, ('27.891', '-2.635', '42.423')), world.build_zonelines(REAL))
 
     def test_every_guild_shop_has_a_kind(self):
         shops = world.build_guilds(REAL)
