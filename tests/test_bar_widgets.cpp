@@ -1475,6 +1475,7 @@ namespace
             damage.Add(101.0, 2, 120);
             state.damage    = &damage;
             state.damageNow = 105.0;
+            state.nearestRoute = 0;
             // East Ronfaure's Carrion Worm, one of Bigmouth Billy's placeholders: its popup counts down.
             target.mob      = MobById(17191194);
             target.serverId = 17191194;
@@ -1535,6 +1536,7 @@ namespace
             s.earthMinute = full.earthMinute;
         }
         if (needs.zone) s.zone = full.zone;
+        if (needs.nearestShip) s.nearestRoute = full.nearestRoute;
         if (needs.target)
         {
             s.target          = full.target;
@@ -1571,7 +1573,7 @@ namespace
     {
         std::vector<BarNeeds> less;
         for (bool BarNeeds::*part :
-            {&BarNeeds::unixTime, &BarNeeds::localTime, &BarNeeds::zone, &BarNeeds::target, &BarNeeds::gil,
+            {&BarNeeds::unixTime, &BarNeeds::localTime, &BarNeeds::zone, &BarNeeds::nearestShip, &BarNeeds::target, &BarNeeds::gil,
             &BarNeeds::strip, &BarNeeds::frames, &BarNeeds::job, &BarNeeds::connection,
             &BarNeeds::party, &BarNeeds::statuses, &BarNeeds::memory, &BarNeeds::cpu, &BarNeeds::linuxxi, &BarNeeds::dps})
             if (needs.*part)
@@ -3298,6 +3300,47 @@ namespace
         o.worldShop      = IndexOf(GuildShops(), "Chaupire", &GuildShop::shops);
         return settings;
     }
+}
+
+TEST(world_infos_ship_button_follows_the_nearest_ship_while_it_tracks_the_nearest)
+{
+    Settings settings = WorldShowing("ship |");
+    BarState state;
+    state.unixMs       = kEarthsdayTen;
+    state.nearestRoute = static_cast<size_t>(IndexOf(TravelRoutes(), "Jeuno to Bastok", &TravelRoute::name));
+    const auto shown   = [&] { return Joined(Content(BarWidget::World, state, settings).title); };
+    // A picked ship stays whatever is near.
+    CHECK(shown().starts_with("Jeuno to San d'Oria ("));
+    settings.Widget(BarWidget::World).worldRoute = kNearestRoute;
+    CHECK(shown().starts_with("Jeuno to Bastok ("));
+    // The same countdown a picked ship has: its door opens at 28 s into the next cycle, 864 - 576 + 28 s from now.
+    state.nearestRoute = static_cast<size_t>(IndexOf(TravelRoutes(), "Jeuno to San d'Oria", &TravelRoute::name));
+    CHECK_EQ(shown(), "Jeuno to San d'Oria (Boarding in 5:16)");
+    // None found yet: the button has nothing to tell, and a widget of nothing else shows its dash.
+    state.nearestRoute.reset();
+    CHECK_EQ(shown(), "-");
+}
+
+TEST(the_nearest_ship_is_looked_for_only_while_a_shown_ship_button_tracks_it)
+{
+    Settings settings = WorldShowing("ship |");
+    CHECK(!NeedsOf(settings, {}).nearestShip);
+    settings.Widget(BarWidget::World).worldRoute = kNearestRoute;
+    CHECK(NeedsOf(settings, {}).nearestShip);
+    settings.Widget(BarWidget::World).design = DesignFrom(BarWidget::World, "shop | -ship");
+    CHECK(!NeedsOf(settings, {}).nearestShip);
+    settings.Widget(BarWidget::World).design = DesignFrom(BarWidget::World, "ship |");
+    settings.Widget(BarWidget::World).on     = false;
+    CHECK(!NeedsOf(settings, {}).nearestShip);
+    // A created widget with World Info's Ship button goes by World Info's Tracked Ship, and the time is read for it
+    // too: which of two ships at one dock leaves next.
+    for (WidgetOptions& each : settings.widgets)
+        each.on = false;
+    const PanelWidget made = *CreateWidget(settings);
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.ship");
+    CHECK(NeedsOf(settings, {}).nearestShip && NeedsOf(settings, {}).unixTime);
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "name | world.shop");
+    CHECK(!NeedsOf(settings, {}).nearestShip);
 }
 
 TEST(world_infos_buttons_each_tell_their_name_and_then_its_countdown_dim_in_parentheses)

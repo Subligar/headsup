@@ -1416,6 +1416,7 @@ TEST(a_world_info_countdown_keeps_each_figure_and_what_follows_in_its_place_as_i
     Settings settings;
     settings.Widget(BarWidget::World).on     = true;
     settings.Widget(BarWidget::World).design = DesignFrom(BarWidget::World, "ship |");
+    settings.Widget(BarWidget::World).worldRoute = 0;
     const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
     test::RmlSession rml;
     Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");

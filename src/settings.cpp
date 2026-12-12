@@ -323,6 +323,7 @@ namespace headsup
         constexpr const char* kWorldShopKey     = "barWorldShop";
         constexpr const char* kWorldTurnInKeys[] = {"barWorldTurnIn1", "barWorldTurnIn2"};
         constexpr const char* kAutoGuildName    = "auto";
+        constexpr const char* kNearestRouteName = "Nearest";
         constexpr const char* kTrue                = "true";
         constexpr const char* kAshitaTrue          = "1";
         constexpr const char* kClockZoneKey       = "clockZone"; // the Clock widget's: a kClockZoneNames or kLocalZone
@@ -1468,7 +1469,7 @@ namespace headsup
             w.expBarHeight = std::clamp(w.expBarHeight, kMinExpBarHeight, kMaxExpBarHeight);
             w.dpsSeconds   = std::clamp(w.dpsSeconds, kMinDpsSeconds, kMaxDpsSeconds);
             w.targetDetection &= kAllDetection;
-            if (w.worldRoute < 0 || w.worldRoute >= static_cast<int>(TravelRoutes().size())) w.worldRoute = fresh.worldRoute;
+            if (w.worldRoute < kNearestRoute || w.worldRoute >= static_cast<int>(TravelRoutes().size())) w.worldRoute = fresh.worldRoute;
             if (w.worldShop < 0 || w.worldShop >= static_cast<int>(GuildShops().size())) w.worldShop = fresh.worldShop;
             for (int& guild : w.worldTurnIns)
                 if (guild < kAutoGuild || guild >= kCraftGuilds) guild = kAutoGuild;
@@ -1718,7 +1719,7 @@ namespace headsup
                 break;
             case BarWidget::Weather: text(kWeatherIconsKey, kCustomIconsNames[static_cast<int>(o.weatherIcons)]); break;
             case BarWidget::World:
-                text(kWorldRouteKey, TravelRoutes()[static_cast<size_t>(o.worldRoute)].name);
+                text(kWorldRouteKey, o.worldRoute == kNearestRoute ? kNearestRouteName : TravelRoutes()[static_cast<size_t>(o.worldRoute)].name);
                 text(kWorldShopKey, GuildShops()[static_cast<size_t>(o.worldShop)].shops);
                 for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
                     text(kWorldTurnInKeys[n], o.worldTurnIns[n] == kAutoGuild ? kAutoGuildName : CraftGuildName(o.worldTurnIns[n]));

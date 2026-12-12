@@ -3230,15 +3230,36 @@ TEST(the_world_info_widget_keeps_its_picks_by_name)
     // Its picks are saved by what players read, so a refresh that adds a route keeps the one picked.
     CHECK_EQ(store.values["barWorldRoute"], TravelRoutes()[3].name);
     CHECK_EQ(store.values["barWorldShop"], GuildShops()[5].shops);
-    // A name no longer in the data leaves the default.
+    // A name no longer in the data leaves the default, the nearest ship.
     store.values["barWorldRoute"] = "Jeuno to Mars";
-    CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldRoute, 0);
+    CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldRoute, kNearestRoute);
     // The window relies on Clamp to keep its picks inside the tables.
     world.worldRoute = 999;
     world.worldShop  = -1;
     const Settings bounded       = Clamp(s);
     const WidgetOptions& clamped = bounded.Widget(BarWidget::World);
-    CHECK(clamped.worldRoute == 0 && clamped.worldShop == 0);
+    CHECK(clamped.worldRoute == kNearestRoute && clamped.worldShop == 0);
+    world.worldRoute = kNearestRoute - 1;
+    CHECK_EQ(Clamp(s).Widget(BarWidget::World).worldRoute, kNearestRoute);
+}
+
+TEST(the_world_info_widget_tracks_the_nearest_ship_until_one_is_picked)
+{
+    // A new widget and HeadsUp's own defaults track the nearest.
+    CHECK_EQ(Settings{}.Widget(BarWidget::World).worldRoute, kNearestRoute);
+    CHECK_EQ(DefaultSettings().Widget(BarWidget::World).worldRoute, kNearestRoute);
+    // It is kept as a word no route is named, and comes back from it.
+    MapStore store;
+    SaveSettings(Settings{}, store);
+    CHECK_EQ(store.values["barWorldRoute"], "Nearest");
+    CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldRoute, kNearestRoute);
+    CHECK_EQ(Clamp(LoadSettings(store)).Widget(BarWidget::World).worldRoute, kNearestRoute);
+    // A file from before the key gets it too, and a file with a ship picked keeps that ship.
+    store.values.erase("barWorldRoute");
+    CHECK_EQ(LoadSettings(store).Widget(BarWidget::World).worldRoute, kNearestRoute);
+    store.values["barWorldRoute"] = "Jeuno to Bastok";
+    const int kept = LoadSettings(store).Widget(BarWidget::World).worldRoute;
+    CHECK(kept != kNearestRoute && std::string(TravelRoutes()[static_cast<size_t>(kept)].name) == "Jeuno to Bastok");
 }
 
 TEST(the_world_info_widgets_tracked_guilds_start_on_auto_and_are_kept_by_the_guilds_name)

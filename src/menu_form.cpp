@@ -1242,8 +1242,12 @@ namespace headsup
                     break;
                 case WidgetTabsRow::Ship:
                     if (kind == BarWidget::World && PartOn(design, WidgetPart::WorldShip))
-                        form.NumberDropdown(label.c_str(), o.worldRoute, 0, static_cast<int>(TravelRoutes().size()) - 1,
-                            [](int r) { return std::string(TravelRoutes()[static_cast<size_t>(r)].name); }, row.tip);
+                        form.NumberDropdown(label.c_str(), o.worldRoute, kNearestRoute, static_cast<int>(TravelRoutes().size()) - 1,
+                            [&](int r) {
+                                return r == kNearestRoute ? std::string(Said(Word(c, WindowWord::Nearest)))
+                                                          : std::string(TravelRoutes()[static_cast<size_t>(r)].name);
+                            },
+                            row.tip);
                     break;
                 case WidgetTabsRow::Shop:
                     if (kind == BarWidget::World && PartOn(design, WidgetPart::WorldShop))

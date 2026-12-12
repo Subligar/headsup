@@ -2159,8 +2159,12 @@ TEST(the_world_info_widget_offers_its_tracked_ship_and_guild)
     window.Click("toppanel-layout-chip-" + std::to_string(SlotOf(BarWidget::World)));
     CHECK(window.Shows("toppanel-widgets-ship-world") && window.Shows("toppanel-widgets-shop-world"));
     window.Click("toppanel-widgets-ship-world");
-    CHECK(window.Click("toppanel-widgets-ship-world-o-2"));
+    // The nearest ship is its first option, and the routes follow it.
+    CHECK(window.Click("toppanel-widgets-ship-world-o-3"));
     CHECK_EQ(world.worldRoute, 2);
+    window.Click("toppanel-widgets-ship-world");
+    CHECK(window.Click("toppanel-widgets-ship-world-o-0"));
+    CHECK_EQ(world.worldRoute, kNearestRoute);
     CHECK_EQ(window.Said(), "");
 }
 
