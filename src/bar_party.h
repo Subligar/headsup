@@ -31,6 +31,7 @@ namespace headsup
     // Whether the job has MP of its own, as Phoenix's grades.yaml gives it.
     bool JobHasMp(uint8_t job);
     // From the main job, or a subjob with levels.
+    bool UsesMp(uint8_t mainJob, uint8_t subJob, uint8_t subLevel);
     bool UsesMp(const PartyMember& member);
 
     // The game sends another member's HP and MP with their percent, never their max: the figure at full, else known while

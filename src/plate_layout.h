@@ -32,7 +32,8 @@ namespace headsup
         float textHeight     = 0.0f;
         float inkTop = 0.0f, inkBottom = 0.0f; // its tallest text's capitals, which an icon beside it centers on
         float textSize = 0.0f;                 // its letters' size
-        float leastHeight    = 0.0f; // one of its icons' height: a line of text is as tall as one with an icon
+        float leastHeight    = 0.0f; // one of its icons' height: a line of text is as tall as one with an icon, and
+                                     // a line of bars alone as its bars
         float padBelow = 0.0f, padAbove = 0.0f;
         float offset   = 0.0f; // right of where its alignment puts it
         int firstText = -1, lastText = -1; // its first and last text item; icons outside them hang past the text

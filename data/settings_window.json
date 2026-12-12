@@ -1114,6 +1114,23 @@
         ]
       },
       {
+        "key": "plate-bars",
+        "name": "HP & MP Bars",
+        "description": "The size and colors of the bars the HP Bar and MP Bar tags draw on this nameplate. Bars grow and shrink with the nameplate, as icons do.",
+        "kinds": ["mobs", "players", "self", "pets"],
+        "settings": [
+          {
+            "key": "plate-bars",
+            "rows": [
+              {"key": "bar-width", "name": "Bar Width", "tip": "How wide each bar is. Default: 80 px."},
+              {"key": "bar-height", "name": "Bar Height", "tip": "How tall each bar is. Default: 6 px."},
+              {"key": "hp-color", "name": "HP Color", "tip": "The color of the HP bar. It can be your own, or follow the entity's state. Default: green."},
+              {"key": "mp-color", "name": "MP Color", "tip": "The color of the MP bar. Default: blue.", "kinds": ["players", "self"]}
+            ]
+          }
+        ]
+      },
+      {
         "key": "line-style",
         "name": "Line Style",
         "description": "These are settings to change the appearance of each line individually.",
@@ -1496,6 +1513,12 @@
         {"name": "Distance", "tip": "How far the entity is from you in yalms, as the Target widget shows it: (12.3). To show it only on your target, set its line's Line Visibility to Targeted."},
         {"name": "Buffs", "tip": "Shows an icon for each buff the entity has that is starred in the Buffs & Debuffs card. Yours and your party's are always right. For other players and mobs, HeadsUp only knows what it saw land, so a buff can still show for a while after it ends."},
         {"name": "Debuffs", "tip": "Shows an icon for each debuff the entity has that is starred in the Buffs & Debuffs card. Yours and your party's are always right. For other players and mobs, HeadsUp only knows what it saw land, so a debuff can still show for a while after it ends."},
+        {"name": "HP", "tip": "Shows HP as a number, such as 1234. Only for you and the members of your party and alliance: on anyone else it shows nothing."},
+        {"name": "HP %", "tip": "Shows how much HP is left as a percent, such as 75%."},
+        {"name": "HP Bar", "tip": "Shows a bar of the HP left. Set its size and color in the HP & MP Bars card."},
+        {"name": "MP", "tip": "Shows MP as a number, such as 321. Only for you and the members of your party and alliance whose job has MP: on anyone else it shows nothing."},
+        {"name": "MP %", "tip": "Shows how much MP is left as a percent, such as 60%. Only for you and the members of your party and alliance whose job has MP."},
+        {"name": "MP Bar", "tip": "Shows a bar of the MP left, for you and the members of your party and alliance whose job has MP. Set its size and color in the HP & MP Bars card."},
         {"name": "Line Break", "tip": "Puts what follows on a row of its own under the rest of the line, in the line's own style. Press Enter in a line to make one."}
       ]
     },

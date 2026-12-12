@@ -781,3 +781,42 @@ TEST(a_line_of_text_is_as_tall_as_its_icons_would_be_and_spaced_the_same_with_or
     CHECK_EQ(a.lines[1].top, b.lines[1].top);
     CHECK_EQ(a.lines[0].top, a.lines[1].top - kLineGap - 16.0f);
 }
+
+namespace
+{
+    // A line of these items whose bars are 80 by 6 px and whose text is 15 px beside 16 px icons.
+    ComposedLine BarLine(std::vector<PlateItem> items)
+    {
+        ComposedLine line   = Line(std::move(items), 15.0f, 16.0f);
+        line.look.barWidth  = 80.0f;
+        line.look.barHeight = 6.0f;
+        return line;
+    }
+    PlateItem BarItem() { return PlateItem{.kind = ItemKind::Bar, .fill = 0.5f}; }
+    LinePlace Laid(const LineInput& line)
+    {
+        return LayoutPlate(Anchor(), std::vector<LineInput>{line}, 0.0f, 0.0f, 0.5f, 0, 0.0f).lines[0];
+    }
+}
+
+TEST(a_bar_takes_its_size_times_the_scale_and_a_line_of_a_bar_alone_is_as_tall_as_it)
+{
+    LineInput in;
+    MeasureLine(BarLine({BarItem()}), {}, 1.5f, in);
+    CHECK_EQ(in.items.size(), size_t{1});
+    CHECK(in.items[0].width == 120.0f && in.items[0].height == 9.0f);
+    CHECK(in.items[0].inkBottom == 0.0f && in.textHeight == 0.0f);
+    CHECK_EQ(Laid(in).height, 9.0f); // not the 24 px of an icon at that scale
+}
+
+TEST(a_bar_beside_text_centers_on_its_capitals_and_stands_a_space_and_a_gap_off_it)
+{
+    // $name $hpbar at 1.5 times: a 60 px text whose capitals run from its row 5 to 14, a space and a 120 by 9 bar.
+    LineInput in;
+    const std::vector<ItemSize> name{{60.0f, 15.0f, 5.0f, 14.0f}};
+    MeasureLine(BarLine({TextItem("Young Quadav"), SpaceItem(1), BarItem()}), name, 1.5f, in);
+    const LinePlace place = Laid(in);
+    CHECK(Near(place.items[2].y + 9.0f / 2.0f, place.items[0].y + (5.0f + 14.0f) / 2.0f));
+    // The text, the gap at its edge (a quarter of its 22.5 px), the space (0.3 of 22.5), an item's 2 px and the bar.
+    CHECK(Near(place.width, 60.0f + 0.25f * 22.5f + 0.3f * 22.5f + 2.0f + 120.0f));
+}

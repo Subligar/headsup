@@ -20,7 +20,7 @@ namespace headsup
     {
         Name, Level, Con, Id, ServerId, Ph, Detect, Weak, Resist, Status, Immune, Gm, Mentor, New, Sync, Away, Linkshell,
         Bazaar, Seeking, Job, Owner, Title, JobLevel, SubLevel, Fish, FishSize, Feeling, LineSnap, RodBreak, LinkDead, Distance,
-        Buffs, Debuffs, Break
+        Buffs, Debuffs, Hp, Hpp, HpBar, Mp, Mpp, MpBar, Break
     };
     constexpr int kTagCount = static_cast<int>(Tag::Break) + 1;
     constexpr char kTagMark = '$';
@@ -74,6 +74,8 @@ namespace headsup
         bool PlayerStatus::*status = nullptr;
         std::optional<BadgeGroup> group = std::nullopt;
     };
+    // A tag drawn as a bar, neither text nor icons.
+    constexpr bool IsBarTag(Tag tag) { return tag == Tag::HpBar || tag == Tag::MpBar; }
     const TagEntry& EntryOf(Tag tag);
     const char* TagName(Tag tag);
     std::optional<Icon> TagIcon(Tag tag);

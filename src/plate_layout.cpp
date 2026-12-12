@@ -243,7 +243,10 @@ namespace headsup
         into.inkTop         = 0.0f;
         into.inkBottom      = 0.0f;
         into.textSize       = line.look.textSize * scale;
-        into.leastHeight    = line.look.iconSize * scale;
+        const bool barsAlone = std::ranges::all_of(line.items, [](const PlateItem& item) {
+            return item.kind == ItemKind::Bar || item.kind == ItemKind::Space;
+        });
+        into.leastHeight    = barsAlone ? 0.0f : line.look.iconSize * scale;
         // The bottom design line stays on the game's name, so its padding is the space over it. A line broken into
         // rows has it under its last row, or over the first.
         const bool bottom   = line.source == kBottomLine;
@@ -280,6 +283,9 @@ namespace headsup
             }
             case ItemKind::Space:
                 into.items.push_back({static_cast<float>(item.spaces) * kSpaceShare * into.textSize, 0.0f});
+                break;
+            case ItemKind::Bar:
+                into.items.push_back({line.look.barWidth * scale, line.look.barHeight * scale});
                 break;
             }
         }

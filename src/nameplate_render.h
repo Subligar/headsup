@@ -185,6 +185,8 @@ namespace headsup
         // False once GDI or Direct3D refused a texture: no more plates are drawn this frame.
         bool UpdatePlate(const ActorInfo& info, PlateFrame& frame);
         void StackPlates(PlateFrame& frame);
+        // Makes m_Solid the first time it is wanted; false once Direct3D refused it.
+        bool SolidReady();
         bool Prepare(PlateTexture& t, const char* text, const TextLook& look, int pixelHeight);
         // The icon's badge from the shared ones: null without one, and for every badge once one could not be made.
         const PlateTexture* PrepareBadge(const IconDraw& icon, const LineStyle& line, int pixelHeight);
@@ -211,8 +213,8 @@ namespace headsup
         FrameCache<BadgeKey, PlateTexture> m_Badges;
         IconTextures m_Icons;
         GameStatusIcon m_GameStatusIcon = nullptr;
-        // A white pixel, stretched and tinted into the lines from risen plates to where they stood; none once Direct3D
-        // refused it, and then no lines.
+        // A white pixel, stretched and tinted into the lines from risen plates to where they stood and into HP and MP
+        // bars; none once Direct3D refused it, and then no lines and no bars.
         IDirect3DTexture8* m_Solid = nullptr;
         float m_SolidU = 0.0f, m_SolidV = 0.0f;
         bool m_SolidRefused = false;

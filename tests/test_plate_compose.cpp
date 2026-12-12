@@ -1374,3 +1374,137 @@ TEST(a_link_dead_player_or_a_dead_mob_draws_no_status)
     mob.state.alive = false;
     CHECK(StatusesDrawn(Compose(mob, s)).empty());
 }
+
+namespace
+{
+    constexpr uint8_t kWarrior = 1, kMonk = 2, kWhiteMage = 3; // the game's job numbers
+    // A mob at 75% of its HP.
+    ActorInfo HurtMob()
+    {
+        ActorInfo info  = AggressiveMob();
+        info.hpPercent  = 75;
+        return info;
+    }
+    // A member of your party: a white mage at 80% of their HP, with 1234 HP and 321 MP, 60% of their MP.
+    ActorInfo PartyWhiteMage()
+    {
+        ActorInfo info   = LinkshellPlayer();
+        info.status      = std::nullopt;
+        info.hpPercent   = 80;
+        info.pool        = Pool{1234, 321, 60};
+        info.jobs        = PlayerJobs{kWhiteMage, 75, 0, 0};
+        return info;
+    }
+    // The design's bottom line alone, with the rest left empty.
+    Settings BottomLine(PlateKind kind, const char* text)
+    {
+        Settings s;
+        for (LineDesign& line : s.Kind(kind).lines)
+            line.text.clear();
+        s.Kind(kind).lines[kBottomLine].text = text;
+        return s;
+    }
+    std::vector<ItemKind> KindsOf(const ComposedLine& line)
+    {
+        std::vector<ItemKind> kinds;
+        for (const PlateItem& item : line.items)
+            kinds.push_back(item.kind);
+        return kinds;
+    }
+}
+
+TEST(a_mobs_hp_shows_as_its_percent_and_as_a_bar_that_full)
+{
+    Settings s = BottomLine(PlateKind::Mobs, "$hpp");
+    s.Kind(PlateKind::Mobs).lines[kTopLine].text = "$hpbar";
+    s.Kind(PlateKind::Mobs).bars.hpColor         = ColorPick{ColorSource::Aggression};
+    s.Kind(PlateKind::Mobs).bars.width           = 120;
+    s.Kind(PlateKind::Mobs).bars.height          = 9;
+    const ComposedPlate plate = Compose(HurtMob(), s);
+    CHECK_EQ(plate.lines.size(), size_t{2});
+    CHECK(plate.lines[0].look.barWidth == 120.0f && plate.lines[0].look.barHeight == 9.0f);
+    CHECK((KindsOf(plate.lines[0]) == std::vector<ItemKind>{ItemKind::Bar}));
+    CHECK_EQ(plate.lines[0].items[0].fill, 0.75f);
+    CHECK_EQ(plate.lines[0].items[0].barColor, ToArgb(s.palette.aggression[static_cast<int>(Nature::Aggressive)]));
+    CHECK_EQ(Rendered(plate.lines[1]), "75%");
+}
+
+TEST(a_dead_mob_or_player_shows_none_of_the_hp_and_mp_tags)
+{
+    constexpr const char* kAll = "$hp$hpp$hpbar$mp$mpp$mpbar";
+    ActorInfo mob       = HurtMob();
+    mob.hpPercent       = 0;
+    mob.state.alive     = false;
+    CHECK(Compose(mob, BottomLine(PlateKind::Mobs, kAll)).lines.empty());
+    ActorInfo member    = PartyWhiteMage();
+    member.hpPercent    = 0;
+    member.pool         = Pool{0, 321, 60}; // the dead keep their MP
+    member.state.alive  = false;
+    CHECK(Compose(member, BottomLine(PlateKind::Players, kAll)).lines.empty());
+}
+
+TEST(a_party_members_figures_and_mp_show_while_their_job_has_mp)
+{
+    Settings s = BottomLine(PlateKind::Players, "$hp $mp $mpp");
+    s.Kind(PlateKind::Players).lines[kTopLine].text = "$mpbar";
+    const ComposedPlate plate = Compose(PartyWhiteMage(), s);
+    CHECK_EQ(plate.lines.size(), size_t{2});
+    CHECK((KindsOf(plate.lines[0]) == std::vector<ItemKind>{ItemKind::Bar}));
+    CHECK_EQ(plate.lines[0].items[0].fill, 0.6f);
+    CHECK_EQ(plate.lines[0].items[0].barColor, ToArgb(s.Kind(PlateKind::Players).bars.mpColor));
+    CHECK_EQ(Rendered(plate.lines[1]), "1234 321 60%");
+    // A warrior with a monk's subjob has no MP of either.
+    ActorInfo warrior = PartyWhiteMage();
+    warrior.jobs      = PlayerJobs{kWarrior, 75, kMonk, 37};
+    CHECK(Compose(warrior, BottomLine(PlateKind::Players, "$mp$mpp$mpbar")).lines.empty());
+    CHECK_EQ(Rendered(Compose(warrior, BottomLine(PlateKind::Players, "${mpp|hpp}")).lines[0]), "80%");
+}
+
+TEST(a_player_outside_your_party_shows_only_the_hp_percent_and_bar)
+{
+    ActorInfo stranger = PartyWhiteMage();
+    stranger.pool      = std::nullopt;
+    stranger.hpPercent = 75;
+    CHECK(Compose(stranger, BottomLine(PlateKind::Players, "$hp$mp$mpp$mpbar")).lines.empty());
+    CHECK_EQ(Rendered(Compose(stranger, BottomLine(PlateKind::Players, "${hp|hpp}")).lines[0]), "75%");
+    const ComposedPlate bar = Compose(stranger, BottomLine(PlateKind::Players, "$hpbar"));
+    CHECK_EQ(bar.lines[0].items[0].fill, 0.75f);
+}
+
+TEST(a_bar_is_an_item_of_its_own_with_spaces_beside_it_as_gaps)
+{
+    const ComposedPlate named = Compose(HurtMob(), BottomLine(PlateKind::Mobs, "$name $hpbar"));
+    CHECK((KindsOf(named.lines[0]) == std::vector<ItemKind>{ItemKind::Text, ItemKind::Space, ItemKind::Bar}));
+    CHECK_EQ(named.lines[0].items[1].spaces, 1);
+    // Icons straight after a bar start a run of their own.
+    const ComposedPlate icons = Compose(HurtMob(), BottomLine(PlateKind::Mobs, "$hpbar$detect"));
+    CHECK((KindsOf(icons.lines[0]) == std::vector<ItemKind>{ItemKind::Bar, ItemKind::Icons}));
+    CHECK_EQ(icons.lines[0].items[1].icons.size(), size_t{3}); // link, sight, sound
+}
+
+TEST(a_bar_stays_when_the_icons_go_and_goes_with_its_gap_when_bars_cannot_be_drawn)
+{
+    const Settings s = BottomLine(PlateKind::Mobs, "$hpbar $detect $name");
+    ComposedPlate noIcons = Compose(HurtMob(), s);
+    DropIcons(noIcons);
+    CHECK((KindsOf(noIcons.lines[0]) == std::vector<ItemKind>{ItemKind::Bar, ItemKind::Space, ItemKind::Text}));
+    ComposedPlate noBars = Compose(HurtMob(), s);
+    DropBars(noBars);
+    CHECK((KindsOf(noBars.lines[0]) == std::vector<ItemKind>{ItemKind::Icons, ItemKind::Space, ItemKind::Text}));
+    Settings alone = BottomLine(PlateKind::Mobs, "$name");
+    alone.Kind(PlateKind::Mobs).lines[kTopLine].text = "$hpbar";
+    ComposedPlate lone = Compose(HurtMob(), alone);
+    DropBars(lone);
+    CHECK_EQ(lone.lines.size(), size_t{1});
+    CHECK_EQ(Rendered(lone.lines[0]), "Young Quadav");
+}
+
+TEST(a_line_of_a_bar_alone_stays_when_a_text_is_left_out)
+{
+    Settings s = BottomLine(PlateKind::Mobs, "$name");
+    s.Kind(PlateKind::Mobs).lines[kTopLine].text = "$hpbar";
+    ComposedPlate plate = Compose(HurtMob(), s);
+    DropTexts(plate, std::vector<uint8_t>{1});
+    CHECK_EQ(plate.lines.size(), size_t{1});
+    CHECK((KindsOf(plate.lines[0]) == std::vector<ItemKind>{ItemKind::Bar}));
+}

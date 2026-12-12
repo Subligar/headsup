@@ -565,6 +565,22 @@ TEST(the_tracker_fills_each_entitys_state)
     CHECK(PlateKindOf(t.Find(0x5000)->state) == PlateKind::Self);
 }
 
+TEST(the_tracker_carries_each_entitys_hp_percent_and_a_party_members_figures)
+{
+    ActorInput mob    = BountyHunter(0x2000);
+    mob.hpPercent     = 40;
+    ActorInput member = Player(0x4000);
+    member.party      = true;
+    member.hpPercent  = 75;
+    member.pool       = Pool{1234, 321, 60};
+    Tracker t;
+    t.Update({mob, member}, kLevel20, Settings{}, CursorTargets{});
+    CHECK_EQ(t.Find(0x2000)->hpPercent, 40);
+    CHECK(!t.Find(0x2000)->pool);
+    CHECK_EQ(t.Find(0x4000)->hpPercent, 75);
+    CHECK(t.Find(0x4000)->pool == std::optional(Pool{1234, 321, 60}));
+}
+
 TEST(the_tracker_fills_claims_rows_placeholders_checks_and_dead_mobs)
 {
     ActorInput friendly = Player(0x1000);

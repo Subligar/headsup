@@ -440,6 +440,10 @@ namespace headsup
         // The game drawing the name this frame is all a plate's lines wait for.
         ComposedPlate composed = timersOnly ? ComposedPlate{} : ComposePlate(info, f.tracker.Player(), settings, gameName.color);
         if (m_Icons.Failed()) DropIcons(composed);
+        const auto hasBar = [](const ComposedLine& line) {
+            return std::ranges::any_of(line.items, [](const PlateItem& item) { return item.kind == ItemKind::Bar; });
+        };
+        if (std::ranges::any_of(composed.lines, hasBar) && !SolidReady()) DropBars(composed);
         const TargetState target = TargetStateOf(info.index, targets);
         const bool showCursor    = !timersOnly && CursorShown(info.index, settings, f.tracker.Player(), targets);
         const TargetState under  = showCursor ? TargetUnderPick(info.index, targets) : TargetState::None;
@@ -657,6 +661,20 @@ namespace headsup
                     shown.nameHeight = static_cast<int>(std::lround(textShown(line) / f.toY));
                     shown.nameColor  = line.look.color;
                 }
+                if (item.kind == ItemKind::Bar)
+                {
+                    const ItemSize& bar = m_Inputs[i].items[j];
+                    const float width   = std::max(1.0f, std::round(bar.width * f.toX));
+                    const float height  = std::max(1.0f, std::round(bar.height * f.toY));
+                    // Side by side, never the back under the fill: a faded plate would darken its color.
+                    const float filled = std::round(width * item.fill);
+                    if (filled > 0.0f)
+                        f.AddQuad(m_Quads, m_Solid, at.x, at.y, filled, height, m_SolidU, m_SolidV, depth, item.barColor, rank, alpha);
+                    if (filled < width)
+                        f.AddQuad(m_Quads, m_Solid, at.x + filled / f.toX, at.y, width - filled, height, m_SolidU, m_SolidV, depth,
+                            kPlateBarBack, rank, alpha);
+                    continue;
+                }
                 if (item.icons.empty()) continue;
                 const RunShape run = ShapeOfRun(line, j, scale);
                 iconSize           = run.iconSize;
@@ -733,6 +751,16 @@ namespace headsup
         return true;
     }
 
+    bool NameplateRenderer::SolidReady()
+    {
+        if (m_Solid == nullptr && !m_SolidRefused)
+        {
+            m_Solid        = CreateTexture(m_Device, &kWhite, 1, 1, m_SolidU, m_SolidV);
+            m_SolidRefused = m_Solid == nullptr;
+        }
+        return m_Solid != nullptr;
+    }
+
     void NameplateRenderer::StackPlates(PlateFrame& f)
     {
         // Your target's plate first, then nearer ones, keep their places, and each plate another would cover rises
@@ -745,11 +773,7 @@ namespace headsup
         for (const PlateFrame::Stacked& s : f.stacked)
             boxes.push_back(s.box);
         const std::vector<float> rises = StackRises(boxes, kStackGap);
-        if (f.settings.stackLine && !f.stacked.empty() && m_Solid == nullptr && !m_SolidRefused)
-        {
-            m_Solid        = CreateTexture(m_Device, &kWhite, 1, 1, m_SolidU, m_SolidV);
-            m_SolidRefused = m_Solid == nullptr;
-        }
+        if (f.settings.stackLine && !f.stacked.empty()) SolidReady();
         for (size_t i = 0; i < f.stacked.size(); ++i)
         {
             const PlateFrame::Stacked& s = f.stacked[i];

@@ -1,6 +1,7 @@
 #include "plate_compose.h"
 
 #include "bar_job.h"
+#include "bar_party.h"
 #include "bar_statuses.h"
 #include "entity_state.h"
 #include "icons.h"
@@ -24,6 +25,7 @@ namespace headsup
         constexpr const char* kJobJoin = "/";
         constexpr const char* kLevelsJoin = " / "; // Job & Level's, between the main job and the subjob
         constexpr const char* kLevelWord = "Level "; // before a player's level known without their job
+        constexpr const char* kPercentSign = "%";
 
         const LineDesign& StyleLine(const KindSettings& kind, int line) { return kind.lines[StyleLineOf(kind, line)]; }
 
@@ -54,6 +56,23 @@ namespace headsup
 
         bool IsMob(const ActorInfo& info) { return info.state.kind == EntityKind::Mob; }
         bool IsPlayer(const ActorInfo& info) { return info.state.kind == EntityKind::Player; }
+
+        // Whether the HP and MP tags show anything: a living mob, player or pet.
+        bool ShowsPools(const ActorInfo& info) { return info.state.alive && HasPlateBars(PlateKindOf(info.state)); }
+        // And the MP ones: the game sends MP only for you and your party, and only a job with MP has any.
+        bool ShowsMp(const ActorInfo& info)
+        {
+            return ShowsPools(info) && info.pool && info.jobs && UsesMp(info.jobs->mainJob, info.jobs->subJob, info.jobs->subLevel);
+        }
+
+        // A bar tag's share of its pool, from 0 to 1; none where the tag shows nothing.
+        std::optional<float> BarFill(Tag tag, const ActorInfo& info)
+        {
+            if (!ShowsPools(info)) return std::nullopt;
+            if (tag == Tag::HpBar) return static_cast<float>(info.hpPercent) / kPercent;
+            if (!ShowsMp(info)) return std::nullopt;
+            return static_cast<float>(info.pool->mpPercent) / kPercent;
+        }
 
         std::string JobText(const PlayerJobs& jobs)
         {
@@ -106,6 +125,14 @@ namespace headsup
                 if (jobs.subJob != 0) text += kLevelsJoin + leveled(jobs.subLevel, jobs.subJob);
                 return text;
             }
+            case Tag::Hpp:
+                return ShowsPools(info) ? std::to_string(info.hpPercent) + kPercentSign : std::string();
+            case Tag::Hp:
+                return ShowsPools(info) && info.pool ? std::to_string(info.pool->hp) : std::string();
+            case Tag::Mpp:
+                return ShowsMp(info) ? std::to_string(info.pool->mpPercent) + kPercentSign : std::string();
+            case Tag::Mp:
+                return ShowsMp(info) ? std::to_string(info.pool->mp) : std::string();
             default:
                 return {};
             }
@@ -218,6 +245,7 @@ namespace headsup
             bool badgeRun    = false; // the last icon run is a badge group's, which wraps apart from other icons
 
             bool AfterIcons() const { return !items.empty() && items.back().kind == ItemKind::Icons; }
+            bool AfterIconsOrBar() const { return AfterIcons() || (!items.empty() && items.back().kind == ItemKind::Bar); }
             void Space(size_t count) { items.push_back(PlateItem{.kind = ItemKind::Space, .spaces = static_cast<int>(count)}); }
 
             void Empty() { trimNext = pending.ends_with(kSpace); }
@@ -242,12 +270,12 @@ namespace headsup
                 const size_t first = pending.find_first_not_of(kSpace);
                 if (first == std::string::npos)
                 {
-                    if (!pending.empty() && AfterIcons() && iconFollows) Space(pending.size());
+                    if (!pending.empty() && AfterIconsOrBar() && iconFollows) Space(pending.size());
                 }
                 else
                 {
                     const size_t last = pending.find_last_not_of(kSpace);
-                    if (first > 0 && AfterIcons()) Space(first);
+                    if (first > 0 && AfterIconsOrBar()) Space(first);
                     items.push_back(PlateItem{.kind = ItemKind::Text, .text = pending.substr(first, last - first + 1), .name = pendingName});
                     if (last + 1 < pending.size() && iconFollows) Space(pending.size() - last - 1);
                 }
@@ -265,6 +293,13 @@ namespace headsup
                 else
                     items.push_back(PlateItem{.kind = ItemKind::Icons, .icons = std::move(v)});
                 badgeRun = badges;
+            }
+
+            void Bar(float fill, uint32_t color)
+            {
+                trimNext = false;
+                Flush(true);
+                items.push_back(PlateItem{.kind = ItemKind::Bar, .fill = fill, .barColor = color});
             }
 
             void Finish() { Flush(false); }
@@ -346,6 +381,7 @@ namespace headsup
             return text;
         };
         std::optional<MobBadges> badges;
+        const uint32_t hpColor          = ResolveColor(kind.bars.hpColor, st, s.palette, gameArgb);
         int statusIcons                 = 0; // the plate's so far, of those its kind limits
         const std::optional<Tag> forced = ForcedTag(info);
         bool forcedDrawn                = false;
@@ -355,6 +391,8 @@ namespace headsup
             const LineDesign& style = StyleLine(kind, i);
             if (!LineShows(style.show, st, player.inCombat)) continue;
             LineLook look = LookOf(style, st, s, gameArgb);
+            look.barWidth  = static_cast<float>(kind.bars.width);
+            look.barHeight = static_cast<float>(kind.bars.height);
             if (deadMob || (player.inCombat && style.glowOffInCombat)) look.glow = 0.0f;
             if (dead) look.color = kDeadTextArgb;
             // A break ends a row: each row with something in it is a line of the plate in the design line's look.
@@ -383,6 +421,13 @@ namespace headsup
                 for (const Tag tag : atom.slot)
                 {
                     if (drawn || (deadMob && tag != Tag::Name)) continue;
+                    if (IsBarTag(tag))
+                    {
+                        const std::optional<float> fill = BarFill(tag, info);
+                        drawn = fill.has_value();
+                        if (drawn) builder.Bar(*fill, tag == Tag::HpBar ? hpColor : ToArgb(kind.bars.mpColor));
+                        continue;
+                    }
                     if (EntryOf(tag).text)
                     {
                         const std::string text = TagText(tag, info, player);
@@ -437,40 +482,43 @@ namespace headsup
 
     namespace
     {
-        // A line left without items is no line.
-        void DropEmptyLines(ComposedPlate& plate)
+        // The items gone takes, in the plate's order, with the gaps that set them apart and the lines left empty.
+        template <typename Gone>
+        void DropItems(ComposedPlate& plate, Gone gone)
         {
+            for (ComposedLine& line : plate.lines)
+            {
+                std::vector<PlateItem>& items = line.items;
+                size_t kept                   = 0;
+                for (size_t i = 0; i < items.size(); ++i)
+                {
+                    // A gap sets two items apart: at a line's start, or after another gap, it has nothing to.
+                    const bool loose = items[i].kind == ItemKind::Space && (kept == 0 || items[kept - 1].kind == ItemKind::Space);
+                    if (gone(items[i]) || loose) continue;
+                    if (kept != i) items[kept] = std::move(items[i]);
+                    ++kept;
+                }
+                if (kept > 0 && items[kept - 1].kind == ItemKind::Space) --kept;
+                items.resize(kept);
+            }
             std::erase_if(plate.lines, [](const ComposedLine& line) { return line.items.empty(); });
         }
     }
 
     void DropIcons(ComposedPlate& plate)
     {
-        for (ComposedLine& line : plate.lines)
-            std::erase_if(line.items, [](const PlateItem& item) { return item.kind != ItemKind::Text; });
-        DropEmptyLines(plate);
+        DropItems(plate, [](const PlateItem& item) { return item.kind == ItemKind::Icons; });
+    }
+
+    void DropBars(ComposedPlate& plate)
+    {
+        DropItems(plate, [](const PlateItem& item) { return item.kind == ItemKind::Bar; });
     }
 
     void DropTexts(ComposedPlate& plate, std::span<const uint8_t> leftOut)
     {
         size_t text = 0;
-        for (ComposedLine& line : plate.lines)
-        {
-            std::vector<PlateItem>& items = line.items;
-            size_t kept                   = 0;
-            for (size_t i = 0; i < items.size(); ++i)
-            {
-                const bool gone = items[i].kind == ItemKind::Text && leftOut[text++] != 0;
-                // A gap sets two items apart: at a line's start, or after another gap, it has nothing to.
-                const bool loose = items[i].kind == ItemKind::Space && (kept == 0 || items[kept - 1].kind == ItemKind::Space);
-                if (gone || loose) continue;
-                if (kept != i) items[kept] = std::move(items[i]);
-                ++kept;
-            }
-            if (kept > 0 && items[kept - 1].kind == ItemKind::Space) --kept;
-            items.resize(kept);
-        }
-        DropEmptyLines(plate);
+        DropItems(plate, [&](const PlateItem& item) { return item.kind == ItemKind::Text && leftOut[text++] != 0; });
     }
 
     LineLook TimerLook(const Settings& s)
