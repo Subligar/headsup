@@ -885,8 +885,15 @@ TEST(a_dropdown_of_checks_toggles_each_bit_and_sums_up_what_is_picked)
     CHECK_EQ(TextOf(pass({}), "p-c-shows-val"), "All");
     const Form open = pass({{"p-c-shows", kClickEvent, ""}});
     CHECK(open.popup && Has(open.popup->rml, "Mobs") && Has(open.popup->rml, "tip=\"The mobs.\""));
+    // Each row leads with a box to tick, lit by the row's own class.
+    size_t boxes = 0;
+    for (size_t at = open.popup->rml.find("class=\"tick\""); at != std::string::npos; at = open.popup->rml.find("class=\"tick\"", at + 1))
+        ++boxes;
+    CHECK(boxes == std::size(options) && !Has(open.popup->rml, "class=\"dot\""));
+    CHECK(ClassOn(open, "p-c-shows-o-1", "on"));
     const Form one = pass({{"p-c-shows-o-1", kClickEvent, ""}});
     CHECK(one.changed && bits == 0b101 && TextOf(one, "p-c-shows-val") == "2 Picked");
+    CHECK(!ClassOn(one, "p-c-shows-o-1", "on") && ClassOn(one, "p-c-shows-o-0", "on"));
     pass({{"p-c-shows-o-0", kClickEvent, ""}});
     CHECK(bits == 0b100 && TextOf(pass({}), "p-c-shows-val") == "Players");
     pass({{"p-c-shows-o-2", kClickEvent, ""}});

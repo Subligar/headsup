@@ -715,7 +715,7 @@ namespace headsup
     {
         const std::string id = start + std::to_string(index);
         Set(id, FormValueKind::Class, "on", {}, on);
-        return "<div class=\"opt chk\" id=\"" + id + "\"" + TipAttribute(tip) + "><div class=\"dot\"></div>" + EscapedRml(name) +
+        return "<div class=\"opt chk\" id=\"" + id + "\"" + TipAttribute(tip) + "><div class=\"tick\"></div>" + EscapedRml(name) +
                "</div>";
     }
 
