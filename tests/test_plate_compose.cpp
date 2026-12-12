@@ -1235,6 +1235,17 @@ TEST(a_player_timing_out_shows_only_the_link_dead_icon_wherever_the_design_puts_
         row.plate = PlateMode::Hidden;
     CHECK((IconsOn(Compose(PlayerWith(dropping), s)) == std::vector<Icon>{Icon::LinkDead}));
     CHECK(HookActionFor(PlayerWith(dropping), s, kPlayer, false, false) == HookAction::Replace);
+    ActorInfo targeted    = PlayerWith(dropping);
+    targeted.state.target = TargetState::Targeted;
+    for (RowSettings& row : players.rows)
+        row.plate = PlateMode::WhenTargeted;
+    CHECK((IconsOn(Compose(targeted, s)) == std::vector<Icon>{Icon::LinkDead}));
+    CHECK(HookActionFor(targeted, s, kPlayer, false, false) == HookAction::Replace);
+    // But a Vanilla row keeps the game's name, which draws its own R0.
+    for (RowSettings& row : players.rows)
+        row.plate = PlateMode::Vanilla;
+    CHECK(Compose(PlayerWith(dropping), s).lines.empty());
+    CHECK(HookActionFor(PlayerWith(dropping), s, kPlayer, false, false) == HookAction::Keep);
 }
 
 TEST(a_gm_has_a_plate_whatever_their_row_is_set_to)

@@ -340,11 +340,14 @@ namespace headsup
 
     namespace
     {
-        // A forced icon's player has a plate whatever their row says, so the icon always shows.
+        // A forced icon's player has a plate whatever their row says, so the icon always shows. A Vanilla row keeps
+        // the game's name for a link-dead player, as the game draws R0 in it.
         PlateMode PlateModeOf(const ActorInfo& info, const Settings& s)
         {
-            if (ForcedTag(info)) return PlateMode::Shown;
-            return s.Kind(PlateKindOf(info.state)).rows[RowOf(info.state)].plate;
+            const PlateMode row            = s.Kind(PlateKindOf(info.state)).rows[RowOf(info.state)].plate;
+            const std::optional<Tag> forced = ForcedTag(info);
+            if (!forced || (row == PlateMode::Vanilla && forced == Tag::LinkDead)) return row;
+            return PlateMode::Shown;
         }
     }
 
