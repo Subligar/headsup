@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generated/mobflags.h" // Element
+#include "pose.h"
 #include "weather.h"
 #include "zones.h"
 
@@ -18,6 +19,12 @@ namespace headsup
     {
         uint16_t board, leave;
     };
+    // The box you board a ship in, as Phoenix's zone script registers it: two corners, and a turn about its middle.
+    struct DockBox
+    {
+        WorldPoint low, high;
+        float rotation;
+    };
     struct TravelRoute
     {
         const char* group; // Airships, Boats, Manaclipper, Barge
@@ -27,6 +34,16 @@ namespace headsup
         Departure departures[kMostDepartures];
         const char* leg; // how it is taken and where to, "Airship to San d'Oria"
         uint8_t region;  // the region it leaves from
+        uint16_t zone;   // and the zone
+        DockBox box;     // where you board it there
+    };
+    // A way out of a zone (Phoenix's zonelines): where it is, the zone it leads to and where you arrive there.
+    struct ZoneLine
+    {
+        uint16_t zone;
+        WorldPoint from;
+        uint16_t to;
+        WorldPoint at;
     };
     // A guild shop: open from opens to closes, Vana'diel hours, but on its holiday (0 Firesday to 7 Darksday).
     struct GuildShop
@@ -49,6 +66,15 @@ namespace headsup
         bool boarding  = false;
     };
     Sailing NextSailing(const TravelRoute& route, int64_t unixMs);
+
+    // Yalms from a place to a boarding box, 0 inside it.
+    float DockDistance(const DockBox& box, const WorldPoint& place);
+    // A ship that left this long ago still counts as the one leaving its dock: your own, while its departure plays.
+    constexpr int64_t kJustLeftMs = 15000;
+    // The route whose dock is the shortest walk from a place in a zone, by TravelRoutes: straight lines to a way out
+    // and on from where it lands you, walls ignored. Of the routes sharing that dock, the one leaving next. None when
+    // no dock can be walked to, as aboard a ship.
+    std::optional<size_t> NearestRoute(uint16_t zone, const WorldPoint& you, int64_t unixMs);
 
     // Open or closed now, and Earth seconds until that changes.
     struct GuildHours
