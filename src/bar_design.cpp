@@ -458,6 +458,7 @@ namespace headsup
                         base.icons.push_back(*s.icon);
                     continue;
                 }
+                if (placed[static_cast<size_t>(line)].empty() && !part->alone.empty()) part->spans = std::move(part->alone);
                 placed[static_cast<size_t>(line)].push_back(std::move(*part));
             }
         if (placed[0].empty()) std::swap(placed[0], placed[1]);
