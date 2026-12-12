@@ -78,6 +78,7 @@ namespace headsup
         std::optional<RegionOwners> owners; // nullopt before a conquest update
         std::optional<RegionShares> shares; // nullopt before a conquest update since the last zone-in
         std::optional<Nation> nation;       // yours, once in game
+        std::optional<size_t> nearestRoute; // by TravelRoutes, for a Tracked Ship of kNearestRoute; nullopt before one is found
         const OutpostRuns* outposts = nullptr; // your character's supply runs, as overseers told them
         std::optional<FrameReport> frames; // nullopt before the first frame
         std::optional<JobReport> job; // nullopt while the game reports no job
@@ -124,6 +125,7 @@ namespace headsup
         bool mapSquare  = false;
         bool target     = false; // with its placeholder's countdown and a player's check
         bool targetExp  = false; // and the EXP a kill of it gives
+        bool nearestShip = false; // nearestRoute, with unixMs
         bool gil        = false;
         bool strip      = false; // the game's top-strip text
         bool frames     = false;

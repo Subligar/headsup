@@ -242,7 +242,7 @@ PIECES = Pieces(
     },
     words={'switched-off': True, 'switch-off': True, 'switch-on': True, 'switched-off-top-panel': True,
            'switched-off-headsup': True, 'key-add': True, 'key-waiting': True, 'always': True, 'never': True, 'conditions': True, 'checks-all': True, 'checks-none': True, 'checks-picked': True, 'local': True, 'themes': True, 'flexible': True, 'custom-color': True,
-           'default': True, 'auto': True, 'reset-to-default': False, 'cutoff-off': True, 'weak-off': False,
+           'default': True, 'auto': True, 'nearest': True, 'reset-to-default': False, 'cutoff-off': True, 'weak-off': False,
            'weak-rank': False, 'resist-off': False, 'resist-rank': False, 'unused-tags-these': True, 'unused-tags-name': True, 'or': True,
            'reload': True, 'export': True,
            'setup-title': True, 'setup-step': True, 'setup-start': True, 'setup-skip': True, 'setup-back': True,

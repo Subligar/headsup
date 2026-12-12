@@ -55,6 +55,7 @@
 #include "status_track.h"
 #include "tracker.h"
 #include "window_skin.h"
+#include "world_info.h"
 #include "linuxxi_report.h"
 #include "memory_query.h"
 #include "model_file.h"
@@ -138,6 +139,7 @@ namespace
     constexpr const char* kNewFileSuffix     = ".new";          // after the process id: the file while it is written
     constexpr long kMaxSettingsBytes         = 4 * 1024 * 1024; // past this the file is not HeadsUp's to rewrite
     constexpr double kLinkshellReadSeconds   = 1.0;             // between two reads of the linkshells you wear
+    constexpr double kNearestShipSeconds     = 1.0;             // between two looks for the nearest ship
     constexpr const char* kSection           = "settings";
     constexpr uint32_t kLockedOn             = 0x01; // ITarget::GetLockedOnFlags
     constexpr int kCaptureFrames             = 120;
@@ -576,6 +578,9 @@ class HeadsUp final : public IPlugin
     double m_UpdateCheckAt = 0.0;
     std::optional<headsup::GuildPatterns> m_TurnIns;
     std::optional<int64_t> m_TurnInsDay;           // the day in Japan they are for
+    std::optional<size_t> m_NearestRoute;          // the nearest ship last found, kept while none is, as aboard it
+    uint16_t m_NearestShipZone = 0;                // where it was last looked for
+    double m_NearestShipAt     = 0.0;              // and when
     bool m_TurnInsRead = false, m_TurnInsFailed = false;
     double m_TurnInsRetry = 0.0;                   // the next fetch after one that got no answer
     std::optional<int64_t> m_TurnInsAsked;         // when the fetch under way was asked for
@@ -3866,6 +3871,19 @@ private:
             s.update = m_Update;
         }
         if (needs.zone) s.zone = m_Zone;
+        // Not during an event: at a dock two ships share, your own's departure plays while you still stand there, and
+        // the other one is then the next to leave.
+        if (needs.nearestShip && PlayerLoaded() && !m_Player.inEvent &&
+            (m_NearestShipZone != m_Zone || now - m_NearestShipAt >= kNearestShipSeconds))
+        {
+            IEntity* entity = m_AshitaCore->GetMemoryManager()->GetEntity();
+            const headsup::WorldPoint you = headsup::FromEntityPosition(entity->GetLocalPositionX(m_SelfIndex),
+                entity->GetLocalPositionY(m_SelfIndex), entity->GetLocalPositionZ(m_SelfIndex));
+            if (const std::optional<size_t> found = headsup::NearestRoute(m_Zone, you, s.unixMs)) m_NearestRoute = found;
+            m_NearestShipZone = m_Zone;
+            m_NearestShipAt   = now;
+        }
+        s.nearestRoute = m_NearestRoute;
         if (needs.mapSquare && m_Zone != 0 && PlayerLoaded())
         {
             if (!std::exchange(m_MapSquareTried, true))

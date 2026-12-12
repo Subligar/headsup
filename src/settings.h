@@ -64,6 +64,7 @@ namespace headsup
     // One copy of a widget on the panel: whether it shows, what of it, and its own settings.
     constexpr const char* kCreatedWidgetName = "Custom Widget"; // a created widget's first Name, then with its number
     constexpr size_t kMaxWidgetName = 32; // bytes
+    constexpr int kNearestRoute = -1; // a Tracked Ship: whichever is nearest you, not one of TravelRoutes
     struct WidgetOptions
     {
         bool on         = false;
@@ -97,7 +98,7 @@ namespace headsup
         Align perHourAlign = Align::Left, chainAlign = Align::Left;
         uint32_t targetDetection = kDefaultDetection; // Target: the senses its Detection part shows, by DetectionBit
         uint8_t targetShows  = kAllTargetShows; // the targets it shows for, by TargetShowBit
-        int worldRoute       = 0;                    // World Info: its Tracked Ship, by TravelRoutes
+        int worldRoute       = kNearestRoute;        // World Info: its Tracked Ship, by TravelRoutes or kNearestRoute
         int worldShop        = 0;                    // its Tracked Shop, by GuildShops
         std::array<int, 2> worldTurnIns{kAutoGuild, kAutoGuild}; // its Tracked Guild 1 and 2: a guild id or kAutoGuild
         std::optional<PanelWidget> combine;          // shown right after it in its pill, with one popup (Combine)
