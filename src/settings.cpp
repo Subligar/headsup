@@ -388,6 +388,7 @@ namespace headsup
         const char* const kStatusDisplayNames[kStatusDisplayCount] = {"name", "icon", "both"};
         constexpr const char* kTimerFormatKey = "statusTimerFormat";
         const char* const kTimerFormatNames[kTimerFormatCount] = {"full", "simple", "short"};
+        constexpr const char* kStatusActiveOnlyKey = "statusActiveOnly";
         constexpr const char* kJobTextKey   = "jobText";
         constexpr const char* kSyncedLevelKey = "jobSyncedLevel";
         const char* const kJobTextNames[kJobTextCount] = {"mainSub", "main", "levelFirst"};
@@ -1649,6 +1650,7 @@ namespace headsup
                     text(kStatusDisplayKey), static_cast<int>(o.statusDisplay)));
                 o.timerFormat = static_cast<TimerFormat>(NameIndex(kTimerFormatNames, kTimerFormatCount,
                     text(kTimerFormatKey), static_cast<int>(o.timerFormat)));
+                o.statusActiveOnly = flag(kStatusActiveOnlyKey, o.statusActiveOnly);
                 break;
             case BarWidget::EarthTime:
             {
@@ -1768,6 +1770,7 @@ namespace headsup
             case BarWidget::StatusTimers:
                 text(kStatusDisplayKey, kStatusDisplayNames[static_cast<int>(o.statusDisplay)]);
                 text(kTimerFormatKey, kTimerFormatNames[static_cast<int>(o.timerFormat)]);
+                flag(kStatusActiveOnlyKey, o.statusActiveOnly);
                 break;
             case BarWidget::EarthTime:
                 text(kClockZoneKey, o.clockZone ? kClockZoneNames[static_cast<int>(*o.clockZone)] : kLocalZone);

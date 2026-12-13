@@ -81,7 +81,7 @@ TEST(each_pinned_status_shows_with_its_time_left)
 {
     const BarPalette& theme = PaletteOf(BarTheme::PhoenixGold);
     const auto pinned = [&](const std::vector<ActiveStatus>& active, uint16_t id) {
-        return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, theme);
+        return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, false, theme);
     };
     std::vector<ActiveStatus> active{{40, 1800.0}, {kSignetEffect, std::nullopt}};
     CHECK(pinned(active, 40) == (std::vector<Span>{Text("Protect"), Text(" 0:30:00", Tone::Dim)}));
@@ -90,7 +90,17 @@ TEST(each_pinned_status_shows_with_its_time_left)
     // A status matches by name: Sleep II's time shows for a pinned Sleep.
     active.push_back(ActiveStatus{19, 60.0});
     CHECK(Joined(pinned(active, 2)) == "Sleep 0:01:00");
-    CHECK(Joined(PinnedStatus(active, 2, StatusDisplay::Name, TimerFormat::Short, theme)) == "Sleep 1.0m");
+    CHECK(Joined(PinnedStatus(active, 2, StatusDisplay::Name, TimerFormat::Short, false, theme)) == "Sleep 1.0m");
+}
+
+// John's "Active Statuses Only": a pin you do not have shows nothing, one you have shows as before.
+TEST(active_statuses_only_drops_a_pinned_status_you_do_not_have)
+{
+    const BarPalette& theme = PaletteOf(BarTheme::PhoenixGold);
+    const std::vector<ActiveStatus> active{{40, 1800.0}, {kSignetEffect, std::nullopt}};
+    const auto pinned = [&](uint16_t id) { return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, true, theme); };
+    CHECK(pinned(33).empty());
+    CHECK(Joined(pinned(40)) == "Protect 0:30:00" && Joined(pinned(kSignetEffect)) == "Signet -");
 }
 
 // The card "Condensing status widget timer text", each format's rules at their edges: X hours, Y minutes, Z seconds
@@ -139,12 +149,12 @@ TEST(display_shows_a_pinned_statuss_icon_before_its_name_or_alone_in_the_themes_
     theme.statusBack  = true;
     const std::vector<ActiveStatus> active{{40, 1800.0}};
     const StatusMark protect{40, 1, true};
-    const std::vector<Span> both = PinnedStatus(active, 40, StatusDisplay::Both, TimerFormat::Simple, theme);
+    const std::vector<Span> both = PinnedStatus(active, 40, StatusDisplay::Both, TimerFormat::Simple, false, theme);
     CHECK(both.size() == 3 && both[0].status == protect && both[0].text.empty());
     CHECK(!both[1].status && both[1].text == " Protect" && both[2].text == " 30m 0s");
-    const std::vector<Span> icon = PinnedStatus(active, 40, StatusDisplay::Icon, TimerFormat::Simple, theme);
+    const std::vector<Span> icon = PinnedStatus(active, 40, StatusDisplay::Icon, TimerFormat::Simple, false, theme);
     CHECK(icon.size() == 2 && icon[0].status == protect && Joined(icon) == " 30m 0s");
-    CHECK(std::ranges::none_of(PinnedStatus(active, 40, StatusDisplay::Name, TimerFormat::Simple, theme),
+    CHECK(std::ranges::none_of(PinnedStatus(active, 40, StatusDisplay::Name, TimerFormat::Simple, false, theme),
         [](const Span& s) { return s.status.has_value(); }));
 }
 

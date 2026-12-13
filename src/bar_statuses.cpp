@@ -205,9 +205,11 @@ namespace headsup
     }
 
     std::vector<Span> PinnedStatus(const std::vector<ActiveStatus>& active, uint16_t id, StatusDisplay display,
-        TimerFormat format, const BarPalette& theme)
+        TimerFormat format, bool activeOnly, const BarPalette& theme)
     {
         const std::string name = NameOf(id);
+        const Held held        = HeldAs(NamedAll(active), name);
+        if (activeOnly && !held.held) return {};
         std::vector<Span> out;
         if (display != StatusDisplay::Name)
         {
@@ -216,7 +218,6 @@ namespace headsup
             out.push_back(std::move(mark));
         }
         if (display != StatusDisplay::Icon) out.push_back(Text(out.empty() ? name : " " + name));
-        const Held held = HeldAs(NamedAll(active), name);
         out.push_back(Text(" " + (held.secondsLeft ? TimerText(*held.secondsLeft, format) : std::string(kNoTime)), Tone::Dim));
         return out;
     }

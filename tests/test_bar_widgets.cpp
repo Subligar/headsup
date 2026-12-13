@@ -2204,6 +2204,34 @@ TEST(the_status_timers_widget_shows_each_pinned_status_where_its_design_puts_it)
     CHECK(TakesRoom(Content(BarWidget::StatusTimers, state, settings), BarWidget::EarthTime, std::nullopt));
 }
 
+TEST(active_statuses_only_shows_a_pinned_status_on_the_widget_only_while_you_have_it)
+{
+    Settings settings;
+    BarState state;
+    state.statuses = {{40, 1800.0}, {33, 90.0}};
+    WidgetOptions& o    = settings.Widget(BarWidget::StatusTimers);
+    o.on                = true;
+    o.statusDisplay     = StatusDisplay::Name;
+    o.statusActiveOnly  = true;
+    settings.statusPins = {40, 33, kSignetEffect};
+    WidgetContent w = Content(BarWidget::StatusTimers, state, settings);
+    CHECK(Joined(w.title) == "Protect 30m 0s" && Joined(w.subtitle) == "Haste 1m 30s");
+    // A top line of statuses you do not have: the second line draws as the first.
+    o.pinDesign = {std::vector<uint16_t>{kSignetEffect}, {40, 33}};
+    w = Content(BarWidget::StatusTimers, state, settings);
+    CHECK(Joined(w.title) == "Protect 30m 0s  Haste 1m 30s" && w.subtitle.empty());
+    // A created widget's Pinned Status buttons follow the first copy's switch.
+    const PanelWidget made = *CreateWidget(settings);
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "statusTimers.pin3 statusTimers.pin1");
+    CHECK(Joined(Content(made, state, settings).title) == "Protect 30m 0s");
+    // None active: the empty box, and its pop-out still lists Signet among the favorites.
+    state.statuses.clear();
+    w = Content(BarWidget::StatusTimers, state, settings);
+    CHECK(w.title.empty() && w.subtitle.empty() && TakesRoom(w, BarWidget::StatusTimers, std::nullopt));
+    const PopupContent popup = PanelPopupContent(BarWidget::StatusTimers, state, settings);
+    CHECK(std::ranges::any_of(popup.sections[0].rows[0].cells, [](const PopupCell& cell) { return Joined(cell.text) == "Signet"; }));
+}
+
 TEST(a_created_widget_borrows_the_pinned_statuses_by_the_order_they_were_pinned)
 {
     Settings settings;
