@@ -2,6 +2,7 @@
 
 #include "bar_theme.h"
 #include "fish_catch.h"
+#include "fish_pool.h"
 #include "native_locate.h"
 #include "screen_box.h"
 #include "settings.h"
@@ -10,6 +11,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace headsup
 {
@@ -39,6 +42,7 @@ namespace headsup
     constexpr const char* kFishFillId    = "fishfill";
     constexpr const char* kFishNameId    = "fishname";
     constexpr const char* kFishSpentClass = "spent";
+    constexpr const char* kFishCatchesId = "fishcatches";
     // The line over its top left, as the game's bar has its name: as tall as its text and a little more.
     int FishNameHeight(int textSize);
 
@@ -52,6 +56,14 @@ namespace headsup
 
     // What it shows of a hooked fish: the share of its bar, the line over it (FishLine), and its fill (FishFill) in
     // the font given, which RmlUi has.
+    // A catch the bite could be, as the list under the bar shows it: "75%", or a dash where it has none.
+    struct FishBarRow
+    {
+        std::string name, odds, skillUp;
+        bool operator==(const FishBarRow&) const = default;
+    };
+    FishBarRow CatchRow(std::string name, const HookOdds& odds);
+    FishBarRow MonsterRow(const FishMonster& monster); // NM or Quest where its odds go
     struct FishBarView
     {
         float share = 0.0f;
@@ -59,6 +71,7 @@ namespace headsup
         std::optional<uint32_t> fill;
         const char* font = kDetailFont;
         bool spent = false; // FishSpent
+        std::vector<FishBarRow> catches = {};
     };
 
     // HeadsUp's own fishing bar, which the game draws in its party window: a document of the overlay's that drags to
@@ -81,6 +94,7 @@ namespace headsup
         Rml::Element* m_Bar  = nullptr;
         Rml::Element* m_Fill = nullptr;
         Rml::Element* m_Name = nullptr;
+        Rml::Element* m_Catches = nullptr;
         // What the document was built from: a change builds it again.
         struct Look
         {
@@ -93,6 +107,7 @@ namespace headsup
         };
         Look m_Look;
         std::string m_Line;
+        std::vector<FishBarRow> m_Rows;
         // The bar's place, width and fill as its elements were last given them.
         struct Placed
         {

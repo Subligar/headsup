@@ -8,8 +8,10 @@
 #include "markup.h"
 #include "menu_document.h"
 
+#include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
+#include <RmlUi/Core/Elements/ElementFormControlInput.h>
 
 #include <array>
 #include <charconv>
@@ -789,6 +791,8 @@ namespace headsup
         // A popup takes the pointer in RmlUi, so a window under it gets no hover or press through it.
         css += std::string(".") + kPopupClass + "{position:absolute;transform-origin:50% 0%;pointer-events:auto;}";
         css += std::string(".") + kPopupClass + "." + kOpenClass + "{animation:0.2s cubic-out drop-in;}";
+        // Over every popup; the pointer goes through it, as through the document.
+        css += std::string(".") + kTipClass + "{position:absolute;z-index:" + std::to_string(kPanelSlots) + ";}";
         css += "@keyframes drop-in{from{opacity:0;transform:translateY(-10px) scale(0.96);}to{opacity:1;"
                "transform:translateY(0px) scale(1);}}";
         // One over the panel rises from it.
@@ -823,6 +827,8 @@ namespace headsup
         css += ".rule{height:1px;decorator:horizontal-gradient(" + RcssColor(look.palette.divider) + " " +
                RcssColor(look.palette.divider & ~kAlphaMask) + ");}";
         css += ".mark{text-align:center;}";
+        css += std::string(".") + kSearchClass + "{color:" + RcssColor(look.PopupColor(Span{"", Tone::Normal, 0})) + ";}";
+        css += std::string(".") + kSearchClass + ":placeholder-shown{color:" + RcssColor(look.PopupColor(Span{"", Tone::Dim, 0})) + ";}";
         css += ".p .fig{display:inline-block;text-align:center;}";
         if (look.palette.shape == BarShape::Glass)
         {
@@ -838,6 +844,44 @@ namespace headsup
     std::string PopupDocument(const BarLook& look, const PopupFaces& faces, const std::vector<PillFaces>& own)
     {
         return "<rml><head><style>" + PopupStyle(look, faces, own) + "</style></head><body></body></rml>";
+    }
+
+    namespace
+    {
+        constexpr int kMarkupPart = 0, kBoxPart = 1;
+
+        // The pop-out's two parts, made the first time: its markup's box, then its text box, hidden.
+        Rml::Element* PopupPart(Rml::Element* popup, int part)
+        {
+            if (popup->GetNumChildren() == 0)
+            {
+                Rml::ElementDocument* document = popup->GetOwnerDocument();
+                popup->AppendChild(document->CreateElement("div"));
+                Rml::ElementPtr box = document->CreateElement("input");
+                box->SetAttribute("type", "text");
+                box->SetClassNames(std::string("p f") + std::to_string(static_cast<int>(PopupFont::Text)) + " " + kSearchClass +
+                                   " " + kHiddenClass);
+                popup->AppendChild(std::move(box));
+            }
+            return popup->GetChild(part);
+        }
+    }
+
+    void SetPopupRml(Rml::Element* popup, const std::string& rml) { PopupPart(popup, kMarkupPart)->SetInnerRML(rml); }
+
+    std::string ShowPopupBox(Rml::Element* popup, const std::optional<PopupInput>& input, const PopupFace& face)
+    {
+        auto* box = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(PopupPart(popup, kBoxPart));
+        box->SetClass(kHiddenClass, !input);
+        if (!input)
+        {
+            if (!box->GetValue().empty()) box->SetValue("");
+            return {};
+        }
+        const std::string style = BoxAt(input->x, std::round(input->y) + face.drop, input->width, static_cast<float>(face.line));
+        if (box->GetAttribute<Rml::String>("style", "") != style) box->SetAttribute("style", style);
+        if (box->GetAttribute<Rml::String>("placeholder", "") != input->hint) box->SetAttribute("placeholder", input->hint);
+        return box->GetValue();
     }
 
     std::string PopupRml(const PopupLayout& layout, const BarLook& look, const PopupFaces& faces)

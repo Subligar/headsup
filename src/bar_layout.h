@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bar_content.h"
 #include "bar_placement.h"
 #include "bar_theme.h"
 #include "bar_types.h"
@@ -164,8 +165,16 @@ namespace headsup
         float thumb = 0.0f; // the thumb's length down the track
     };
 
+    // A popup's cell with a tip, on the screen, and the tip's lines.
+    struct BarTip
+    {
+        BarRect rect;
+        std::vector<std::vector<Span>> lines;
+    };
+
     // Where a shown popup was drawn: its pill, its rectangle, its cards' tabs and pressable cells, the parts that
-    // scroll, its pin chip, its settings chip and its title row, by which a pinned popup is dragged.
+    // scroll, its pin chip, its settings chip and its title row, by which a pinned popup is dragged; its text box's
+    // key (empty for none) and what it holds; and its cells with tips.
     struct PopupPlace
     {
         PanelWidget pill;
@@ -173,7 +182,13 @@ namespace headsup
         std::vector<BarTabChip> chips{};
         std::vector<BarScroll> scrolls{};
         BarRect pin{}, cog{}, grip{};
+        std::string input{}, typed{};
+        std::vector<BarTip> tips{};
     };
+
+    // A tip under its cell, their left edges together, or over it where it would pass the screen's foot and there is
+    // more room over it; kept gap in from the screen's sides, top and foot.
+    BarRect PlaceTip(const BarRect& cell, float width, float height, float screenWidth, float screenHeight, float gap);
 
     // What a press on the Settings widget tells the plugin (BarInput::TakePresses): open the settings window.
     constexpr const char* kOpenSettingsPress = "open settings";
@@ -209,6 +224,8 @@ namespace headsup
         std::optional<std::pair<PanelWidget, BarRect>> TakeMoved() { return std::exchange(m_Moved, std::nullopt); }
         // How many lines each part of the popups has been scrolled, by its key: back to the top once none shows.
         const std::map<std::string, size_t>& Scrolled() const { return m_Scrolled; }
+        // What each shown popup's text box holds, by its key.
+        const std::map<std::string, std::string>& Typed() const { return m_Typed; }
         void Move(float x, float y);
         // The pointer is off the game: over an Ashita window or out of the client area, where no move reports it.
         void Leave();
@@ -223,6 +240,8 @@ namespace headsup
         // What the presses on pressable cells since the last call told, oldest first.
         std::vector<std::string> TakePresses() { return std::exchange(m_Presses, {}); }
         bool Over(float x, float y) const;
+        // The cell with a tip under the pointer in the popup in front there, and its popup's pill; none during a drag.
+        std::optional<std::pair<PanelWidget, const BarTip*>> Tip() const;
         // Inside a shown popup, which is drawn over Ashita's windows.
         bool InPopup(float x, float y) const { return PlaceAt(x, y) != nullptr; }
         // Pins this widget's popup beside any pinned already, as a press on it would, or with none unpins them all; a
@@ -283,6 +302,7 @@ namespace headsup
         };
         std::optional<Drag> m_Drag;
         std::map<std::string, size_t> m_Scrolled;
+        std::map<std::string, std::string> m_Typed;
         float m_X = kAway, m_Y = kAway;
         std::optional<PanelWidget> m_Under;  // the widget under the pointer
         std::optional<PanelWidget> m_Hover;  // the popup hovering keeps open

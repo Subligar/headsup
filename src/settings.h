@@ -122,6 +122,10 @@ namespace headsup
         bool wrapText = true; // Home Point: its zone's name on two lines (WidgetContent::wrap)
         bool dpsPets   = true;  // DPS: whether pets' damage counts
         bool dpsDamage = false; // and whether it shows damage in place of DPS
+        FishBaits fishingBaits = FishBaits::Strongest; // Fishing: which baits its pop-out lists
+        // and each card's sort by FishCard: the columns clicked, the first leading; none for the card's own order
+        std::array<std::vector<FishSortKey>, kFishCardCount> fishingSorts{};
+        uint16_t fishingBait = 0, fishingRod = 0;      // and its Bait and Rod filters, by item id; 0 for Any
         bool operator==(const WidgetOptions&) const = default;
     };
     // A copy as a new one is: shown, and the first copies as kBarWidgetDefaults has them.
@@ -360,6 +364,7 @@ namespace headsup
         bool fishCaseBackground = true;                                          // the tint over the whole screen
         int fishCaseAcross = kFishBarUnplaced, fishCaseDown = kFishBarUnplaced; // its middle, in ten-thousandths of the screen
         std::string fishBarLine = "${size|fish} $feeling";
+        bool fishBarCatches = true; // under the bar, the fish a bite of its size could be
         PopupMode combatPopupMode = PopupMode::HeadsUp;
         bool combatPopupWords = true; // a miss says what happened: Evade, Parry and the like
         bool combatPopupLabels = true; // MP, TP and drained amounts say what they are

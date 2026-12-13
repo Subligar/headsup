@@ -284,6 +284,7 @@ namespace
     IPlayer* g_Player = nullptr; // for the blue magic you have learned, from Initialize to Release
 
     bool KnowsSpell(uint16_t spell) { return g_Player != nullptr && g_Player->HasSpell(spell); }
+    bool HasKeyItem(uint16_t key) { return g_Player != nullptr && g_Player->HasKeyItem(key); }
 
     std::atomic<bool> g_PointerChose = false; // the mouse moved since the last press of a key or the pad (MenuPress)
 
@@ -548,6 +549,10 @@ class HeadsUp final : public IPlugin
     headsup::PlayOnlineReader m_PlayOnline;
     headsup::FishReader m_Fish;
     bool m_FishTried = false; // it scans the client's code, so once
+    // The list under the fishing bar, made once a bite: the pool takes a search of the zone. Keyed by the fish's full
+    // stamina only to tell one bite from the next.
+    std::optional<std::pair<int32_t, headsup::FishSize>> m_CatchesFor;
+    std::vector<headsup::FishBarRow> m_Catches;
     headsup::FishBar m_FishBar;
     // A Case playing: its strip, when it started, how long it runs and the size its texts were drawn at.
     struct CasePlay
@@ -2015,6 +2020,7 @@ public:
             .partMarks        = {},
             .localZone        = LocalZoneNow(),
             .today            = TodayNow(),
+            .itemName         = ItemName,
 #ifdef HEADSUP_DEV
             .extraPage        = [this](const std::string& key, headsup::Form& form) {
                 WithDevHost([&](const headsup::dev::Host& host) { headsup::dev::DrawSettings(key, form, host); });
@@ -2942,7 +2948,27 @@ private:
         const char* font = headsup::FishBarFont(m_Settings);
         return headsup::FishBarView{*share, headsup::FishLine(m_Settings.fishBarLine, caught),
             headsup::FishFill(m_Settings, caught), m_Rml.EnsureFont(font) ? font : headsup::kDetailFont,
-            headsup::FishSpent(*fish)};
+            headsup::FishSpent(*fish),
+            m_Settings.fishBarCatches && caught.size ? CatchesNow(fish->full, *caught.size) : std::vector<headsup::FishBarRow>{}};
+    }
+
+    const std::vector<headsup::FishBarRow>& CatchesNow(int32_t bite, headsup::FishSize size)
+    {
+        if (m_CatchesFor == std::pair{bite, size}) return m_Catches;
+        m_CatchesFor = std::pair{bite, size};
+        m_Catches.clear();
+        const Ashita::FFXI::player_t* raw = m_AshitaCore->GetMemoryManager()->GetPlayer()->GetRawStructure();
+        const headsup::Angler angler = AnglerNow();
+        if (size == headsup::FishSize::Monster)
+            for (const headsup::FishMonster& monster : headsup::MonstersHere(angler))
+                m_Catches.push_back(headsup::MonsterRow(monster));
+        for (const headsup::HookOdds& odds : headsup::HookedOdds(PoolNow(angler), size, angler,
+                 raw != nullptr && raw->CraftSkills.Fishing.IsCapped()))
+        {
+            const char* name = ItemName(odds.item);
+            m_Catches.push_back(headsup::CatchRow(name != nullptr ? name : "Item " + std::to_string(odds.item), odds));
+        }
+        return m_Catches;
     }
 
     std::optional<headsup::PlayOnlineCounts> PlayOnlineNow()
@@ -3202,9 +3228,11 @@ private:
         IMemoryManager* memory = m_AshitaCore->GetMemoryManager();
         IEntity* entity        = memory->GetEntity();
         const Ashita::FFXI::player_t* raw = memory->GetPlayer()->GetRawStructure();
+        const headsup::VanaTime moon      = headsup::VanaAt(UnixMsOf(std::chrono::system_clock::now()));
         return headsup::Angler{static_cast<uint16_t>(memory->GetParty()->GetMemberZone(0)), entity->GetLocalPositionX(m_SelfIndex),
             entity->GetLocalPositionZ(m_SelfIndex), entity->GetLocalPositionY(m_SelfIndex), EquippedItem(headsup::kRodSlot),
-            EquippedItem(headsup::kBaitSlot), raw != nullptr ? raw->CraftSkills.Fishing.GetSkill() : 0};
+            EquippedItem(headsup::kBaitSlot), raw != nullptr ? raw->CraftSkills.Fishing.GetSkill() : 0,
+            headsup::FishingMoon(moon.moonPercent, moon.moonDirection)};
     }
 
     std::vector<headsup::PoolEntry> PoolNow(const headsup::Angler& angler) const
@@ -3940,6 +3968,7 @@ private:
         s.phTimers   = m_TimerLines;
         s.pickedTabs = &m_BarInput.PickedTabs();
         s.scrolled   = &m_BarInput.Scrolled();
+        s.typed      = &m_BarInput.Typed();
         s.friends    = &m_FriendEntries;
         if (needs.conquest)
         {
@@ -4088,6 +4117,15 @@ private:
             s.damage = &m_DamageMeter;
         }
         m_DamageMeter.SetFighters(std::move(fighters), alliance);
+        if (needs.fishing)
+        {
+            const Ashita::FFXI::player_t* raw = m_AshitaCore->GetMemoryManager()->GetPlayer()->GetRawStructure();
+            s.angler        = AnglerNow();
+            s.fishingCapped = raw != nullptr && raw->CraftSkills.Fishing.IsCapped();
+            s.hasKeyItem    = HasKeyItem;
+            s.itemName      = ItemName;
+            s.legendaryRods = LegendaryRods();
+        }
         if (needs.memory) GatherMemory(now, s, needs.cpu);
         if (needs.linuxxi) s.linuxxi = LinuxXINow(now);
         if (needs.statuses)
@@ -4256,6 +4294,22 @@ private:
         if (const int16_t* buffs = player->GetBuffs(); buffs != nullptr)
             reading.buffs = std::span(buffs, headsup::kStatusIconSlots);
         return headsup::CasterOf(reading);
+    }
+
+    // The legendary fishing rods in any of your bags.
+    std::vector<uint16_t> LegendaryRods() const
+    {
+        IInventory* inventory = m_AshitaCore->GetMemoryManager()->GetInventory();
+        std::vector<uint16_t> rods;
+        for (uint32_t container = 0; container < kContainers; ++container)
+        {
+            const uint32_t last = headsup::LastItemSlot(inventory->GetContainerCountMax(container));
+            for (uint32_t slot = headsup::kGilSlot + 1; slot <= last; ++slot)
+                if (const Ashita::FFXI::item_t* item = inventory->GetContainerItem(container, slot);
+                    item != nullptr && headsup::IsLegendaryRod(item->Id))
+                    rods.push_back(item->Id);
+        }
+        return rods;
     }
 
     // Look Up Players: the players in view, their looks changing, the last answer taken and the next request sent.

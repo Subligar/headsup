@@ -16,6 +16,20 @@ namespace headsup
 
         constexpr float kNameLineShare = 1.2f; // of its text size
         constexpr float kFishSpentOpacity = 0.4f;
+        constexpr float kCatchesGap = 4.0f;          // pixels between the bar and the list under it
+        constexpr float kPercentColumn = 4.5f;       // ems, wide enough for "100%" and "Skill Up"
+        constexpr const char* kCatchesHeader[] = {"Could Be", "Odds", "Skill Up"};
+
+        std::string CatchesRml(const std::vector<FishBarRow>& rows)
+        {
+            std::string rml = std::string("<div class=\"row head\"><span class=\"n\">") + kCatchesHeader[0] +
+                              "</span><span class=\"p\">" + kCatchesHeader[1] + "</span><span class=\"p\">" +
+                              kCatchesHeader[2] + "</span></div>";
+            for (const FishBarRow& row : rows)
+                rml += "<div class=\"row\"><span class=\"n\">" + EscapedRml(row.name) + "</span><span class=\"p\">" +
+                       EscapedRml(row.odds) + "</span><span class=\"p\">" + EscapedRml(row.skillUp) + "</span></div>";
+            return rml;
+        }
 
         std::string FishBarRml(const BarPalette& p, int height, int textSize, const std::string& font,
             std::optional<uint32_t> fill, bool draggable)
@@ -36,9 +50,15 @@ namespace headsup
             css += std::string("#") + kFishNameId + "{position:absolute;left:0px;top:" + Px(-nameHeight - 1.0f) +
                    ";white-space:pre;font-family:\"" + font + "\";font-size:" + Px(static_cast<float>(textSize)) +
                    ";line-height:" + Px(nameHeight) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
+            css += std::string("#") + kFishCatchesId + "{position:absolute;left:0px;width:100%;top:" +
+                   Px(static_cast<float>(height) + kCatchesGap) + ";font-family:\"" + font + "\";font-size:" +
+                   Px(static_cast<float>(textSize)) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
+            css += ".row{display:flex;}.row .n{flex:1;white-space:nowrap;}.row .p{width:" + std::to_string(kPercentColumn) +
+                   "em;text-align:right;}.head{color:" + RcssColor(p.subtitle) + ";}";
             return "<rml><head><style>" + css + "</style></head><body id=\"" + std::string(kFishBarDocument) +
                    "\"><div id=\"" + kFishBarId + "\" class=\"" + kHiddenClass + "\"><div id=\"" + kFishNameId +
-                   "\"></div><div class=\"socket\"><div id=\"" + kFishFillId + "\"></div></div></div></body></rml>";
+                   "\"></div><div class=\"socket\"><div id=\"" + kFishFillId + "\"></div></div><div id=\"" + kFishCatchesId +
+                   "\" class=\"" + kHiddenClass + "\"></div></div></body></rml>";
         }
     }
 
@@ -46,6 +66,23 @@ namespace headsup
     {
         if (fish.full <= 0) return std::nullopt;
         return std::clamp(static_cast<float>(fish.drawn) / static_cast<float>(fish.full), 0.0f, 1.0f);
+    }
+
+    namespace
+    {
+        constexpr const char* kNoFigure = "-";
+        constexpr const char* kQuestNote = "Quest", *kNmNote = "NM";
+        std::string Percent(int value) { return std::to_string(value) + "%"; }
+    }
+
+    FishBarRow CatchRow(std::string name, const HookOdds& odds)
+    {
+        return FishBarRow{std::move(name), Percent(odds.odds), odds.skillUp ? Percent(*odds.skillUp) : kNoFigure};
+    }
+
+    FishBarRow MonsterRow(const FishMonster& monster)
+    {
+        return FishBarRow{monster.name, monster.quest ? kQuestNote : monster.nm ? kNmNote : kNoFigure, kNoFigure};
     }
 
     bool FishSpent(const FishStamina& fish) { return fish.full > 0 && fish.now <= 0; }
@@ -95,6 +132,8 @@ namespace headsup
             m_Bar  = m_Document->GetElementById(kFishBarId);
             m_Fill = m_Document->GetElementById(kFishFillId);
             m_Name = m_Document->GetElementById(kFishNameId);
+            m_Catches = m_Document->GetElementById(kFishCatchesId);
+            m_Rows.clear();
             for (const Rml::EventId id : {Rml::EventId::Dragstart, Rml::EventId::Drag, Rml::EventId::Dragend})
                 m_Bar->AddEventListener(id, this);
             m_Document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -112,6 +151,12 @@ namespace headsup
         m_Bar->SetClass(kHiddenClass, !view);
         if (!view) return moved;
         m_Bar->SetClass(kFishSpentClass, view->spent);
+        if (view->catches != m_Rows)
+        {
+            m_Catches->SetInnerRML(CatchesRml(view->catches));
+            m_Catches->SetClass(kHiddenClass, view->catches.empty());
+            m_Rows = view->catches;
+        }
         if (view->line != m_Line)
         {
             m_Name->SetInnerRML(EscapedRml(view->line));
@@ -168,7 +213,7 @@ namespace headsup
             m_Bar->RemoveEventListener(id, this);
         m_Document->Close();
         m_Document = nullptr;
-        m_Bar = m_Fill = m_Name = nullptr;
+        m_Bar = m_Fill = m_Name = m_Catches = nullptr;
         m_Dragging = false;
         m_Dragged.reset();
         m_Placed.reset();

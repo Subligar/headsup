@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -2039,4 +2040,110 @@ TEST(the_hover_holds_across_the_gap_up_to_a_popup_over_a_panel_at_the_bottom)
     }
     input.Move(500.0f, 1042.0f); // beside the popup's column, on no widget
     CHECK(!input.Open().has_value());
+}
+
+TEST(a_popups_typed_text_is_kept_by_its_key_while_its_box_shows)
+{
+    BarInput input;
+    const BarRect at{760.0f, 44.0f, 400.0f, 300.0f};
+    PopupPlace fishing{BarWidget::Fishing, at};
+    fishing.input = "Fishing/Find";
+    fishing.typed = "carp";
+    input.SetPopups({PopupPlace{BarWidget::Target, at}, fishing});
+    CHECK(input.Typed() == (std::map<std::string, std::string>{{"Fishing/Find", "carp"}}));
+    // Its pop-out closed while another stays: the text goes.
+    input.SetPopups({PopupPlace{BarWidget::Target, at}});
+    CHECK(input.Typed().empty());
+}
+
+namespace
+{
+    const BarRect kTipPopup{760.0f, 44.0f, 400.0f, 300.0f}, kTipCell{800.0f, 120.0f, 100.0f, 16.0f};
+    const BarTip kRodTip{kTipCell, {{Text("Item 17015")}}};
+
+    // The Target widget's popup with a tipped cell, and over it, where pinned, the Job widget's.
+    void PlaceTipped(BarInput& input, std::vector<BarTabChip> chips = {}, bool tipped = true)
+    {
+        std::vector<PopupPlace> places;
+        if (input.Open() == PanelWidget{BarWidget::Target} || input.IsPinned(BarWidget::Target))
+        {
+            places.push_back(PopupPlace{BarWidget::Target, kTipPopup, std::move(chips), {}, {}, {}, BarRect{760.0f, 44.0f, 400.0f, 30.0f}});
+            if (tipped) places.back().tips = {kRodTip};
+        }
+        if (input.IsPinned(BarWidget::Job)) places.push_back(PopupPlace{BarWidget::Job, BarRect{780.0f, 100.0f, 300.0f, 200.0f}});
+        input.SetPopups(std::move(places));
+    }
+
+    BarInput TipInput()
+    {
+        const BarLayout l = Layout(1920.0f, kPills, BarShape::Pills, Widths(100, 0, 120, 200, 90, 60, 50), 0.0f);
+        std::array<bool, kPanelSlots> popups{};
+        popups[SlotOf(BarWidget::Target)] = true;
+        popups[SlotOf(BarWidget::Job)]    = true;
+        BarInput input;
+        input.Frame(l, popups);
+        input.Move(960.0f, 18.0f); // onto the Target widget: its popup opens
+        return input;
+    }
+}
+
+TEST(the_tip_under_the_pointer_is_the_front_popups_cells)
+{
+    BarInput input = TipInput();
+    PlaceTipped(input);
+    input.Move(kTipCell.x + 1.0f, kTipCell.y + 1.0f);
+    const auto tip = input.Tip();
+    CHECK(tip && tip->first == PanelWidget{BarWidget::Target} && tip->second->lines == kRodTip.lines &&
+          tip->second->rect == kTipCell);
+    // A pixel off it, none.
+    input.Move(kTipCell.x + kTipCell.width, kTipCell.y + 1.0f);
+    CHECK(!input.Tip());
+    input.Move(kTipCell.x + 1.0f, kTipCell.y - 1.0f);
+    CHECK(!input.Tip());
+    // Off the game, none; back over the cell, the popup closed as the pointer went, none.
+    input.Move(kTipCell.x + 1.0f, kTipCell.y + 1.0f);
+    input.Leave();
+    CHECK(!input.Tip());
+    input.Move(kTipCell.x + 1.0f, kTipCell.y + 1.0f);
+    CHECK(!input.Open() && !input.Tip());
+    // Pinned, none while its title row drags it.
+    input.Pin(BarWidget::Target);
+    PlaceTipped(input);
+    CHECK(input.Tip());
+    input.Move(800.0f, 50.0f);
+    CHECK(input.Press(800.0f, 50.0f, true) && input.Dragging());
+    input.Move(kTipCell.x + 1.0f, kTipCell.y + 1.0f);
+    CHECK(!input.Tip());
+    input.EndDrag();
+    CHECK(input.Tip());
+    // Another popup pinned over the cell: its, which has none.
+    input.Pin(BarWidget::Job);
+    PlaceTipped(input);
+    CHECK(!input.Tip());
+}
+
+TEST(hovering_a_tipped_cell_changes_nothing_else)
+{
+    const BarTabChip star{"", kTipCell, "favorite gil", true};
+    for (const bool tipped : {false, true})
+    {
+        BarInput input = TipInput();
+        PlaceTipped(input, {star}, tipped);
+        input.Move(kTipCell.x + 1.0f, kTipCell.y + 1.0f);
+        CHECK(input.Tip().has_value() == tipped);
+        CHECK(input.Open() == PanelWidget{BarWidget::Target} && !input.Hovered());
+        CHECK(input.Press(kTipCell.x + 1.0f, kTipCell.y + 1.0f, true));
+        CHECK((input.TakePresses() == std::vector<std::string>{"favorite gil"}) && !input.Pinned());
+    }
+}
+
+TEST(a_tip_goes_under_its_cell_over_it_at_the_screens_foot_and_never_off_a_side)
+{
+    constexpr float W = 1920.0f, H = 1080.0f, gap = 8.0f;
+    CHECK(PlaceTip(BarRect{100.0f, 200.0f, 80.0f, 16.0f}, 150.0f, 60.0f, W, H, gap) == (BarRect{100.0f, 216.0f, 150.0f, 60.0f}));
+    // At the bottom right: over the cell, its right a gap in from the screen's.
+    CHECK(PlaceTip(BarRect{1880.0f, 1050.0f, 30.0f, 16.0f}, 150.0f, 100.0f, W, H, gap) ==
+          (BarRect{W - gap - 150.0f, 950.0f, 150.0f, 100.0f}));
+    // At the left edge, a gap in; too tall for under the cell with less room over it, under it pushed up to fit.
+    CHECK(PlaceTip(BarRect{2.0f, 500.0f, 30.0f, 16.0f}, 150.0f, 1000.0f, W, H, gap) == (BarRect{gap, H - gap - 1000.0f, 150.0f, 1000.0f}));
 }

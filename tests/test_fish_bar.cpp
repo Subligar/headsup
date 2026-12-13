@@ -262,6 +262,44 @@ TEST(the_fishing_bar_fades_while_the_fish_has_no_stamina_left)
     bar.Close();
 }
 
+TEST(each_kind_of_bite_says_its_odds_and_skill_up_its_own_way)
+{
+    CHECK(CatchRow("Moat Carp", HookOdds{kMoatCarp, 75, 42}) == (FishBarRow{"Moat Carp", "75%", "42%"}));
+    CHECK(CatchRow("Rusty Bucket", HookOdds{90, 25, std::nullopt}) == (FishBarRow{"Rusty Bucket", "25%", "-"}));
+    CHECK(MonsterRow(FishMonster{"Snipper", false, false}) == (FishBarRow{"Snipper", "-", "-"}));
+    CHECK(MonsterRow(FishMonster{"Aipaloovik", true, false}) == (FishBarRow{"Aipaloovik", "NM", "-"}));
+    CHECK(MonsterRow(FishMonster{"Lancet Jagil", true, true}) == (FishBarRow{"Lancet Jagil", "Quest", "-"}));
+}
+
+TEST(the_fish_a_bite_could_be_are_listed_under_the_bar)
+{
+    test::RmlSession rml;
+    Settings settings;
+    FishBar bar;
+    const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
+    FishBarView view = Showing(1.0f);
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    Rml::Element* list = rml.context->GetDocument(kFishBarDocument)->GetElementById(kFishCatchesId);
+    CHECK(list != nullptr && !list->IsVisible());
+    view.catches = {{"Moat Carp", "75%", "42%"}, {"Crayfish", "25%", "0%"}};
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    CHECK(list->IsVisible());
+    const std::string text = list->GetInnerRML();
+    CHECK(text.find("Moat Carp") != std::string::npos && text.find("75%") != std::string::npos &&
+          text.find("42%") != std::string::npos);
+    CHECK(text.find("Crayfish") > text.find("Moat Carp") && text.find("0%") != std::string::npos);
+    const float barBottom = Bar(rml)->GetAbsoluteOffset(Rml::BoxArea::Border).y + Bar(rml)->GetBox().GetSize(Rml::BoxArea::Border).y;
+    CHECK(list->GetAbsoluteOffset(Rml::BoxArea::Border).y >= barBottom);
+    view.catches.clear();
+    bar.Update(rml.context, palette, settings, view);
+    rml.context->Update();
+    CHECK(!list->IsVisible());
+    CHECK_EQ(rml.Said(), "");
+    bar.Close();
+}
+
 TEST(the_games_fish_bar_is_the_party_windows_draws_above_the_party_window)
 {
     // From a draw dump during a fight (2026-10-31, menu 1920x1080): the bar's fill and a letter of its "Fish", and a

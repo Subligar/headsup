@@ -29,6 +29,7 @@ namespace headsup
         constexpr P kHomePoint[] = {P::HomePointName};
         constexpr P kDps[]       = {P::DpsYou, P::DpsParty};
         constexpr P kSkills[]    = {P::Skill1Name, P::Skill1Level, P::Skill2Name, P::Skill2Level};
+        constexpr P kFishing[]   = {P::FishingBest, P::FishingHere};
 
         // By WidgetPart.
         constexpr const char* kFileNames[kWidgetPartCount] = {"name", "region", "crest", "nation", "coordinates", "icon", "weather",
@@ -37,13 +38,13 @@ namespace headsup
             "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
-            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "name2", "level2", "name"};
+            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "name2", "level2", "best", "here", "name"};
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
             "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
-            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "name1 level1 | name2 level2", "name |"};
+            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "name1 level1 | name2 level2", "best | -here", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';
 
@@ -80,7 +81,8 @@ namespace headsup
             {W::StatusTimers, "statusTimers.buffs"}, {W::StatusTimers, "statusTimers.debuffs"},
             {W::World, "world.conquest"}, {W::World, "world.travel"}, {W::World, "world.calendar"},
             {W::World, "world.guilds"}, {W::Dps, "dps.members"}, {W::Skills, "skills.combat"},
-            {W::Skills, "skills.magic"}, {W::Skills, "skills.crafts"}};
+            {W::Skills, "skills.magic"}, {W::Skills, "skills.crafts"},
+            {W::Fishing, "fishing.here"}, {W::Fishing, "fishing.skillUp"}, {W::Fishing, "fishing.find"}};
 
         // By BarWidget: each pop-out's cards as it laid them out before it had a design.
         constexpr const char* kPopupDefaults[kBarWidgetCount] = {"zone.influence zone.players | zone.travel | zone.shops",
@@ -94,7 +96,7 @@ namespace headsup
             " | performance.playOnline performance.linuxxi performance.lua",
             "job.exp", "party.members", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
             "world.conquest world.travel/world.calendar | world.guilds", "", "", "", "dps.members", "",
-            "skills.combat skills.magic | skills.crafts", ""};
+            "skills.combat skills.magic | skills.crafts", "fishing.find | fishing.here | fishing.skillUp", ""};
         constexpr const char* kNoCards = "none"; // a pop-out design with no card, which "" would not be
 
         bool Holds(std::span<const WidgetPart> parts, WidgetPart part) { return std::ranges::find(parts, part) != parts.end(); }
@@ -305,11 +307,15 @@ namespace headsup
         case BarWidget::HomePoint: return kHomePoint;
         case BarWidget::Dps: return kDps;
         case BarWidget::Skills: return kSkills;
+        case BarWidget::Fishing: return kFishing;
         }
         return {};
     }
 
-    bool HasDesigner(BarWidget kind) { return !PartsOf(kind).empty() && kind != BarWidget::HomePoint && kind != BarWidget::Dps; }
+    bool HasDesigner(BarWidget kind)
+    {
+        return !PartsOf(kind).empty() && kind != BarWidget::HomePoint && kind != BarWidget::Dps;
+    }
 
     BarWidget WidgetOfPart(WidgetPart part)
     {

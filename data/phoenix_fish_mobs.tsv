@@ -1,0 +1,230 @@
+zone	area	nm	quest	bait	alt_bait	name
+1	0	0	0	0	0	Big Jaw
+1	0	0	0	0	0	Fishtrap
+1	0	0	0	0	0	Protozoan
+1	0	0	0	0	0	Snipper
+1	1	1	0	0	0	Aipaloovik
+2	0	0	0	0	0	Clipper
+2	0	0	0	0	0	Fishtrap
+2	0	0	0	0	0	Greater Pugil
+2	0	0	0	0	0	Snipper
+2	0	0	0	0	0	Triangle Crab
+3	0	0	0	0	0	Ghost Crab
+3	0	0	0	0	0	Greater Pugil
+3	0	0	0	0	0	Kraken
+3	1	1	0	0	0	Cyclopean Conch
+3	1	1	0	0	0	Harajnite
+4	0	0	0	0	0	Apsaras
+4	0	0	0	0	0	Ghost Crab
+4	0	0	0	0	0	Greater Pugil
+4	0	0	0	0	0	Grindylow
+4	0	1	1	0	0	Lancet Jagil
+11	0	0	0	0	0	Amoebic Nodule
+11	0	0	0	0	0	Blind Crab
+11	0	0	0	0	0	Cutter
+11	0	0	0	0	0	Ghost Crab
+11	0	0	0	0	0	Snipper
+24	0	0	0	0	0	Apsaras
+24	0	0	0	0	0	Clipper
+24	0	0	0	0	0	Greater Pugil
+24	0	0	0	0	0	Grindylow
+25	0	0	0	0	0	Clipper
+25	0	0	0	0	0	Greater Pugil
+25	0	0	0	0	0	Grindylow
+46	0	0	0	0	0	Blanched Kraken
+46	0	0	0	0	0	Gugru Jagil
+46	0	0	0	0	0	Passage Crab
+46	1	1	0	17407	17400	Gugru Orobon
+46	1	1	0	17407	17400	Northern Piranu
+47	0	0	0	0	0	Blanched Kraken
+47	0	0	0	0	0	Gugru Jagil
+47	0	0	0	0	0	Passage Crab
+47	1	1	0	17407	17400	Gugru Orobon
+47	1	1	0	17407	17400	Southern Piranu
+51	0	0	0	0	0	Azoth Apsaras
+51	0	0	0	0	0	Kissing Leech
+51	0	0	0	0	0	Mercurial Makara
+51	0	0	0	0	0	Red Osculator
+51	0	0	0	0	0	Red Smoocher
+52	0	0	0	0	0	Azoth Apsaras
+52	0	0	0	0	0	Kissing Leech
+52	0	0	0	0	0	Mercurial Makara
+52	0	0	0	0	0	Red Osculator
+52	0	0	0	0	0	Red Smoocher
+54	1	1	0	17407	17400	Giant Orobon
+58	0	0	0	0	0	Abyssal Pugil
+58	0	0	0	0	0	Bathybic Kulshedra
+58	0	0	0	0	0	Cyan Deep Crab
+58	0	0	0	0	0	Submarine Nipper
+58	0	0	0	0	0	Thalassic Pugil
+58	1	1	0	17407	17400	Orobon
+59	0	0	0	0	0	Abyssal Pugil
+59	0	0	0	0	0	Bathybic Kulshedra
+59	0	0	0	0	0	Cyan Deep Crab
+59	0	0	0	0	0	Submarine Nipper
+59	0	0	0	0	0	Thalassic Pugil
+59	1	1	0	17407	17400	Orobon
+61	0	0	0	0	0	Sicklemoon Crab
+61	0	0	0	0	0	Vozold Clot
+61	0	0	0	0	0	Vozold Jagil
+61	0	0	0	0	0	Zazalda Clot
+61	0	0	0	0	0	Zazalda Jagil
+61	1	1	0	17407	17400	Giant Orobon
+65	0	0	0	0	0	Mamook Crab
+65	0	0	0	0	0	Mamook Mush
+68	0	0	0	0	0	Anautogenous Slug
+68	0	0	0	0	0	Aydeewa Crab
+68	0	0	0	0	0	Cave Mold
+68	0	0	0	0	0	Cave Pugil
+79	0	0	0	0	0	Caedarva Marshscum
+79	0	0	0	0	0	Caedarva Pondscum
+79	0	0	0	0	0	Llamhigyn Y Dwr
+79	0	0	0	0	0	Suhur Mas
+100	0	0	0	0	0	Land Crab
+100	0	0	0	0	0	Limicoline Crab
+100	0	0	0	0	0	Passage Crab
+100	0	0	0	0	0	Tree Crab
+100	0	0	0	0	0	Vermivorous Crab
+101	0	0	0	0	0	Cheval Pugil
+101	0	0	0	0	0	Fighting Pugil
+101	0	0	0	0	0	Mud Pugil
+101	0	0	0	0	0	Pug Pugil
+102	0	0	0	0	0	Coral Crab
+102	0	0	0	0	0	Giant Pugil
+102	0	0	0	0	0	Puffer Pugil
+102	0	0	0	0	0	Pug Pugil
+103	0	0	0	0	0	Cutter
+103	0	0	0	0	0	Puffer Pugil
+103	0	0	0	0	0	Stag Crab
+104	0	0	0	0	0	Ferocious Pugil
+104	0	0	0	0	0	Huge Leech
+104	0	0	0	0	0	Spring Pugil
+104	0	0	0	0	0	Stag Crab
+104	0	0	0	0	0	Thread Leech
+105	0	0	0	0	0	Cutter
+105	0	0	0	0	0	Greater Pugil
+105	0	0	0	0	0	Kraken
+105	0	0	0	0	0	Land Pugil
+105	0	0	0	0	0	Snipper
+106	0	0	0	0	0	Fighting Pugil
+106	0	0	0	0	0	Land Crab
+106	0	0	0	0	0	Pug Pugil
+106	0	0	0	0	0	Sand Crab
+106	0	0	0	0	0	Stone Crab
+107	0	0	0	0	0	Mole Crab
+107	0	0	0	0	0	Passage Crab
+107	0	0	0	0	0	Sand Crab
+109	0	0	0	0	0	Stag Crab
+109	0	0	0	0	0	Swamp Leech
+109	0	0	0	0	0	Swamp Pugil
+110	0	0	0	0	0	Big Jaw
+110	0	0	0	0	0	Big Leech
+110	0	0	0	0	0	Greater Pugil
+110	0	0	0	0	0	Horrid Fluke
+110	0	0	0	0	0	Snipper
+111	0	0	0	0	0	Apsaras
+111	0	0	0	0	0	Greater Pugil
+111	0	0	0	0	0	Kraken
+111	0	0	0	0	0	Morgawr
+111	0	0	0	0	0	Vepar
+113	0	0	0	0	0	Razorjaw Pugil
+113	0	0	0	0	0	Rock Crab
+113	0	0	0	0	0	Stygian Pugil
+113	1	1	0	0	0	Devil Manta
+114	0	0	0	0	0	Bigclaw
+114	0	0	0	0	0	Cutter
+114	0	0	0	0	0	Greater Pugil
+114	0	0	0	0	0	Ironshell
+115	0	0	0	0	0	Land Crab
+115	0	0	0	0	0	Mugger Crab
+115	0	0	0	0	0	Palm Crab
+115	0	0	0	0	0	Passage Crab
+115	0	0	0	0	0	Savanna Crab
+116	0	0	0	0	0	Fighting Pugil
+116	0	0	0	0	0	Mud Pugil
+116	0	0	0	0	0	Palm Crab
+116	0	0	0	0	0	Savanna Crab
+118	0	0	0	0	0	Clipper
+118	0	0	0	0	0	Puffer Pugil
+118	0	0	0	0	0	Stag Crab
+118	2	0	0	0	0	Puffer Pugil Brigand
+120	0	0	0	0	0	Big Jaw
+120	0	0	0	0	0	Cutter
+120	0	0	0	0	0	Greater Pugil
+120	0	0	0	0	0	Kraken
+120	0	0	0	0	0	Snipper
+121	0	0	0	0	0	Apsaras
+121	0	0	0	0	0	Bigclaw
+121	0	0	0	0	0	Clipper
+121	0	0	0	0	0	Greater Pugil
+123	0	0	0	0	0	Bigclaw
+123	0	0	0	0	0	Bloodsucker
+123	0	0	0	0	0	Ironshell
+124	0	0	0	0	0	Clipper
+124	0	0	0	0	0	Greater Pugil
+124	0	0	0	0	0	Makara
+124	0	0	0	0	0	Vepar
+125	0	0	0	0	0	Apsaras
+125	0	0	0	0	0	Bigclaw
+125	0	0	0	0	0	Ironshell
+125	0	0	0	0	0	Razorjaw Pugil
+126	0	0	0	0	0	Qufim Pugil
+126	0	0	0	0	0	Sea Bishop
+126	0	0	0	0	0	Vepar
+126	0	1	1	0	0	Kraken
+140	0	0	0	0	0	Giant Pugil
+140	0	0	0	0	0	Puffer Pugil
+140	0	0	0	0	0	Pug Pugil
+140	0	0	0	0	0	Pugil
+141	0	0	0	0	0	Giant Pugil
+141	0	0	0	0	0	Land Pugil
+141	0	0	0	0	0	Orcish Fodder
+141	0	0	0	0	0	Pug Pugil
+143	0	0	0	0	0	Coral Crab
+143	0	0	0	0	0	Mine Crab
+143	0	0	0	0	0	Snipper
+143	0	0	0	0	0	Stag Crab
+145	0	0	0	0	0	Land Pugil
+145	0	0	0	0	0	Puffer Pugil
+145	0	0	0	0	0	Pug Pugil
+145	0	0	0	0	0	Pugil
+149	0	0	0	0	0	Ferocious Pugil
+149	0	0	0	0	0	Gloop
+149	0	0	0	0	0	Greater Pugil
+149	0	0	0	0	0	Oil Spill
+151	1	1	1	17001	0	Odontotyrannus
+153	0	0	0	0	0	Bouncing Ball
+153	0	0	0	0	0	Demonic Pugil
+153	0	0	0	0	0	Scavenger Crab
+153	0	0	0	0	0	Stygian Pugil
+154	0	0	0	0	0	Demonic Pugil
+159	0	0	0	0	0	Bloodsucker
+159	0	0	0	0	0	Bouncing Ball
+159	0	0	0	0	0	Uggalepih Leech
+160	0	0	0	0	0	Bloodsucker
+160	0	0	0	0	0	Razorjaw Pugil
+160	0	0	0	0	0	Rock Crab
+167	0	0	0	0	0	Acid Grease
+173	0	0	0	0	0	Kraken
+173	0	0	0	0	0	Snipper
+174	0	0	0	0	0	Scavenger Crab
+174	0	0	0	0	0	Stygian Pugil
+174	1	1	0	0	0	Devil Manta
+176	0	0	0	0	0	Big Jaw
+176	0	0	0	0	0	Stygian Pugil
+191	0	0	0	0	0	Coral Crab
+191	0	0	0	0	0	Land Crab
+191	0	0	0	0	0	Thread Leech
+193	0	0	0	0	0	Rancid Ooze
+193	0	0	0	0	0	Stag Crab
+196	0	0	0	0	0	Mush
+196	0	0	0	0	0	Ooze
+196	0	0	0	0	0	Pirate Pugil
+220	0	0	0	0	0	Ocean Crab
+220	0	0	0	0	0	Ocean Pugil
+220	0	0	0	0	0	Pirate Pugil
+220	0	0	0	0	0	Sea Pugil
+221	0	0	0	0	0	Ocean Crab
+221	0	0	0	0	0	Ocean Pugil
+221	0	0	0	0	0	Pirate Pugil
+221	0	0	0	0	0	Sea Pugil

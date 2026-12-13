@@ -77,6 +77,14 @@ namespace headsup
         bool fleeting = false; // its pick is forgotten once the popup closes
     };
 
+    // A cell with a tip, from the popup's top-left corner: the pointer over it shows its lines (LayoutTip).
+    struct PopupTip
+    {
+        float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+        size_t line = 0;
+        std::vector<std::vector<Span>> lines;
+    };
+
     // A socket that shows only some of its lines, from the popup's top-left corner, and how many lines it scrolls.
     struct PopupScroll
     {
@@ -86,6 +94,14 @@ namespace headsup
         size_t most = 0;
         BarRect grip{};      // the socket's right padding down its scrollbar's track, which a press drags
         float thumb = 0.0f;  // the thumb's length in it
+    };
+
+    // A text box, from the popup's top-left corner where its text goes: the key its text is kept by, and its hint.
+    struct PopupInput
+    {
+        std::string key, hint;
+        float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+        size_t line = 0;
     };
 
     // The title, or a section's card.
@@ -108,7 +124,9 @@ namespace headsup
         std::vector<PopupPiece> pieces; // line by line
         std::vector<PopupLine> lines;   // top to bottom
         std::vector<PopupTabChip> chips;
+        std::vector<PopupTip> tips;
         std::vector<PopupScroll> scrolls;
+        std::optional<PopupInput> input; // its text box, in a socket of its own
         BarRect pin{}; // the pin chip, which a press pins or unpins the popup by; none in an empty popup
         BarRect cog{}; // the settings chip, which a press shows the widget's settings by, or its content again
         float titleRow = 0.0f; // the title row's height, by which a pinned popup is dragged
@@ -149,8 +167,15 @@ namespace headsup
                             std::optional<SettingsRoom> settings = std::nullopt);
     // A layout taller than room is that tall, its cards scrolled up under its title by scrolled lines of a row's pitch
     // (no further than their foot meets the view's), cut to the view and scrolled by key with a scrollbar down the
-    // right padding. With no room under the title, the title alone. A preview is left as it is.
+    // right padding, a text box gone while any of it is out of the view. With no room under the title, the title alone.
+    // A preview is left as it is.
     void ScrollPopup(PopupLayout& layout, float room, const BarMetrics& metrics, size_t scrolled, std::string key);
+    // A tip's box: its lines down from the padding, each in the popup's text, starting a column a padding further right
+    // where the next would pass room.
+    PopupLayout LayoutTip(const std::vector<std::vector<Span>>& lines, const BarMetrics& metrics, SpanMeasure measure, float room);
+
+    // A popup's tips on the screen, the popup drawn at at: what the pointer is checked against.
+    std::vector<BarTip> TipsOn(const PopupLayout& layout, const BarRect& at);
     // The layout and the metrics it was laid out with: smaller than its own where it would not fit across.
     struct FittedPopup
     {

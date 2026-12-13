@@ -130,6 +130,7 @@ namespace headsup
         std::optional<Span> tint{}; // its icon, one of HeadsUp's own white ones, drawn in this span's color
         std::string press = {}; // a press on the cell tells the plugin this (ApplyPopupPress)
         std::optional<float> bar{}; // a bar after the text, filled this share
+        std::vector<std::vector<Span>> tip{}; // hovered, a box beside the pop-out shows these lines
         bool operator==(const PopupCell&) const = default;
     };
 
@@ -139,6 +140,7 @@ namespace headsup
         Tags, // each cell framed as a tag
         Grid, // cells in columns
         Pair, // a label and its value, the value at the right edge
+        Input, // a text box across the card, its one cell's text its hint
     };
 
     struct PopupRow
@@ -158,6 +160,7 @@ namespace headsup
         std::string scroll{};
         size_t scrolled = 0;
         size_t most     = 0; // the most of its socket's lines it shows; 0 for the usual
+        std::string input{}; // Input: what its text is kept by
         bool operator==(const PopupRow&) const = default;
     };
 
@@ -189,8 +192,9 @@ namespace headsup
         WorldConquest, WorldTravel, WorldCalendar, WorldGuilds,
         DpsMembers,
         SkillsCombat, SkillsMagic, SkillsCrafts,
+        FishingHere, FishingSkillUp, FishingFind,
     };
-    constexpr int kCardKindCount = static_cast<int>(CardKind::SkillsCrafts) + 1;
+    constexpr int kCardKindCount = static_cast<int>(CardKind::FishingFind) + 1;
 
     struct PopupSection
     {
