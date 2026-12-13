@@ -121,6 +121,12 @@ namespace headsup
     constexpr int kMinLineOffset = -50, kMaxLineOffset = 50;  // pixels
     constexpr int kMinOrnamentWidth = 20, kMaxOrnamentWidth = 300;       // pixels
     constexpr int kMinOrnamentThickness = 3, kMaxOrnamentThickness = 24; // pixels
+    constexpr int kMinPlateBarWidth = 20, kMaxPlateBarWidth = 300, kDefaultPlateBarWidth = 80; // pixels
+    constexpr int kMinPlateBarHeight = 2, kMaxPlateBarHeight = 24, kDefaultPlateBarHeight = 6; // pixels
+    constexpr int kMinPlateBarPadding = -10, kMaxPlateBarPadding = 30; // pixels
+    constexpr uint32_t kPlateBarHp   = 0x4CC85A;   // a new install's HP bar, green
+    constexpr uint32_t kPlateBarMp   = 0x4A8CFF;   // and MP bar, blue
+    constexpr uint32_t kPlateBarBack = 0xFF1C1C1C; // the part of a bar its pool has lost
     constexpr size_t kMaxTemplate = 255;                                 // bytes of a line's text
     // A player's status icons, less GM's, which is drawn whatever the limit: mentor, new adventurer, level sync,
     // away, linkshell, bazaar and seeking party.
@@ -132,6 +138,10 @@ namespace headsup
     {
         return kind == PlateKind::Mobs || kind == PlateKind::Players || kind == PlateKind::Self;
     }
+    // Whether a kind's nameplates can show an HP bar ($hpbar), so that its page has the bars' card: all but NPCs.
+    constexpr bool HasPlateBars(PlateKind kind) { return kind != PlateKind::Npcs; }
+    // And an MP bar ($mpbar): only players have MP the game tells.
+    constexpr bool HasMpBar(PlateKind kind) { return kind == PlateKind::Players || kind == PlateKind::Self; }
     // The statuses each such page stars for a new install (Phoenix's ids): Protect, Shell, Sleep, Paralysis,
     // Petrification, Blindness.
     constexpr uint16_t kProtectStatus = 40, kShellStatus = 41, kSleepStatus = 2, kParalysisStatus = 4,
@@ -193,6 +203,21 @@ namespace headsup
         ColorPick color{ColorSource::Aggression};
         bool operator==(const OrnamentSettings&) const = default;
     };
+    // Where a kind's bars are drawn: where their tags stand, under the plate's last line, or where its ornament
+    // would be, in its place.
+    enum class PlateBarPlace : uint8_t { Line, Bottom, Ornament };
+    constexpr int kPlateBarPlaceCount = 3;
+    // A kind's HP and MP bars, one size for both.
+    struct PlateBarSettings
+    {
+        int width  = kDefaultPlateBarWidth;
+        int height = kDefaultPlateBarHeight;
+        ColorPick hpColor{ColorSource::Custom, ColorFromRgb(kPlateBarHp)};
+        Color mpColor = ColorFromRgb(kPlateBarMp);
+        PlateBarPlace place = PlateBarPlace::Line;
+        int padding = 0; // pixels of extra space between bars out of their line and the lines beside them
+        bool operator==(const PlateBarSettings&) const = default;
+    };
     struct RowSettings
     {
         PlateMode plate     = PlateMode::Shown;
@@ -221,6 +246,7 @@ namespace headsup
         RowSettings rows[kMaxRows];
         LineDesign lines[kPlateLines];
         OrnamentSettings ornament;
+        PlateBarSettings bars;
         int maxIcons = kCountedIcons; // the status icons a nameplate draws at most, GM's aside
         // The statuses $buffs and $debuffs draw, by name (one id of each); their background; on players only for
         // your party (read only for Players).

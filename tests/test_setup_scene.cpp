@@ -134,3 +134,25 @@ TEST(a_sample_name_sits_just_over_the_head_at_the_depth_that_draws_it_whole_size
     CHECK(std::abs(YalmsAtDepth(name.depth) - kSampleNameYalms) < 0.01f);
     CHECK(std::abs(DepthAtYalms(kSampleNameYalms) - name.depth) < 1e-6f);
 }
+
+TEST(the_samples_preview_the_hp_and_mp_tags_as_the_game_would_give_them)
+{
+    Settings settings;
+    for (const PlateKind kind : {PlateKind::Mobs, PlateKind::Players, PlateKind::Self})
+        settings.Kind(kind).lines[kTopLine].text = "$hpbar";
+    settings.Kind(PlateKind::Self).lines[kMiddleLine].text   = "$mpbar";
+    settings.Kind(PlateKind::Self).lines[kBottomLine].text   = "$hp $mp $mpp";
+    settings.Kind(PlateKind::Mobs).lines[kBottomLine].text   = "$hpp";
+    settings.Kind(PlateKind::Players).lines[kBottomLine].text = "${hp|hpp}";
+    const Tracked t(true, settings);
+    const auto plate = [&](SampleActor actor) { return ComposePlate(t.Of(actor), t.scene.player, settings, 0xFFFFFFFF); };
+    const ComposedPlate you = plate(SampleActor::You);
+    CHECK_EQ(you.lines.size(), 3u);
+    CHECK(you.lines[0].items[0].fill > 0.0f && you.lines[1].items[0].fill > 0.0f); // you are a mage
+    CHECK(LineText(you.lines[2]).find("%") != std::string::npos);
+    const ComposedPlate tonberry = plate(SampleActor::Tonberry);
+    CHECK(tonberry.lines[0].items[0].fill > 0.0f && tonberry.lines[0].items[0].fill < 1.0f);
+    CHECK(LineText(tonberry.lines.back()).ends_with("%"));
+    // A stranger has no figures: her slot falls through to the percent.
+    CHECK(LineText(plate(SampleActor::Adventurer).lines.back()).ends_with("%"));
+}

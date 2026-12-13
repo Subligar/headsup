@@ -51,6 +51,13 @@ namespace headsup
             {Tag::Immune, "$immune", kMobKinds, false, {}, nullptr, BadgeGroup::Immune},
             {Tag::Owner, "$owner", kPetKinds, kText},
             {Tag::Distance, "$distance", kMobKinds | KindBit(PlateKind::Players) | kNpcKinds | kPetKinds, kText}, // not yours: 0
+            {Tag::HpBar, "$hpbar", kMobKinds | kPlayerKinds | kPetKinds},
+            {Tag::Hpp, "$hpp", kMobKinds | kPlayerKinds | kPetKinds, kText},
+            // The figures and MP the game sends only for you and your party.
+            {Tag::Hp, "$hp", kPlayerKinds, kText},
+            {Tag::MpBar, "$mpbar", kPlayerKinds},
+            {Tag::Mpp, "$mpp", kPlayerKinds, kText},
+            {Tag::Mp, "$mp", kPlayerKinds, kText},
             {Tag::Buffs, "$buffs", kMobKinds | kPlayerKinds},
             {Tag::Debuffs, "$debuffs", kMobKinds | kPlayerKinds},
             {Tag::Break, "$break", 0}, // Enter in a line's box makes it, and no page offers it as a chip

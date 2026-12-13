@@ -442,6 +442,7 @@ namespace headsup
             "element"};
         const char* const kAlignNames[kAlignCount]               = {"left", "center", "right"};
         const char* const kOrnamentPlaceNames[kOrnamentPlaceCount] = {"disabled", "top", "aboveMiddle", "belowMiddle", "bottom"};
+        const char* const kPlateBarPlaceNames[kPlateBarPlaceCount] = {"line", "bottom", "ornament"};
         // Before it had a place over or under the plate, an ornament was a switch and one of two places between lines.
         constexpr const char* kOldOrnamentOnSuffix    = "On";
         constexpr const char* kOldOrnamentPlaceSuffix = "Place";
@@ -460,6 +461,7 @@ namespace headsup
         constexpr const char* kOldPetRow        = "Pet"; // the pets' one row of before, after kRowInfix
         constexpr const char* kLineInfix        = "Line";
         constexpr const char* kOrnamentInfix    = "Ornament";
+        constexpr const char* kBarsInfix        = "Bars";
         // A design's keys after their base, a row's, a line's, an ornament's or the opacity's: read and written by
         // these names alone.
         constexpr const char *kPlateKey = "Plate", *kOutlineKey = "Outline", *kColorKey = "Color";
@@ -470,6 +472,7 @@ namespace headsup
                              *kShadowColorKey = "ShadowColor", *kGlowKey = "Glow", *kGlowSizeKey = "GlowSize",
                              *kGlowColorKey = "GlowColor";
         constexpr const char *kVisibilityKey = "Visibility", *kWidthKey = "Width", *kHeightKey = "Height";
+        constexpr const char *kHpColorKey = "HpColor", *kMpColorKey = "MpColor", *kPositionKey = "Position";
         constexpr const char *kNoTargetKey = "NoTarget", *kNotTargetedKey = "NotTargeted", *kTargetedKey = "Targeted",
                              *kFadeInKey = "FadeIn", *kRangeKey = "Range";
         constexpr const char* kMaxIconsSuffix   = "MaxIcons";
@@ -765,6 +768,15 @@ namespace headsup
             o.width  = LoadInt(store, base + kWidthKey, o.width);
             o.height = LoadInt(store, base + kHeightKey, o.height);
             LoadPick(store, base + kColorKey, o.color);
+            if (!HasPlateBars(kind)) return;
+            const std::string bars = std::string(KindKey(kind)) + kBarsInfix;
+            const std::string place = store.GetString((bars + kPositionKey).c_str(), "");
+            k.bars.place   = static_cast<PlateBarPlace>(NameIndex(kPlateBarPlaceNames, kPlateBarPlaceCount, place, static_cast<int>(k.bars.place)));
+            k.bars.padding = LoadInt(store, bars + kPaddingKey, k.bars.padding);
+            k.bars.width  = LoadInt(store, bars + kWidthKey, k.bars.width);
+            k.bars.height = LoadInt(store, bars + kHeightKey, k.bars.height);
+            LoadPick(store, bars + kHpColorKey, k.bars.hpColor);
+            if (HasMpBar(kind)) LoadColor(store, bars + kMpColorKey, k.bars.mpColor);
         }
 
         // The nameplates' opacities: their own keys, else for Not Targeted the one opacity of before.
@@ -810,6 +822,16 @@ namespace headsup
             StoreFloat(store, base + kWidthKey, static_cast<float>(k.ornament.width));
             StoreFloat(store, base + kHeightKey, static_cast<float>(k.ornament.height));
             SavePick(store, base + kColorKey, k.ornament.color);
+            if (HasPlateBars(kind))
+            {
+                const std::string bars = std::string(KindKey(kind)) + kBarsInfix;
+                store.Set((bars + kPositionKey).c_str(), kPlateBarPlaceNames[static_cast<int>(k.bars.place)]);
+                StoreFloat(store, bars + kPaddingKey, static_cast<float>(k.bars.padding));
+                StoreFloat(store, bars + kWidthKey, static_cast<float>(k.bars.width));
+                StoreFloat(store, bars + kHeightKey, static_cast<float>(k.bars.height));
+                SavePick(store, bars + kHpColorKey, k.bars.hpColor);
+                if (HasMpBar(kind)) StoreColor(store, bars + kMpColorKey, k.bars.mpColor);
+            }
             if (HasStatusIcons(kind)) StoreFloat(store, std::string(KindKey(kind)) + kMaxIconsSuffix, static_cast<float>(k.maxIcons));
             if (!HasPlateStatuses(kind)) return;
             const std::string own = KindKey(kind);
@@ -1347,6 +1369,13 @@ namespace headsup
                 o.width  = std::clamp(o.width, kMinOrnamentWidth, kMaxOrnamentWidth);
                 o.height = std::clamp(o.height, kMinOrnamentThickness, kMaxOrnamentThickness);
                 ClampPick(o.color, defaults.ornament.color, plain);
+                PlateBarSettings& bars = kind.bars;
+                if (static_cast<int>(bars.place) >= kPlateBarPlaceCount) bars.place = defaults.bars.place;
+                bars.padding = std::clamp(bars.padding, kMinPlateBarPadding, kMaxPlateBarPadding);
+                bars.width   = std::clamp(bars.width, kMinPlateBarWidth, kMaxPlateBarWidth);
+                bars.height  = std::clamp(bars.height, kMinPlateBarHeight, kMaxPlateBarHeight);
+                ClampPick(bars.hpColor, defaults.bars.hpColor, plain);
+                bars.mpColor = ClampColor(bars.mpColor, defaults.bars.mpColor);
                 kind.maxIcons = std::clamp(kind.maxIcons, 1, kCountedIcons);
             }
             for (int OpacitySettings::*percent : {&OpacitySettings::noTarget, &OpacitySettings::notTargeted, &OpacitySettings::targeted})

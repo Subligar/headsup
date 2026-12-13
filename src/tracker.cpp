@@ -83,6 +83,8 @@ namespace headsup
             info.status = a.status;
             info.jobs   = a.jobs;
             info.title  = a.title;
+            info.hpPercent = a.hpPercent;
+            info.pool      = a.pool;
             // A stranger's are left out while Players' Only Party Members is on.
             if (a.kind != EntityKind::Player || a.self || a.party || !settings.Kind(PlateKind::Players).statusPartyOnly)
                 info.statuses = a.statuses;

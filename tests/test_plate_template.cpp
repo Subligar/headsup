@@ -71,7 +71,7 @@ TEST(each_kind_offers_its_own_tags)
     std::erase(self, Tag::Distance);
     CHECK(self.size() + 1 == players.size() && TagsFor(PlateKind::Self) == self);
     CHECK((TagsFor(PlateKind::Npcs) == std::vector<Tag>{Tag::Name, Tag::Distance}));
-    CHECK((TagsFor(PlateKind::Pets) == std::vector<Tag>{Tag::Name, Tag::Owner, Tag::Distance}));
+    CHECK((TagsFor(PlateKind::Pets) == std::vector<Tag>{Tag::Name, Tag::Owner, Tag::Distance, Tag::HpBar, Tag::Hpp}));
 }
 
 TEST(a_design_is_its_stretches_of_text_as_typed_and_the_tags_between_them)
@@ -331,10 +331,11 @@ TEST(every_tag_is_offered_and_each_kind_lists_its_chips_in_order)
     }
     CHECK((TagsFor(PlateKind::Mobs) == std::vector<Tag>{Tag::Name, Tag::Level, Tag::Con, Tag::Id, Tag::ServerId, Tag::Ph,
                                            Tag::Detect, Tag::Weak, Tag::Resist, Tag::Status, Tag::Immune, Tag::Distance,
-                                           Tag::Buffs, Tag::Debuffs}));
+                                           Tag::HpBar, Tag::Hpp, Tag::Buffs, Tag::Debuffs}));
     CHECK((TagsFor(PlateKind::Players) == std::vector<Tag>{Tag::Name, Tag::Gm, Tag::LinkDead, Tag::Mentor, Tag::New, Tag::Sync, Tag::Away,
                                               Tag::Linkshell, Tag::Bazaar, Tag::Seeking, Tag::Job, Tag::Level, Tag::JobLevel,
-                                              Tag::SubLevel, Tag::Title, Tag::Distance, Tag::Buffs, Tag::Debuffs}));
+                                              Tag::SubLevel, Tag::Title, Tag::Distance, Tag::HpBar, Tag::Hpp, Tag::Hp,
+                                              Tag::MpBar, Tag::Mpp, Tag::Mp, Tag::Buffs, Tag::Debuffs}));
 }
 
 TEST(a_line_break_is_a_tag_that_shares_no_slot)
@@ -367,4 +368,31 @@ TEST(the_status_tags_parse_and_share_a_slot)
     CHECK((ParseTemplate("${debuffs|sync}") == std::vector<Atom>{Atom{{Tag::Debuffs, Tag::Sync}, ""}}));
     const std::vector<Tag> self = TagsFor(PlateKind::Self);
     CHECK(std::ranges::find(self, Tag::Buffs) != self.end() && std::ranges::find(self, Tag::Debuffs) != self.end());
+}
+
+TEST(the_hp_and_mp_tags_parse_whole_and_only_players_get_the_figures_and_mp)
+{
+    CHECK(ParseTemplate("$hp") == std::vector<Atom>{Of(Tag::Hp)});
+    CHECK(ParseTemplate("$hpp") == std::vector<Atom>{Of(Tag::Hpp)});
+    CHECK(ParseTemplate("$hpbar") == std::vector<Atom>{Of(Tag::HpBar)});
+    CHECK(ParseTemplate("$mp") == std::vector<Atom>{Of(Tag::Mp)});
+    CHECK(ParseTemplate("$mpp") == std::vector<Atom>{Of(Tag::Mpp)});
+    CHECK(ParseTemplate("$mpbar") == std::vector<Atom>{Of(Tag::MpBar)});
+    CHECK((ParseTemplate("${hp}p") == std::vector<Atom>{Of(Tag::Hp), Text("p")}));
+    const auto offers = [](PlateKind kind, Tag tag) {
+        const std::vector<Tag> tags = TagsFor(kind);
+        return std::ranges::find(tags, tag) != tags.end();
+    };
+    for (const PlateKind kind : {PlateKind::Mobs, PlateKind::Pets})
+    {
+        CHECK(offers(kind, Tag::Hpp) && offers(kind, Tag::HpBar));
+        for (const Tag figure : {Tag::Hp, Tag::Mp, Tag::Mpp, Tag::MpBar})
+            CHECK(!offers(kind, figure));
+    }
+    for (const PlateKind kind : {PlateKind::Players, PlateKind::Self})
+        for (const Tag tag : {Tag::Hp, Tag::Hpp, Tag::HpBar, Tag::Mp, Tag::Mpp, Tag::MpBar})
+            CHECK(offers(kind, tag));
+    for (const Tag tag : {Tag::Hp, Tag::Hpp, Tag::HpBar, Tag::Mp, Tag::Mpp, Tag::MpBar})
+        CHECK(!offers(PlateKind::Npcs, tag));
+    CHECK(IsBarTag(Tag::HpBar) && IsBarTag(Tag::MpBar) && !IsBarTag(Tag::Hpp) && !IsBarTag(Tag::Buffs));
 }
