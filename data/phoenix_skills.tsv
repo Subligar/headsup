@@ -97,11 +97,11 @@ list	skill	name
 20	461	Regeneration
 20	462	Maelstrom
 20	463	Whirlwind
-21	504	Gas Shell
-21	506	Palsynyxis
-21	507	Painful Whip
-21	508	Suctorial Tentacle
-22	505	Venom Shell
+21	505	Venom Shell
+22	504	Gas Shell
+22	506	Palsynyxis
+22	507	Painful Whip
+22	508	Suctorial Tentacle
 23	449	Intimidate
 23	450	Aqua Ball
 23	451	Splash Breath
@@ -1003,62 +1003,62 @@ list	skill	name
 203	1077	Shell Bash
 203	1078	Shell Guard Dynamis
 203	1079	Howl Dynamis
-204	888	Thunderspark
-204	889	Lightning Armor
-204	891	Chaotic Strike
-205	1112	Seismostomp
-205	1113	Tormentful Glare
-206	1068	Feather Storm
-206	1069	Double Kick
-206	1070	Parry Dynamis
-206	1071	Sweep
-206	1072	Howl Dynamis
-207	843	Double Punch
-207	844	Crimson Howl
-207	846	Flaming Crush
-208	1114	Seismostomp
-208	1115	Torpid Glare
-209	1088	Goblin Rush
-209	1089	Bomb Toss
-209	1092	Frypan
-209	1093	Smokebomb
-209	1095	Crispy Candle
-209	1097	Paralysis Shower
-210	909	Glittering Ruby
-210	910	Meteorite
-210	911	Healing Ruby II
-211	321	Needleshot
-211	322	1000 Needles
-211	324	Photosynthesis Sabotender
-212	310	Queasyshroom
-212	311	Numbshroom
-212	314	Silence Gas
-212	315	Dark Spore
-212	1621	Frogkick
-213	869	Whispering Wind
-213	871	Aerial Armor
-213	873	Predator Claws
-214	860	Tail Whip
-214	861	Spring Water
-214	864	Spinning Dive
-215	1099	Dice Heal
-215	1100	Dice Gravity
-215	1101	Dice Damage
-215	1102	Dice Stun
-215	1103	Dice Poison
-215	1104	Dice Disease
-215	1105	Dice Sleep
-215	1106	Dice Slow
-215	1107	Dice TP Loss
-215	1108	Dice Dispel
-215	1109	Dice Reset
-216	1057	Aerial Wheel
-216	1058	Shoulder Attack
-216	1059	Slam Dunk
-216	1060	Arm Block Dynamis
-216	1061	Battle Dance
-216	1062	Howl Dynamis
-216	1066	Fanatic Dance
+204	1112	Seismostomp
+204	1113	Tormentful Glare
+205	1068	Feather Storm
+205	1069	Double Kick
+205	1070	Parry Dynamis
+205	1071	Sweep
+205	1072	Howl Dynamis
+206	878	Frost Armor
+206	880	Double Slap
+206	882	Rush
+207	1114	Seismostomp
+207	1115	Torpid Glare
+208	1088	Goblin Rush
+208	1089	Bomb Toss
+208	1092	Frypan
+208	1093	Smokebomb
+208	1095	Crispy Candle
+208	1097	Paralysis Shower
+209	860	Tail Whip
+209	861	Spring Water
+209	864	Spinning Dive
+210	321	Needleshot
+210	322	1000 Needles
+210	324	Photosynthesis Sabotender
+211	310	Queasyshroom
+211	311	Numbshroom
+211	314	Silence Gas
+211	315	Dark Spore
+211	1621	Frogkick
+212	909	Glittering Ruby
+212	910	Meteorite
+212	911	Healing Ruby II
+213	1099	Dice Heal
+213	1100	Dice Gravity
+213	1101	Dice Damage
+213	1102	Dice Stun
+213	1103	Dice Poison
+213	1104	Dice Disease
+213	1105	Dice Sleep
+213	1106	Dice Slow
+213	1107	Dice TP Loss
+213	1108	Dice Dispel
+213	1109	Dice Reset
+214	888	Thunderspark
+214	889	Lightning Armor
+214	891	Chaotic Strike
+215	1057	Aerial Wheel
+215	1058	Shoulder Attack
+215	1059	Slam Dunk
+215	1060	Arm Block Dynamis
+215	1061	Battle Dance
+215	1062	Howl Dynamis
+215	1066	Fanatic Dance
+216	869	Whispering Wind
+216	871	Aerial Armor
+216	873	Predator Claws
 217	1057	Aerial Wheel
 217	1058	Shoulder Attack
 217	1059	Slam Dunk
@@ -1073,9 +1073,9 @@ list	skill	name
 218	1078	Shell Guard Dynamis
 218	1079	Howl Dynamis
 218	1080	The Wrath of Gudha
-219	878	Frost Armor
-219	880	Double Slap
-219	882	Rush
+219	843	Double Punch
+219	844	Crimson Howl
+219	846	Flaming Crush
 220	1067	Doom
 220	1068	Feather Storm
 220	1069	Double Kick

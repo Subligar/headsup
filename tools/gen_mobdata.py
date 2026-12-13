@@ -45,9 +45,9 @@ LISTS = {'sdt': (len(SDT_ORDER), *INT16), 'elementRanks': (len(ELEMENT_ORDER), -
 # script sets the mob's level.
 LEVEL_SEPARATOR = ';'
 # phoenix_items.tsv: every item with magic accuracy, an element's or an elemental staff bonus (each in ELEMENT_ORDER),
-# or an instrument's skill (Phoenix's xi::SkillType, 0 for any other item).
-ITEM_COLUMNS = ['id', 'macc', 'elementMacc', 'staffBonus', 'skill']
-ITEM_LIMITS = {'id': (1, 0xFFFF), 'macc': INT16, 'skill': (0, 0xFF)}
+# an instrument's skill (Phoenix's xi::SkillType, 0 for any other item) or Treasure Hunter.
+ITEM_COLUMNS = ['id', 'macc', 'elementMacc', 'staffBonus', 'skill', 'treasureHunter']
+ITEM_LIMITS = {'id': (1, 0xFFFF), 'macc': INT16, 'skill': (0, 0xFF), 'treasureHunter': (0, 0xFF)}
 ITEM_LISTS = {'elementMacc': (len(ELEMENT_ORDER), *INT16), 'staffBonus': (len(ELEMENT_ORDER), *INT16)}
 
 # phoenix_drops.tsv holds each distinct drop list once, numbered from 1 in the order of the first mob that has it (a
@@ -415,7 +415,7 @@ def stat_tables(records):
 
 def c_item(item) -> str:
     return (f"    {{{item['id']}, {item['macc']}, {c_list(item['elementMacc'])}, {c_list(item['staffBonus'])}, "
-            f"{item['skill']}}},")
+            f"{item['skill']}, {item['treasureHunter']}}},")
 
 
 def generate_items(items, commit: str) -> str:
