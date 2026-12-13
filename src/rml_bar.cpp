@@ -49,6 +49,7 @@ namespace headsup
         m_Shown    = {};
         m_Dividers = {};
         m_RightCap = nullptr;
+        m_PanelBox = nullptr;
         m_Help     = nullptr;
         m_HelpDrawn.reset();
         ClosePopup();
@@ -278,6 +279,10 @@ namespace headsup
             m_Dividers[d].element = m_Document->GetElementById(DividerId(d));
         m_RightCap     = m_Document->GetElementById(kRightCapId);
         m_RightCapLeft.reset();
+        m_PanelBox     = m_Document->GetElementById(kPanelBoxId);
+        m_PanelLeft.reset();
+        m_PanelTop.reset();
+        m_PanelWidth.reset();
         m_Help         = m_Document->GetElementById(kHelpId);
         m_Document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
         m_Visible = true;
@@ -585,6 +590,7 @@ namespace headsup
             popup.element = element;
             popup.marked  = false;
             popup.left = popup.top = popup.width = popup.height = std::nullopt;
+            popup.rises.reset();
         }
         const bool settings           = input.SettingsShown() == open;
         const SettingsPreview preview = settings ? settingsRoom.value_or(SettingsRoom{}).preview : SettingsPreview::None;
@@ -597,7 +603,6 @@ namespace headsup
         popup.shown    = true;
         popup.settings = settings;
         popup.preview  = preview;
-        const BarPalette& p = look.palette;
         const BarMetrics& m = look.metrics;
         // The look it is laid out in: its own, or smaller to fit across the screen.
         BarLook sized = look;
@@ -613,7 +618,9 @@ namespace headsup
         // The ornate panel's outer border and the line under the strip count: the gap is from them. The help bar's
         // popup goes under the help bar's box.
         const auto out        = static_cast<float>(OuterPad(PopupPanel(look)));
-        const float barBottom = open.kind == BarWidget::GameHelp ? anchor->y + anchor->height : BarBottom(p, m);
+        const PanelRoom panelSide = PanelSide(m_Panel, screenHeight);
+        const PanelRoom side      = open.kind == BarWidget::GameHelp ? PanelRoom{anchor->y + anchor->height, screenHeight}
+                                                                     : panelSide;
         const bool pinned     = input.IsPinned(open);
         const std::optional<PopupSpot> placed = PlacedSpot(input.DraggedPopup(open), look.settings.Widget(open).popupSpot);
         // Laid out for the room under the bar wherever it is placed: a lower spot's smaller room would flow its cards
@@ -628,7 +635,7 @@ namespace headsup
         PopupKey key{preview == SettingsPreview::Cards ? PreviewPopupContent(open, state, look.settings)
                                                        : PanelPopupContent(open, state, look.settings),
             pinned, m.height, m.popupText,
-            PopupRoom(barBottom, screenHeight, m.gap, out), std::min(popup.widest, across), room, across,
+            PopupRoom(side, m.gap, out), std::min(popup.widest, across), room, across,
             scrolled == input.Scrolled().end() ? 0 : scrolled->second};
         bool fresh                = false;
         const FittedPopup& fitted = popup.layout.Get(std::move(key), [&](const PopupKey& k) {
@@ -643,11 +650,11 @@ namespace headsup
         const PopupLayout& pl = fitted.layout;
         sized.metrics         = fitted.metrics;
         popup.widest = std::max(popup.widest, pl.width);
-        const BarRect under = PlacePopup(*anchor, barBottom, pl.width, pl.height, screenWidth, screenHeight, m.gap, out);
+        const BarRect under = PlacePopup(*anchor, side, pl.width, pl.height, screenWidth, m.gap, out);
         // Placed by a drag or a spot, it opens under its widget again once that is reset.
         if (placed) popup.keptX.reset();
         else if (!popup.keptX) popup.keptX = under.x;
-        const BarRect rect = PopupAt(under, pl.height, placed, screenWidth, screenHeight, BarBottom(p, m) + out, out, popup.keptX);
+        const BarRect rect = PopupAt(under, pl.height, placed, screenWidth, screenHeight, panelSide, out, popup.keptX);
         if (fresh || !popup.marked)
         {
             popup.element->SetInnerRML(PopupRml(pl, sized, FacesOf(host, sized)));
@@ -657,6 +664,7 @@ namespace headsup
         Set(popup.element, Rml::PropertyId::Top, popup.top, std::round(rect.y));
         Set(popup.element, Rml::PropertyId::Width, popup.width, rect.width);
         Set(popup.element, Rml::PropertyId::Height, popup.height, rect.height);
+        if (popup.rises != side.up) popup.element->SetClass(kRisesClass, *(popup.rises = side.up));
         popup.element->SetClass(kHiddenClass, hidden);
         popup.element->SetClass(kOpenClass, !hidden);
         PopupPlace place{open, rect};
@@ -679,7 +687,7 @@ namespace headsup
     {
         m_HelpReach.reset();
         m_SettingsBody.reset();
-        m_BarBottom = 0.0f;
+        m_Panel = {};
         if (!BarOn(settings) || !host.Running() || screenWidth <= 0.0f)
         {
             Close();
@@ -697,7 +705,8 @@ namespace headsup
         BarLook look{p, settings, m, PillRow(m), rows.lines, titleFont, p.shape == BarShape::Ornate, detailFont,
             std::nullopt};
         if (UsesGameArt(settings) && skin != nullptr) look.skin = FrameAsSet(settings, skin->frame);
-        m_BarBottom   = BarBottom(p, m);
+        const BarRect panel = PanelRect(settings, BarBottom(p, m), screenWidth, screenHeight);
+        m_Panel             = panel;
         Widgets widgets;
         OwnText(host, look, widgets);
         if (!Document(host, look, rows.place, widgets))
@@ -706,11 +715,15 @@ namespace headsup
             input.SetPopups({});
             return;
         }
-        BarLayout layout = PlaceWidgets(host, look, state, screenWidth, input.SettingsShown(), widgets);
-        ShowWidgets(look, layout, widgets, input, screenWidth);
-        // The help bar where the player moved it from its place under the top bar.
+        Set(m_PanelBox, Rml::PropertyId::Left, m_PanelLeft, panel.x);
+        Set(m_PanelBox, Rml::PropertyId::Top, m_PanelTop, panel.y);
+        Set(m_PanelBox, Rml::PropertyId::Width, m_PanelWidth, panel.width);
+        BarLayout local = PlaceWidgets(host, look, state, panel.width, input.SettingsShown(), widgets);
+        ShowWidgets(look, local, widgets, input, panel.width);
+        BarLayout layout = MovedTo(std::move(local), panel.x, panel.y);
+        // The help bar where the player moved it from its place by the top bar.
         bool helpCut        = false;
-        const float helpTop = HelpBarTop(p, m) + static_cast<float>(settings.helpBarY);
+        const float helpTop = HelpBarTop(panel, m, screenHeight) + static_cast<float>(settings.helpBarY);
         const BarRect help  = ShowHelpBar(host, look, rows, state, helpTop, screenWidth, helpCut);
         if (helpCut)
         {

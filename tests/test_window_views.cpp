@@ -425,3 +425,14 @@ TEST(a_window_list_that_loops_is_read_to_an_end)
     std::array<ButtonSpot, kMaxListLinks> buttons{};
     CHECK(ButtonSpots(kMcd, memory.Access(), buttons) == 1); // each button once, or a move would shift it twice
 }
+
+// Measured on the test client (1920 x 1080 menu, HeadsUp unloaded): the party list at (1792, 1030, 1904, 1064) and
+// the chat log at (16, 994, 1790, 1064). With the panel at the bottom the band was 33, and both went to a bottom of
+// 1047.
+TEST(a_bottom_window_rises_just_clear_of_the_band_and_never_drops)
+{
+    CHECK_EQ(BottomShift(1064, 33, kScreenBottom), -17);
+    CHECK_EQ(BottomShift(1047, 33, kScreenBottom), 0); // where HeadsUp put it, as the game grows it from there
+    CHECK_EQ(BottomShift(992, 33, kScreenBottom), 0);  // the item tooltip on the log, already clear
+    CHECK_EQ(BottomShift(1064, 0, kScreenBottom), 0);  // no panel at the bottom
+}

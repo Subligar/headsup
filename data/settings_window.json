@@ -75,6 +75,19 @@
           "description": "Hover a widget for details; click it to keep them open. Its cog opens its options.",
           "settings": [
             {
+              "key": "panel-position",
+              "name": "Position",
+              "tip": "Where the top panel sits on the screen. At Bottom its pop-outs open upward and the help bar stays at the top of the screen. Default: Top.",
+              "options": [
+                {"name": "Top", "tip": "Along the top of the screen."},
+                {"name": "Bottom", "tip": "Along the bottom of the screen."},
+                {"name": "Custom", "tip": "At the height you type in Vertical Position. Shift Vanilla UI is off while you use it."}
+              ]
+            },
+            {"key": "vertical-position", "name": "Vertical Position", "tip": "How many pixels down from the top of the screen the top panel starts. It is kept on the screen. Default: 0."},
+            {"key": "panel-width", "name": "Panel Width", "tip": "How much of the screen's width the top panel takes. Default: 100%."},
+            {"key": "horizontal-position", "name": "Horizontal Position", "tip": "Where a top panel narrower than the screen sits: 0% at the left, 50% in the middle and 100% at the right. Default: 50%."},
+            {
               "key": "show-separator",
               "name": "Show Separator",
               "tip": "Where the top panel shows its separators, whatever the theme. Separator Style on the Theme page picks their shape. Default: Never.",
@@ -90,7 +103,7 @@
             {"key": "panel-rounding", "name": "Corner Rounding", "tip": "How round the corners of the top panel itself are. The widgets, the pop-outs and the help bar have their own. Default: 0 px."},
             {"key": "hide-readout", "name": "Hide Server Info", "tip": "The game's S, R and % numbers at the top right."},
             {"key": "hide-chat-expanded", "name": "Hide When Chat Expanded", "tip": "Hides the top panel, its pop-outs and the help bar while the game's chat log is expanded. Default: On."},
-            {"key": "shift-vanilla-ui", "name": "Shift Vanilla UI", "tip": "Shifts base game UI elements downward that would otherwise be partially hidden by the top bar. NOTE: UI elements that are manually positioned or hidden in the User Interface tab will be ignored."}
+            {"key": "shift-vanilla-ui", "name": "Shift Vanilla UI", "tip": "Shifts base game UI elements that would otherwise be partially hidden by the top bar. NOTE: UI elements that are manually positioned or hidden in the User Interface tab will be ignored."}
           ]
         },
         {

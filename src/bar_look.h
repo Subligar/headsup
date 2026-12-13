@@ -114,8 +114,14 @@ namespace headsup
     float UnderLine(const BarPalette& palette);
     // Where the top bar's strip and its under line end.
     float BarBottom(const BarPalette& palette, const BarMetrics& metrics);
-    // Where the help bar starts: the bar's gap under the top bar, so the two read as separate bars.
-    float HelpBarTop(const BarPalette& palette, const BarMetrics& metrics);
+    // Where the panel, tall pixels with its under line, is on the screen: at the top, the bottom or Custom's height
+    // held on the screen, Panel Width's share of the screen wide, and Horizontal Position's share of the room left of it.
+    BarRect PanelRect(const Settings& settings, float tall, float screenWidth, float screenHeight);
+    // The room popups and notifications keep to: over the panel when its middle is past the screen's, else under it.
+    PanelRoom PanelSide(const BarRect& panel, float screenHeight);
+    // Where the help bar starts: the bar's gap under a panel popups open under, so the two read as separate bars, or
+    // the gap from the screen's top beside one they open over.
+    float HelpBarTop(const BarRect& panel, const BarMetrics& metrics, float screenHeight);
     // As far from the screen's left edge as from the top bar.
     float HelpBarLeft(const BarMetrics& metrics);
     // Clear above and below the help bar's row.

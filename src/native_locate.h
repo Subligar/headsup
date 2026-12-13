@@ -385,6 +385,7 @@ namespace headsup
     {
         int bottom = 0, clearance = 0, screenRight = 0, screenBottom = 0;
         int topBar = 0; // the top bar's lowest reach, the help bar's not counted; 0 without the bar
+        int fromBottom = 0; // with the panel at the bottom: how far up from the screen's bottom the windows there go
     };
     // The game's own help bar's windows: its title and help.
     bool HelpStripWindow(const WindowKey& key);

@@ -33,6 +33,7 @@ namespace headsup
     struct BarLayout
     {
         float height = 0.0f;               // the strip's, without what fades below it
+        float x = 0.0f, y = 0.0f, width = 0.0f; // where the strip is on the screen, and its width
         std::vector<PlacedWidget> widgets; // in bar order
         std::vector<float> dividers;       // ornate: the center x of each diamond between neighbours in a group
         float targetWidth = 0.0f;          // the room the target got: at most its natural width, 0 when it did not fit
@@ -93,6 +94,8 @@ namespace headsup
     std::array<WidgetPads, kPanelSlots> PillPads(const BarPlacement& placement, const std::array<PanelWidget, kPanelSlots>& groups,
         const std::array<float, kPanelSlots>& shown, const std::array<float, kPanelSlots>& linked,
         const std::array<float, kPanelSlots>& padding);
+    // The layout of a panel whose corner is at x, y: its widgets and dividers moved with it.
+    BarLayout MovedTo(BarLayout layout, float x, float y);
     // The widget under the point, or for a combined pill its first widget, which names the pill's popup.
     std::optional<PanelWidget> WidgetAt(const BarLayout& layout, float x, float y);
     const BarRect* RectOf(const BarLayout& layout, PanelWidget widget);
@@ -112,25 +115,31 @@ namespace headsup
     // A dragged popup's spot, by which half of the screen its middle is in across and down. One reaching the screen's
     // bottom is kept by its top: kept by its bottom, a tall one shown smaller would drop away from where its top was left.
     PopupSpot SpotOf(const BarRect& popup, float screenWidth, float screenHeight);
-    // A popup of this size at the spot, its kept edges where the spot says, pushed onto the screen under top (the
-    // panel's bottom) where it would leave it, for this showing only: the spot stays as it was. Its ring, drawn ring
-    // pixels around it, stays on the screen too.
-    BarRect PlaceAtSpot(const PopupSpot& spot, float width, float height, float screenWidth, float screenHeight, float top,
-        float ring);
+    // The rows of the screen beside the panel a popup keeps to: under it, or over it (up) when the panel is in the
+    // screen's lower half, where popups open upward.
+    struct PanelRoom
+    {
+        float top = 0.0f, bottom = 0.0f;
+        bool up = false;
+        bool operator==(const PanelRoom&) const = default;
+    };
+    // A popup of this size at the spot, its kept edges where the spot says, pushed into the room where it would leave
+    // it, for this showing only: the spot stays as it was. Its ring, drawn ring pixels around it, stays in the room too.
+    BarRect PlaceAtSpot(const PopupSpot& spot, float width, float height, float screenWidth, float screenHeight,
+        const PanelRoom& room, float ring);
     // Where a popup is placed instead of under its widget: by its top left where it is being dragged, else at the spot
     // it was left, pinned or not; nothing for under its widget.
     std::optional<PopupSpot> PlacedSpot(const std::optional<BarRect>& dragged, const std::optional<PopupSpot>& spot);
     // Where a popup shows: placed, at its height, else under its widget, across at keptX, where it opened, so a widget
     // changing width while it is open does not move it.
     BarRect PopupAt(const BarRect& underWidget, float height, const std::optional<PopupSpot>& placed, float screenWidth,
-        float screenHeight, float top, float ring, std::optional<float> keptX = std::nullopt);
-    // Under its widget below the bar, moved inward from the screen's sides, its height cut at the bottom: a ring
-    // drawn ring pixels around it stays gap from the bar and the screen's edges.
-    BarRect PlacePopup(const BarRect& widget, float barHeight, float width, float height, float screenWidth,
-                       float screenHeight, float gap, float ring);
-    // The room under the bar PlacePopup keeps a popup in, which a taller one's cards scroll in: negative when the
-    // screen has none.
-    float PopupRoom(float barHeight, float screenHeight, float gap, float ring);
+        float screenHeight, const PanelRoom& room, float ring, std::optional<float> keptX = std::nullopt);
+    // Beside its widget in the room, under the panel or over it, moved inward from the screen's sides, its height cut
+    // at the far end: a ring drawn ring pixels around it stays gap from the panel and the screen's edges.
+    BarRect PlacePopup(const BarRect& widget, const PanelRoom& room, float width, float height, float screenWidth,
+                       float gap, float ring);
+    // The height PlacePopup keeps a popup in, which a taller one's cards scroll in: negative when the screen has none.
+    float PopupRoom(const PanelRoom& room, float gap, float ring);
     // The longest start of text that fits width, with "..." when it was cut; empty when no start of it fits with "...".
     std::string FitText(const std::string& text, float width, FunctionRef<float(const std::string&)> measure);
     // The first characters of text and "...", the least of it worth showing; the text itself when it has no more.

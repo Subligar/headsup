@@ -23,7 +23,8 @@ namespace headsup
     struct NoticeFrame
     {
         bool moving = false; // the stack takes the pointer and drags
-        float barBottom = 0.0f, seconds = 0.0f;
+        BarRect panel;    // the top panel on the screen; none while it is off
+        float seconds = 0.0f;
         std::optional<Rml::Vector2f> pointer; // in the overlay's pixels; none while it is not known
         std::optional<SkinFrame> skin;        // the game's window art the boxes are drawn in, under a game theme
         PanelFonts fonts;                     // PanelFontsOf's

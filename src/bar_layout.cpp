@@ -172,6 +172,7 @@ namespace headsup
         {
             BarLayout l;
             l.height = m.height;
+            l.width  = screenWidth;
             Group lg = PlaceGroup(left, edge, screenWidth - edge, apart, diamonds, widths, pill, rowY, rowH);
             const float leftEnd =
                 lg.widgets.empty() ? edge - m.gap : lg.widgets.back().rect.x + lg.widgets.back().rect.width;
@@ -365,6 +366,20 @@ namespace headsup
             if (hasPopup[slot]) hasPopup[SlotOf(groups[slot])] = true;
     }
 
+    BarLayout MovedTo(BarLayout layout, float x, float y)
+    {
+        for (PlacedWidget& p : layout.widgets)
+        {
+            p.rect.x += x;
+            p.rect.y += y;
+        }
+        for (float& d : layout.dividers)
+            d += x;
+        layout.x += x;
+        layout.y += y;
+        return layout;
+    }
+
     const BarRect* RectOf(const BarLayout& layout, PanelWidget widget)
     {
         for (const PlacedWidget& p : layout.widgets)
@@ -372,14 +387,14 @@ namespace headsup
         return nullptr;
     }
 
-    BarRect PlacePopup(const BarRect& widget, float barHeight, float width, float height, float screenWidth,
-                       float screenHeight, float gap, float ring)
+    BarRect PlacePopup(const BarRect& widget, const PanelRoom& room, float width, float height, float screenWidth,
+                       float gap, float ring)
     {
         const float clear    = gap + ring;
         const float centered = widget.x + widget.width / 2.0f - width / 2.0f;
         const float x        = std::max(0.0f, std::max(clear, std::min(centered, screenWidth - clear - width)));
-        const float y        = barHeight + clear;
-        return BarRect{x, y, width, std::max(0.0f, std::min(height, PopupRoom(barHeight, screenHeight, gap, ring)))};
+        const float tall     = std::max(0.0f, std::min(height, PopupRoom(room, gap, ring)));
+        return BarRect{x, room.up ? room.bottom - clear - tall : room.top + clear, width, tall};
     }
 
     PopupSpot SpotOf(const BarRect& popup, float screenWidth, float screenHeight)
@@ -390,14 +405,15 @@ namespace headsup
             static_cast<int>(std::lround(lower ? screenHeight - popup.y - popup.height : popup.y)), right, lower};
     }
 
-    BarRect PlaceAtSpot(const PopupSpot& spot, float width, float height, float screenWidth, float screenHeight, float top,
-        float ring)
+    BarRect PlaceAtSpot(const PopupSpot& spot, float width, float height, float screenWidth, float screenHeight,
+        const PanelRoom& room, float ring)
     {
+        const float top = room.top + ring, bottom = room.bottom - ring;
         width  = std::min(width, std::max(0.0f, screenWidth - 2.0f * ring));
-        height = std::min(height, std::max(0.0f, screenHeight - ring - top));
+        height = std::min(height, std::max(0.0f, bottom - top));
         const auto x = static_cast<float>(spot.x), y = static_cast<float>(spot.y);
         return BarRect{std::clamp(spot.fromRight ? screenWidth - x - width : x, ring, std::max(ring, screenWidth - ring - width)),
-            std::clamp(spot.fromBottom ? screenHeight - y - height : y, top, std::max(top, screenHeight - ring - height)), width, height};
+            std::clamp(spot.fromBottom ? screenHeight - y - height : y, top, std::max(top, bottom - height)), width, height};
     }
 
     std::optional<PopupSpot> PlacedSpot(const std::optional<BarRect>& dragged, const std::optional<PopupSpot>& spot)
@@ -408,18 +424,15 @@ namespace headsup
     }
 
     BarRect PopupAt(const BarRect& underWidget, float height, const std::optional<PopupSpot>& placed, float screenWidth,
-        float screenHeight, float top, float ring, std::optional<float> keptX)
+        float screenHeight, const PanelRoom& room, float ring, std::optional<float> keptX)
     {
-        if (placed) return PlaceAtSpot(*placed, underWidget.width, height, screenWidth, screenHeight, top, ring);
+        if (placed) return PlaceAtSpot(*placed, underWidget.width, height, screenWidth, screenHeight, room, ring);
         BarRect rect = underWidget;
         if (keptX) rect.x = std::clamp(*keptX, ring, std::max(ring, screenWidth - ring - rect.width));
         return rect;
     }
 
-    float PopupRoom(float barHeight, float screenHeight, float gap, float ring)
-    {
-        return screenHeight - barHeight - 2.0f * (gap + ring);
-    }
+    float PopupRoom(const PanelRoom& room, float gap, float ring) { return room.bottom - room.top - 2.0f * (gap + ring); }
 
     std::string FitText(const std::string& text, float width, FunctionRef<float(const std::string&)> measure)
     {
@@ -601,10 +614,15 @@ namespace headsup
 
     bool BarInput::InHoverColumn(float x, float y) const
     {
+        const float stripBottom = m_Layout.y + m_Layout.height;
         for (const PopupPlace& place : m_Popups)
+        {
+            const float top = std::min(place.rect.y, m_Layout.y);
             if (place.pill == m_Hover &&
-                BarRect{place.rect.x, 0.0f, place.rect.width, place.rect.y + place.rect.height}.Contains(x, y))
+                BarRect{place.rect.x, top, place.rect.width, std::max(place.rect.y + place.rect.height, stripBottom) - top}
+                    .Contains(x, y))
                 return true;
+        }
         return false;
     }
 
@@ -615,7 +633,8 @@ namespace headsup
 
     bool BarInput::Over(float x, float y) const
     {
-        return (y >= 0.0f && y < m_Layout.height) || WidgetAt(m_Layout, x, y) || InPopup(x, y);
+        return BarRect{m_Layout.x, m_Layout.y, m_Layout.width, m_Layout.height}.Contains(x, y) || WidgetAt(m_Layout, x, y) ||
+               InPopup(x, y);
     }
 
     bool BarInput::Press(float x, float y, bool left)
