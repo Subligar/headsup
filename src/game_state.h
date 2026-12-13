@@ -43,9 +43,8 @@ namespace headsup
 
     struct PlayerSync
     {
-        bool synced = false, held = false; // as CharSyncUpdate's
-        uint8_t level = 0;   // CharSyncUpdate's or a level up's, or 0 since a check or lookup of them, which is newer
-        bool sameJob  = false; // the level is from a level up or down, so of the job they had
+        bool synced   = false; // as CharSyncUpdate's
+        uint8_t level = 0;     // a level up's or down's, or 0 since a check or lookup of them, which is newer
     };
 
 

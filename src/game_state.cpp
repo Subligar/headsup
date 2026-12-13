@@ -125,12 +125,7 @@ namespace headsup
         case kLevelMessagePacket:
             next.gained = ParseExpGain(data, size);
             if (const auto change = ParseLevelMessage(data, size))
-            {
-                PlayerSync& sync = m_PlayerSyncs[change->index];
-                sync.level       = change->level;
-                sync.held        = false;
-                sync.sameJob     = true;
-            }
+                m_PlayerSyncs[change->index].level = change->level;
             break;
         case kEntityUpdatePacket:
             if (const auto update = ParseEntityUpdate(data, size))
@@ -147,9 +142,7 @@ namespace headsup
             break;
         case kCharSyncPacket:
             if (const auto sync = ParseCharSync(data, size))
-            {
-                m_PlayerSyncs[sync->index] = PlayerSync{sync->synced, sync->held, sync->level};
-            }
+                m_PlayerSyncs[sync->index].synced = sync->synced;
             break;
         case kOwnStatusPacket:
             if (const auto own = ParseOwnStatus(data, size)) m_OwnStatus = *own;
