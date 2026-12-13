@@ -797,6 +797,18 @@ TEST(a_short_row_shrinks_both_lines_together_and_a_title_alone_keeps_its_full_si
     }
 }
 
+TEST(the_largest_font_size_is_drawn_whole_on_the_tallest_bar_and_shrunk_on_a_short_one)
+{
+    constexpr int kShortBar = 64;
+    for (const BarShape shape : {BarShape::Pills, BarShape::Ornate})
+    {
+        BarMetrics tall = MetricsFor(kMaxBarHeight, shape), low = MetricsFor(kShortBar, shape);
+        tall.title = low.title = static_cast<float>(kMaxWidgetFontSize); // as a widget's own Font Size sets it
+        CHECK_EQ(FitTextRow(tall, FakeInk).alone, kMaxWidgetFontSize);
+        CHECK(FitTextRow(low, FakeInk).alone < kMaxWidgetFontSize);
+    }
+}
+
 TEST(a_taller_bar_never_shrinks_a_line)
 {
     for (const BarShape shape : {BarShape::Pills, BarShape::Ornate})
