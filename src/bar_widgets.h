@@ -8,6 +8,7 @@
 #include "bar_dps.h"
 #include "bar_party.h"
 #include "bar_skills.h"
+#include "craft_tenths.h"
 #include "bar_statuses.h"
 #include "bar_types.h"
 #include "friend_list.h"
@@ -102,6 +103,7 @@ namespace headsup
         std::string update; // a newer HeadsUp release's version; empty for none
         std::optional<SkillReading> skills; // yours, while the Skills widget shows; read with the job
         int mainWeaponSkill = kSkillNone;   // the main hand's item's skill; none for an empty hand
+        CraftTenthsAll craftTenths{};       // as the skill messages narrowed them
     };
 
     // What the panel reads of your character, which the game empties or fills partway while you change zones.

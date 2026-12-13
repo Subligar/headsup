@@ -4570,3 +4570,73 @@ TEST(the_skills_are_read_while_a_created_widget_borrows_a_skills_part)
     settings.Widget(made).on = false;
     CHECK(!NeedsOf(settings, {}).skills);
 }
+
+namespace
+{
+    // Smithing is skill 50, the crafts' third word; at 45 in rank 5, Journeyman, it caps at 60 ((5 + 1) x 10).
+    constexpr int kSmithingSkill = 50, kSmithingWord = 2;
+    constexpr uint16_t kSmithing45 = (45 << 5) | 5;
+
+    BarState SmithingState(uint16_t word, CraftTenths tenths)
+    {
+        BarState state                    = SkillsState(kWarJob, kMnkJob);
+        state.skills->crafts[kSmithingWord] = word;
+        state.craftTenths[kSmithingWord]    = tenths;
+        return state;
+    }
+
+    // The Crafting card's Smithing row: its name, rank, level and bar.
+    std::vector<PopupCell> SmithingRow(const BarState& state)
+    {
+        Settings settings;
+        const PopupContent popup = BarPopupContent(PanelWidget{BarWidget::Skills}, state, settings);
+        const PopupSection* crafts = CardOf(popup, CardKind::SkillsCrafts);
+        if (crafts == nullptr) return {};
+        const std::vector<PopupCell>& cells = crafts->rows[0].cells;
+        const auto name = std::ranges::find_if(cells, [](const PopupCell& c) { return Joined(c.text) == "Smithing"; });
+        return name == cells.end() || cells.end() - name < 4 ? std::vector<PopupCell>{} : std::vector<PopupCell>(name, name + 4);
+    }
+}
+
+TEST(a_crafts_known_tenths_show_after_its_level_and_fill_its_bar)
+{
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{45, 3, 3}));
+    CHECK(row.size() == 4);
+    CHECK_EQ(Joined(row[2].text), "45.3 / 60");
+    CHECK(row[3].bar.has_value() && std::fabs(*row[3].bar - 0.3f) < 0.001f);
+}
+
+TEST(a_crafts_tenths_not_yet_narrowed_to_one_show_their_least_marked_rough)
+{
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{45, 3, 9}));
+    CHECK(row.size() == 4);
+    CHECK_EQ(Joined(row[2].text), "~45.3 / 60");
+}
+
+TEST(tenths_of_another_level_than_the_memorys_are_not_shown)
+{
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{44, 3, 3}));
+    CHECK(row.size() == 4);
+    CHECK_EQ(Joined(row[2].text), "~45.0 / 60");
+    CHECK(row[3].bar.has_value() && *row[3].bar == 0.0f);
+}
+
+TEST(a_craft_at_its_cap_shows_its_level_whole_in_the_capped_color_with_a_full_bar)
+{
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(0x8000 | (60 << 5) | 5, CraftTenths{60, 0, 0}));
+    CHECK(row.size() == 4);
+    CHECK_EQ(Joined(row[2].text), "60.0 / 60");
+    CHECK(row[2].text.front().argb == kSkillCappedColor);
+    CHECK(row[3].bar.has_value() && *row[3].bar == 1.0f);
+}
+
+TEST(a_craft_picked_for_the_panel_shows_its_tenths_and_no_bar)
+{
+    Settings settings;
+    const PanelWidget skills{BarWidget::Skills};
+    settings.Widget(skills).on    = true;
+    settings.Widget(skills).skill = kSmithingSkill;
+    const WidgetContent w = Content(skills, SmithingState(kSmithing45, CraftTenths{45, 3, 3}), settings);
+    CHECK_EQ(Joined(w.title), "Smithing  45.3 / 60");
+    CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.bar.has_value(); }));
+}

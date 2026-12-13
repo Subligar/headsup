@@ -1252,10 +1252,15 @@ namespace headsup
             return parts;
         }
 
-        // A skill's level over its cap, in the game's blue while capped.
-        Span SkillLevelSpan(const SkillNow& skill)
+        // A skill's level over its cap, a craft's with its tenths, in the game's blue while capped.
+        Span SkillLevelSpan(const BarState& state, int id, const SkillNow& skill)
         {
-            std::string text = std::to_string(skill.level) + " / " + std::to_string(skill.cap);
+            std::string text = std::to_string(skill.level) + kOfCap + std::to_string(skill.cap);
+            if (const SkillInfo* info = SkillInfoOf(id); info != nullptr && info->group == SkillGroup::Crafting)
+            {
+                const auto craft = static_cast<size_t>(id - kFirstCraftSkill);
+                text = CraftLevelText(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
+            }
             return skill.capped ? Colored(std::move(text), kSkillCappedColor) : Text(std::move(text));
         }
 
@@ -1283,7 +1288,7 @@ namespace headsup
                 }
                 const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
                 parts.push_back({names[i], ListOf(Text(skill->name))});
-                parts.push_back({levels[i], ListOf(now ? SkillLevelSpan(*now) : Text("-"))});
+                parts.push_back({levels[i], ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-"))});
             }
             return parts;
         }
@@ -1301,7 +1306,7 @@ namespace headsup
                 CardKind card;
                 const char* heading;
             };
-            constexpr int kSkillColumns = 2, kCraftColumns = 3; // the name, a craft's rank, the level over the cap
+            constexpr int kSkillColumns = 2, kCraftColumns = 4; // the name, a craft's rank, the level over the cap, its bar
             constexpr SkillCard kSkillCards[] = {{SkillGroup::Combat, CardKind::SkillsCombat, "Combat Skills"},
                 {SkillGroup::Magic, CardKind::SkillsMagic, "Magic Skills"}, {SkillGroup::Crafting, CardKind::SkillsCrafts, "Crafting"}};
             const JobSample jobs = JobsOf(state);
@@ -1316,12 +1321,19 @@ namespace headsup
                     if (!now) continue;
                     grid.cells.push_back(Cell(Text(skill.name)));
                     if (crafts) grid.cells.push_back(Cell(Text(kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)], Tone::Dim)));
-                    PopupCell level = Cell(SkillLevelSpan(*now));
+                    PopupCell level = Cell(SkillLevelSpan(state, skill.id, *now));
                     level.align     = Align::Right;
                     grid.cells.push_back(std::move(level));
+                    if (crafts)
+                    {
+                        const auto craft = static_cast<size_t>(skill.id - kFirstCraftSkill);
+                        PopupCell bar;
+                        bar.bar = CraftBarDone(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
+                        grid.cells.push_back(std::move(bar));
+                    }
                 }
                 if (grid.cells.empty()) continue;
-                grid.spread = true;
+                grid.spread = !crafts; // a craft's bar after its level keeps the level in its column
                 popup.sections.push_back(Section(card.card, card.heading, ListOf(std::move(grid))));
             }
             return popup;

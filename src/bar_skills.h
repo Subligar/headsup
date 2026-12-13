@@ -1,11 +1,13 @@
 #pragma once
 
+#include "craft_tenths.h"
 #include "guild_points.h"
 
 #include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace headsup
@@ -24,6 +26,7 @@ namespace headsup
     // raised as a plain 0.
     constexpr uint16_t kJobLacksSkill = kSkillCapped;
     constexpr int kCraftLevelsPerRank = 10;
+    constexpr const char* kOfCap = " / ", *kRoughMark = "~"; // "45 / 60", and before a level whose tenths are not known
     constexpr uint32_t kSkillCappedColor = 0xFF80C8FF; // a blue like the game's for a capped skill, not taken from it
 
     enum class SkillGroup : uint8_t
@@ -69,4 +72,8 @@ namespace headsup
 
     uint16_t CraftCap(uint8_t rank);
     bool CraftAtCap(const CraftSkill& craft);
+    // "45.3 / 60" from tenths at the craft's level, "~45.3 / 60" while they are not narrowed to one and "~45.0 / 60"
+    // from tenths of another level.
+    std::string CraftLevelText(const CraftSkill& craft, const CraftTenths& tenths);
+    float CraftBarDone(const CraftSkill& craft, const CraftTenths& tenths); // full at the cap
 }

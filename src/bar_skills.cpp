@@ -120,4 +120,17 @@ namespace headsup
     uint16_t CraftCap(uint8_t rank) { return static_cast<uint16_t>((rank + 1) * kCraftLevelsPerRank); }
 
     bool CraftAtCap(const CraftSkill& craft) { return craft.capped && craft.level == CraftCap(craft.rank); }
+
+    std::string CraftLevelText(const CraftSkill& craft, const CraftTenths& tenths)
+    {
+        const bool known = tenths.level == craft.level;
+        return (known && tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(craft.level) + "." +
+               std::to_string(known ? tenths.lowest : 0) + kOfCap + std::to_string(CraftCap(craft.rank));
+    }
+
+    float CraftBarDone(const CraftSkill& craft, const CraftTenths& tenths)
+    {
+        if (CraftAtCap(craft)) return 1.0f;
+        return tenths.level == craft.level ? static_cast<float>(tenths.lowest) / kTenthsPerLevel : 0.0f;
+    }
 }
