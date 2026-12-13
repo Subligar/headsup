@@ -82,9 +82,9 @@ TEST(the_job_widgets_rate_and_chain_are_off_by_default_and_in_an_older_design)
 TEST(world_infos_guild_turn_ins_are_off_by_default_and_in_an_older_design)
 {
     CHECK_EQ(DesignText(BarWidget::World, DefaultDesign(BarWidget::World)),
-        "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen");
+        "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores");
     const WidgetDesign older = DesignFrom(BarWidget::World, "ship | shop");
-    for (const WidgetPart part : {WidgetPart::WorldTurnIn1, WidgetPart::WorldTurnIn2})
+    for (const WidgetPart part : {WidgetPart::WorldTurnIn1, WidgetPart::WorldTurnIn2, WidgetPart::WorldOres})
         CHECK(HoldsPart(older, part) && !PartOn(older, part));
 }
 

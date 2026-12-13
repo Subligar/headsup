@@ -1778,6 +1778,7 @@
         {"name": "Bastok", "tip": "Bastok's crest and how many regions it holds."},
         {"name": "Windurst", "tip": "Windurst's crest and how many regions it holds."},
         {"name": "Beastmen", "tip": "The beastmen's crest and how many regions they hold."},
+        {"name": "Elemental Ores", "tip": "How long until the moon lets chocobos dig up elemental ores, or until it stops. Phoenix gives them from 6% to 21% waxing, and only in an ore zone with weather other than Clear, Sunshine or Clouds."},
         {"name": "Home Point Name", "tip": "The zone your home point is in."},
         {"name": "Home Point Icon", "tip": "A house with a map pin."},
         {"name": "Your DPS", "tip": "Your damage per second."},
