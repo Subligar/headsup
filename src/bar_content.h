@@ -129,6 +129,7 @@ namespace headsup
         GamePicture picture = GamePicture::None; // a picture from the game's files before the text, as an icon is
         std::optional<Span> tint{}; // its icon, one of HeadsUp's own white ones, drawn in this span's color
         std::string press = {}; // a press on the cell tells the plugin this (ApplyPopupPress)
+        std::optional<float> bar{}; // a bar after the text, filled this share
         bool operator==(const PopupCell&) const = default;
     };
 
@@ -187,8 +188,9 @@ namespace headsup
         StatusFavorites, StatusBuffs, StatusDebuffs,
         WorldConquest, WorldTravel, WorldCalendar, WorldGuilds,
         DpsMembers,
+        SkillsCombat, SkillsMagic, SkillsCrafts,
     };
-    constexpr int kCardKindCount = static_cast<int>(CardKind::DpsMembers) + 1;
+    constexpr int kCardKindCount = static_cast<int>(CardKind::SkillsCrafts) + 1;
 
     struct PopupSection
     {

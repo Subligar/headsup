@@ -48,6 +48,9 @@ TEST(a_widgets_icon_is_a_setting_of_its_own_and_no_part_of_its_design)
     CHECK(WidgetOfPart(WidgetPart::HomePointIcon) == BarWidget::HomePoint);
     CHECK_EQ(DesignText(BarWidget::HomePoint, DefaultDesign(BarWidget::HomePoint)), "name |");
     CHECK_EQ(DesignText(BarWidget::Dps, DefaultDesign(BarWidget::Dps)), "you | party");
+    CHECK(IconPartOf(BarWidget::Skills) == std::optional(WidgetPart::SkillsIcon));
+    CHECK_EQ(DesignText(BarWidget::Skills, DefaultDesign(BarWidget::Skills)), "name1 level1 | name2 level2");
+    CHECK(DesignFrom(BarWidget::Custom, "name skills.level1 |").lines[0].back().part == WidgetPart::Skill1Level);
     CHECK(!IconPartOf(BarWidget::Performance) && !IconPartOf(BarWidget::GameHelp) && !IconPartOf(BarWidget::Dps));
     for (int k = 0; k < kBarWidgetCount; ++k)
     {

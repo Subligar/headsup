@@ -38,6 +38,14 @@ namespace headsup
         constexpr size_t kMostTabsInRow   = 6;     // a card's tabs share rows of no more than this, evenly
 
 
+        constexpr const char* kFigure = "0"; // a cell's bar sits on the middle of a figure's ink
+
+        bool InkBeforeBar(const PopupCell& cell)
+        {
+            return cell.icon || cell.item != 0 || cell.picture != GamePicture::None || cell.status || !cell.text.empty() ||
+                   cell.star;
+        }
+
         // Its ink from the cell's top: the icon's, and its text's font's.
         TextSize CellSize(const PopupCell& cell, float unit, SpanMeasure measure)
         {
@@ -55,6 +63,16 @@ namespace headsup
                 inked          = true;
             }
             if (cell.star) size.width += unit * (kIconGap + kStar);
+            if (cell.bar)
+            {
+                const bool after = InkBeforeBar(cell);
+                if (!after)
+                {
+                    const TextSize figure = measure(Span{kFigure}, PopupFont::Text);
+                    size = TextSize{0.0f, figure.height, figure.inkTop, figure.inkBottom};
+                }
+                size.width += unit * ((after ? kIconGap : 0.0f) + kCellBar);
+            }
             return size;
         }
 
@@ -504,6 +522,17 @@ namespace headsup
                         const float sy = drop ? cy + (unit * kCellIcon - s) / 2.0f : cy + cells[i].inkTop;
                         b.pieces.push_back(PopupPiece{PopupPiece::Kind::Star, cx, sy, s, s, {}});
                         cx += s;
+                    }
+                    if (cell.bar)
+                    {
+                        const float w = unit * kCellBar, h = unit * kCellBarHeight;
+                        if (InkBeforeBar(cell)) cx += unit * kIconGap;
+                        const TextSize figure = measure(Span{kFigure}, PopupFont::Text);
+                        const float by = cy + drop.value_or(0.0f) + (figure.inkTop + figure.inkBottom - h) / 2.0f;
+                        PopupPiece bar{PopupPiece::Kind::Bar, cx, by, w, h, {}};
+                        bar.bar = InlineBar{*cell.bar, WholePixels(w), WholePixels(h), "", Align::Center, std::nullopt, std::nullopt};
+                        b.pieces.push_back(std::move(bar));
+                        cx += w;
                     }
                     if (!cell.press.empty()) b.presses.push_back(
                             Block::Press{cell.press, x, y, grid ? columns[i % columns.size()] : cells[i].width, cells[i].height});

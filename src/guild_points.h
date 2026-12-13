@@ -15,16 +15,21 @@ namespace headsup
     constexpr const wchar_t* kGuildPatternsPath = L"/api/v1/server/guild-patterns";
     // The craft guilds, by the site's guild id: Fishing to Cooking, whose craft skills are kFirstCraftSkill on.
     constexpr int kCraftGuilds = 9, kFirstCraftSkill = 48;
+    constexpr const char* kCraftGuildNames[kCraftGuilds] = {"Fishing", "Woodworking", "Smithing", "Goldsmithing",
+        "Clothcraft", "Leathercraft", "Bonecraft", "Alchemy", "Cooking"};
     // Phoenix keeps a daily turn-in for Novice to Veteran: a rank below asks as Novice, one above as Veteran.
     constexpr uint8_t kNovice = 3, kVeteran = 9, kExpert = 10;
     constexpr const char* kCraftRankNames[kExpert + 1] = {"Amateur", "Recruit", "Initiate", "Novice", "Apprentice",
         "Journeyman", "Craftsman", "Artisan", "Adept", "Veteran", "Expert"};
+
+    constexpr uint16_t kSkillCapped = 0x8000; // the top bit of every skill word, craft or combat: the game's blue
 
     // Your rank (0 Amateur on) and whole skill level in a craft.
     struct CraftSkill
     {
         uint8_t rank   = 0;
         uint16_t level = 0;
+        bool capped    = false; // the game's blue, which a specialization drop can leave a level under the cap
         bool operator==(const CraftSkill&) const = default;
     };
     using Crafts = std::array<CraftSkill, kCraftGuilds>; // by guild id

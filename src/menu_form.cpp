@@ -1264,6 +1264,27 @@ namespace headsup
                         if (picked != was) currency = choices[static_cast<size_t>(picked)];
                     }
                     break;
+                case WidgetTabsRow::Skill1:
+                case WidgetTabsRow::Skill2:
+                    if (kind == BarWidget::Skills)
+                    {
+                        int& skill = which == WidgetTabsRow::Skill1 ? o.skill : o.secondSkill;
+                        // None, Main Weapon, then every skill.
+                        std::vector<int> choices{kSkillNone, kMainWeapon};
+                        for (const SkillInfo& info : Skills())
+                            choices.push_back(info.id);
+                        int picked = static_cast<int>(std::ranges::find(choices, skill) - choices.begin());
+                        form.NumberDropdown(label.c_str(), picked, 0, static_cast<int>(choices.size()) - 1,
+                            [&](int i) {
+                                const int choice = choices[static_cast<size_t>(i)];
+                                if (choice == kSkillNone) return std::string(Word(c, WindowWord::WidgetTabsCombineNone));
+                                if (choice == kMainWeapon) return std::string(Word(c, WindowWord::WidgetTabsMainWeapon));
+                                return std::string(SkillInfoOf(choice)->name);
+                            },
+                            row.tip);
+                        skill = choices[static_cast<size_t>(picked)];
+                    }
+                    break;
                 case WidgetTabsRow::CustomIcons:
                     if (kind == BarWidget::Weather)
                     {

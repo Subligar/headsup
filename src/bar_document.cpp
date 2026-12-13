@@ -107,6 +107,39 @@ namespace headsup
 
     namespace
     {
+        // An EXP bar taking no room of its line: its track trackPlace from the middle the panel's text rules give it.
+        std::string BarRml(const InlineBar& bar, const BarLook& look, const std::string& trackPlace)
+        {
+            const auto height = static_cast<float>(bar.height);
+            std::string rml = "<span class=\"ibar\" style=\"width:" + Px(static_cast<float>(bar.width)) +
+                              ";\"><span class=\"track\" style=\"height:" + Px(height) + ";margin-top:" +
+                              Px(-height / 2.0f) + ";" + trackPlace + (bar.back ? "background-color:" + RcssColor(*bar.back) + ";" : "") +
+                              "\"><span class=\"fill\" style=\"width: " +
+                              RcssNumber(std::clamp(bar.done, 0.0f, 1.0f) * kPercentWhole) + "%;" +
+                              (bar.fill ? "decorator:none;background-color:" + RcssColor(*bar.fill) + ";" : "") +
+                              "\"></span></span>";
+            if (!bar.text.empty())
+                rml += "<span class=\"btext\" style=\"text-align:" + std::string(kTextAligns[static_cast<int>(bar.align)]) +
+                       ";color:" + RcssColor(look.BarColor(Span{bar.text})) + ";\">" + EscapedRml(bar.text) + "</span>";
+            return rml + "</span>";
+        }
+
+        // The bar's rules, the panel's and a pop-out's: its fill a block, as a span takes no width, and its text over
+        // it on the line's own baseline.
+        std::string BarRules(const BarPalette& p)
+        {
+            std::string css = ".ibar{display:inline-block;vertical-align:top;position:relative;height:0px;}";
+            css += ".ibar .track{position:absolute;left:0px;width:100%;background-color:" + RcssColor(ExpBarBack(p)) + ";}";
+            css += ".ibar .fill{display:block;}";
+            css += ".ibar .btext{position:absolute;left:0px;top:0px;width:100%;white-space:pre;box-sizing:border-box;padding:0px " +
+                   Px(kBarTextInset) + ";}";
+            // Progress is a gradient that pulses.
+            css += ".fill{height:100%;decorator:horizontal-gradient(" + RcssColor(p.accent) + " " + RcssColor(p.accentEnd) +
+                   ");animation:1.8s sine-in-out infinite alternate pulse;}";
+            css += "@keyframes pulse{from{opacity:0.65;}to{opacity:1;}}";
+            return css;
+        }
+
         // A span's mark, before its text; last: the span ends its line.
         std::string Picture(const Span& span, const BarLook& look, bool last)
         {
@@ -120,22 +153,7 @@ namespace headsup
             }
             if (span.item != 0) return "<img class=\"line-icon\" src=\"" + ItemSource(span.item) + "\"/>";
             if (span.status) return "<span class=\"line-icon smark\">" + StatusPictures(*span.status, 0.0f, 0.0f, kPercentWhole, "%") + "</span>";
-            if (span.bar)
-            {
-                const InlineBar& bar = *span.bar;
-                const auto height    = static_cast<float>(bar.height);
-                std::string rml = "<span class=\"ibar\" style=\"width:" + Px(static_cast<float>(bar.width)) +
-                                  ";\"><span class=\"track\" style=\"height:" + Px(height) + ";margin-top:" +
-                                  Px(-height / 2.0f) + ";" + (bar.back ? "background-color:" + RcssColor(*bar.back) + ";" : "") +
-                                  "\"><span class=\"fill\" style=\"width: " +
-                                  RcssNumber(std::clamp(bar.done, 0.0f, 1.0f) * kPercentWhole) + "%;" +
-                                  (bar.fill ? "decorator:none;background-color:" + RcssColor(*bar.fill) + ";" : "") +
-                                  "\"></span></span>";
-                if (!bar.text.empty())
-                    rml += "<span class=\"btext\" style=\"text-align:" + std::string(kTextAligns[static_cast<int>(bar.align)]) +
-                           ";color:" + RcssColor(look.BarColor(Span{bar.text})) + ";\">" + EscapedRml(bar.text) + "</span>";
-                return rml + "</span>";
-            }
+            if (span.bar) return BarRml(*span.bar, look, "");
             return {};
         }
 
@@ -666,19 +684,10 @@ namespace headsup
             css += TextRules(scope, text.titleFont, text.detailFont, text.lines, text.place, rowTop, text.metrics.iconShare);
             css += scope + ".icon{" + icon(text.metrics.icon) + "}";
         }
-        // An EXP bar among a line's text, taking no height of its line: its track from its capitals' middle up and down
-        // (TextRules), its fill a block, as a span takes no width, and its text over it on the line's own baseline.
-        css += ".ibar{display:inline-block;vertical-align:top;position:relative;height:0px;}";
-        css += ".ibar .track{position:absolute;left:0px;width:100%;background-color:" + RcssColor(ExpBarBack(p)) + ";}";
+        // An EXP bar among a line's text: its track from its capitals' middle up and down (TextRules).
+        css += BarRules(p);
         // A line's runs of their own alignment (Line).
         css += ".runs{position:relative;}.sizer{visibility:hidden;}.run{position:absolute;left:0px;right:0px;top:0px;}";
-        css += ".ibar .fill{display:block;}";
-        css += ".ibar .btext{position:absolute;left:0px;top:0px;width:100%;white-space:pre;box-sizing:border-box;padding:0px " +
-               Px(kBarTextInset) + ";}";
-        // Progress is a gradient that pulses.
-        css += ".fill{height:100%;decorator:horizontal-gradient(" + RcssColor(p.accent) + " " + RcssColor(p.accentEnd) +
-               ");animation:1.8s sine-in-out infinite alternate pulse;}";
-        css += "@keyframes pulse{from{opacity:0.65;}to{opacity:1;}}";
         // Game help's bar: its pieces are placed in the screen's own pixels.
         css += std::string("#") + kHelpId + "{position:absolute;left:0px;top:0px;width:0px;height:0px;}";
         css += ".p{position:absolute;white-space:pre;}";
@@ -807,6 +816,7 @@ namespace headsup
         css += ".tab{" + FlatRules(PopupTag(look, 0.0f), false) + "}";
         css += ".track{background-color:" + RcssColor(kScrollTrack) + ";}";
         css += ".thumb{background-color:" + RcssColor(kScrollThumb) + ";}";
+        css += BarRules(look.palette); // its .ibar .track over the scrollbar's .track
         css += ".tab.lit{border-color:" + RcssColor(look.palette.accent) + ";background-color:" +
                RcssColor(Faded(look.palette.accent, kLitTab)) + ";}";
         css += ".socket{" + SocketRules(PopupCard(look).radius / 2.0f) + "}";
@@ -951,6 +961,11 @@ namespace headsup
                 rml += std::string("<div class=\"p ") + (piece.kind == PopupPiece::Kind::ScrollTrack ? "track" : "thumb") +
                        "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) + "border-radius:" +
                        Px(piece.width / 2.0f) + ";\"></div>";
+                break;
+            case PopupPiece::Kind::Bar:
+                // Its track down from the piece's top, not from a line's capitals.
+                rml += "<div class=\"p\" style=\"" + place + "\">" +
+                       BarRml(piece.bar, look, "top:" + Px(static_cast<float>(piece.bar.height) / 2.0f) + ";") + "</div>";
                 break;
             case PopupPiece::Kind::Socket:
                 rml += "<div class=\"p socket\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) + "\"></div>";

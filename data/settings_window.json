@@ -180,6 +180,8 @@
                 {"key": "th-levels-listed", "name": "TH Levels Listed", "tip": "With Drop Rates With TH on All Levels, how many levels' chances follow each drop, from TH1. Default is TH1 to TH4."},
                 {"key": "currency-1", "name": "Currency 1", "tip": "The currency the widget's Currency 1 buttons show. Default is Gil."},
                 {"key": "currency-2", "name": "Currency 2", "tip": "The currency the widget's Currency 2 buttons show. Default is Conquest Points, your nation's."},
+                {"key": "skill-1", "name": "Skill 1", "tip": "The skill the widget's Skill 1 buttons show. Main Weapon follows the weapon in your main hand, and Hand-to-Hand when it is empty. Default is Main Weapon."},
+                {"key": "skill-2", "name": "Skill 2", "tip": "The skill the widget's Skill 2 buttons show. None shows nothing. Default is None."},
                 {"key": "custom-icons", "name": "Use Custom Icons", "tip": "When the widget and its pop-out show HeadsUp's own weather pictures in place of the game's element icons. Default is {default}."},
                 {"key": "ship", "name": "Tracked Ship", "tip": "The boat or airship whose next sailing the Ship button shows. Nearest follows the one closest to you on foot. Default is Nearest."},
                 {"key": "shop", "name": "Tracked Shop", "tip": "The guild shop whose hours the Guild Shop button shows."},
@@ -229,6 +231,7 @@
                 {"key": "remove-copy", "name": "Remove This Copy", "tip": "Takes this copy off the panel. Its settings go with it."},
                 {"key": "combine-none", "name": "None"},
                 {"key": "link-disabled", "name": "(disabled)"},
+                {"key": "main-weapon", "name": "Main Weapon"},
                 {"key": "design-status-timers", "name": "Use the lines below to change how info is organized in the widget."},
                 {"key": "add-from", "name": "Add From", "tip": "The widget whose buttons or sections are listed under this, for you to drag into the lines or rows above. It starts on Zone."},
                 {"key": "popup-row-full", "name": "A row can hold at most 3 sections."},
@@ -1475,6 +1478,7 @@
         {"name": "Placeholder Timers", "tip": "The respawn timers of the NMs and placeholders that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under NM Placeholder Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
         {"name": "Update", "tip": "Shows when a newer version of HeadsUp is out, with its version number. Click it to open the release on GitHub. Shows nothing while you have the newest."},
+        {"name": "Skills", "tip": "Two skills you pick, each with its level and cap, blue when capped. Hover for every combat, magic and crafting skill you have."},
         {"name": "Custom Widget", "tip": "A widget you made. It can show any widget's buttons on the panel and any widget's sections in its pop-out."}
       ]
     },
@@ -1802,6 +1806,11 @@
         {"name": "Home Point Icon", "tip": "A house with a map pin."},
         {"name": "Your DPS", "tip": "Your damage per second."},
         {"name": "Party DPS", "tip": "Your party's damage per second, all of you added up. Shows nothing while you are not in a party."},
+        {"name": "Skills Icon", "tip": "A sword's picture."},
+        {"name": "Skill 1 Name", "tip": "The name of your Skill 1 skill."},
+        {"name": "Skill 1 Level", "tip": "Your Skill 1 skill's level and cap, blue when capped."},
+        {"name": "Skill 2 Name", "tip": "The name of your Skill 2 skill."},
+        {"name": "Skill 2 Level", "tip": "Your Skill 2 skill's level and cap, blue when capped."},
         {"name": "Widget Name", "tip": "This widget's name, as its Name setting has it."}
       ]
     },
@@ -1857,7 +1866,10 @@
         {"name": "Travel", "tip": "When each boat and airship leaves or arrives."},
         {"name": "Calendar", "tip": "The RSE and the next full and new moons."},
         {"name": "Guilds", "tip": "Each guild's shop hours and today's turn-ins."},
-        {"name": "Members", "tip": "Each party member's damage per second, highest first."}
+        {"name": "Members", "tip": "Each party member's damage per second, highest first."},
+        {"name": "Combat Skills", "tip": "Your combat skills, each with its level and cap."},
+        {"name": "Magic Skills", "tip": "Your magic skills, each with its level and cap."},
+        {"name": "Crafting", "tip": "Your crafts and fishing, each with its rank, level and cap."}
       ]
     },
     {
