@@ -1013,14 +1013,107 @@ TEST(an_offset_moves_a_window_either_way_from_where_the_game_puts_it_and_keeps_i
 
 TEST(window_places_read_back_what_they_wrote_and_keep_a_place_at_the_origin)
 {
-    const std::vector<WindowPlace> places = WindowPlacesFrom("equip:100,200 statcom:0,0");
-    CHECK(places == (std::vector<WindowPlace>{{"equip", 100, 200}, {"statcom", 0, 0}}));
+    const std::vector<WindowPlace> places = WindowPlacesFrom("equip:100,200 statcom:0,0 partywin:1904,1064,auto");
+    // A place saved before anchors is held by its top left, as it was then.
+    CHECK(places == (std::vector<WindowPlace>{{"equip", 100, 200, WindowAnchor::TopLeft},
+                        {"statcom", 0, 0, WindowAnchor::TopLeft}, {"partywin", 1904, 1064, WindowAnchor::Auto}}));
+    CHECK(WindowPlaceText(places) == "equip:100,200 statcom:0,0 partywin:1904,1064,auto");
     CHECK(WindowPlacesFrom(WindowPlaceText(places)) == places);
-    // A strip window, a name no window has, a repeat, garbled numbers: all dropped.
-    CHECK(WindowPlacesFrom("helpwind:5,5 equipment:5,5 equip:1,1 equip:2,2 inventor:x,3 itemctrl:4").size() == 1);
-    // Off the screen's top left or far past it, a place is held to the screen's corner and to the limit.
-    CHECK(WindowPlacesFrom("equip:99999,-40") == (std::vector<WindowPlace>{{"equip", kMaxWindowOffset, 0}}));
+    for (int a = 0; a < kWindowAnchorCount; ++a)
+    {
+        const std::vector<WindowPlace> one = {{"equip", 5, 6, static_cast<WindowAnchor>(a)}};
+        CHECK(WindowPlacesFrom(WindowPlaceText(one)) == one);
+    }
+    // A strip window, a name no window has, a repeat, garbled numbers, an anchor no one has: all dropped.
+    CHECK(WindowPlacesFrom("helpwind:5,5 equipment:5,5 equip:1,1 equip:2,2 inventor:x,3 itemctrl:4 statcom:1,2,nonsense "
+                           "money:1,2,").size() == 1);
+    // Off the screen's top left or far past it, a place is held to the screen's corner and to the limit, which is past
+    // a wide menu's right edge.
+    CHECK(WindowPlacesFrom("equip:99999,-40") == (std::vector<WindowPlace>{{"equip", kMaxWindowPlace, 0}}));
+    CHECK(WindowPlacesFrom("partywin:2544,1424,bottom-right") ==
+          (std::vector<WindowPlace>{{"partywin", 2544, 1424, WindowAnchor::BottomRight}}));
     CHECK(WindowPlacesFrom("").empty() && WindowPlaceText({}).empty());
+}
+
+namespace
+{
+    // The game's own windows, measured with HeadsUp unloaded on a 1920 x 1080 menu.
+    constexpr int kLogLeft = 16, kLogBottom = 1064, kLogWidth = 1774;
+    constexpr int kPartyRight = 1904, kPartyBottom = 1064, kPartyWidth = 112, kPartyHeight = 34;
+
+    WindowSpot Corner(WindowAnchor anchor, int x, int y, int width, int height)
+    {
+        return CornerOf(anchor, WindowSpot{x, y}, width, height, kScreenRight, kScreenBottom);
+    }
+}
+
+TEST(a_bottom_left_anchor_holds_the_chat_logs_bottom_as_the_game_does_for_every_line_count)
+{
+    // The log's top at rest and with more lines, its bottom at 1064 each time.
+    for (const auto [height, top] : {std::pair{6, 1058}, {22, 1042}, {38, 1026}, {54, 1010}, {102, 962}})
+        CHECK(Corner(WindowAnchor::BottomLeft, kLogLeft, kLogBottom, kLogWidth, height) == (WindowSpot{kLogLeft, top}));
+}
+
+TEST(a_bottom_right_anchor_holds_the_party_lists_bottom_right_corner_as_it_grows)
+{
+    CHECK(Corner(WindowAnchor::BottomRight, kPartyRight, kPartyBottom, kPartyWidth, kPartyHeight) ==
+          (WindowSpot{1792, 1030}));
+    CHECK(Corner(WindowAnchor::BottomRight, kPartyRight, kPartyBottom, kPartyWidth, kPartyHeight + 40) ==
+          (WindowSpot{1792, 990}));
+}
+
+TEST(each_anchor_names_its_own_point_of_the_window)
+{
+    // The command menu hangs from its top right; a top left place is the corner itself, whatever the size.
+    CHECK(Corner(WindowAnchor::TopRight, 1904, 48, 112, 202) == (WindowSpot{1792, 48}));
+    CHECK(Corner(WindowAnchor::TopLeft, 300, 40, 999, 777) == (WindowSpot{300, 40}));
+    CHECK(Corner(WindowAnchor::TopMiddle, 960, 48, 101, 50) == (WindowSpot{910, 48}));
+    CHECK(Corner(WindowAnchor::Left, 16, 540, 80, 100) == (WindowSpot{16, 490}));
+    CHECK(Corner(WindowAnchor::Right, 1904, 540, 80, 100) == (WindowSpot{1824, 490}));
+    CHECK(Corner(WindowAnchor::BottomMiddle, 960, 1064, 101, 50) == (WindowSpot{910, 1014}));
+    // From a corner and back, for every anchor and an odd size, on either side of the screen.
+    for (int a = 0; a < kWindowAnchorCount; ++a)
+        for (const WindowSpot corner : {WindowSpot{333, 444}, WindowSpot{1500, 900}})
+        {
+            const auto anchor      = static_cast<WindowAnchor>(a);
+            const WindowSpot point = PointOf(anchor, corner, 101, 37, kScreenRight, kScreenBottom);
+            CHECK(Corner(anchor, point.left, point.top, 101, 37) == corner);
+        }
+    // Auto's point of the party list where the game puts it is its bottom right.
+    CHECK(PointOf(WindowAnchor::Auto, {1792, 1030}, kPartyWidth, kPartyHeight, kScreenRight, kScreenBottom) ==
+          (WindowSpot{kPartyRight, kPartyBottom}));
+}
+
+TEST(auto_takes_the_corner_on_the_side_of_the_screen_the_place_is_on)
+{
+    CHECK(AutoAnchor({1904, 1064}, kScreenRight, kScreenBottom) == WindowAnchor::BottomRight);
+    CHECK(AutoAnchor({16, 1064}, kScreenRight, kScreenBottom) == WindowAnchor::BottomLeft);
+    CHECK(AutoAnchor({1904, 48}, kScreenRight, kScreenBottom) == WindowAnchor::TopRight);
+    CHECK(AutoAnchor({16, 64}, kScreenRight, kScreenBottom) == WindowAnchor::TopLeft);
+    CHECK(AutoAnchor({959, 539}, kScreenRight, kScreenBottom) == WindowAnchor::TopLeft);
+    CHECK(AutoAnchor({960, 540}, kScreenRight, kScreenBottom) == WindowAnchor::BottomRight);
+    // By the place, not the window: a party list grown till its middle is above the screen's still hangs from its
+    // bottom right.
+    CHECK(Corner(WindowAnchor::Auto, kPartyRight, kPartyBottom, kPartyWidth, 1060) == (WindowSpot{1792, 4}));
+}
+
+TEST(a_window_held_by_its_bottom_goes_back_up_when_the_game_makes_it_taller)
+{
+    WindowPlacements placements;
+    const WindowKey log = *KeyFromShortName("logwindo");
+    const WindowSpot point{100, 900};
+    const auto place = [&](WindowSpot now, int height) {
+        const WindowSpot corner = Corner(WindowAnchor::BottomLeft, point.left, point.top, kLogWidth, height);
+        const WindowSpot origin = placements.OriginOf(0x1000, log, now);
+        return placements.PlaceFor(0x1000, log, now, kLogWidth, height, corner.left - origin.left,
+            corner.top - origin.top, kScreenRight, kScreenBottom);
+    };
+    CHECK(place({kLogLeft, 1058}, 6) == (WindowSpot{100, 894}));
+    CHECK(!place({100, 894}, 6));
+    // A line more: the game puts it 16 higher from where it stood, and 16 taller.
+    CHECK(place({100, 878}, 22) == std::nullopt);
+    // Or back at its own place: it goes up from there all the same.
+    CHECK(place({kLogLeft, 1042}, 22) == (WindowSpot{100, 878}));
 }
 
 TEST(hidden_windows_read_back_what_they_wrote_and_drop_what_no_window_could_take)

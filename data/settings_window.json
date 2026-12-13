@@ -629,13 +629,13 @@
             {
               "key": "window-list",
               "words": [
-                {"key": "note", "name": "X and Y put a window at a place of your own on the screen, in the game's menu pixels from the top left; a window you place is not shifted. Type a number, then Enter; the arrow lets it go."},
+                {"key": "note", "name": "X and Y put a window at a place of your own on the screen, in the game's menu pixels from the top left; a window you place is not shifted. The anchor is the point of the window X and Y are, so the window grows away from it. Type a number, then Enter, or pick an anchor; the arrow lets it go."},
                 {"key": "find", "name": "Find"},
                 {"key": "name-hint", "name": "Name"},
                 {"key": "all-windows", "tip": "Every window the game has, not only the named ones and yours."},
                 {"key": "hide", "name": "Hide"},
                 {"key": "keep", "name": "Keep"},
-                {"key": "row-tip", "tip": "Keep draws it as the game does, at the X and Y you give it; Hide draws nothing of it and lets no click through to it. Its keys still work, so Escape closes a hidden menu."}
+                {"key": "row-tip", "tip": "Keep draws it as the game does, with its anchor at the X and Y you give it; Hide draws nothing of it and lets no click through to it. Its keys still work, so Escape closes a hidden menu."}
               ]
             }
           ]
@@ -1910,6 +1910,20 @@
         {"name": "Call 19", "tip": "The game's <call19> sound."},
         {"name": "Call 20", "tip": "The game's <call20> sound."},
         {"name": "Call 21", "tip": "The game's <call21> sound."}
+      ]
+    },
+    {
+      "key": "window-anchors",
+      "options": [
+        {"name": "Auto", "tip": "X and Y are the window's corner nearest the edges of the screen, so it grows away from them: placed on the bottom right, it grows up and to the left. The default."},
+        {"name": "Top Left", "tip": "X and Y are the window's top left corner. It grows down and to the right."},
+        {"name": "Top Middle", "tip": "X and Y are the middle of the window's top edge. It grows down and out to both sides."},
+        {"name": "Top Right", "tip": "X and Y are the window's top right corner. It grows down and to the left."},
+        {"name": "Right", "tip": "X and Y are the middle of the window's right edge. It grows to the left and out up and down."},
+        {"name": "Bottom Right", "tip": "X and Y are the window's bottom right corner. It grows up and to the left."},
+        {"name": "Bottom Middle", "tip": "X and Y are the middle of the window's bottom edge. It grows up and out to both sides."},
+        {"name": "Bottom Left", "tip": "X and Y are the window's bottom left corner. It grows up and to the right."},
+        {"name": "Left", "tip": "X and Y are the middle of the window's left edge. It grows to the right and out up and down."}
       ]
     }
   ],

@@ -1359,21 +1359,43 @@ TEST(auto_adjust_places_the_views_under_the_line_the_windows_last_went_under)
     CHECK_EQ(ValueOn(w.Pass(), kStatusShift), std::to_string(80 - kPortraitTop));
 }
 
-TEST(a_typed_x_puts_a_window_where_it_stands_but_for_that_and_its_arrow_lets_it_go)
+TEST(a_window_shows_the_point_its_anchor_holds_and_a_new_anchor_keeps_it_where_it_stands)
 {
     Window w;
     w.state.page = Page::VanillaUi;
-    const std::vector<WindowPlace> now = {{"statcom", 16, 64}};
+    // The party list alone, where the game puts it on a 1920 x 1080 menu.
+    const std::vector<WindowStand> now = {{"partywin", 1792, 1030, 112, 34}};
     w.readings.windowPlaces = &now;
-    const std::string x = "vanillaui-base-game-ui-x-statcom", arrow = "vanillaui-base-game-ui-place-statcom";
+    w.readings.menuRight    = 1920;
+    w.readings.menuBottom   = 1080;
+    const std::string id = "vanillaui-base-game-ui-", x = id + "x-partywin", y = id + "y-partywin",
+                      anchor = id + "anchor-partywin", arrow = id + "place-partywin";
+    const auto pick = [&](WindowAnchor a) {
+        w.Pass({{anchor, kClickEvent, ""}});
+        return w.Pass({{anchor + kOptionIdInfix + std::to_string(static_cast<int>(a)), kClickEvent, ""}}).changed;
+    };
+    const auto pinned = [&](WindowPlace place) { return w.settings.pinnedWindows == std::vector<WindowPlace>{place}; };
+    // Unplaced, it shows its bottom right, the corner Auto holds it by.
     const Form shown = w.Pass();
-    CHECK(ValueOn(shown, x) == "16" && ClassOn(shown, x.c_str(), "live") && ClassOn(shown, arrow.c_str(), "hidden"));
-    CHECK(w.Pass({{x, kCommitEvent, "300"}}).changed);
-    CHECK((w.settings.pinnedWindows == std::vector<WindowPlace>{{"statcom", 300, 64}}));
+    CHECK(ValueOn(shown, x) == "1904" && ValueOn(shown, y) == "1064");
+    CHECK(ClassOn(shown, x.c_str(), "live") && ClassOn(shown, arrow.c_str(), "hidden"));
+    // A typed number places it by Auto.
+    CHECK(w.Pass({{x, kCommitEvent, "1800"}}).changed);
+    CHECK(pinned({"partywin", 1800, 1064, WindowAnchor::Auto}));
     const Form placed = w.Pass();
     CHECK(!ClassOn(placed, x.c_str(), "live") && !ClassOn(placed, arrow.c_str(), "hidden"));
     CHECK(w.Pass({{arrow, kClickEvent, ""}}).changed);
     CHECK(w.settings.pinnedWindows.empty());
+    // An anchor picked places it where it stands, by that point of it, and another keeps it there.
+    CHECK(pick(WindowAnchor::TopLeft));
+    CHECK(pinned({"partywin", 1792, 1030, WindowAnchor::TopLeft}));
+    CHECK(ValueOn(w.Pass(), x) == "1792");
+    CHECK(pick(WindowAnchor::BottomMiddle));
+    CHECK(pinned({"partywin", 1848, 1064, WindowAnchor::BottomMiddle}));
+    // A window not seen since HeadsUp loaded keeps its numbers.
+    w.readings.windowPlaces = nullptr;
+    CHECK(pick(WindowAnchor::Left));
+    CHECK(pinned({"partywin", 1848, 1064, WindowAnchor::Left}));
 }
 
 TEST(hide_when_chat_expanded_is_a_top_panel_switch_on_by_default)

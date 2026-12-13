@@ -336,21 +336,38 @@ namespace headsup
         std::array<WindowKey, kMaxWindowKeys> m_Keys{};
         size_t m_Count = 0;
     };
-    // Where a window stands, its top left in the game's menu resolution.
+    // The point of a window its place names, so the window grows away from it. Auto takes the corner on the side of
+    // the screen the place is on.
+    enum class WindowAnchor { Auto, TopLeft, TopMiddle, TopRight, Right, BottomRight, BottomMiddle, BottomLeft, Left };
+    constexpr int kWindowAnchorCount = 9;
+    // Where a window stands in the game's menu resolution: the anchor's point of it.
     struct WindowPlace
     {
         std::string name; // its short name
         int x = 0, y = 0;
+        WindowAnchor anchor = WindowAnchor::TopLeft; // what a place saved without one meant
         bool operator==(const WindowPlace&) const = default;
     };
+    // Where a window stood last, in the game's menu resolution.
+    struct WindowStand
+    {
+        std::string name; // its short name
+        int left = 0, top = 0, width = 0, height = 0;
+    };
     constexpr int kMaxWindowOffset = 2000;
+    constexpr int kMaxWindowPlace  = 16384; // past any menu's right edge
+    // The game anchors a window starting past the middle of its menu to the right: the command menus are there.
+    constexpr bool OnLeftSide(int windowLeft, int screenRight) { return windowLeft < screenRight / 2; }
+    // Whether a window the game put at top hangs from the screen's top (above its middle), and so goes with its view;
+    // one lower is placed from the bottom, as the chat log and what sits on it.
+    constexpr bool HangsFromTop(int top, int screenBottom) { return top < screenBottom / 2; }
     // The text up to the first separator, which is taken off text with it.
     std::string_view NextField(std::string_view& text, char separator);
-    // Places from a settings file's "equip:100,200 statcom:0,40": a name named refuses, a repeat and any past
-    // kMaxWindowKeys go; x and y are held to low to high.
+    // Places from a settings file's "equip:100,200 partywin:1904,1064,auto": a name named refuses, an anchor no one
+    // has, a repeat and any past kMaxWindowKeys go; x and y are held to low to high.
     std::vector<WindowPlace> PlacesFrom(std::string_view text, bool (*named)(std::string_view name), int low, int high);
     // The places the player puts the game's windows at: a name no window could have and a strip window go too; places
-    // are held to 0 to kMaxWindowOffset.
+    // are held to 0 to kMaxWindowPlace.
     std::vector<WindowPlace> WindowPlacesFrom(std::string_view text);
     std::string WindowPlaceText(const std::vector<WindowPlace>& places);
     // The windows the player hides, by short name, from the settings file's "statcom inventor": a name no window
@@ -385,6 +402,13 @@ namespace headsup
         int left = 0, top = 0;
         bool operator==(const WindowSpot&) const = default;
     };
+    // The corner of the side of the screen point is on.
+    WindowAnchor AutoAnchor(WindowSpot point, int screenRight, int screenBottom);
+    // The top left that puts the anchor's point of a window width by height at point.
+    WindowSpot CornerOf(WindowAnchor anchor, WindowSpot point, int width, int height, int screenRight, int screenBottom);
+    // The anchor's point of a window at corner; Auto's is the corner on the side of the screen its middle is on, which
+    // CornerOf finds from that point again.
+    WindowSpot PointOf(WindowAnchor anchor, WindowSpot corner, int width, int height, int screenRight, int screenBottom);
     // Such a corner moved with its window by dx, dy: only one inside the window, as an entry's is.
     std::optional<WindowSpot> MovedEntryPlace(WindowSpot point, const WindowRect& window, int dx, int dy);
     // A text the game places once, where its window then was, kept with a window HeadsUp moves: the strip's title,

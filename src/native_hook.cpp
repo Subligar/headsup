@@ -397,6 +397,8 @@ namespace headsup
         {
             WindowKey key;
             int x, y;
+            WindowAnchor anchor = WindowAnchor::TopLeft; // a pin's
+            int width = 0, height = 0;                   // a window seen's
         };
         std::array<KeyPlace, kMaxWindowKeys> g_Pins{}; // the player's places, by window
         size_t g_PinCount = 0;
@@ -407,6 +409,13 @@ namespace headsup
         {
             const auto at = std::ranges::find(places, key, &KeyPlace::key);
             return at != places.end() ? &*at : nullptr;
+        }
+        // How far a pinned window width by height moves from origin to put its anchor's point at the player's place.
+        WindowSpot PinMove(const KeyPlace& pin, WindowSpot origin, int width, int height, const HelpBand& band)
+        {
+            const WindowSpot corner =
+                CornerOf(pin.anchor, WindowSpot{pin.x, pin.y}, width, height, band.screenRight, band.screenBottom);
+            return WindowSpot{corner.left - origin.left, corner.top - origin.top};
         }
         WindowKeyList g_DrawnWindows; // those that drew since TakeOpen last ran
         WindowPlacements g_Placements;      // where each moved window came from and went
@@ -1218,14 +1227,17 @@ namespace headsup
         g_PinCount = 0;
         for (const WindowPlace& p : places)
             if (const std::optional<WindowKey> key = KeyFromShortName(p.name); key && g_PinCount < g_Pins.size())
-                g_Pins[g_PinCount++] = KeyPlace{*key, p.x, p.y};
+                g_Pins[g_PinCount++] = KeyPlace{*key, p.x, p.y, p.anchor};
     }
 
-    std::vector<WindowPlace> WindowHook::Places() const
+    std::vector<WindowStand> WindowHook::Places() const
     {
-        std::vector<WindowPlace> places;
+        std::vector<WindowStand> places;
         for (size_t i = 0; i < g_LastPlaceCount; ++i)
-            places.push_back(WindowPlace{ShortName(g_LastPlaces[i].key), g_LastPlaces[i].x, g_LastPlaces[i].y});
+        {
+            const KeyPlace& last = g_LastPlaces[i];
+            places.push_back(WindowStand{ShortName(last.key), last.x, last.y, last.width, last.height});
+        }
         return places;
     }
 
@@ -1874,22 +1886,23 @@ namespace headsup
             g_SeenWindows.Add(key);
             g_DrawnWindows.Add(key);
             // A window the player put somewhere goes there, and the view's shift leaves it be.
-            const KeyPlace* pin = PlaceIn({g_Pins.data(), g_PinCount}, key);
-            const int shift = pin == nullptr ? ShiftFor(origin, right - left) : 0;
+            const KeyPlace* pin   = PlaceIn({g_Pins.data(), g_PinCount}, key);
+            const WindowSpot move = pin != nullptr ? PinMove(*pin, origin, right - left, bottom - top, band)
+                                                   : WindowSpot{0, ShiftFor(origin, right - left)};
             WindowSpot at = now;
             if (const std::optional<WindowSpot> to = g_Placements.PlaceFor(mcd, key, now, right - left, bottom - top,
-                    pin != nullptr ? pin->x - origin.left : 0, pin != nullptr ? pin->y - origin.top : shift,
-                    band.screenRight, band.screenBottom))
+                    move.left, move.top, band.screenRight, band.screenBottom))
             {
                 MoveWindow(mcd, key, *to);
                 if (key == g_EquipKey) MoveEquipNumbers(ReadAt<uint32_t>(field(kMcdOwner), 0), now, right - left,
                                            bottom - top, *to);
                 at = *to;
             }
+            const KeyPlace stood{key, at.left, at.top, WindowAnchor::TopLeft, right - left, bottom - top};
             if (KeyPlace* last = PlaceIn({g_LastPlaces.data(), g_LastPlaceCount}, key))
-                *last = KeyPlace{key, at.left, at.top};
+                *last = stood;
             else if (g_LastPlaceCount < g_LastPlaces.size())
-                g_LastPlaces[g_LastPlaceCount++] = KeyPlace{key, at.left, at.top};
+                g_LastPlaces[g_LastPlaceCount++] = stood;
         }
     }
 
@@ -2032,9 +2045,10 @@ extern "C" void HeadsUpOnBuilt(uint32_t mcd)
     PlanFrame(false, &built);
     const int width = built.right - built.left, height = built.bottom - built.top;
     const WindowSpot at{built.left, built.top};
-    const KeyPlace* pin = PlaceIn({g_Pins.data(), g_PinCount}, built.key);
-    g_Placements.Moved(mcd, built.key, at, width, height, pin != nullptr ? pin->x - at.left : 0,
-        pin != nullptr ? pin->y - at.top : ShiftFor(at, width), g_Placing->band.screenRight, g_Placing->band.screenBottom);
+    const KeyPlace* pin   = PlaceIn({g_Pins.data(), g_PinCount}, built.key);
+    const HelpBand& band  = g_Placing->band;
+    const WindowSpot move = pin != nullptr ? PinMove(*pin, at, width, height, band) : WindowSpot{0, ShiftFor(at, width)};
+    g_Placements.Moved(mcd, built.key, at, width, height, move.left, move.top, band.screenRight, band.screenBottom);
     MoveBuilt(mcd, built.key);
 }
 
