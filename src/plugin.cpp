@@ -482,12 +482,12 @@ class HeadsUp final : public IPlugin
     double m_LastSaveMs   = 0.0;
     size_t m_LastSaveKeys = 0; // how many keys the last save had for the file
     headsup::Tracker m_Tracker;
-    XIrisSubmitOutlines m_SubmitOutlines = nullptr;
+    XIrisSetOutlines m_SetOutlines = nullptr;
     std::vector<XIrisActorOutline> m_RendererOutlines;
 
     void PublishOutlines(bool visible)
     {
-        if (!m_SubmitOutlines) return;
+        if (!m_SetOutlines) return;
         m_RendererOutlines.clear();
         if (visible && m_Settings.enabled && m_Settings.outlines && m_Tracker.OutlinedCount())
         {
@@ -500,7 +500,8 @@ class HeadsUp final : public IPlugin
                 m_RendererOutlines.push_back({actor, info->serverId, argb, pixels, uint32_t(m_Settings.smoothness)});
             }
         }
-        m_SubmitOutlines(m_RendererOutlines.data(), uint32_t(m_RendererOutlines.size()));
+        m_SetOutlines("headsup", m_RendererOutlines.empty() ? nullptr : m_RendererOutlines.data(),
+                      uint32_t(m_RendererOutlines.size()));
     }
 
     // UpdateTracker's, kept as members for their room.
@@ -847,7 +848,7 @@ public:
     void Release(void) override
     {
         PublishOutlines(false);
-        m_SubmitOutlines = nullptr;
+        m_SetOutlines = nullptr;
         const headsup::CNumbers numbers;
         SavePending();
         SaveDedication();
@@ -921,9 +922,9 @@ public:
     bool Direct3DInitialize(IDirect3DDevice8* device) override
     {
         // The renderer is already loaded by the client before Ashita initializes the device.
-        const auto symbol = GetProcAddress(GetModuleHandleW(L"d3d8.dll"), "XIrisSubmitActorOutlinesV1");
-        static_assert(sizeof(symbol) == sizeof(m_SubmitOutlines));
-        std::memcpy(&m_SubmitOutlines, &symbol, sizeof(symbol));
+        const auto symbol = GetProcAddress(GetModuleHandleW(L"d3d8.dll"), "XIrisSetActorOutlinesV1");
+        static_assert(sizeof(symbol) == sizeof(m_SetOutlines));
+        std::memcpy(&m_SetOutlines, &symbol, sizeof(symbol));
         m_Device      = device;
         m_ReadTexture = !headsup::GetTextureLeaks();
         HookPresent(device);
