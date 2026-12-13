@@ -41,6 +41,7 @@ namespace headsup
         uint32_t actor;
         uint16_t index;
         HookAction action;
+        float moveY = 0.0f; // a kept name is drawn this many pixels of the scene's image lower
     };
 
     struct NameStats
@@ -75,6 +76,8 @@ namespace headsup
         void NewFrame(std::vector<NameOwner> owners);
         // From now to the next NewFrame every name the game draws goes, whatever its owner's action.
         void HideAll();
+        // What each character of a name adds to its width, from the game's font: until then no name has a width.
+        void SetNameAdvances(const NameAdvances& advances);
         NameStats Stats() const;
         // The frame of the name the game drew for this entity this frame, or nullptr.
         const NameFrame* Drawn(uint16_t index) const;

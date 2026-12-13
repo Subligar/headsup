@@ -882,3 +882,21 @@ TEST(a_plate_of_only_a_bar_has_it_on_the_games_name)
     const PlateLayout l = LayoutPlate(Anchor(), OwnBars(1, 1.0f), 0.0f, 0.0f, 0.5f, 0, 0.0f);
     CHECK_EQ(l.lines[0].top, 210.0f - 3.0f);
 }
+
+// "Force Vanilla Text": the game's own name has the last line to itself, and HeadsUp's lines stand clear over it.
+TEST(the_games_own_name_is_measured_as_text_of_its_height_and_the_line_over_it_sits_a_gap_above)
+{
+    PlateItem name;
+    name.kind = ItemKind::GameName;
+    const ComposedLine nameLine = Line({name}, 13.0f, 0.0f, Align::Center);
+    const std::vector<ItemSize> nameBox{{80.0f, 20.0f, 0.0f, 20.0f}}; // as wide and as tall as Anchor()'s letters
+    LineInput measured;
+    MeasureLine(nameLine, nameBox, 1.0f, measured);
+    CHECK_EQ(measured.items.size(), size_t{1});
+    CHECK_EQ(measured.textHeight, 20.0f);
+    CHECK(measured.firstText == 0 && measured.lastText == 0);
+    const std::vector<LineInput> lines{Text({{40.0f, 12.0f}}), measured};
+    const PlateLayout layout = LayoutPlate(Anchor(), lines, 0.0f, 0.0f, 0.0f, 0, 0.0f, 0.0f);
+    CHECK(Near(layout.lines[1].top, 200.0f)); // on the game's name
+    CHECK(Near(layout.lines[0].top + layout.lines[0].height, 200.0f - kLineGap));
+}

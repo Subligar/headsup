@@ -25,10 +25,11 @@ namespace headsup
         bool operator==(const IconDraw&) const = default;
     };
     inline bool HasBadge(const IconDraw& icon) { return !icon.badge.empty(); }
-    enum class ItemKind : uint8_t { Text, Icons, Space, Bar };
+    enum class ItemKind : uint8_t { Text, Icons, Space, Bar, GameName };
     // Text: a run of letters drawn as one texture. Icons: a run of icons, a badge group's or other icons' and never
     // both, as the two wrap apart. Space: a gap of this many spaces between an icon run or bar and its neighbor.
-    // Bar: an HP or MP bar, fill (0 to 1) of it in barColor.
+    // Bar: an HP or MP bar, fill (0 to 1) of it in barColor. GameName: the room of the name the game draws itself
+    // under Force Vanilla Text, alone on its line.
     // name: a Text run that holds the entity's name, which the debug report and the developer's watch follow.
     struct PlateItem
     {

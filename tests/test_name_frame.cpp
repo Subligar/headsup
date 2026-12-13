@@ -39,29 +39,35 @@ namespace
 
     const float kNan      = std::numeric_limits<float>::quiet_NaN();
     const float kInfinity = std::numeric_limits<float>::infinity();
+
+    // The words of the frame the hook captured for a player (/hu namedump, 2026-10-07).
+    std::vector<uint8_t> CapturedFrame()
+    {
+        std::vector<uint8_t> bytes(kNameFrameBytes, 0);
+        Put(bytes, 0x04, uint32_t{0x3116EA10});
+        Put(bytes, 0x18, uint32_t{9});
+        Put(bytes, 0x30, uint32_t{0x44EFF009});
+        Put(bytes, 0x34, uint32_t{0x447654BF});
+        Put(bytes, 0x38, uint32_t{0x3F7B99B4});
+        Put(bytes, 0x3C, uint32_t{0x40BA2EDD});
+        Put(bytes, 0x48, uint32_t{0x3F7B99B4});
+        Put(bytes, 0x4C, uint32_t{0x41070000});
+        Put(bytes, 0x50, uint32_t{0x4097E000});
+        Put(bytes, 0x6D4, uint32_t{0x035908A8});
+        Put(bytes, 0x6D8, uint32_t{0x0084EC38});
+        Put(bytes, 0x6DC, uint32_t{0x0084EC48});
+        Put(bytes, 0x6E0, uint32_t{0x3F700000});
+        Put(bytes, 0x6E4, uint32_t{0xC0808080});
+        Put(bytes, 0x6E8, uint32_t{0x001F0F0F});
+        return bytes;
+    }
 }
 
 TEST(a_frame_is_read_at_the_routines_offsets)
 {
-    // The words of the frame the hook captured for a player (/hu namedump, 2026-10-07). The /hu drawdump taken
-    // with nobody moving put the game's letters, in back-buffer pixels (2/3 of the scene's), centered with the
-    // linkshell icon at x 1279.7, topped at y 656.9 and at depth 0.98281.
-    std::vector<uint8_t> bytes(kNameFrameBytes, 0);
-    Put(bytes, 0x04, uint32_t{0x3116EA10});
-    Put(bytes, 0x18, uint32_t{9});
-    Put(bytes, 0x30, uint32_t{0x44EFF009});
-    Put(bytes, 0x34, uint32_t{0x447654BF});
-    Put(bytes, 0x38, uint32_t{0x3F7B99B4});
-    Put(bytes, 0x3C, uint32_t{0x40BA2EDD});
-    Put(bytes, 0x48, uint32_t{0x3F7B99B4});
-    Put(bytes, 0x4C, uint32_t{0x41070000});
-    Put(bytes, 0x50, uint32_t{0x4097E000});
-    Put(bytes, 0x6D4, uint32_t{0x035908A8});
-    Put(bytes, 0x6D8, uint32_t{0x0084EC38});
-    Put(bytes, 0x6DC, uint32_t{0x0084EC48});
-    Put(bytes, 0x6E0, uint32_t{0x3F700000});
-    Put(bytes, 0x6E4, uint32_t{0xC0808080});
-    Put(bytes, 0x6E8, uint32_t{0x001F0F0F});
+    // The /hu drawdump taken with nobody moving put the game's letters, in back-buffer pixels (2/3 of the scene's),
+    // centered with the linkshell icon at x 1279.7, topped at y 656.9 and at depth 0.98281.
+    const std::vector<uint8_t> bytes = CapturedFrame();
 
     const NameFrame frame = ReadNameFrame(bytes.data());
     CHECK_EQ(frame.caller, 0x035908A8u);
@@ -289,3 +295,44 @@ TEST(each_axis_is_scaled_by_its_own_factor)
     CHECK_EQ(name.box.minY, 100.0f);
     CHECK_EQ(name.box.Height(), 5.0f); // 10 units of 2 pixels, at a quarter
 }
+
+// "Force Vanilla Text": the hook moves the name the game draws, for stacking, seated players and Vertical Offset.
+TEST(a_taken_name_is_drawn_lower_by_the_move_and_remembered_where_the_game_asked_for_it)
+{
+    const std::vector<uint8_t> captured = CapturedFrame();
+    std::vector<uint8_t> bytes          = captured;
+    const NameFrame asked               = ReadNameFrame(captured.data());
+    const NameFrame taken               = TakeName(bytes.data(), -37.0f);
+    CHECK_EQ(taken.y, asked.y);
+    CHECK_EQ(taken.moved, -37.0f);
+    CHECK_EQ(ReadNameFrame(bytes.data()).y, asked.y - 37.0f);
+    // Nothing but the four bytes of y changed (0x34, between x and the words after it).
+    size_t changed = 0;
+    for (size_t i = 0; i < bytes.size(); ++i)
+        if (bytes[i] != captured[i])
+        {
+            ++changed;
+            CHECK(i >= 0x34 && i < 0x38);
+        }
+    CHECK(changed > 0);
+    // No move leaves the frame as it was.
+    std::vector<uint8_t> still = captured;
+    CHECK_EQ(TakeName(still.data(), 0.0f).moved, 0.0f);
+    CHECK(still == captured);
+}
+
+TEST(a_drawn_name_holds_its_width_and_its_move_in_back_buffer_pixels)
+{
+    // Draw dump g2-10y and its name dump (2026-12-12): "Wild Rabbit", 68 units at scale 5.0625 in the scene image,
+    // which is 1.5 times the back buffer: its quads span 344.25 scene pixels.
+    NameFrame rabbit;
+    rabbit.x = 1387.35f, rabbit.y = 424.0f, rabbit.depth = 0.989993f;
+    rabbit.scaleX = 5.0625f, rabbit.scaleY = 2.8477f, rabbit.size = 0.5625f;
+    rabbit.units = 68.0f, rabbit.moved = -30.0f;
+    const DrawnName name = NameFromFrame(rabbit, 2.0f / 3.0f, 2.0f / 3.0f);
+    CHECK(std::fabs(name.width - (1559.474f - 1215.224f) * 2.0f / 3.0f) < 0.01f);
+    CHECK(std::fabs(name.moved + 20.0f) < 0.001f);
+    // The box is where the game asked for the name (the dump's names line: 282.7 to 301.7), not where it was moved to.
+    CHECK(std::fabs(name.box.minY - 282.7f) < 0.05f && std::fabs(name.box.maxY - 301.7f) < 0.05f);
+}
+

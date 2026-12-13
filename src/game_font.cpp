@@ -369,6 +369,52 @@ namespace headsup
         return out;
     }
 
+    std::array<uint8_t, 256> NameAdvancesOf(const GameFontFace& face)
+    {
+        std::array<uint8_t, 256> advances{};
+        for (size_t c = kFirstGlyph; c < advances.size(); ++c)
+            advances[c] = c > kLastGlyph ? kNameIconAdvance
+                                         : static_cast<uint8_t>(std::clamp(face.glyphs[c - kFirstGlyph].right - 1, 0, 255));
+        return advances;
+    }
+
+    VanillaText VanillaStrip(const GameFontFace& face, const std::string& utf8)
+    {
+        const std::u32string codes  = CodePoints(utf8);
+        const ColorPicture& picture = face.colors;
+        VanillaText text;
+        for (const char32_t code : codes)
+        {
+            const GlyphShape& g = face.glyphs[GlyphOf(code)];
+            const float pen     = text.advance;
+            text.advance += static_cast<float>(std::max(0, g.right - 1));
+            if (g.width <= 0 || g.height <= 0) continue;
+            text.glyphs.push_back(StripGlyph{pen + static_cast<float>(g.left), static_cast<float>(g.top),
+                pen + static_cast<float>(g.right - 1), static_cast<float>(g.bottom - 1), text.width + kStripBorder, kStripBorder,
+                g.width, g.height});
+            text.width += g.width + 2 * kStripBorder + kStripGutter;
+            text.height = std::max(text.height, g.height + 2 * kStripBorder);
+        }
+        text.bgra.assign(static_cast<size_t>(text.width) * static_cast<size_t>(text.height) * kBytesPerPixel, 0);
+        size_t drawn = 0;
+        for (const char32_t code : codes)
+        {
+            const GlyphShape& g = face.glyphs[GlyphOf(code)];
+            if (g.width <= 0 || g.height <= 0) continue;
+            const StripGlyph& cell = text.glyphs[drawn++];
+            for (int y = -kStripBorder; y < g.height + kStripBorder; ++y)
+                for (int x = -kStripBorder; x < g.width + kStripBorder; ++x)
+                {
+                    const int fromX = g.u + x, fromY = g.v + y;
+                    if (fromX < 0 || fromY < 0 || fromX >= picture.width || fromY >= picture.height) continue;
+                    const auto from = (static_cast<size_t>(fromY) * static_cast<size_t>(picture.width) + static_cast<size_t>(fromX)) * kBytesPerPixel;
+                    const auto to   = (static_cast<size_t>(cell.v + y) * static_cast<size_t>(text.width) + static_cast<size_t>(cell.u + x)) * kBytesPerPixel;
+                    std::copy_n(picture.bgra.begin() + static_cast<std::ptrdiff_t>(from), kBytesPerPixel, text.bgra.begin() + static_cast<std::ptrdiff_t>(to));
+                }
+        }
+        return text;
+    }
+
     void GameFontUnderlineBand(int pixelHeight, int& top, int& thickness)
     {
         const float unit = static_cast<float>(pixelHeight) / kEmUnits;
@@ -592,7 +638,9 @@ namespace headsup
         if (!picture.value) return {std::nullopt, std::move(picture.failure)};
         auto shapes = ReadGlyphShapes(*shapesChunk, picture.value->name, picture.value->width, picture.value->height);
         if (!shapes.value) return {std::nullopt, std::move(shapes.failure)};
-        return {GameFontFace{std::move(*picture.value), *shapes.value}, {}};
+        Read<ColorPicture> colors = ReadColorPicture(*pictureChunk);
+        if (!colors.value) return {std::nullopt, std::move(colors.failure)};
+        return {GameFontFace{std::move(*picture.value), *shapes.value, std::move(*colors.value)}, {}};
     }
 
     std::vector<std::string> GameFileCandidates(std::string_view pivotIni, std::string_view defaultRoot, std::string_view gameFolder,

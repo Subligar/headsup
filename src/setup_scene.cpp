@@ -78,10 +78,13 @@ namespace headsup
     Settings WithGameNames(const Settings& settings, const Tracker& tracker, const PlayerState& player)
     {
         Settings shown = settings;
+        // The preview cannot show the game's own draw of a name, so it shows the design in HeadsUp's text.
+        shown.forceVanillaText = false;
+        const Settings asked   = shown;
         for (const ActorPtr actor : tracker.Actors())
         {
             const ActorInfo* info = tracker.Find(actor);
-            if (info == nullptr || HookActionFor(*info, settings, player, false, false) != HookAction::Keep) continue;
+            if (info == nullptr || HookActionFor(*info, asked, player, false, false) != HookAction::Keep) continue;
             shown.enabled = shown.nameplates = true;
             KindSettings& kind = shown.Kind(PlateKindOf(info->state));
             kind.rows[RowOf(info->state)].plate = PlateMode::Shown;

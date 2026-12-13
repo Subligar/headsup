@@ -5,6 +5,7 @@
 #include "entity_state.h"
 #include "plate_compose.h"
 
+#include <cstring>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -17,6 +18,7 @@ namespace headsup
     namespace
     {
         constexpr float kOutlinePerHeight = 0.1f; // a badge's outline width, per pixel of its height
+        constexpr int kVanillaRaster      = -1;   // the height in the key of a text made of the game's own letters
         constexpr float kStackGap         = 2.0f; // screen pixels between plates stacked over one another
         constexpr float kStackLineWidth   = 1.0f; // screen pixels: the line from a risen plate to where it stood
         constexpr const char* kLineSample = "H"; // GDI gives a line's height with it, and a capital's top and baseline
@@ -90,7 +92,8 @@ namespace headsup
         // Compared before the key is made: a key copies the text and its font.
         const bool same = t.key.text == text && t.key.height == pixelHeight && t.key.width == 0 && t.key.look == look;
         if (same && (t.texture != nullptr || t.unfit)) return true;
-        if (!RedrawNow(t.texture != nullptr, m_RedrawMs)) return true;
+        // A strip of the game's letters has no height to be shown at meanwhile.
+        if (!RedrawNow(t.texture != nullptr && t.raster != kVanillaRaster, m_RedrawMs)) return true;
         // A name new in a busy frame is drawn at once without its glow, which costs the most: a later frame adds it.
         if (t.texture == nullptr && look.glow != 0 && !RedrawNow(true, m_RedrawMs))
         {
@@ -216,6 +219,29 @@ namespace headsup
         return true;
     }
 
+    bool NameplateRenderer::PrepareVanilla(PlateTexture& t, const char* text, const GameFontFace& face)
+    {
+        if (t.key.text == text && t.key.height == kVanillaRaster && (t.texture != nullptr || t.unfit)) return true;
+        // A texture of HeadsUp's own text has no letters to show meanwhile.
+        if (!RedrawNow(t.texture != nullptr && t.raster == kVanillaRaster, m_RedrawMs)) return true;
+        const Stopwatch stopwatch(m_RedrawMs);
+        TextureKey key{text, kVanillaRaster, 0, {}};
+        // The game's font has no marks: a design's dashes are its own.
+        VanillaText strip = VanillaStrip(face, WithDashes(text));
+        if (strip.glyphs.empty() || strip.width > m_LargestSide)
+        {
+            LeaveOut(t, std::move(key));
+            return true;
+        }
+        Image image{strip.width, strip.height, std::vector<uint32_t>(strip.bgra.size() / sizeof(uint32_t))};
+        std::memcpy(image.argb.data(), strip.bgra.data(), strip.bgra.size());
+        if (!Upload(t, image, kVanillaRaster)) return false;
+        t.key     = std::move(key);
+        t.glyphs  = std::move(strip.glyphs);
+        t.advance = strip.advance;
+        return true;
+    }
+
     const NameplateRenderer::PlateTexture* NameplateRenderer::PrepareBadge(const IconDraw& icon, const LineStyle& line, int pixelHeight)
     {
         if (!HasBadge(icon) || m_NamesFailed) return nullptr;
@@ -327,6 +353,7 @@ namespace headsup
             float centerX;     // where its line down to where it stood goes
             uint32_t color;    // its bottom line's text color, the line's
             uint32_t alpha;    // and its opacity
+            bool gamesName;    // around a name the game draws, which the hook moves: none of its quads are
         };
         std::vector<Stacked> stacked{};
         // Cursors are drawn after every nameplate, so another name never covers one.
@@ -425,7 +452,9 @@ namespace headsup
         const PlateScene& scene      = f.scene;
 
         const bool self                = info.index == f.selfIndex;
-        std::optional<DrawnName> drawn = scene.nameOf(info.index, info.index == targets.subTarget);
+        // The game's own name is left at the size the game gives it, a pick's candidate included.
+        const bool gamesNames          = settings.forceVanillaText;
+        std::optional<DrawnName> drawn = scene.nameOf(info.index, info.index == targets.subTarget && !gamesNames);
         if (self && drawn && scene.camera != nullptr)
             if (const std::optional<NameMemory> seen = RememberName(*drawn, *scene.camera, info.feet)) m_OwnName = seen;
         // Your timers alone, where your name would be, while the game draws none for you.
@@ -435,8 +464,8 @@ namespace headsup
         if (!drawn) return true;
         const DrawnName& gameName = *drawn;
         // Checked where our name goes: a seated player's head can be in view with the game's name above the screen.
-        ScreenBox anchor = PlaceName(gameName.box, scene.camera, info.feet, info.pose);
-        if (!NameOnScreen(anchor, scene.width, scene.height)) return true;
+        const ScreenBox placed = PlaceName(gameName.box, scene.camera, info.feet, info.pose);
+        if (!NameOnScreen(placed, scene.width, scene.height)) return true;
         // The game drawing the name this frame is all a plate's lines wait for.
         ComposedPlate composed = timersOnly ? ComposedPlate{} : ComposePlate(info, f.tracker.Player(), settings, gameName.color);
         if (m_Icons.Failed()) DropIcons(composed);
@@ -444,6 +473,16 @@ namespace headsup
             return std::ranges::any_of(line.items, [](const PlateItem& item) { return item.kind == ItemKind::Bar; });
         };
         if (std::ranges::any_of(composed.lines, hasBar) && !SolidReady()) DropBars(composed);
+        // A plate around a name the game draws has the hook move that name: no Vanilla row's, nor your timers alone.
+        const bool movesName = gamesNames && !composed.lines.empty();
+        // Such a name is where the hook had the game draw it, a frame behind where its plate now belongs.
+        ScreenBox anchor = placed;
+        if (movesName)
+        {
+            anchor = gameName.box;
+            anchor.minY += gameName.moved;
+            anchor.maxY += gameName.moved;
+        }
         const TargetState target = TargetStateOf(info.index, targets);
         const bool showCursor    = !timersOnly && CursorShown(info.index, settings, f.tracker.Player(), targets);
         const TargetState under  = showCursor ? TargetUnderPick(info.index, targets) : TargetState::None;
@@ -469,8 +508,11 @@ namespace headsup
         p.scale                 = EaseScale(p.scale, sized, f.now - p.scaleTime);
         p.grown                 = EaseScale(p.grown, grown, f.now - p.scaleTime);
         p.scaleTime             = f.now;
-        const bool scales       = settings.scaleWithDistance;
-        const float scale       = (scales ? p.scale : 1.0f) * p.grown;
+        const bool scales       = settings.scaleWithDistance || gamesNames;
+        // Around the game's own name a plate is as big as the game draws that name, growth and all, at once. The
+        // cursor keeps its own size.
+        const float scale       = gamesNames ? VanillaScale(gameName.box.Height(), static_cast<float>(settings.baseSize))
+                                             : (scales ? p.scale : 1.0f) * p.grown;
         const float timerShown  = f.timerLook.textSize * scale * f.toY;
         const float cursorScale = settings.scaleCursor ? p.scale * p.grown : 1.0f;
         const float cursorShown = static_cast<float>(settings.cursorHeight) * cursorScale * f.toY;
@@ -484,6 +526,13 @@ namespace headsup
         const OrnamentSettings& ornament = settings.Kind(PlateKindOf(info.state)).ornament;
         const float ornamentShown        = static_cast<float>(ornament.height) * scale * f.toY;
 
+        // With the game drawing the names, the other lines' text is the game's own letters, as long as its font was read.
+        const GameFontFace* letters = gamesNames ? m_Gdi.GameFont() : nullptr;
+        // A name unit of a line: the name's own, by the line's height against the name's.
+        auto unitsOf = [&](const ComposedLine& line) {
+            const float share = gameName.box.Height() > 0.0f ? textShown(line) / f.toY / gameName.box.Height() : 0.0f;
+            return ScreenPoint{gameName.unitX * share, gameName.unitY * share};
+        };
         bool lineUsed[kPlateLines] = {};
         m_LeftOut.clear();
         // Each design line's text textures, its rows' one after another. False once GDI or Direct3D refused one.
@@ -507,7 +556,9 @@ namespace headsup
                     if (item.kind != ItemKind::Text) continue;
                     if (texts == lt.texts.size()) lt.texts.emplace_back();
                     PlateTexture& text = lt.texts[texts++];
-                    if (!Prepare(text, item.text.c_str(), look, lt.raster)) return false;
+                    if (!(letters != nullptr ? PrepareVanilla(text, item.text.c_str(), *letters)
+                                             : Prepare(text, item.text.c_str(), look, lt.raster)))
+                        return false;
                     m_LeftOut.push_back(text.unfit);
                 }
             }
@@ -548,7 +599,16 @@ namespace headsup
                 for (size_t j = 0; j < line.items.size(); ++j)
                 {
                     const PlateItem& item = line.items[j];
-                    if (item.kind == ItemKind::Text) m_TextSizes.push_back(f.BoxOf(nextText(lt, text), textShown(line)));
+                    if (item.kind == ItemKind::Text)
+                    {
+                        const PlateTexture& t = nextText(lt, text);
+                        const ScreenPoint unit = unitsOf(line);
+                        m_TextSizes.push_back(letters != nullptr ? ItemSize{t.advance * unit.x, kLetterUnits * unit.y, 0.0f,
+                                                                       kLetterUnits * unit.y}
+                                                                 : f.BoxOf(t, textShown(line)));
+                    }
+                    if (item.kind == ItemKind::GameName)
+                        m_TextSizes.push_back(ItemSize{gameName.width, gameName.box.Height(), 0.0f, gameName.box.Height()});
                     if (std::ranges::any_of(item.icons, HasBadge))
                     {
                         p.badgeRaster = raster(badgeShown(ShapeOfRun(line, j, scale)), p.badgeRaster);
@@ -558,6 +618,8 @@ namespace headsup
                         m_IconBadges.push_back(PrepareBadge(draw, f.badgeLine, p.badgeRaster));
                 }
                 MeasureLine(line, m_TextSizes, scale, m_Inputs[i]);
+                // Without the name's width there are no edges to align a line against.
+                if (gamesNames && gameName.width <= 0.0f) m_Inputs[i].align = Align::Center;
                 if (static_cast<int>(i) != ornamentAt.line) continue;
                 lt.ornamentRaster = raster(ornamentShown, lt.ornamentRaster);
                 const int width   = WholePixels(static_cast<float>(lt.ornamentRaster) * static_cast<float>(ornament.width) /
@@ -606,12 +668,14 @@ namespace headsup
         float timerHeight        = 0.0f;
         for (int i = 0; i < timersReady; ++i)
             timerHeight = std::max(timerHeight, f.BoxOf(p.timers[i], timerShown).height);
-        if (lineCount > 0)
+        const float raise = lineCount > 0 ? static_cast<float>(settings.nameRaise) * scale : 0.0f;
+        if (!movesName)
         {
-            const float raise = static_cast<float>(settings.nameRaise) * scale;
             anchor.minY -= raise;
             anchor.maxY -= raise;
         }
+        // Where the plate belongs this frame without its rise, under where its lines are drawn.
+        const float settle = movesName ? placed.minY - gameName.box.minY - raise - gameName.moved : 0.0f;
         const PlateLayout layout = LayoutPlate(anchor, std::span<const LineInput>(m_Inputs.data(), lineCount),
             cursorBox.width, cursorBox.height, p.cursor.tip, timersReady, timerHeight,
             static_cast<float>(settings.cursorRaise) * cursorScale);
@@ -619,6 +683,20 @@ namespace headsup
         const size_t firstQuad = m_Quads.size(), firstCursor = f.cursorQuads.size();
         auto addText = [&](const PlateTexture& t, float x, float y, float shown) {
             f.AddSquare(m_Quads, t, x, y, FitOf(shown, t.raster), depth, rank, alpha);
+        };
+        // One quad a letter, where and how the name routine would draw it: no whole pixels.
+        auto addLetters = [&](const PlateTexture& t, float x, float y, const ComposedLine& line) {
+            const ScreenPoint unit = unitsOf(line);
+            const uint32_t tint    = DiffuseFor(line.look.color, kNameModulate, alpha);
+            for (const StripGlyph& g : t.glyphs)
+            {
+                GpuQuad quad{t.texture, (x + g.left * unit.x) * f.toX, (y + g.top * unit.y) * f.toY, (g.right - g.left) * unit.x * f.toX,
+                    (g.bottom - g.top) * unit.y * f.toY, static_cast<float>(g.u) / t.width * t.u,
+                    static_cast<float>(g.u + g.width) / t.width * t.u, static_cast<float>(g.v + g.height) / t.height * t.v, depth, tint};
+                quad.vanilla = true;
+                quad.v0      = static_cast<float>(g.v) / t.height * t.v;
+                m_Quads.push_back(Quad{quad, rank});
+            }
         };
         // The lowest line first: each line and ornament above lies over the glow of the name under it.
         for (size_t i = lineCount; i-- > 0;)
@@ -629,7 +707,13 @@ namespace headsup
             size_t text              = m_TextStart[i];
             for (size_t j = 0; j < line.items.size(); ++j)
                 if (line.items[j].kind == ItemKind::Text)
-                    addText(nextText(lt, text), place.items[j].x, place.items[j].y, textShown(line));
+                {
+                    const PlateTexture& t = nextText(lt, text);
+                    if (letters != nullptr)
+                        addLetters(t, place.items[j].x, place.items[j].y, line);
+                    else
+                        addText(t, place.items[j].x, place.items[j].y, textShown(line));
+                }
             if (place.ornamentHeight > 0.0f) addText(lt.ornament, place.ornament.x, place.ornament.y, ornamentShown);
         }
         if (f.shownCount == m_Shown.size()) m_Shown.emplace_back();
@@ -653,12 +737,13 @@ namespace headsup
             {
                 const PlateItem& item = line.items[j];
                 const ScreenPoint at  = place.items[j];
-                if (item.name && !named)
+                const bool gamesName = item.kind == ItemKind::GameName;
+                if ((item.name || gamesName) && !named)
                 {
                     named            = true;
                     shown.nameX      = at.x;
                     shown.nameY      = at.y;
-                    shown.nameHeight = static_cast<int>(std::lround(textShown(line) / f.toY));
+                    shown.nameHeight = static_cast<int>(std::lround(gamesName ? gameName.box.Height() : textShown(line) / f.toY));
                     shown.nameColor  = line.look.color;
                 }
                 if (item.kind == ItemKind::Bar)
@@ -741,13 +826,19 @@ namespace headsup
             addText(t, layout.centerX - f.BoxOf(t, timerShown).width / 2.0f,
                 layout.timersY + static_cast<float>(i) * layout.timerStep, timerShown);
         }
-        // Only a name HeadsUp draws can move: the game's own stays where the game puts it.
+        // Only a name HeadsUp draws can move, or one the game draws under Force Vanilla Text, which the hook moves a
+        // frame later: its lines stay with it, so its box is stacked from where it belongs and nothing of it is shifted.
         if (settings.stackNames && lineCount > 0)
-            f.stacked.push_back(PlateFrame::Stacked{&p, BoxOf(layout), rank, depth, info.index, firstQuad,
-                m_Quads.size(), firstCursor, f.cursorQuads.size(), f.shownCount - 1, layout.centerX,
-                composed.lines.back().look.color, alpha});
+        {
+            PlateBox box = BoxOf(layout);
+            box.top += settle;
+            box.bottom += settle;
+            f.stacked.push_back(PlateFrame::Stacked{&p, box, rank, depth, info.index, firstQuad, m_Quads.size(), firstCursor,
+                f.cursorQuads.size(), f.shownCount - 1, layout.centerX, composed.lines.back().look.color, alpha, movesName});
+        }
         else
             p.rise = 0.0f;
+        p.move = movesName ? NameMove(placed.minY - gameName.box.minY, raise) : 0.0f;
         return true;
     }
 
@@ -780,7 +871,8 @@ namespace headsup
             Plate& p                     = *s.plate;
             p.rise                       = EaseRise(p.rise, rises[i], f.now - p.riseTime);
             p.riseTime                   = f.now;
-            const float up               = std::round(p.rise * f.toY);
+            const float up               = s.gamesName ? 0.0f : std::round(p.rise * f.toY);
+            if (s.gamesName) p.move -= p.rise;
             for (size_t q = s.quads; q < s.quadsEnd; ++q)
                 m_Quads[q].gpu.y -= up;
             // A cursor kept on screen must not rise back over the top edge with its plate.
@@ -797,6 +889,7 @@ namespace headsup
                 line && f.settings.stackLine && m_Solid != nullptr)
                 f.AddQuad(m_Quads, m_Solid, line->left, line->top, std::max(1.0f, std::round((line->right - line->left) * f.toX)),
                     (line->bottom - line->top) * f.toY, m_SolidU, m_SolidV, s.depth, s.color, s.rank, s.alpha);
+            if (s.gamesName) continue;
             Shown& shown = m_Shown[s.shown];
             if (shown.nameHeight > 0) shown.nameY -= p.rise;
             for (ShownLine& line : shown.lines)
@@ -874,6 +967,15 @@ namespace headsup
         m_Shown.clear();
         m_CursorNames.clear();
         m_PlateCursors = 0;
+        // No plate is drawn, so no name the game draws is moved for one.
+        for (auto& [index, plate] : m_Plates)
+            plate.move = 0.0f;
+    }
+
+    float NameplateRenderer::NameMoveOf(uint16_t index) const
+    {
+        const auto plate = m_Plates.find(index);
+        return plate != m_Plates.end() && plate->second.frame == m_Frame ? plate->second.move : 0.0f;
     }
 
     void NameplateRenderer::ReleasePlates()
@@ -895,8 +997,12 @@ namespace headsup
     {
         if (m_Quads.empty() || m_Device == nullptr) return;
         SetQuadStates(m_Device, depthTest);
+        bool vanilla = false;
         for (const Quad& q : m_Quads)
+        {
+            if (std::exchange(vanilla, q.gpu.vanilla) != q.gpu.vanilla) SetQuadStage(m_Device, q.gpu.vanilla);
             DrawQuad(m_Device, q.gpu, depthTest);
+        }
         m_Device->SetTexture(0, nullptr); // the plates' textures may be released before the game binds its own
     }
 

@@ -165,6 +165,24 @@ TEST(a_seated_players_name_is_placed_on_screen_when_the_games_is_above_it)
     CHECK(Near(placed.maxY, PosedNameRow(camera, feet, letters.maxY, Pose::Chair)));
 }
 
+// "Force Vanilla Text": the game draws the name, so HeadsUp has the game draw it where its own would be.
+TEST(the_games_own_name_is_moved_to_the_seated_head_and_raised_like_headsups)
+{
+    // Shio in a chair again: the game asks for the name above the screen, and their head is in view.
+    const Camera camera     = TownCamera();
+    const WorldPoint feet   = FromEntityPosition(61.957f, -97.996f, -0.917f);
+    const ScreenBox letters = test::Box(1945.6f, -102.1f, 2221.6f, -51.4f);
+    const ScreenBox placed  = PlaceName(letters, &camera, feet, Pose::Chair);
+    const float drop        = placed.minY - letters.minY;
+    CHECK(drop > 51.4f); // down onto the screen
+    // With no offset and nothing to rise over, the name lands where PlaceName puts HeadsUp's.
+    CHECK(Near(letters.maxY + NameMove(drop, 0.0f), PosedNameRow(camera, feet, letters.maxY, Pose::Chair)));
+    // A Vertical Offset of 12 lifts it from there.
+    CHECK(Near(letters.minY + NameMove(drop, 12.0f), placed.minY - 12.0f));
+    // A standing player's name only lifts.
+    CHECK(Near(NameMove(0.0f, 12.0f), -12.0f));
+}
+
 TEST(a_name_that_cannot_be_projected_stays_put)
 {
     // Behind the camera.

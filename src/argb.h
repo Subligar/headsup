@@ -51,6 +51,15 @@ namespace headsup
         return Opaque(channel(kRedShift), channel(kGreenShift), channel(kBlueShift));
     }
 
+    // The vertex color that shows as this one through a modulate stage that multiplies by modulateScale, with the
+    // alpha given.
+    constexpr uint32_t DiffuseFor(uint32_t shown, uint32_t modulateScale, uint32_t alpha)
+    {
+        auto channel = [&](int shift) { return (Channel(shown, shift) + modulateScale / 2) / modulateScale; };
+        return alpha << kAlphaShift | channel(kRedShift) << kRedShift | channel(kGreenShift) << kGreenShift |
+               channel(kBlueShift) << kBlueShift;
+    }
+
     // A vertex color as drawn with a modulate texture stage that multiplies by modulateScale, made opaque.
     constexpr uint32_t ShownColor(uint32_t diffuse, uint32_t modulateScale)
     {
