@@ -63,10 +63,10 @@ namespace headsup
     constexpr int kClaimStateCount = 4;
     enum class TargetState : uint8_t { None, Targeted, Locked, SubTarget, OutOfRange };
     constexpr int kTargetStateCount = 5;
-    enum class TargetType : uint8_t { Mob, Player, Friend, PartyMember, LinkshellMember, Npc, Pet }; // the menu's order
-    constexpr int kTargetTypeCount = 7;
-    enum class PlayerRow : uint8_t { Player, PartyMember, Friend, LinkshellMember };
-    constexpr int kPlayerRowCount = 4;
+    enum class TargetType : uint8_t { Mob, Player, Friend, PartyMember, Npc, Pet }; // the menu's order
+    constexpr int kTargetTypeCount = 6;
+    enum class PlayerRow : uint8_t { Player, PartyMember, Friend };
+    constexpr int kPlayerRowCount = 3;
     enum class PetRow : uint8_t { Yours, Party, Friend, Others }; // by its owner
     constexpr int kPetRowCount = 4;
     constexpr int kMaxRows        = kCategoryCount; // the mob rows are Category
@@ -82,9 +82,10 @@ namespace headsup
     };
     Palette DefaultPalette();
 
+    // A line's saved When is a mask of these places: Unused holds one so the conditions after it keep their bits.
     enum class ShowCondition : uint8_t
     {
-        Targeted, Unclaimed, YourClaim, OthersClaim, Engaged, TooWeak, Aggressive, Passive, PartyMember, Friend, LinkshellMember,
+        Targeted, Unclaimed, YourClaim, OthersClaim, Engaged, TooWeak, Aggressive, Passive, PartyMember, Friend, Unused,
         OwnerIsYou, Generally
     };
     constexpr int kShowConditionCount = static_cast<int>(ShowCondition::Generally) + 1;

@@ -841,7 +841,6 @@
                 {"key": "player", "name": "Player"},
                 {"key": "friend", "name": "Friend"},
                 {"key": "party-member", "name": "Party Member"},
-                {"key": "linkshell-member", "name": "Linkshell Member", "tip": "A member of the same linkshell as you."},
                 {"key": "mob", "name": "Mob"},
                 {"key": "npc-or-object", "name": "NPC/Object"},
                 {"key": "pet", "name": "Pet"}
@@ -1051,7 +1050,6 @@
               {"key": "players", "name": "Players", "tip": "All players with no relation to you.", "kinds": ["players"]},
               {"key": "party-members", "name": "Party Members", "tip": "Players that are part of your current party.", "kinds": ["players"]},
               {"key": "friends", "name": "Friends", "tip": "Players that are on your friends list (and not in your party).", "kinds": ["players"]},
-              {"key": "linkshell-members", "name": "Linkshell Members", "tip": "Players that are in the same linkshell as you (and are not your friend or in your party). NOTE: A player's linkshell is only known once you /check them.", "kinds": ["players"]},
               {"key": "self", "name": "Self", "tip": "Settings for your own character's nameplate and outline.", "kinds": ["self"]},
               {"key": "npcs", "name": "NPCs", "kinds": ["npcs"]},
               {"key": "your-pets", "name": "Your Pets", "tip": "Apply to only your own pet.", "kinds": ["pets"]},
@@ -1373,7 +1371,7 @@
         {"name": "Passive", "tip": "Visible when the mob is passive (and thus would not attack you)."},
         {"name": "Party Member", "tip": "Visible when the entity is a party member."},
         {"name": "Friend", "tip": "Visible when the entity is a friend."},
-        {"name": "Linkshell Member", "tip": "Visible when the entity is a member of your linkshell."},
+        {"name": "Unused"},
         {"name": "You Are Owner", "tip": "Visible even if the owner of the pet is you."},
         {"name": "Generally", "tip": "Visible generally, when other conditions below do not apply."}
       ]

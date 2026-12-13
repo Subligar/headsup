@@ -60,7 +60,6 @@ namespace headsup
         status.mentor        = true;
         status.seekingParty  = true;
         her.status           = status;
-        her.linkshell        = true;
         her.hpPercent        = kAdventurerHp;
         scene.actors.push_back(her);
         return scene;
