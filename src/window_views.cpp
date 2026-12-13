@@ -101,6 +101,12 @@ namespace headsup
         return std::ranges::find(open, kMapWindow) != open.end();
     }
 
+    bool ChatExpanded(const std::vector<std::string>& open)
+    {
+        constexpr std::string_view kExpandedLogWindow = "fulllog";
+        return std::ranges::find(open, kExpandedLogWindow) != open.end();
+    }
+
     std::optional<std::array<int16_t, 4>> PlaceKept(const ButtonSpot& button, int windowLeft, int windowTop)
     {
         constexpr int kCursorNudge = 1; // the game draws the button under the cursor a pixel to the left
