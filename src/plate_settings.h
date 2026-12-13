@@ -123,6 +123,7 @@ namespace headsup
     constexpr int kMinOrnamentThickness = 3, kMaxOrnamentThickness = 24; // pixels
     constexpr int kMinPlateBarWidth = 20, kMaxPlateBarWidth = 300, kDefaultPlateBarWidth = 80; // pixels
     constexpr int kMinPlateBarHeight = 2, kMaxPlateBarHeight = 24, kDefaultPlateBarHeight = 6; // pixels
+    constexpr int kMinPlateBarPadding = -10, kMaxPlateBarPadding = 30; // pixels
     constexpr uint32_t kPlateBarHp   = 0x4CC85A;   // a new install's HP bar, green
     constexpr uint32_t kPlateBarMp   = 0x4A8CFF;   // and MP bar, blue
     constexpr uint32_t kPlateBarBack = 0xFF1C1C1C; // the part of a bar its pool has lost
@@ -202,6 +203,10 @@ namespace headsup
         ColorPick color{ColorSource::Aggression};
         bool operator==(const OrnamentSettings&) const = default;
     };
+    // Where a kind's bars are drawn: where their tags stand, under the plate's last line, or where its ornament
+    // would be, in its place.
+    enum class PlateBarPlace : uint8_t { Line, Bottom, Ornament };
+    constexpr int kPlateBarPlaceCount = 3;
     // A kind's HP and MP bars, one size for both.
     struct PlateBarSettings
     {
@@ -209,6 +214,8 @@ namespace headsup
         int height = kDefaultPlateBarHeight;
         ColorPick hpColor{ColorSource::Custom, ColorFromRgb(kPlateBarHp)};
         Color mpColor = ColorFromRgb(kPlateBarMp);
+        PlateBarPlace place = PlateBarPlace::Line;
+        int padding = 0; // pixels of extra space between bars out of their line and the lines beside them
         bool operator==(const PlateBarSettings&) const = default;
     };
     struct RowSettings

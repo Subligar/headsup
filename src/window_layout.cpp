@@ -49,6 +49,7 @@ namespace headsup
     static_assert(ListCount(WindowList::ColorSource) == kColorSourceCount, "settings_window.json: color-source");
     static_assert(ListCount(WindowList::ShowCondition) == kShowConditionCount, "settings_window.json: show-condition");
     static_assert(ListCount(WindowList::OrnamentPlace) == kOrnamentPlaceCount, "settings_window.json: ornament-place");
+    static_assert(ListCount(WindowList::PlateBarPlace) == kPlateBarPlaceCount, "settings_window.json: plate-bar-place");
     static_assert(ListCount(WindowList::Align) == kAlignCount, "settings_window.json: align");
     static_assert(ListCount(WindowList::FontStyle) == kFontStyleCount, "settings_window.json: font-style");
     static_assert(ListCount(WindowList::Smoothness) == kSmoothnessLevelCount, "settings_window.json: smoothness");

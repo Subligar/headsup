@@ -66,6 +66,7 @@ namespace headsup
         LineLook look;
         int row      = 0;    // of its design line's rows that show, which a break in its text starts
         bool lastRow = true;
+        bool bar     = false; // a bar out of its line, row of those together, with the source and look of a line beside it
     };
     // ornament: where the kind's ornament goes, while the plate's lines allow it.
     struct ComposedPlate

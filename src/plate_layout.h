@@ -36,6 +36,7 @@ namespace headsup
                                      // a line of bars alone as its bars
         float padBelow = 0.0f, padAbove = 0.0f;
         float offset   = 0.0f; // right of where its alignment puts it
+        bool bar       = false; // a bar out of its line
         int firstText = -1, lastText = -1; // its first and last text item; icons outside them hang past the text
         float ornamentWidth  = 0.0f;
         float ornamentHeight = 0.0f;
@@ -59,8 +60,8 @@ namespace headsup
     };
 
     // Lines top to bottom: the last sits on the game's name and the rest stack above it, each a gap over the one under
-    // it, with or without icons. An ornament, your timers and the cursor sink kNameOverlap into the text of the line
-    // under them.
+    // it, with or without icons. Bars out of their lines after it hang under it, a gap apart. An ornament, your timers
+    // and the cursor sink kNameOverlap into the text of the line under them.
     PlateLayout LayoutPlate(const ScreenBox& anchor, std::span<const LineInput> lines, float cursorWidth,
         float cursorHeight, float cursorTip, int timerCount, float timerHeight, float cursorRaise = 0.0f);
     PlateBox BoxOf(const PlateLayout& layout);

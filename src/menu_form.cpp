@@ -2008,6 +2008,13 @@ namespace headsup
                 form.Fade(off);
                 switch (static_cast<PlateBarsRow>(row.row))
                 {
+                case PlateBarsRow::BarPosition:
+                    OptionsDropdown(form, label, bars.place, c.layout.OptionsOf(WindowList::PlateBarPlace), tip);
+                    break;
+                case PlateBarsRow::BarPadding:
+                    form.Fade(off || bars.place == PlateBarPlace::Line);
+                    form.SliderInt(label.c_str(), bars.padding, kMinPlateBarPadding, kMaxPlateBarPadding, Pixels, tip);
+                    break;
                 case PlateBarsRow::BarWidth:
                     form.SliderInt(label.c_str(), bars.width, kMinPlateBarWidth, kMaxPlateBarWidth, Pixels, tip);
                     break;

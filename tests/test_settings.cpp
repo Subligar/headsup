@@ -3911,12 +3911,21 @@ TEST(each_kinds_bars_load_from_their_keys_and_clamp_to_their_ranges)
     store.values["selfBarsHeight"]         = "50";
     store.values["petsBarsWidth"]          = "999";
     store.values["petsBarsHeight"]         = "1";
+    store.values["mobsBarsPosition"]       = "ornament";
+    store.values["mobsBarsPadding"]        = "7";
+    store.values["playersBarsPosition"]    = "sideways";
+    store.values["playersBarsPadding"]     = "-99";
+    store.values["selfBarsPosition"]       = "bottom";
+    store.values["selfBarsPadding"]        = "99";
     const Settings s = LoadSettings(store);
     const PlateBarSettings& mobs = s.Kind(PlateKind::Mobs).bars;
     CHECK(mobs.width == 120 && mobs.height == 9 && mobs.hpColor.source == ColorSource::Claim);
     CHECK((s.Kind(PlateKind::Players).bars.mpColor == Color{{0.25f, 0.5f, 0.75f}}));
     CHECK(s.Kind(PlateKind::Self).bars.width == kMinPlateBarWidth && s.Kind(PlateKind::Self).bars.height == kMaxPlateBarHeight);
     CHECK(s.Kind(PlateKind::Pets).bars.width == kMaxPlateBarWidth && s.Kind(PlateKind::Pets).bars.height == kMinPlateBarHeight);
+    CHECK(mobs.place == PlateBarPlace::Ornament && mobs.padding == 7);
+    CHECK(s.Kind(PlateKind::Players).bars.place == PlateBarPlace::Line && s.Kind(PlateKind::Players).bars.padding == kMinPlateBarPadding);
+    CHECK(s.Kind(PlateKind::Self).bars.place == PlateBarPlace::Bottom && s.Kind(PlateKind::Self).bars.padding == kMaxPlateBarPadding);
     // A kind without keys keeps a new install's bars.
     CHECK(s.Kind(PlateKind::Players).bars.width == Settings{}.Kind(PlateKind::Players).bars.width);
 }
@@ -3925,13 +3934,16 @@ TEST(each_kinds_bars_save_under_their_keys_and_npcs_have_none)
 {
     Settings s;
     s.Kind(PlateKind::Mobs).bars    = PlateBarSettings{150, 10, ColorPick{ColorSource::Aggression}, Color{{0.1f, 0.2f, 0.3f}}};
-    s.Kind(PlateKind::Self).bars    = PlateBarSettings{40, 3, ColorPick{ColorSource::Custom, {{0.9f, 0.8f, 0.7f}}}, Color{{0.4f, 0.5f, 0.6f}}};
+    s.Kind(PlateKind::Self).bars    = PlateBarSettings{40, 3, ColorPick{ColorSource::Custom, {{0.9f, 0.8f, 0.7f}}}, Color{{0.4f, 0.5f, 0.6f}},
+        PlateBarPlace::Bottom, -3};
     MapStore store;
     SaveSettings(s, store);
     CHECK_EQ(store.values.at("mobsBarsWidth"), "150.0000");
     CHECK_EQ(store.values.at("mobsBarsHeight"), "10.0000");
     CHECK_EQ(store.values.at("mobsBarsHpColorSource"), "aggression");
     CHECK_EQ(store.values.at("selfBarsMpColorG"), "0.5000");
+    CHECK_EQ(store.values.at("selfBarsPosition"), "bottom");
+    CHECK_EQ(store.values.at("selfBarsPadding"), "-3.0000");
     CHECK(store.values.contains("playersBarsMpColorR") && store.values.contains("petsBarsHpColorSource"));
     CHECK(!store.values.contains("mobsBarsMpColorR") && !store.values.contains("petsBarsMpColorR"));
     CHECK(std::ranges::none_of(store.values, [](const auto& kv) { return kv.first.starts_with("npcsBars"); }));

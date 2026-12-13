@@ -1116,12 +1116,14 @@
       {
         "key": "plate-bars",
         "name": "HP & MP Bars",
-        "description": "The size and colors of the bars the HP Bar and MP Bar tags draw on this nameplate. Bars grow and shrink with the nameplate, as icons do.",
+        "description": "The place, size and colors of the bars the HP Bar and MP Bar tags draw on this nameplate. Bars grow and shrink with the nameplate, as icons do.",
         "kinds": ["mobs", "players", "self", "pets"],
         "settings": [
           {
             "key": "plate-bars",
             "rows": [
+              {"key": "bar-position", "name": "Position", "tip": "Where the bars are drawn. With Under Bottom Line and Replace Ornament, put their tags in any line: the bars show whenever that line does, and take no room in it. Default: In Line."},
+              {"key": "bar-padding", "name": "Padding", "tip": "Extra space between the bars and the lines next to them. Below 0 brings them closer. In Line uses the line's own Padding instead. Default: 0 px."},
               {"key": "bar-width", "name": "Bar Width", "tip": "How wide each bar is. Default: 80 px."},
               {"key": "bar-height", "name": "Bar Height", "tip": "How tall each bar is. Default: 6 px."},
               {"key": "hp-color", "name": "HP Color", "tip": "The color of the HP bar. It can be your own, or follow the entity's state. Default: green."},
@@ -1382,6 +1384,14 @@
         {"name": "Above Middle Line", "tip": "Shown between the middle line and the top line."},
         {"name": "Below Middle Line", "tip": "Shown between the middle line and the bottom line."},
         {"name": "Bottom", "tip": "Shown at the very bottom, beneath the nameplate."}
+      ]
+    },
+    {
+      "key": "plate-bar-place",
+      "options": [
+        {"name": "In Line", "tip": "Each bar is drawn where you put its tag."},
+        {"name": "Under Bottom Line", "tip": "The bars are drawn under the nameplate's bottom line, one under the other. Your lines stay where they are."},
+        {"name": "Replace Ornament", "tip": "The bars are drawn where the ornament is set to go, in its place. The ornament still shows on a nameplate with no bar. While the ornament is off, the bars go under the bottom line."}
       ]
     },
     {

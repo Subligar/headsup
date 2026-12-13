@@ -156,7 +156,7 @@ PIECES = Pieces(
         'unused-tags': Setting(entity=True, unnamed=True),
         'plate-status-background': Setting(entity=True), 'status-party-only': Setting(entity=True, kinds=('players',)),
         'shown-statuses': Setting(entity=True, unnamed=True, words={'buffs': True, 'debuffs': True}),
-        'plate-bars': Setting(entity=True, unnamed=True, rows={**rows('bar-width', 'bar-height', 'hp-color'),
+        'plate-bars': Setting(entity=True, unnamed=True, rows={**rows('bar-position', 'bar-padding', 'bar-width', 'bar-height', 'hp-color'),
                                                                'mp-color': ('players', 'self')}),
         'line-styles': Setting(entity=True, unnamed=True, rows=rows(
             'sync-line-style', 'line-visibility', 'alignment', 'font', 'font-style', 'text-size', 'icon-size', 'padding',
@@ -234,7 +234,7 @@ PIECES = Pieces(
     },
     lists={
         'plate-mode': List(4), 'popup-columns': List(3), 'popup-kinds': List(10), 'popup-targets': List(4), 'outline-mode': List(4, extra={3: 'tipOnClaimRows'}), 'color-source': List(8),
-        'show-condition': List(13), 'ornament-place': List(5), 'align': List(3), 'font-style': List(3),
+        'show-condition': List(13), 'ornament-place': List(5), 'plate-bar-place': List(3), 'align': List(3), 'font-style': List(3),
         'smoothness': List(4), 'bar-theme': List(6), 'bar-sections': List(3),
         'bar-widgets': List(18), 'plate-lines': List(3), 'job-text': List(3), 'exp-bar-text': List(5), 'target-shows': List(5), 'widget-parts': List(72), 'popup-cards': List(50), 'custom-icons': List(3), 'icon-sides': List(3), 'edit-side': List(2), 'own-background': List(3), 'widget-aligns': List(4), 'status-display': List(3), 'timer-format': List(3), 'blue-learned': List(2), 'detection-icons': List(8), 'tags': List(40),
         'setup-theme': List(5), 'setup-mob-plates': List(4), 'setup-mob-design': List(3), 'setup-outlines': List(4),

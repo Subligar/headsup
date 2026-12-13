@@ -348,6 +348,44 @@ namespace headsup
         }
     }
 
+    namespace
+    {
+        // Gives bars out of their lines a line each: where the ornament is set to go when they take its place, whether or
+        // not it would show there (a bar can leave one of its two lines empty), and else under the plate's last line.
+        void PlaceBars(ComposedPlate& plate, const std::vector<PlateItem>& bars, const PlateBarSettings& settings, const LineLook& bottomLook)
+        {
+            auto at = plate.lines.end();
+            if (settings.place == PlateBarPlace::Ornament)
+            {
+                const auto from = [&](int source) { return std::ranges::lower_bound(plate.lines, source, {}, &ComposedLine::source); };
+                if (plate.ornament == OrnamentPlace::Top) at = plate.lines.begin();
+                if (plate.ornament == OrnamentPlace::AboveMiddle) at = from(kMiddleLine);
+                if (plate.ornament == OrnamentPlace::BelowMiddle) at = from(kBottomLine);
+                plate.ornament = OrnamentPlace::Disabled;
+            }
+            ComposedLine line{kBottomLine, {}, bottomLook};
+            if (!plate.lines.empty())
+            {
+                const ComposedLine& beside = at == plate.lines.end() ? plate.lines.back() : *at;
+                line.source                = beside.source;
+                line.look                  = beside.look;
+            }
+            line.look.barWidth  = static_cast<float>(settings.width);
+            line.look.barHeight = static_cast<float>(settings.height);
+            line.look.padding   = static_cast<float>(settings.padding);
+            line.look.align     = Align::Center;
+            line.look.offset    = 0.0f;
+            line.bar            = true;
+            for (size_t i = 0; i < bars.size(); ++i)
+            {
+                line.items   = {bars[i]};
+                line.row     = static_cast<int>(i);
+                line.lastRow = i + 1 == bars.size();
+                at           = std::next(plate.lines.insert(at, line));
+            }
+        }
+    }
+
     HookAction HookActionFor(const ActorInfo& info, const Settings& s, const PlayerState& player, bool screenshot, bool namesFailed)
     {
         if (screenshot) return HookAction::Hide;
@@ -385,6 +423,7 @@ namespace headsup
         int statusIcons                 = 0; // the plate's so far, of those its kind limits
         const std::optional<Tag> forced = ForcedTag(info);
         bool forcedDrawn                = false;
+        std::vector<PlateItem> bars; // those out of their lines, in the order of their tags
         plate.lines.reserve(kPlateLines);
         for (int i = 0; i < kPlateLines; ++i)
         {
@@ -425,7 +464,15 @@ namespace headsup
                     {
                         const std::optional<float> fill = BarFill(tag, info);
                         drawn = fill.has_value();
-                        if (drawn) builder.Bar(*fill, tag == Tag::HpBar ? hpColor : ToArgb(kind.bars.mpColor));
+                        if (!drawn) continue;
+                        const uint32_t color = tag == Tag::HpBar ? hpColor : ToArgb(kind.bars.mpColor);
+                        if (kind.bars.place == PlateBarPlace::Line)
+                        {
+                            builder.Bar(*fill, color);
+                            continue;
+                        }
+                        bars.push_back(PlateItem{.kind = ItemKind::Bar, .fill = *fill, .barColor = color});
+                        builder.Empty();
                         continue;
                     }
                     if (EntryOf(tag).text)
@@ -453,6 +500,7 @@ namespace headsup
         if (forced && !forcedDrawn) PutForcedIcon(plate, *forced, LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb));
         plate.ornament      = kind.ornament.place;
         plate.ornamentColor = ResolveColor(kind.ornament.color, st, s.palette, gameArgb);
+        if (!bars.empty()) PlaceBars(plate, bars, kind.bars, LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb));
         return plate;
     }
 

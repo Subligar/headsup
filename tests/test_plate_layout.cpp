@@ -820,3 +820,65 @@ TEST(a_bar_beside_text_centers_on_its_capitals_and_stands_a_space_and_a_gap_off_
     // The text, the gap at its edge (a quarter of its 22.5 px), the space (0.3 of 22.5), an item's 2 px and the bar.
     CHECK(Near(place.width, 60.0f + 0.25f * 22.5f + 0.3f * 22.5f + 2.0f + 120.0f));
 }
+
+namespace
+{
+    // Bars out of their lines, one a line as the composed plate has them, 10 px of padding from the lines beside them.
+    std::vector<LineInput> OwnBars(int count, float scale)
+    {
+        std::vector<LineInput> lines(static_cast<size_t>(count));
+        for (int i = 0; i < count; ++i)
+        {
+            ComposedLine line = BarLine({BarItem()});
+            line.look.padding = 10.0f;
+            line.source       = kBottomLine;
+            line.bar          = true;
+            line.row          = i;
+            line.lastRow      = i + 1 == count;
+            MeasureLine(line, {}, scale, lines[static_cast<size_t>(i)]);
+        }
+        return lines;
+    }
+}
+
+TEST(bars_under_the_name_hang_below_it_by_their_padding_and_move_no_line)
+{
+    std::vector<LineInput> lines{Text({{60.0f, 13.0f}}), Text({{80.0f, 15.0f}})};
+    const PlateLayout without = LayoutPlate(Anchor(), lines, 0.0f, 0.0f, 0.5f, 0, 0.0f);
+    for (const LineInput& bar : OwnBars(2, 1.5f))
+        lines.push_back(bar);
+    const PlateLayout with = LayoutPlate(Anchor(), lines, 0.0f, 0.0f, 0.5f, 0, 0.0f);
+    CHECK(with.lines[0].top == without.lines[0].top && with.lines[1].top == without.lines[1].top);
+    CHECK_EQ(with.lines[1].top, 210.0f - 7.5f); // the name, on the game's own
+    // Each bar is 6 px at 1.5 times, so 9: the first a gap and its 15 px of padding under the name, the next a gap on.
+    CHECK_EQ(with.lines[2].top, 217.5f + 2.0f + 15.0f);
+    CHECK_EQ(with.lines[3].top, with.lines[2].top + 9.0f + 2.0f);
+    CHECK_EQ(with.lines[2].items[0].x, 100.0f - 60.0f);
+    CHECK_EQ(BoxOf(with).bottom, with.lines[3].top + 9.0f);
+}
+
+TEST(bars_between_two_lines_keep_their_padding_from_both)
+{
+    const std::vector<LineInput> bars = OwnBars(2, 1.0f);
+    const std::vector<LineInput> lines{Text({{60.0f, 13.0f}}), bars[0], bars[1], Text({{80.0f, 15.0f}})};
+    const PlateLayout l = LayoutPlate(Anchor(), lines, 0.0f, 0.0f, 0.5f, 0, 0.0f);
+    CHECK_EQ(l.lines[3].top, 210.0f - 7.5f);
+    CHECK_EQ(l.lines[2].top, 202.5f - 2.0f - 10.0f - 6.0f);
+    CHECK_EQ(l.lines[1].top, l.lines[2].top - 2.0f - 6.0f);
+    CHECK_EQ(l.lines[0].top, l.lines[1].top - 2.0f - 10.0f - 13.0f);
+}
+
+TEST(a_line_set_to_the_left_starts_with_the_name_and_not_with_a_wider_bar_under_it)
+{
+    std::vector<LineInput> lines{Text({{20.0f, 13.0f}}, Align::Left), Text({{60.0f, 15.0f}})};
+    lines.push_back(OwnBars(1, 1.0f)[0]); // 80 px
+    const PlateLayout l = LayoutPlate(Anchor(), lines, 0.0f, 0.0f, 0.5f, 0, 0.0f);
+    // Lines without a text item have no hang, so the name's 60 px stand from 70.
+    CHECK_EQ(l.lines[0].left, 70.0f);
+}
+
+TEST(a_plate_of_only_a_bar_has_it_on_the_games_name)
+{
+    const PlateLayout l = LayoutPlate(Anchor(), OwnBars(1, 1.0f), 0.0f, 0.0f, 0.5f, 0, 0.0f);
+    CHECK_EQ(l.lines[0].top, 210.0f - 3.0f);
+}

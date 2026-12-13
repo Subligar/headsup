@@ -2961,3 +2961,18 @@ TEST(the_hp_and_mp_bars_card_shows_once_a_line_uses_a_bar_and_sets_that_kinds_ba
     const Form npcs = w.Pass();
     CHECK(std::ranges::none_of(npcs.blocks, [](const FormBlock& b) { return b.id.ends_with("plate-bars"); }));
 }
+
+TEST(a_bars_padding_fades_until_its_position_takes_the_bars_out_of_their_line)
+{
+    Window w;
+    w.state.page = Page::Mobs;
+    w.settings.Kind(PlateKind::Mobs).lines[0].text = "$hpbar";
+    const char* kPadding = "mobs-plate-bars-bar-padding-mobs-bars";
+    PlateBarSettings& bars = w.settings.Kind(PlateKind::Mobs).bars;
+    const auto faded = [&] { return ClassOn(w.Pass(), (std::string(kPadding) + "-label-row").c_str(), "off"); };
+    CHECK(faded());
+    bars.place = PlateBarPlace::Bottom;
+    CHECK(!faded());
+    CHECK(w.Pass({{kPadding, kChangeEvent, "12"}}).changed);
+    CHECK_EQ(bars.padding, 12);
+}

@@ -1508,3 +1508,126 @@ TEST(a_line_of_a_bar_alone_stays_when_a_text_is_left_out)
     CHECK_EQ(plate.lines.size(), size_t{1});
     CHECK((KindsOf(plate.lines[0]) == std::vector<ItemKind>{ItemKind::Bar}));
 }
+
+namespace
+{
+    // The bars of a plate's lines from its top line down, as their fills, and -1 for a line of anything else.
+    std::vector<float> FillsOf(const ComposedPlate& plate)
+    {
+        std::vector<float> fills;
+        for (const ComposedLine& line : plate.lines)
+            fills.push_back(line.bar ? line.items.at(0).fill : -1.0f);
+        return fills;
+    }
+    // Three lines of text with a bar in the middle one: the name at the bottom, as a new install has it.
+    Settings ThreeLines(PlateKind kind, PlateBarPlace place, const char* bars)
+    {
+        Settings s          = BottomLine(kind, "$name");
+        KindSettings& design = s.Kind(kind);
+        design.lines[kTopLine].text    = "top";
+        design.lines[kMiddleLine].text = std::string("middle ") + bars;
+        design.bars.place              = place;
+        design.bars.padding            = 4;
+        return s;
+    }
+}
+
+TEST(bars_under_the_bottom_line_leave_their_line_and_stand_in_the_tags_order_under_the_name)
+{
+    const Settings s = ThreeLines(PlateKind::Players, PlateBarPlace::Bottom, "$mpbar $hpbar");
+    const ComposedPlate plate = Compose(PartyWhiteMage(), s);
+    CHECK((FillsOf(plate) == std::vector<float>{-1.0f, -1.0f, -1.0f, 0.6f, 0.8f}));
+    CHECK((KindsOf(plate.lines[1]) == std::vector<ItemKind>{ItemKind::Text})); // no gap where they were
+    CHECK_EQ(Rendered(plate.lines[1]), "middle");
+    const LineLook& look = plate.lines[3].look;
+    CHECK(look.barWidth == 80.0f && look.barHeight == 6.0f && look.padding == 4.0f);
+    CHECK(look.align == Align::Center && look.offset == 0.0f);
+    CHECK(plate.lines[3].row == 0 && !plate.lines[3].lastRow && plate.lines[4].row == 1 && plate.lines[4].lastRow);
+}
+
+TEST(a_line_of_only_a_bar_that_goes_under_the_name_takes_no_room)
+{
+    Settings s = ThreeLines(PlateKind::Mobs, PlateBarPlace::Bottom, "");
+    s.Kind(PlateKind::Mobs).lines[kMiddleLine].text = "$hpbar";
+    CHECK((FillsOf(Compose(HurtMob(), s)) == std::vector<float>{-1.0f, -1.0f, 0.75f}));
+    // Nor does it leave two spaces between the texts either side of it.
+    s.Kind(PlateKind::Mobs).lines[kMiddleLine].text = "left $hpbar right";
+    CHECK_EQ(Rendered(Compose(HurtMob(), s).lines[1]), "left right");
+    // A slot shows its bar and not the tag after it, which would stay in the line.
+    s.Kind(PlateKind::Mobs).lines[kMiddleLine].text = "${hpbar|hpp}";
+    CHECK((FillsOf(Compose(HurtMob(), s)) == std::vector<float>{-1.0f, -1.0f, 0.75f}));
+}
+
+TEST(a_bar_out_of_its_line_still_goes_by_that_lines_visibility)
+{
+    Settings s = ThreeLines(PlateKind::Mobs, PlateBarPlace::Bottom, "$hpbar");
+    s.Kind(PlateKind::Mobs).lines[kMiddleLine].show = LineShow{false, ConditionBit(ShowCondition::Targeted)};
+    ActorInfo mob = HurtMob();
+    CHECK((FillsOf(Compose(mob, s)) == std::vector<float>{-1.0f, -1.0f}));
+    mob.state.target = TargetState::Targeted;
+    CHECK((FillsOf(Compose(mob, s)) == std::vector<float>{-1.0f, -1.0f, -1.0f, 0.75f}));
+}
+
+TEST(bars_in_the_ornaments_place_stand_where_it_would_and_it_goes)
+{
+    Settings s = ThreeLines(PlateKind::Mobs, PlateBarPlace::Ornament, "$hpbar");
+    OrnamentSettings& ornament = s.Kind(PlateKind::Mobs).ornament;
+    const auto fills = [&](OrnamentPlace place) {
+        ornament.place            = place;
+        const ComposedPlate plate = Compose(HurtMob(), s);
+        CHECK_EQ(OrnamentLineOf(plate).line, kNoOrnament);
+        return FillsOf(plate);
+    };
+    CHECK((fills(OrnamentPlace::Top) == std::vector<float>{0.75f, -1.0f, -1.0f, -1.0f}));
+    CHECK((fills(OrnamentPlace::AboveMiddle) == std::vector<float>{-1.0f, 0.75f, -1.0f, -1.0f}));
+    CHECK((fills(OrnamentPlace::BelowMiddle) == std::vector<float>{-1.0f, -1.0f, 0.75f, -1.0f}));
+    CHECK((fills(OrnamentPlace::Bottom) == std::vector<float>{-1.0f, -1.0f, -1.0f, 0.75f}));
+    // With no ornament to stand for, the bars are still shown.
+    CHECK((fills(OrnamentPlace::Disabled) == std::vector<float>{-1.0f, -1.0f, -1.0f, 0.75f}));
+    // A line left empty, by its bar or not, moves them nowhere else.
+    s.Kind(PlateKind::Mobs).lines[kTopLine].text = "";
+    CHECK((fills(OrnamentPlace::AboveMiddle) == std::vector<float>{0.75f, -1.0f, -1.0f}));
+    s.Kind(PlateKind::Mobs).lines[kMiddleLine].text = "$hpbar";
+    CHECK((fills(OrnamentPlace::BelowMiddle) == std::vector<float>{0.75f, -1.0f}));
+}
+
+// The renderer keeps one height of letters for each design line: another text size under its source redraws its letters.
+TEST(a_bar_out_of_its_line_has_the_source_and_text_size_of_a_line_beside_it)
+{
+    Settings s         = ThreeLines(PlateKind::Mobs, PlateBarPlace::Ornament, "$hpbar");
+    KindSettings& mobs = s.Kind(PlateKind::Mobs);
+    mobs.ornament.place              = OrnamentPlace::AboveMiddle;
+    mobs.lines[kMiddleLine].textSize = 50;
+    const ComposedPlate over = Compose(HurtMob(), s);
+    CHECK(over.lines[1].bar && over.lines[1].source == kMiddleLine);
+    CHECK_EQ(over.lines[1].look.textSize, over.lines[2].look.textSize);
+    mobs.lines[kBottomLine].text = "";
+    mobs.bars.place              = PlateBarPlace::Bottom;
+    const ComposedPlate under = Compose(HurtMob(), s);
+    CHECK(under.lines[2].bar && under.lines[2].source == kMiddleLine);
+    CHECK_EQ(under.lines[2].look.textSize, under.lines[1].look.textSize);
+}
+
+TEST(the_ornament_stays_on_a_plate_with_no_bar_to_take_its_place)
+{
+    Settings s = ThreeLines(PlateKind::Mobs, PlateBarPlace::Ornament, "");
+    s.Kind(PlateKind::Mobs).ornament.place = OrnamentPlace::BelowMiddle;
+    CHECK_EQ(OrnamentLineOf(Compose(HurtMob(), s)).line, 2);
+    // And beside bars that went under the name, at the place it is set to.
+    s = ThreeLines(PlateKind::Mobs, PlateBarPlace::Bottom, "$hpbar");
+    s.Kind(PlateKind::Mobs).ornament.place = OrnamentPlace::BelowMiddle;
+    CHECK_EQ(OrnamentLineOf(Compose(HurtMob(), s)).line, 2);
+    s.Kind(PlateKind::Mobs).ornament.place = OrnamentPlace::Bottom;
+    const OrnamentAt last = OrnamentLineOf(Compose(HurtMob(), s));
+    CHECK(last.line == 3 && last.under);
+}
+
+TEST(a_plate_of_nothing_but_bars_still_shows_them)
+{
+    Settings s = BottomLine(PlateKind::Mobs, "$hpbar");
+    for (const PlateBarPlace place : {PlateBarPlace::Bottom, PlateBarPlace::Ornament})
+    {
+        s.Kind(PlateKind::Mobs).bars.place = place;
+        CHECK((FillsOf(Compose(HurtMob(), s)) == std::vector<float>{0.75f}));
+    }
+}
