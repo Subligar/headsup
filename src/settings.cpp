@@ -3,6 +3,7 @@
 #include "argb.h"
 #include "cursor_picture.h"
 #include "default_settings.h"
+#include "fish_pool.h"
 #include "fonts.h"
 #include "game_font.h"
 #include "ini_text.h"
@@ -49,7 +50,7 @@ namespace headsup
             {"outlineFadeIn", &Settings::outlineFadeIn}, {"cursorFloat", &Settings::cursorFloat},
             {"autoCheck", &Settings::autoCheck}, {"lookUpPlayers", &Settings::lookUpPlayers},
 
-            {"fishBarDraggable", &Settings::fishBarDraggable},
+            {"fishBarDraggable", &Settings::fishBarDraggable}, {"fishBarCatches", &Settings::fishBarCatches},
             {"fishCase", &Settings::fishCase}, {"fishCaseBackground", &Settings::fishCaseBackground},
             {"noticeBar", &Settings::noticeBar},
             {"friendNoticeOnline", &Settings::friendNoticeOnline}, {"friendNoticeOffline", &Settings::friendNoticeOffline},
@@ -394,6 +395,18 @@ namespace headsup
         constexpr const char* kMemTextKey   = "memText";
         constexpr const char* kHomePointWrapKey = "homePointWrap";
         constexpr const char* kDpsPetsKey = "dpsPets", *kDpsDamageKey = "dpsDamage";
+        constexpr const char* kFishingBaitsKey = "fishingBaits";
+        constexpr const char* kFishingBaitKey = "fishingBait", *kFishingRodKey = "fishingRod";
+        // The id if the list has it, else 0 for Any.
+        uint16_t OneOf(const std::vector<uint16_t>& ids, int id)
+        {
+            return std::ranges::find(ids, id) != ids.end() ? static_cast<uint16_t>(id) : uint16_t{0};
+        }
+        const char* const kFishingBaitsNames[kFishBaitsCount] = {"all", "strongest", "top3"};
+        // Each card's sort, by FishCard: its columns' names a space apart, in the order clicked, a flipped one marked.
+        const char* const kFishingSortKeys[kFishCardCount]    = {"fishingSortFind", "fishingSortHere", "fishingSortSkillUps"};
+        const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "others", "score"};
+        constexpr char kFlippedMark = '-';
         constexpr const char* kStatusDisplayKey = "statusDisplay";
         const char* const kStatusDisplayNames[kStatusDisplayCount] = {"name", "icon", "both"};
         constexpr const char* kTimerFormatKey = "statusTimerFormat";
@@ -433,7 +446,7 @@ namespace headsup
         constexpr const char* kNoticeSoundKeys[] = {"friendNoticeOnlineSound", "friendNoticeOfflineSound", "partyNoticeSound"};
         static_assert(std::size(kNoticeSoundFields) == std::size(kNoticeSoundKeys));
         const char* const kBarWidgetKeys[] = {"barZone", "barWeather", "barTarget", "barGil", "barBags",
-            "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barSkills", "barCustom"};
+            "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barSkills", "barFishing", "barCustom"};
         static_assert(std::size(kBarWidgetKeys) == kBarWidgetCount);
         const char* const kBarSectionKeys[] = {"barLeft", "barCenter", "barRight"};
         static_assert(std::size(kBarSectionKeys) == kBarSectionCount);
@@ -569,6 +582,28 @@ namespace headsup
             for (int i = 0; i < count; ++i)
                 if (name == names[i]) return i;
             return fallback;
+        }
+
+        // An unknown or repeated column is left out.
+        std::vector<FishSortKey> FishSortFrom(const std::string& text)
+        {
+            std::vector<FishSortKey> sort;
+            std::istringstream words(text);
+            for (std::string word; words >> word;)
+            {
+                const bool flipped = word.starts_with(kFlippedMark);
+                const int column   = NameIndex(kFishColumnNames, kFishColumnCount, word.substr(flipped ? 1 : 0), -1);
+                if (column >= 0 && std::ranges::find(sort, static_cast<FishColumn>(column), &FishSortKey::column) == sort.end())
+                    sort.push_back({static_cast<FishColumn>(column), flipped});
+            }
+            return sort;
+        }
+        std::string FishSortText(const std::vector<FishSortKey>& sort)
+        {
+            std::vector<std::string> words;
+            for (const FishSortKey& key : sort)
+                words.push_back((key.flipped ? std::string(1, kFlippedMark) : "") + kFishColumnNames[static_cast<int>(key.column)]);
+            return SpaceApart(words);
         }
 
         // A kind the text does not name keeps its side in sides, and one named again its first.
@@ -1667,6 +1702,14 @@ namespace headsup
                          std::pair{kBarSecondSkillKey, &WidgetOptions::secondSkill}})
                     if (const std::optional<int> skill = SkillNamed(text(key))) o.*which = *skill;
                 break;
+            case BarWidget::Fishing:
+                o.fishingBaits = static_cast<FishBaits>(NameIndex(kFishingBaitsNames, kFishBaitsCount, text(kFishingBaitsKey),
+                    static_cast<int>(o.fishingBaits)));
+                for (size_t card = 0; card < o.fishingSorts.size(); ++card)
+                    o.fishingSorts[card] = FishSortFrom(text(kFishingSortKeys[card]));
+                o.fishingBait = OneOf(BaitIds(), number(kFishingBaitKey, 0));
+                o.fishingRod  = OneOf(RodIds(), number(kFishingRodKey, 0));
+                break;
             case BarWidget::StatusTimers:
                 o.statusDisplay = static_cast<StatusDisplay>(NameIndex(kStatusDisplayNames, kStatusDisplayCount,
                     text(kStatusDisplayKey), static_cast<int>(o.statusDisplay)));
@@ -1792,6 +1835,13 @@ namespace headsup
             case BarWidget::Skills:
                 text(kBarSkillKey, SkillKey(o.skill));
                 text(kBarSecondSkillKey, SkillKey(o.secondSkill));
+                break;
+            case BarWidget::Fishing:
+                text(kFishingBaitsKey, kFishingBaitsNames[static_cast<int>(o.fishingBaits)]);
+                for (size_t card = 0; card < o.fishingSorts.size(); ++card)
+                    text(kFishingSortKeys[card], FishSortText(o.fishingSorts[card]).c_str());
+                text(kFishingBaitKey, std::to_string(o.fishingBait).c_str());
+                text(kFishingRodKey, std::to_string(o.fishingRod).c_str());
                 break;
             case BarWidget::StatusTimers:
                 text(kStatusDisplayKey, kStatusDisplayNames[static_cast<int>(o.statusDisplay)]);

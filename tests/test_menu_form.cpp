@@ -2395,6 +2395,48 @@ TEST(timer_format_shows_on_the_status_timers_widget_alone_and_picks_how_its_time
     CHECK(w.settings.Widget(statuses).timerFormat == TimerFormat::Short);
 }
 
+TEST(the_fishing_widgets_settings_have_its_designer_and_pick_its_baits)
+{
+    Window w;
+    const PanelWidget fishing{BarWidget::Fishing}, dps{BarWidget::Dps};
+    w.settings.Widget(fishing).on = w.settings.Widget(dps).on = true;
+    const auto rows = [&](PanelWidget widget) {
+        w.readings.settingsOf = {widget};
+        const Form form = w.Pass();
+        return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
+    };
+    const std::string other = rows(dps);
+    CHECK(!Has(other, "fishing-baits") && !Has(other, "class=\"design\""));
+    const std::string shown = rows(fishing);
+    CHECK(Has(shown, "class=\"design\"") && Has(shown, "fishing-baits"));
+    const std::string baits = "toppanel-widgets-fishing-baits-fishing";
+    w.Pass({{baits, kClickEvent, ""}});
+    CHECK(w.Pass({{baits + "-o-0", kClickEvent, ""}}).changed);
+    CHECK(w.settings.Widget(fishing).fishingBaits == FishBaits::All);
+}
+
+TEST(the_fishing_widgets_bait_and_rod_are_picked_by_name_after_any)
+{
+    Window w;
+    const PanelWidget fishing{BarWidget::Fishing};
+    w.settings.Widget(fishing).on = true;
+    w.readings.settingsOf         = {fishing};
+    // Every other is "Item N", which sorts after the Composite Fishing Rod and before the Little Worm.
+    w.readings.itemName = [](uint16_t item) -> const char* {
+        return item == 17396 ? "Little Worm" : item == 17381 ? "Composite Fishing Rod" : nullptr;
+    };
+    w.Pass();
+    const std::string bait = "toppanel-widgets-fishing-bait-fishing", rod = "toppanel-widgets-fishing-rod-fishing";
+    w.Pass({{bait, kClickEvent, ""}});
+    CHECK(w.Pass({{bait + "-o-39", kClickEvent, ""}}).changed); // the last of 39
+    w.Pass({{rod, kClickEvent, ""}});
+    CHECK(w.Pass({{rod + "-o-1", kClickEvent, ""}}).changed);
+    CHECK(w.settings.Widget(fishing).fishingBait == 17396 && w.settings.Widget(fishing).fishingRod == 17381);
+    w.Pass({{rod, kClickEvent, ""}});
+    CHECK(w.Pass({{rod + "-o-0", kClickEvent, ""}}).changed);
+    CHECK_EQ(w.settings.Widget(fishing).fishingRod, 0);
+}
+
 // The card: the Icon, Alignment and Linked Padding tips are shared by every widget, and named one default for them
 // all. Each widget's default, as default_settings.h has it (barBagsIcon=right, barGilIcon=hide, barTargetIcon=hide,
 // barJobAlign=left, barZoneLinkPadding=19), or the struct's for a widget it leaves out and for a copy.

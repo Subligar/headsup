@@ -1,0 +1,37 @@
+#pragma once
+
+#include "bar_content.h"
+#include "bar_design.h"
+#include "fish_pool.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace headsup
+{
+    constexpr size_t kTopZones = 1, kFindZones = 5;
+    constexpr const char* kFishHereKey = "Fishing/Here", *kSkillUpsKey = "Fishing/SkillUps"; // what their scrolls are kept by
+    constexpr const char* kFindFishKey = "Fishing/Find"; // what the search box's text is kept by
+    // A column title's press: this, then the widget copy's slot, its FishCard and its FishColumn, a space apart.
+    constexpr const char* kFishSortPress = "fishing sort ";
+    // After a sorted column's title, its place in the sort, then which way its values run.
+    constexpr const char* kSortedUp = "\u25B2", *kSortedDown = "\u25BC";
+
+    // The best skill-up's picture, name and chance, whatever order the list is in, and the count of the catches here.
+    std::vector<PartContent> FishingParts(const std::vector<FishRow>& skillUps, const std::vector<FishRow>& here,
+        const char* (*itemName)(uint16_t), WidgetContent& base);
+    // Whether the item's name holds the text, whatever the case.
+    // An item's name in the client, or "Item N" where it has none.
+    std::string CatchName(const char* (*itemName)(uint16_t), uint16_t item);
+    bool NameHolds(const char* (*itemName)(uint16_t), uint16_t item, std::string_view text);
+    // The Find a Fish card with its search box and, once something is typed, what it found; the Fish Here card where
+    // there is fishing; and the Best Skill-Ups card. Each sorted by its sort (SortFish, by FishCard), its titles
+    // pressed for the copy in slot. scrolled: the lines Fish Here and Best Skill-Ups are scrolled past.
+    PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
+        const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled);
+}

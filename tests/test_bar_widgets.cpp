@@ -1526,6 +1526,7 @@ namespace
             report.addonCount = 1;
             report.lua[0]     = LinuxXIAddon{"xiui", 41250};
             state.linuxxi.report = report;
+            state.angler         = Angler{100, 0, 0, 0, 0, 0, 0}; // West Ronfaure, with its Moat Carp
         }
     };
 
@@ -1577,6 +1578,13 @@ namespace
             s.skills          = full.skills;
             s.mainWeaponSkill = full.mainWeaponSkill;
         }
+        if (needs.fishing)
+        {
+            s.angler        = full.angler;
+            s.fishingCapped = full.fishingCapped;
+            s.hasKeyItem    = full.hasKeyItem;
+            s.itemName      = full.itemName;
+        }
         return s;
     }
 
@@ -1588,7 +1596,7 @@ namespace
             {&BarNeeds::unixTime, &BarNeeds::localTime, &BarNeeds::zone, &BarNeeds::nearestShip, &BarNeeds::target, &BarNeeds::gil,
             &BarNeeds::strip, &BarNeeds::frames, &BarNeeds::job, &BarNeeds::connection,
             &BarNeeds::party, &BarNeeds::statuses, &BarNeeds::memory, &BarNeeds::cpu, &BarNeeds::linuxxi, &BarNeeds::dps,
-            &BarNeeds::skills})
+            &BarNeeds::skills, &BarNeeds::fishing})
             if (needs.*part)
             {
                 less.push_back(needs);
@@ -1632,6 +1640,18 @@ TEST(the_bar_gathers_what_each_shown_widget_and_open_popup_reads_and_nothing_mor
                 CHECK(!SameShown(widget, open, full.state, Gathered(full.state, less), settings));
         }
     }
+}
+
+TEST(the_fishing_widget_reads_your_fishing_only_while_it_shows_or_its_pop_out_is_open)
+{
+    Settings settings;
+    CHECK(!NeedsOf(settings, {}).fishing); // off on a new install
+    const PanelWidget made = *CreateWidget(settings);
+    settings.Widget(made).popup = PopupDesign{{{CardKind::FishingSkillUp}}};
+    CHECK(!NeedsOf(settings, {}).fishing);
+    CHECK(NeedsOf(settings, {made}).fishing);
+    settings.Widget(BarWidget::Fishing).on = true;
+    CHECK(NeedsOf(settings, {}).fishing);
 }
 
 TEST(the_other_bags_are_gathered_only_while_their_popup_is_open)

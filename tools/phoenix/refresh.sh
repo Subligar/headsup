@@ -5,7 +5,7 @@
 # data/phoenix_npc_acts.tsv and data/phoenix_npc_texts.tsv from Phoenix's own map server and its mob and NPC scripts,
 # and data/phoenix_zones.tsv, data/phoenix_weather.tsv, data/phoenix_titles.tsv, data/phoenix_statuses.tsv,
 # data/phoenix_skill_ranks.tsv, data/phoenix_skill_caps.tsv,
-# data/phoenix_travel.tsv, data/phoenix_zonelines.tsv, data/phoenix_guilds.tsv, data/phoenix_spell_durations.tsv and the five data/phoenix_fish*.tsv from its checkout, and
+# data/phoenix_travel.tsv, data/phoenix_zonelines.tsv, data/phoenix_guilds.tsv, data/phoenix_spell_durations.tsv and the six data/phoenix_fish*.tsv from its checkout, and
 # data/phoenix_spell_areas.tsv from the spell list the database holds once the era modules have changed it; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
 # submodules (not the staff-only phoenix_ac), builds the map server with the headsup_dump module, loads Phoenix's
 # database into a private MariaDB, runs the server with live's settings (live_settings.lua) until the module has dumped
@@ -241,4 +241,4 @@ cp "$STAGE/phoenix_mobs.tsv" "$STAGE/phoenix_mobs.meta" "$STAGE/phoenix_drops.ts
 log "data/phoenix_mobs.tsv, .meta, phoenix_drops.tsv, phoenix_items.tsv, phoenix_mob_info.tsv, phoenix_skills.tsv," \
     "phoenix_spells.tsv, phoenix_blue_magic.tsv, phoenix_rules.json, phoenix_zones.tsv, phoenix_weather.tsv, phoenix_titles.tsv," \
     "phoenix_skill_ranks.tsv, phoenix_skill_caps.tsv, phoenix_statuses.tsv, phoenix_spell_durations.tsv, phoenix_spell_areas.tsv, phoenix_travel.tsv, phoenix_zonelines.tsv, phoenix_guilds.tsv, phoenix_turnin_hq.tsv, the seven" \
-    "NPC files and the five fishing files updated"
+    "NPC files and the six fishing files updated"

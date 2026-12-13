@@ -23,7 +23,7 @@ TEST(zones_are_found_by_id_with_names_players_know_and_their_regions)
 TEST(a_zone_has_its_weather_calendar)
 {
     CHECK(PackedWeather(*ZoneById(0), 0) == 0x0421); // sunshine, sunshine, sunshine
-    CHECK(!PackedWeather(ZoneRecord{"Nowhere", kUnknownRegion, kNoCalendar, kNoFishing}, 0).has_value());
+    CHECK(!PackedWeather(ZoneRecord{"Nowhere", kUnknownRegion, kNoCalendar, kNoFishing, false}, 0).has_value());
 }
 
 TEST(zone_0_and_ids_past_the_data_are_unknown_and_read_as_the_bar_names_them)
@@ -33,4 +33,11 @@ TEST(zone_0_and_ids_past_the_data_are_unknown_and_read_as_the_bar_names_them)
     CHECK(ZoneTitle(999) == "Zone 999"); // past the data: its number
     CHECK(ZoneTitle(0) == "-");          // no zone
     CHECK(ZoneRegion(KnownZone(103)) == "Zulkheim" && ZoneRegion(nullptr).empty());
+}
+
+TEST(a_city_zone_is_known_as_one)
+{
+    // data/zones/<name>/zone.yaml in Phoenix's server: Bastok Markets is [city], West Ronfaure [outdoors].
+    CHECK(ZoneById(235)->city);
+    CHECK(!ZoneById(100)->city);
 }

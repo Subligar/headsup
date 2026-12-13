@@ -1,6 +1,7 @@
 #include "menu_form.h"
 
 #include "bar_document.h"
+#include "bar_fishing.h"
 #include "bar_look.h"
 #include "bar_statuses.h"
 #include "bar_theme.h"
@@ -1380,6 +1381,35 @@ namespace headsup
                     break;
                 case WidgetTabsRow::ResetDamage:
                     if (kind == BarWidget::Dps && form.Button(label.c_str(), label.c_str(), kWashPill, row.tip)) c.state.dpsResetRequested = true;
+                    break;
+                case WidgetTabsRow::FishingBaits:
+                    if (kind == BarWidget::Fishing)
+                    {
+                        int shown = static_cast<int>(o.fishingBaits);
+                        form.NumberDropdown(label.c_str(), shown, 0, kFishBaitsCount - 1,
+                            [&](int i) { return std::string(c.layout.OptionsOf(WindowList::FishingBaits)[static_cast<size_t>(i)].name); },
+                            ownDefault().c_str());
+                        o.fishingBaits = static_cast<FishBaits>(shown);
+                    }
+                    break;
+                case WidgetTabsRow::FishingBait:
+                case WidgetTabsRow::FishingRod:
+                    if (kind == BarWidget::Fishing)
+                    {
+                        const bool bait     = which == WidgetTabsRow::FishingBait;
+                        uint16_t& id        = bait ? o.fishingBait : o.fishingRod;
+                        std::vector<uint16_t> ids = bait ? BaitIds() : RodIds();
+                        std::ranges::stable_sort(ids, {}, [&](uint16_t item) { return CatchName(c.readings.itemName, item); });
+                        // Any first, then each by name.
+                        int picked = id == 0 ? 0 : static_cast<int>(std::ranges::find(ids, id) - ids.begin()) + 1;
+                        form.NumberDropdown(label.c_str(), picked, 0, static_cast<int>(ids.size()),
+                            [&](int i) {
+                                return i == 0 ? std::string(Said(Word(c, WindowWord::Any)))
+                                              : CatchName(c.readings.itemName, ids[static_cast<size_t>(i - 1)]);
+                            },
+                            ownDefault().c_str());
+                        id = picked == 0 ? 0 : ids[static_cast<size_t>(picked - 1)];
+                    }
                     break;
                 case WidgetTabsRow::Icon:
                     // Named after its widget's icon, as the Widget Designer's button for it was; the row's own name
@@ -2841,6 +2871,10 @@ namespace headsup
                     form.TagChip(tag);
                 form.EndLine();
                 break;
+            case SettingPiece::FishingBarCatches:
+                form.Fade(false);
+                form.Switch(label.c_str(), s.fishBarCatches, tip);
+                break;
             case SettingPiece::FishColorByCatch:
                 form.Fade(false);
                 form.Switch(label.c_str(), s.fishColorByCatch, tip);
@@ -3593,6 +3627,9 @@ namespace headsup
         case WidgetTabsRow::WrapText: return onOff(o.wrapText);
         case WidgetTabsRow::IncludePets: return onOff(o.dpsPets);
         case WidgetTabsRow::ShowDamage: return onOff(o.dpsDamage);
+        case WidgetTabsRow::FishingBaits: return option(WindowList::FishingBaits, o.fishingBaits);
+        case WidgetTabsRow::FishingBait:
+        case WidgetTabsRow::FishingRod: return layout.WordOf(WindowWord::Any).name;
         case WidgetTabsRow::UniformFont: return onOff(o.uniformFont);
         case WidgetTabsRow::StatusDisplay: return option(WindowList::StatusDisplay, o.statusDisplay);
         case WidgetTabsRow::TimerFormat: return option(WindowList::TimerFormat, o.timerFormat);

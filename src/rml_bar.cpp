@@ -61,6 +61,7 @@ namespace headsup
             if (document != nullptr) document->Close();
         m_PopupDocuments = {};
         m_Popups        = {};
+        m_Tip           = {};
         m_SettingsBody.reset();
     }
 
@@ -76,6 +77,7 @@ namespace headsup
             popup.widest = 0.0f;
             popup.widths = {};
         }
+        m_Tip.layout = {};
     }
 
     const RmlBar::FaceLine& RmlBar::FaceLineOf(RmlHost& host, const char* family, int pixels)
@@ -556,6 +558,7 @@ namespace headsup
                 {
                     element->SetClass(kHiddenClass, true);
                     element->SetClass(kOpenClass, false);
+                    ShowPopupBox(element, std::nullopt, {});
                 }
             popup.shown = false;
         }
@@ -586,6 +589,7 @@ namespace headsup
             {
                 popup.element->SetClass(kHiddenClass, true);
                 popup.element->SetClass(kOpenClass, false);
+                ShowPopupBox(popup.element, std::nullopt, {});
             }
             popup.element = element;
             popup.marked  = false;
@@ -606,15 +610,7 @@ namespace headsup
         const BarMetrics& m = look.metrics;
         // The look it is laid out in: its own, or smaller to fit across the screen.
         BarLook sized = look;
-        // Figures measured at the font's widest digit, so a popup does not change its width as its times tick.
-        auto measure = [&](const Span& s, PopupFont f) {
-            const TextFace face  = sized.FaceOf(f);
-            const FaceLine& line = FaceLineOf(host, face.family, WholePixels(face.size));
-            auto& widths         = popup.widths[sized.metrics.popupText][static_cast<size_t>(f)];
-            const auto [width, fresh] = widths.try_emplace(SteadyFigures(s.text, WidestDigitOf(host, face)));
-            if (fresh) width->second = Width(host, width->first, face);
-            return TextSize{width->second, line.height, line.inkTop, line.inkBottom, 0.0f};
-        };
+        auto measure = [&](const Span& s, PopupFont f) { return MeasureIn(host, popup, sized, s, f); };
         // The ornate panel's outer border and the line under the strip count: the gap is from them. The help bar's
         // popup goes under the help bar's box.
         const auto out        = static_cast<float>(OuterPad(PopupPanel(look)));
@@ -649,6 +645,7 @@ namespace headsup
         });
         const PopupLayout& pl = fitted.layout;
         sized.metrics         = fitted.metrics;
+        popup.sized           = fitted.metrics;
         popup.widest = std::max(popup.widest, pl.width);
         const BarRect under = PlacePopup(*anchor, side, pl.width, pl.height, screenWidth, m.gap, out);
         // Placed by a drag or a spot, it opens under its widget again once that is reset.
@@ -657,7 +654,7 @@ namespace headsup
         const BarRect rect = PopupAt(under, pl.height, placed, screenWidth, screenHeight, panelSide, out, popup.keptX);
         if (fresh || !popup.marked)
         {
-            popup.element->SetInnerRML(PopupRml(pl, sized, FacesOf(host, sized)));
+            SetPopupRml(popup.element, PopupRml(pl, sized, FacesOf(host, sized)));
             popup.marked = true;
         }
         Set(popup.element, Rml::PropertyId::Left, popup.left, std::round(rect.x));
@@ -668,6 +665,9 @@ namespace headsup
         popup.element->SetClass(kHiddenClass, hidden);
         popup.element->SetClass(kOpenClass, !hidden);
         PopupPlace place{open, rect};
+        if (pl.input) place.input = pl.input->key;
+        place.typed = ShowPopupBox(popup.element, pl.input,
+            pl.input ? FacesOf(host, sized)[static_cast<size_t>(PopupFont::Text)] : PopupFace{});
         for (const PopupTabChip& chip : pl.chips)
             place.chips.push_back(BarTabChip{chip.key, BarRect{rect.x + chip.x, rect.y + chip.y, chip.width, chip.height},
                 chip.tab, chip.press, chip.fleeting});
@@ -675,11 +675,59 @@ namespace headsup
         place.cog = pl.cog.width > 0.0f ? BarRect{rect.x + pl.cog.x, rect.y + pl.cog.y, pl.cog.width, pl.cog.height} : BarRect{};
         place.grip = BarRect{rect.x, rect.y, rect.width, pl.titleRow};
         if (settings && !hidden) m_SettingsBody = BarRect{rect.x + pl.body.x, rect.y + pl.body.y, pl.body.width, pl.body.height};
+        place.tips = TipsOn(pl, rect);
         for (const PopupScroll& scroll : pl.scrolls)
             place.scrolls.push_back(BarScroll{scroll.key, BarRect{rect.x + scroll.x, rect.y + scroll.y, scroll.width, scroll.height},
                 scroll.most, BarRect{rect.x + scroll.grip.x, rect.y + scroll.grip.y, scroll.grip.width, scroll.grip.height},
                 scroll.thumb});
         return place;
+    }
+
+    TextSize RmlBar::MeasureIn(RmlHost& host, Popup& popup, const BarLook& sized, const Span& span, PopupFont font)
+    {
+        const TextFace face  = sized.FaceOf(font);
+        const FaceLine& line = FaceLineOf(host, face.family, WholePixels(face.size));
+        auto& widths         = popup.widths[sized.metrics.popupText][static_cast<size_t>(font)];
+        const auto [width, fresh] = widths.try_emplace(SteadyFigures(span.text, WidestDigitOf(host, face)));
+        if (fresh) width->second = Width(host, width->first, face);
+        return TextSize{width->second, line.height, line.inkTop, line.inkBottom, 0.0f};
+    }
+
+    void RmlBar::ShowTip(RmlHost& host, const BarLook& panelLook, const Widgets& widgets, const BarInput& input,
+        float screenWidth, float screenHeight, bool hidden)
+    {
+        Rml::ElementDocument* document = m_PopupDocuments[static_cast<size_t>(PopupLayer::OverSettings)];
+        if (document == nullptr) return;
+        if (m_Tip.element == nullptr) m_Tip.element = document->AppendChild(document->CreateElement("div"));
+        const auto tip = input.Tip();
+        if (!tip || hidden)
+        {
+            m_Tip.element->SetClass(kHiddenClass, true);
+            return;
+        }
+        const auto& [pill, cell] = *tip;
+        Popup& popup  = m_Popups[SlotOf(pill)];
+        BarLook sized = LookOf(panelLook, widgets, SlotOf(pill));
+        sized.metrics = popup.sized;
+        const float gap = sized.metrics.gap;
+        bool fresh      = false;
+        const PopupLayout& layout =
+            m_Tip.layout.Get(TipKey{pill, cell->lines, sized.metrics.popupText, screenHeight - 2.0f * gap}, [&](const TipKey& k) {
+                fresh = true;
+                return LayoutTip(k.lines, sized.metrics, [&](const Span& s, PopupFont f) { return MeasureIn(host, popup, sized, s, f); },
+                    k.room);
+            });
+        if (fresh)
+        {
+            m_Tip.element->SetClassNames(std::string(kTipClass) + " " + PopupScope(pill));
+            m_Tip.element->SetInnerRML(PopupRml(layout, sized, FacesOf(host, sized)));
+        }
+        m_Tip.element->SetClass(kHiddenClass, false);
+        const BarRect at = PlaceTip(cell->rect, layout.width, layout.height, screenWidth, screenHeight, gap);
+        Set(m_Tip.element, Rml::PropertyId::Left, m_Tip.left, std::round(at.x));
+        Set(m_Tip.element, Rml::PropertyId::Top, m_Tip.top, std::round(at.y));
+        Set(m_Tip.element, Rml::PropertyId::Width, m_Tip.width, at.width);
+        Set(m_Tip.element, Rml::PropertyId::Height, m_Tip.height, at.height);
     }
 
     void RmlBar::Update(RmlHost& host, const BarState& state, const Settings& settings, const GameSkinLook* skin,
@@ -739,6 +787,7 @@ namespace headsup
         }
         input.Frame(layout, widgets.hasPopup);
         input.SetPopups(ShowPopups(host, look, state, layout, screenWidth, screenHeight, input, hidden, widgets));
+        ShowTip(host, look, widgets, input, screenWidth, screenHeight, hidden);
         if (m_Visible == hidden)
         {
             m_Visible = !hidden;
