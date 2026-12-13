@@ -79,10 +79,10 @@ namespace headsup
     CraftSkill CraftSkillOf(uint16_t word)
     {
         // The SDK's craftskill_t: GetRank, GetSkill and IsCapped.
-        constexpr uint16_t kRankBits = 0x1F, kSkillBits = 0x1FE0, kCappedBit = 0x8000;
+        constexpr uint16_t kRankBits = 0x1F, kSkillBits = 0x1FE0;
         constexpr int kSkillShift = 5;
         return {static_cast<uint8_t>(word & kRankBits), static_cast<uint16_t>((word & kSkillBits) >> kSkillShift),
-            (word & kCappedBit) != 0};
+            (word & kSkillCapped) != 0};
     }
 
     std::optional<Crafts> ParseCrafts(const uint8_t* data, uint32_t size)

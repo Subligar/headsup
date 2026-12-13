@@ -22,6 +22,8 @@ namespace headsup
     constexpr const char* kCraftRankNames[kExpert + 1] = {"Amateur", "Recruit", "Initiate", "Novice", "Apprentice",
         "Journeyman", "Craftsman", "Artisan", "Adept", "Veteran", "Expert"};
 
+    constexpr uint16_t kSkillCapped = 0x8000; // the top bit of every skill word, craft or combat: the game's blue
+
     // Your rank (0 Amateur on) and whole skill level in a craft.
     struct CraftSkill
     {

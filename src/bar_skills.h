@@ -21,9 +21,9 @@ namespace headsup
     // Ashita's combat skills are in skill ID order; its craft skills start at Fishing.
     constexpr int kCombatSkillCount = 48, kCraftSkillCount = 16;
     // A combat or magic skill's word: its level, gear and merits in it, and the cap flag on top (the game's blue).
-    constexpr uint16_t kSkillValue = 0x7FFF, kSkillCapped = 0x8000;
-    // charutils::BuildingCharSkillsTable: a skill neither job has is sent as 0 with the cap flag, one never
-    // raised as a plain 0.
+    constexpr uint16_t kSkillValue = 0x7FFF;
+    // charutils::BuildingCharSkillsTable: a skill neither job has is sent as its gear bonus with the cap flag, so
+    // this catches only one with no bonus; one never raised is a plain 0.
     constexpr uint16_t kJobLacksSkill = kSkillCapped;
     constexpr int kCraftLevelsPerRank = 10;
     constexpr const char* kOfCap = " / ", *kRoughMark = "~"; // "45 / 60", and before a level whose tenths are not known
