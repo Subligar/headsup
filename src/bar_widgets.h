@@ -93,8 +93,7 @@ namespace headsup
         bool turnInsFailed = false;             // the last fetch got no answer
         std::optional<Crafts> crafts;           // yours, once the server sent them
         const std::vector<FriendEntry>* friends = nullptr; // the game's friend list, as last read
-        const DamageMeter* damage = nullptr; // your party's, with the plugin's clock at its last Add
-        double damageNow = 0.0;
+        const DamageMeter* damage = nullptr; // your party's and alliance's
         std::string update; // a newer HeadsUp release's version; empty for none
     };
 
@@ -135,7 +134,7 @@ namespace headsup
         bool cpu        = false;
         bool linuxxi    = false;
         bool conquest   = false; // your nation and supply runs, for World Info's conquest and Currency's points
-        bool dps        = false; // the party's fighters, for the meter
+        bool dps        = false; // the party's and alliance's fighters, for the meter
         int containers = 0; // bags from 0 up to this
     };
     BarNeeds NeedsOf(const Settings& settings, const std::vector<PanelWidget>& showing); // showing: the popups shown

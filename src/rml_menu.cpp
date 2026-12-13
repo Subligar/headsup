@@ -203,6 +203,7 @@ namespace headsup
     bool RmlMenu::TakeCaseTest() { return std::exchange(m_State.caseTestRequested, false); }
     bool RmlMenu::CombatTextPageOpen() const { return open && !InSetup() && m_State.page == Page::CombatText; }
     bool RmlMenu::TakeNoticeTest() { return std::exchange(m_State.noticeTestRequested, false); }
+    bool RmlMenu::TakeDpsReset() { return std::exchange(m_State.dpsResetRequested, false); }
     bool RmlMenu::NoticesPageOpen() const { return open && !InSetup() && m_State.page == Page::Notifications; }
     std::string RmlMenu::ExtraPageOpen() const { return open && !InSetup() && m_State.page == Page::Extra ? m_State.extraKey : ""; }
     std::optional<NoticeKind> RmlMenu::TakeSoundPicked() { return std::exchange(m_State.soundPicked, std::nullopt); }

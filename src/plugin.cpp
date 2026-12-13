@@ -955,6 +955,11 @@ public:
             SetScreenshot(!m_Screenshot);
         else if (args[1] == "debug")
             m_DebugPending = true;
+        else if (args[1] == "dps" && args.size() > 2 && args[2] == "reset")
+        {
+            m_DamageMeter.Reset();
+            Print("the DPS widget's damage is reset.");
+        }
 #ifdef HEADSUP_DEV
         else if (args[1] == "setup")
             m_RmlMenu.StartSetup(m_Settings, true);
@@ -1065,6 +1070,7 @@ public:
             Print("/hu on | /hu off: turn all of HeadsUp (outlines, nameplates, the top panel and the rest) on or off");
             Print("/hu screenshot: hide every name, HeadsUp's bar and menu and every addon window until it is run again; bind it with /bind");
             Print("/hu debug: write what every outline and nameplate show to logs/headsup");
+            Print("/hu dps reset: clear the DPS widget's damage and fight time");
             Print("/hu menu <page>: open the settings at a page, such as entities, mobs or toppanel");
             Print("/hu popup <widget> | off: pin a widget's pop-out open, such as zone or vanatime");
             Print("/hu windowlog [stop]: write which game windows are open, as it changes, to logs/headsup/windows.log");
@@ -1198,7 +1204,11 @@ public:
             if (const std::optional<headsup::SentAction> sent = headsup::ParseSentAction(data, size))
             {
                 m_CombatTextHook.Sent(*sent);
-                if (!injected) m_DamageMeter.Add(Now(), sent->actor, sent->damage);
+                if (!injected)
+                {
+                    m_DamageMeter.Add(Now(), sent->actor, sent->damage);
+                    m_DamageMeter.Add(Now(), sent->returnedBy, sent->returned);
+                }
             }
         if (!injected) TrackStatuses(id, data, size);
         if (!injected && id == headsup::kActionPacket) BonusAction(data, size);
@@ -1949,6 +1959,7 @@ public:
         if (m_RmlMenu.TakeCaseMove()) m_CaseMoving = true;
         if (PopupPreviewOn() && m_CombatTextHook.CanStartPopups() && m_PopupTest.Over(now))
             m_PopupTest.Start(now);
+        if (m_RmlMenu.TakeDpsReset()) m_DamageMeter.Reset();
         if (m_RmlMenu.TakeNoticeTest())
             if (const std::optional<headsup::NoticeKind> kind =
                     headsup::TestKind(static_cast<uint32_t>(Now() * kSeedsPerSecond), m_Settings))
@@ -3939,22 +3950,23 @@ private:
             m_PartySeen = s.party;
         }
         std::vector<headsup::Fighter> fighters;
+        bool alliance = false;
         if (needs.dps)
         {
             IParty* party   = m_AshitaCore->GetMemoryManager()->GetParty();
             IEntity* entity = m_AshitaCore->GetMemoryManager()->GetEntity();
-            for (uint32_t m = 0; m < static_cast<uint32_t>(headsup::kPartySize); ++m)
+            for (uint32_t m = 0; m < headsup::kPartyMembers; ++m)
             {
                 if (party->GetMemberIsActive(m) == 0) continue;
+                alliance             = alliance || m >= static_cast<uint32_t>(headsup::kPartySize);
                 const char* name     = party->GetMemberName(m);
                 const uint32_t index = party->GetMemberTargetIndex(m);
                 const uint32_t pet   = index != 0 ? entity->GetPetTargetIndex(index) : 0;
                 fighters.push_back({party->GetMemberServerId(m), pet != 0 ? entity->GetServerId(pet) : 0, name != nullptr ? name : ""});
             }
-            s.damage    = &m_DamageMeter;
-            s.damageNow = now;
+            s.damage = &m_DamageMeter;
         }
-        m_DamageMeter.SetFighters(std::move(fighters));
+        m_DamageMeter.SetFighters(std::move(fighters), alliance);
         if (needs.memory) GatherMemory(now, s, needs.cpu);
         if (needs.linuxxi) s.linuxxi = LinuxXINow(now);
         if (needs.statuses)

@@ -50,11 +50,13 @@ namespace headsup
     namespace
     {
         // By the server's msg_basic.h and msg.lua ids of the messages whose value is damage the actor dealt: a result's
-        // own, and an additional effect's (a skillchain's too, SkillchainDamage). Spikes and counters are the target's
-        // damage to the actor, so they are left out.
+        // own, and an additional effect's (a skillchain's too, SkillchainDamage).
         constexpr uint32_t kDamageMessages[] = {1, 2, 67, 77, 110, 157, 185, 187, 197, 227, 252, 264, 274, 281, 317, 352,
             353, 379, 522, 576, 577, 747};
         constexpr uint32_t kAddedDamageMessages[] = {161, 163, 229};
+        // The spikes slot's messages whose value is the target's damage to the actor: a counter, spikes, draining
+        // spikes and retaliation.
+        constexpr uint32_t kReturnedDamageMessages[] = {33, 44, 132, 536};
     }
 
     namespace
@@ -169,6 +171,11 @@ namespace headsup
             if (std::ranges::find(kAddedDamageMessages, r.addedMessage) != std::end(kAddedDamageMessages) ||
                 SkillchainDamage(r.addedMessage))
                 sent.damage += r.addedValue;
+            if (std::ranges::find(kReturnedDamageMessages, r.spikesMessage) != std::end(kReturnedDamageMessages))
+            {
+                sent.returnedBy = r.target;
+                sent.returned += r.spikesValue;
+            }
             const bool kept = lone ? r.index < kMostLoneResults : r.index == 0;
             if (kept && sent.records < kMostSentRecords) sent.messages[sent.records++] = static_cast<uint16_t>(r.message);
         }
