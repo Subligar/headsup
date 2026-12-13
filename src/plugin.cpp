@@ -4394,6 +4394,14 @@ private:
         if (player->GetIsZoning() == 0 && m_Zone != 0 && party->GetMemberServerId(0) != 0)
         {
             m_GameState.Here(party->GetMemberServerId(0), m_Zone);
+            if (!m_GameState.Crafts() && !m_GameState.Loading() && player->GetMainJobLevel() != 0)
+                if (const Ashita::FFXI::player_t* raw = player->GetRawStructure(); raw != nullptr)
+                {
+                    std::array<uint16_t, headsup::kCraftGuilds> words{};
+                    static_assert(sizeof(words) <= sizeof(raw->CraftSkills));
+                    std::memcpy(words.data(), &raw->CraftSkills, sizeof(words));
+                    m_GameState.HeldCrafts(headsup::CraftsOf(words));
+                }
             // Never under Setup, which works on the settings as they are; it picks the profile once it closes.
             if (const char* name = party->GetMemberName(0); ProfilesOn() && !m_RmlMenu.InSetup() && name != nullptr &&
                                                              *name != '\0' && m_Character != name)
