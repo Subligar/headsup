@@ -1565,7 +1565,10 @@ namespace headsup
                 constexpr float kFarthest = 99.9f; // the farthest a target's distance reads
                 Span far = Text(DistanceText(*state.targetDistance), Tone::Dim);
                 far.room = {DistanceText(kFarthest)};
-                parts.push_back({WidgetPart::TargetDistance, ListOf(std::move(far))});
+                // Starting a line it is a figure of its own, not an aside to the name.
+                Span plain = Text(Decimal(*state.targetDistance, 1));
+                plain.room = {Decimal(kFarthest, 1)};
+                parts.push_back({WidgetPart::TargetDistance, ListOf(std::move(far)), std::nullopt, ListOf(std::move(plain))});
             }
             return parts;
         }
@@ -1772,10 +1775,11 @@ namespace headsup
             WidgetContent w = ComposeContent(design, std::move(parts), std::move(base));
             if (w.title.empty() && w.icons.empty() && !w.cog && w.picture == GamePicture::None)
             {
-                // With every part off it is an empty box; Performance with no messages waiting takes no room.
+                // With every part off it is an empty box; Performance with no messages waiting, and a created widget with
+                // nothing to show, take no room.
                 if (AnyPartOn(design))
                 {
-                    w.idle  = widget.kind == BarWidget::Performance;
+                    w.idle  = widget.kind == BarWidget::Performance || widget.kind == BarWidget::Custom;
                     w.title = ListOf(Text("-"));
                 }
             }
