@@ -216,6 +216,10 @@ namespace headsup
         return std::isnan(yalms) ? DistanceScale(letterHeight, screenHeight, minScale, maxScale) : ScaleAtDistance(yalms, minScale, maxScale);
     }
 
+    float VanillaScale(float nameHeight, float baseSize) { return baseSize > 0.0f ? nameHeight / baseSize : 1.0f; }
+
+    float NameMove(float drop, float raise) { return drop - raise; }
+
     std::optional<float> CameraBehind(float ownNameDepth, const Camera* camera, const WorldPoint& yourFeet)
     {
         if (const float yalms = YalmsAtDepth(ownNameDepth); !std::isnan(yalms)) return yalms;

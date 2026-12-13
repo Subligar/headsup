@@ -216,6 +216,21 @@ TEST(scale_follows_the_game_name_with_limits)
     CHECK(Near(byHeight(8.0f, 1440.0f, 0.8f, 1.2f), 1.0f));
 }
 
+// "Force Vanilla Text": a plate around the game's own name is as big as the game draws that name.
+TEST(a_plate_around_the_games_own_name_puts_a_base_size_line_at_the_names_height_whatever_the_limits_are)
+{
+    // The Wild Rabbit's name 33.8 px tall 3 yalms from the camera and 8.9 px at 25 (draw dumps g2-3y and g2-25y,
+    // 2026-12-12), with a Base Font Size of 24: 1.41 and 0.37, the second under the smallest Min Size.
+    constexpr float kBase = 24.0f;
+    CHECK(Near(VanillaScale(33.8f, kBase), 33.8f / 24.0f));
+    CHECK(Near(VanillaScale(8.9f, kBase), 8.9f / 24.0f));
+    CHECK(VanillaScale(8.9f, kBase) < kLeastScale);
+    CHECK(VanillaScale(4.0f * 33.8f, kBase) > kMostScale);
+    // A line at Font Size 50% is 12 px before the scale: half the name's height after it.
+    CHECK(Near(0.5f * kBase * VanillaScale(33.8f, kBase), 16.9f));
+    CHECK(Near(VanillaScale(33.8f, 0.0f), 1.0f));
+}
+
 TEST(a_plate_sized_by_its_own_name_follows_the_names_distance_and_not_its_jumps)
 {
     // From a live watch dump with shadows off (no scene camera): the Hill Lizard's name 11.8 px tall at depth

@@ -2,7 +2,9 @@
 
 #include "screen_vertex.h"
 
+#include "argb.h"
 #include "game_glyphs.h"
+#include "name_frame.h"
 #include "settings.h"
 #include "status_icons.h"
 #include "utf16.h"
@@ -303,6 +305,11 @@ namespace headsup
         device->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
         device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
         device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        // What SetQuadStage's second stage reads, set here so the recorded block puts the game's back.
+        device->SetRenderState(D3DRS_TEXTUREFACTOR, kNameAlpha << kAlphaShift);
+        device->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+        device->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+        device->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     }
 
     std::optional<DWORD> RecordQuadStates(IDirect3DDevice8* device)
@@ -315,13 +322,26 @@ namespace headsup
         return block;
     }
 
+    void SetQuadStage(IDirect3DDevice8* device, bool vanilla)
+    {
+        // The routine quadruples the texture's alpha times a name's 0xC0. That is the texture factor here, so the
+        // quad's own alpha, its plate's opacity, is multiplied in after it and not lost to the quadrupling.
+        device->SetTextureStageState(0, D3DTSS_COLOROP, vanilla ? D3DTOP_MODULATE2X : D3DTOP_MODULATE);
+        device->SetTextureStageState(0, D3DTSS_ALPHAOP, vanilla ? D3DTOP_MODULATE4X : D3DTOP_MODULATE);
+        device->SetTextureStageState(0, D3DTSS_ALPHAARG2, vanilla ? D3DTA_TFACTOR : D3DTA_DIFFUSE);
+        device->SetTextureStageState(1, D3DTSS_COLOROP, vanilla ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE);
+        device->SetTextureStageState(1, D3DTSS_ALPHAOP, vanilla ? D3DTOP_MODULATE : D3DTOP_DISABLE);
+    }
+
     void DrawQuad(IDirect3DDevice8* device, const GpuQuad& quad, bool depthTest)
     {
-        const float left = quad.x - kPixelCenter, top = quad.y - kPixelCenter;
+        // The name routine hands Direct3D its corners as they are.
+        const float center = quad.vanilla ? 0.0f : kPixelCenter;
+        const float left = quad.x - center, top = quad.y - center;
         const float right = left + quad.width, bottom = top + quad.height;
         const float z     = depthTest ? quad.depth : 0.0f;
-        const ScreenVertex v[kQuadVertices] = {{left, top, z, 1.0f, quad.tint, quad.u0, 0.0f},
-            {right, top, z, 1.0f, quad.tint, quad.u1, 0.0f}, {left, bottom, z, 1.0f, quad.tint, quad.u0, quad.v},
+        const ScreenVertex v[kQuadVertices] = {{left, top, z, 1.0f, quad.tint, quad.u0, quad.v0},
+            {right, top, z, 1.0f, quad.tint, quad.u1, quad.v0}, {left, bottom, z, 1.0f, quad.tint, quad.u0, quad.v},
             {right, bottom, z, 1.0f, quad.tint, quad.u1, quad.v}};
         device->SetTexture(0, quad.texture);
         device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, kQuadVertices - 2, v, sizeof(ScreenVertex));

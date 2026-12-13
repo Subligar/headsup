@@ -2490,10 +2490,14 @@ private:
     {
         std::vector<headsup::NameOwner> owners;
         owners.reserve(m_Tracker.Actors().size());
+        // The routine places a name in the scene image's pixels, the plates in the back buffer's.
+        const bool moves    = m_Settings.forceVanillaText && headsup::NameplatesOn(m_Settings) && m_Names.TargetScaleY() > 0.0f;
+        const float toScene = moves ? 1.0f / m_Names.TargetScaleY() : 0.0f;
         for (const headsup::ActorPtr actor : m_Tracker.Actors())
             if (const headsup::ActorInfo* info = m_Tracker.Find(actor))
                 owners.push_back({actor, info->index,
-                    headsup::HookActionFor(*info, m_Settings, m_Player, m_Screenshot, m_Nameplates.NamesFailed())});
+                    headsup::HookActionFor(*info, m_Settings, m_Player, m_Screenshot, m_Nameplates.NamesFailed()),
+                    m_Nameplates.NameMoveOf(info->index) * toScene});
         return owners;
     }
 
@@ -2684,6 +2688,7 @@ private:
             return;
         }
         m_GameFontFailure.clear();
+        m_NameHook.SetNameAdvances(headsup::NameAdvancesOf(*font.value));
         m_SetupPreview.Plates().SetGameFont(font.value);
         m_CombatPopups.SetGameFont(font.value);
         m_Nameplates.SetGameFont(std::move(font.value));

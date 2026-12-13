@@ -63,6 +63,9 @@ namespace headsup
             const CursorTargets& targets, double now, uint16_t selfIndex, const std::vector<TimerLine>& selfTimers,
             std::optional<SpellArea> pickedArea);
         void Clear();
+        // How far under where the game asks for it the game is to draw this entity's name, in back-buffer pixels: 0
+        // unless Force Vanilla Text has a plate around it this frame.
+        float NameMoveOf(uint16_t index) const;
         void ReleasePlates();
         // Changes render states.
         void Draw(bool depthTest);
@@ -137,6 +140,9 @@ namespace headsup
             int raster = 0;     // the height it is drawn at: its key's, or less when that image fits no texture
             float inkTop = 0.0f, inkBottom = 0.0f; // a text's capitals, in rows of its raster under the halo
             bool unfit = false; // it fits none at the smallest height either: no texture, and the key says for what
+            // A text in the game's own letters (Force Vanilla Text): the texture is their strip, at no height.
+            std::vector<StripGlyph> glyphs{};
+            float advance = 0.0f; // name units from the text's start to its end
         };
 
         // One of a plate's lines: a texture for each of its text runs, in order, and the ornament above it.
@@ -157,6 +163,7 @@ namespace headsup
             float grown      = 0.0f; // eased toward how much the game grows its name in an area spell's reach
             double scaleTime = 0.0;
             float rise       = 0.0f; // screen pixels above its own place, eased toward clear of the plates under it
+            float move       = 0.0f; // screen pixels under where the game asks for its name the game is to draw it next
             double riseTime  = 0.0;
             int cursorRaster = 0;
             std::vector<PlateTexture> timers;
@@ -188,6 +195,8 @@ namespace headsup
         // Makes m_Solid the first time it is wanted; false once Direct3D refused it.
         bool SolidReady();
         bool Prepare(PlateTexture& t, const char* text, const TextLook& look, int pixelHeight);
+        // The text as a strip of the game's own letters, whatever the line's look and size.
+        bool PrepareVanilla(PlateTexture& t, const char* text, const GameFontFace& face);
         // The icon's badge from the shared ones: null without one, and for every badge once one could not be made.
         const PlateTexture* PrepareBadge(const IconDraw& icon, const LineStyle& line, int pixelHeight);
         // The ornament's diamond has the shadow of shadowLine.

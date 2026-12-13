@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace headsup
 {
@@ -26,14 +27,11 @@ namespace headsup
 
         constexpr uint8_t kLineBreak = '\n';
         // The frame's scale is pixels per game unit, and the game's letters are 10 units tall (12 with a descender).
-        constexpr float kLetterUnits = 10.0f;
         // A name's depth is 1 - 0.1 / its yalms from the camera, and the game sizes it at 5.12 / yalms + 0.056 of full
         // size, to the nearest eightieth: 513 of 525 names in draw dumps exactly, the rest a step or two off.
         constexpr float kNearPlane = 0.1f, kSizePerYalm = 5.12f, kSizeFar = 0.056f, kSizeSteps = 80.0f;
         // A name more than that off its depth's size is in an area spell's reach.
         constexpr float kSizeSlack = 2.5f / kSizeSteps;
-        // Names are drawn through a modulate-2x texture stage, so the frame's color is half what shows.
-        constexpr uint32_t kNameModulate = 2;
     }
 
     NameFrame ReadNameFrame(const uint8_t* frame)
@@ -50,6 +48,23 @@ namespace headsup
         read.size       = ReadAt<float>(frame, kFrameSize);
         read.color      = ReadAt<uint32_t>(frame, kFrameColor);
         read.shellColor = ReadAt<uint32_t>(frame, kFrameShellColor);
+        return read;
+    }
+
+    float NameUnits(const uint8_t* text, uint32_t length, const NameAdvances& advances)
+    {
+        uint32_t units = 0;
+        for (uint32_t i = 0; i < length; ++i)
+            units += advances[text[i]];
+        return static_cast<float>(units);
+    }
+
+    NameFrame TakeName(uint8_t* frame, float moveY)
+    {
+        NameFrame read   = ReadNameFrame(frame);
+        read.moved       = moveY;
+        const float drawn = read.y + moveY;
+        std::memcpy(frame + kFrameY, &drawn, sizeof(drawn));
         return read;
     }
 
@@ -97,6 +112,10 @@ namespace headsup
         name.box.Add(x, top + height);
         name.depth = frame.depth;
         name.color = ShownColor(frame.color, kNameModulate);
+        name.moved = frame.moved * toBackBufferY;
+        name.unitX = frame.scaleX * toBackBufferX;
+        name.unitY = frame.scaleY * toBackBufferY;
+        name.width = frame.units * name.unitX;
         return name;
     }
 }
