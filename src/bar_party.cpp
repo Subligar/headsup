@@ -41,6 +41,21 @@ namespace headsup
         // "1,200/1,500", or the figure alone while its max is not known.
         std::string OutOf(uint32_t now, uint32_t max) { return max == 0 ? Grouped(now) : Grouped(now) + "/" + Grouped(max); }
 
+        struct PartyControl
+        {
+            const char* press;
+            const char* label;
+            const char* command;
+        };
+        // In the order they show, two to a row.
+        constexpr PartyControl kControls[] = {
+            {kPartyInvitePress, "Invite Target", "/pcmd add <t>"},
+            {kPartyLeavePress, "Leave Party", "/pcmd leave"},
+            {kPartyLeaderPress, "Set Target as Leader", "/pcmd leader <t>"},
+            {kPartyDisbandPress, "Disband Party", "/pcmd breakup"},
+        };
+        constexpr size_t kControlsPerRow = 2;
+
         int Members(const Party& party)
         {
             return static_cast<int>(
@@ -67,6 +82,7 @@ namespace headsup
     std::vector<PartContent> PartyParts(const Party& party, WidgetContent& base)
     {
         const int count = Members(party);
+        base.hasPopup   = true;
         if (count <= 1) return {{WidgetPart::PartyCount, ListOf(Text("Solo"))}};
         std::vector<Span> health;
         std::optional<uint8_t> hp, mp;
@@ -83,13 +99,37 @@ namespace headsup
             health.push_back(Text("MP ", Tone::Dim));
             health.push_back(Level(Percent(*mp), *mp));
         }
-        base.hasPopup = true;
-        base.figures  = true;
+        base.figures = true;
         return {{WidgetPart::PartyCount, ListOf(Text("Party " + std::to_string(count)))},
             {WidgetPart::PartyHealth, std::move(health)}};
     }
 
-    PopupContent PartyPopup(const Party& party)
+    const char* PartyCommand(std::string_view press)
+    {
+        for (const PartyControl& control : kControls)
+            if (press == control.press) return control.command;
+        return nullptr;
+    }
+
+    std::string_view Armed(const PartyArm& arm, double now)
+    {
+        return now - arm.at < kPartyConfirmSeconds ? std::string_view(arm.press) : std::string_view();
+    }
+
+    const char* TakePartyPress(PartyArm& arm, std::string_view press, double now)
+    {
+        const char* command = PartyCommand(press);
+        if (command == nullptr) return nullptr;
+        if (press == kPartyInvitePress || Armed(arm, now) == press)
+        {
+            arm = {};
+            return command;
+        }
+        arm = {std::string(press), now};
+        return nullptr;
+    }
+
+    PopupContent PartyPopup(const Party& party, bool leads, std::string_view armed)
     {
         PopupContent popup;
         popup.title   = ListOf(Text("Party"));
@@ -123,6 +163,20 @@ namespace headsup
         PopupSection rows = Section(CardKind::PartyMembers, "", ListOf(std::move(grid)));
         for (PopupRow& row : away)
             rows.rows.push_back(std::move(row));
+        const bool solo = Members(party) <= 1;
+        std::vector<const PartyControl*> shown;
+        for (const PartyControl& control : kControls)
+        {
+            const std::string_view press = control.press;
+            if (solo ? press == kPartyInvitePress : leads || press == kPartyLeavePress) shown.push_back(&control);
+        }
+        for (size_t i = 0; i < shown.size(); ++i)
+        {
+            if (i % kControlsPerRow == 0) rows.rows.push_back(PopupRow{RowKind::Tags, 0, {}});
+            PopupCell cell = Cell(Text(armed == shown[i]->press ? "Are you sure?" : shown[i]->label));
+            cell.press     = shown[i]->press;
+            rows.rows.back().cells.push_back(std::move(cell));
+        }
         popup.sections = ListOf(std::move(rows));
         return popup;
     }

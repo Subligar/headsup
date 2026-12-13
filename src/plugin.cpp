@@ -108,6 +108,7 @@ namespace
     constexpr const char* kCaseRefused = "The case opening can't be drawn: Direct3D refused one of its pictures. Reload HeadsUp to try again.";
     constexpr double kSeedsPerSecond   = 1000.0; // a Case's seed is the time in milliseconds
     constexpr const char* kJoinCommand = "/join", *kDeclineCommand = "/decline"; // the game's answers to an invite
+    constexpr uint32_t kPartyLeaderFlag = 0x0004; // in a member's flag mask, as the server sends it (PARTY_LEADER)
 #ifdef HEADSUP_DEV
     constexpr int32_t kChatLineBytes = 4096; // Ashita's own buffer for one chat line
 #endif
@@ -568,6 +569,7 @@ class HeadsUp final : public IPlugin
     bool m_PlayOnlineTried = false; // it scans the client's code, so once
     std::optional<headsup::PlayOnlineCounts> m_PlayOnlineCounts; // read with the counters
     headsup::Party m_PartySeen; // the party as last read, for the members' max HP and MP
+    headsup::PartyArm m_PartyArm; // the Party pop-out's control waiting for its second press
     headsup::ConnectionMeter m_Connection;
     headsup::WebGet m_TurnInFetch;                 // Phoenix's site, for today's guild point turn-ins
     headsup::WebGet m_FeedbackPost;                // the Feedback page's, to the team's feedback service
@@ -1675,6 +1677,11 @@ public:
             }
             else if (press == headsup::kOpenUpdatePress)
                 ShellExecuteW(nullptr, L"open", headsup::kReleasePage, nullptr, nullptr, SW_SHOWNORMAL);
+            else if (headsup::PartyCommand(press) != nullptr)
+            {
+                if (const char* line = headsup::TakePartyPress(m_PartyArm, press, now))
+                    m_AshitaCore->GetChatManager()->QueueCommand(static_cast<int32_t>(Ashita::CommandMode::Typed), line);
+            }
             else if (headsup::ApplyPopupPress(m_Settings, press, NationNow()))
                 m_SettingsChangedAt = now;
         if (const bool fishing = m_Settings.enabled && m_Settings.fishStamina == headsup::FishBarShown::HeadsUp; m_Rml.Running() &&
@@ -3946,7 +3953,9 @@ private:
                 }
                 s.party[m] = std::move(member);
             }
-            m_PartySeen = s.party;
+            m_PartySeen  = s.party;
+            s.partyLeads = (party->GetMemberFlagMask(0) & kPartyLeaderFlag) != 0;
+            s.partyArmed = headsup::Armed(m_PartyArm, now);
         }
         std::vector<headsup::Fighter> fighters;
         bool alliance = false;
