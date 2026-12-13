@@ -2169,7 +2169,7 @@ public:
         if (InSilentDraw()) return true;
         DrawNameplatesBeforeSceneCopy();
         DrawCombatPopupsBeforeSceneCopy();
-        const bool outlines = m_Settings.enabled && m_Tracker.OutlinedCount() > 0;
+        const bool outlines = m_Settings.enabled && !Unseen() && m_Tracker.OutlinedCount() > 0;
         // Labels wait for a drawn body, and a timer is earned by one on screen.
         const bool bodies = (headsup::NameplatesOn(m_Settings) || headsup::PhTimersRun(m_Settings)) && !m_Tracker.Actors().empty();
         if (!outlines && !bodies) return false;
@@ -2518,8 +2518,8 @@ private:
         if (!saved) NotDrawn("combat popups are");
     }
 
-    // Every name, HeadsUp's bar and menu, and every addon's ImGui, font and primitive drawing go, and come back when it
-    // is run again or HeadsUp unloads. Outlines stay, and the game's own windows unless the settings take them too.
+    // Every name and outline, HeadsUp's bar and menu, and every addon's ImGui, font and primitive drawing go, and come
+    // back when it is run again or HeadsUp unloads. The game's own windows stay unless the settings take them too.
     void SetScreenshot(bool on)
     {
         if (on == m_Screenshot) return;
@@ -2537,7 +2537,7 @@ private:
             m_PrimitivesWereVisible = primitives->GetVisible();
             fonts->SetVisible(false);
             primitives->SetVisible(false);
-            Print("screenshot mode: names, the bar, the menu and every addon window are hidden; /hu screenshot brings them back.");
+            Print("screenshot mode: names, outlines, the bar, the menu and every addon window are hidden; /hu screenshot brings them back.");
         }
         else
         {
