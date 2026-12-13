@@ -386,7 +386,12 @@ namespace headsup
                color(c.muted) + ";text-transform:uppercase;font-size:0.8em;}";
         css += ".dot{display:inline-block;width:" + Em(kChipDot) + ";height:" + Em(kChipDot) + ";border-radius:" +
                Em(kChipDot / 2.0f) + ";margin-right:0.5em;background-color:" + color(c.muted) + ";}";
-        css += ".on .dot{background-color:" + color(c.accent) + ";}";
+        // A row of a list of checks leads with a box, filled and ticked while the row is on.
+        css += ".tick{display:inline-block;vertical-align:middle;box-sizing:border-box;width:" + Em(kTickBox) + ";height:" +
+               Em(kTickBox) + ";margin-right:0.5em;border:1px " + color(c.muted) + ";border-radius:0.2em;}";
+        css += ".on .tick{background-color:" + color(c.accent) + ";border-color:" + color(c.accent) + ";decorator:image(\"" +
+               DrawnMarkSource(DrawnMark::Check, OnAccent(c), static_cast<int>(std::lround(kTickBox * static_cast<float>(look.fontPixels)))) +
+               "\");}";
         // A color: its swatch, and the sliders its popup holds.
         css += ".swatch{box-sizing:border-box;width:" + frame + ";height:" + frame + ";border-radius:" + radius +
                ";border:1px " + color(c.raisedEdge) + ";}";
