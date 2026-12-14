@@ -100,3 +100,26 @@ TEST(a_clocks_spans_read_as_its_text_and_keep_the_room_of_its_widest_time)
     const Span vana = HourMinuteSpan(9, 5);
     CHECK(vana.text == "09:05" && vana.room == std::vector<std::string>{"00:00"});
 }
+
+TEST(a_button_under_the_pointer_is_marked_hovered_or_held_and_no_other_cell_is)
+{
+    const auto cell = [](const char* press) {
+        PopupCell c = Cell(Text(press));
+        c.press     = press;
+        return c;
+    };
+    PopupRow buttons{RowKind::Tags, 0, {cell("a"), cell("b")}};
+    buttons.buttons = true;
+    PopupContent content;
+    content.sections = {Section(CardKind::PartyMembers, "", {PopupRow{RowKind::Line, 0, {cell("b")}}}),
+        Section(CardKind::PartyControls, "", {buttons})};
+    PopupContent hovered = content, held = content;
+    LightButton(hovered, "b", false);
+    LightButton(held, "b", true);
+    CHECK(hovered.sections[1].rows[0].cells[1].look == ButtonLook::Hovered);
+    CHECK(held.sections[1].rows[0].cells[1].look == ButtonLook::Held);
+    // Nothing else changed: the other button, and the cell with the same press that is no button.
+    hovered.sections[1].rows[0].cells[1].look = ButtonLook::Plain;
+    held.sections[1].rows[0].cells[1].look    = ButtonLook::Plain;
+    CHECK(hovered == content && held == content);
+}

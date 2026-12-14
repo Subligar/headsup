@@ -46,15 +46,17 @@ namespace headsup
             const char* press;
             const char* label;
             const char* command;
+            bool target = false; // acts on your target, so it shows only while you have one
         };
         // In the order they show, two to a row.
         constexpr PartyControl kControls[] = {
-            {kPartyInvitePress, "Invite Target", "/pcmd add <t>"},
+            {kPartyInvitePress, "Invite Target", "/pcmd add <t>", true},
             {kPartyLeavePress, "Leave Party", "/pcmd leave"},
-            {kPartyLeaderPress, "Set Target as Leader", "/pcmd leader <t>"},
+            {kPartyLeaderPress, "Set Target as Leader", "/pcmd leader <t>", true},
             {kPartyDisbandPress, "Disband Party", "/pcmd breakup"},
         };
         constexpr size_t kControlsPerRow = 2;
+        constexpr const char* kConfirmLabel = "Click to Confirm"; // a control pressed once of those that ask
 
         int Members(const Party& party)
         {
@@ -129,7 +131,12 @@ namespace headsup
         return nullptr;
     }
 
-    PopupContent PartyPopup(const Party& party, bool leads, std::string_view armed)
+    void KeepArm(PartyArm& arm, bool shown)
+    {
+        if (!shown) arm = {};
+    }
+
+    PopupContent PartyPopup(const Party& party, bool leads, bool targeted, std::string_view armed)
     {
         PopupContent popup;
         popup.title   = ListOf(Text("Party"));
@@ -160,24 +167,29 @@ namespace headsup
             grid.cells.push_back(
                 Cell(m->tp >= kWeaponSkillTp ? Colored(Grouped(m->tp), kReadyColor) : Text(Grouped(m->tp))));
         }
-        PopupSection rows = Section(CardKind::PartyMembers, "", ListOf(std::move(grid)));
+        PopupSection members = Section(CardKind::PartyMembers, "", ListOf(std::move(grid)));
         for (PopupRow& row : away)
-            rows.rows.push_back(std::move(row));
+            members.rows.push_back(std::move(row));
+        popup.sections  = ListOf(std::move(members));
         const bool solo = Members(party) <= 1;
-        std::vector<const PartyControl*> shown;
+        std::vector<PopupRow> controls;
+        size_t shown = 0;
         for (const PartyControl& control : kControls)
         {
             const std::string_view press = control.press;
-            if (solo ? press == kPartyInvitePress : leads || press == kPartyLeavePress) shown.push_back(&control);
+            if (control.target && !targeted) continue;
+            if (!(solo ? press == kPartyInvitePress : leads || press == kPartyLeavePress)) continue;
+            if (shown++ % kControlsPerRow == 0)
+            {
+                controls.push_back(PopupRow{RowKind::Tags, 0, {}});
+                controls.back().buttons = true;
+            }
+            if (press != kPartyInvitePress) controls.back().roomFor = kConfirmLabel;
+            PopupCell cell = Cell(Text(armed == press ? kConfirmLabel : control.label));
+            cell.press     = control.press;
+            controls.back().cells.push_back(std::move(cell));
         }
-        for (size_t i = 0; i < shown.size(); ++i)
-        {
-            if (i % kControlsPerRow == 0) rows.rows.push_back(PopupRow{RowKind::Tags, 0, {}});
-            PopupCell cell = Cell(Text(armed == shown[i]->press ? "Are you sure?" : shown[i]->label));
-            cell.press     = shown[i]->press;
-            rows.rows.back().cells.push_back(std::move(cell));
-        }
-        popup.sections = ListOf(std::move(rows));
+        if (!controls.empty()) popup.sections.push_back(Section(CardKind::PartyControls, "", std::move(controls)));
         return popup;
     }
 }

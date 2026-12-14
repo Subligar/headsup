@@ -628,9 +628,11 @@ namespace headsup
         const float across = settings ? std::numeric_limits<float>::infinity() : screenWidth - 2.0f * (m.gap + out);
         const std::string bodyKey = kBodyScrollKey + PopupScope(open);
         const auto scrolled       = input.Scrolled().find(bodyKey);
-        PopupKey key{preview == SettingsPreview::Cards ? PreviewPopupContent(open, state, look.settings)
-                                                       : PanelPopupContent(open, state, look.settings),
-            pinned, m.height, m.popupText,
+        PopupContent content = preview == SettingsPreview::Cards ? PreviewPopupContent(open, state, look.settings)
+                                                                 : PanelPopupContent(open, state, look.settings);
+        if (const auto under = input.PressUnder(open); under && preview != SettingsPreview::Cards)
+            LightButton(content, under->first, under->second);
+        PopupKey key{std::move(content), pinned, m.height, m.popupText,
             PopupRoom(side, m.gap, out), std::min(popup.widest, across), room, across,
             scrolled == input.Scrolled().end() ? 0 : scrolled->second};
         bool fresh                = false;

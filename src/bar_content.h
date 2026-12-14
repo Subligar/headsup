@@ -117,6 +117,14 @@ namespace headsup
         bool operator==(const WidgetContent&) const = default;
     };
 
+    // A button's look under the pointer (PopupRow::buttons).
+    enum class ButtonLook : uint8_t
+    {
+        Plain,
+        Hovered,
+        Held,
+    };
+
     struct PopupCell
     {
         std::optional<Icon> icon;
@@ -131,6 +139,7 @@ namespace headsup
         std::string press = {}; // a press on the cell tells the plugin this (ApplyPopupPress)
         std::optional<float> bar{}; // a bar after the text, filled this share
         std::vector<std::vector<Span>> tip{}; // hovered, a box beside the pop-out shows these lines
+        ButtonLook look = ButtonLook::Plain;  // a button's
         bool operator==(const PopupCell&) const = default;
     };
 
@@ -156,6 +165,10 @@ namespace headsup
         bool inset  = false; // in from the card's sides as far as a socket's rows, to line up with a socket under it
         bool roomy  = false; // Grid: its columns further apart
         bool stacked = false; // Grid in a socket: its lines scroll as one, those after the first set in, a gap above it after another
+        // Tags: its cells are buttons that share the card's inside width evenly as its tabs do, their text centered,
+        // each pressable all over.
+        bool buttons = false;
+        std::string roomFor{}; // a buttons row: each button is at least wide enough for this text too
         // A socket's first row: what its scrolling is kept by, and how many of its lines it is scrolled past.
         std::string scroll{};
         size_t scrolled = 0;
@@ -188,6 +201,7 @@ namespace headsup
         PerfConnection, PerfSession, PerfPlayOnline, PerfMemory, PerfProcessor, PerfLinuxXI, PerfLua,
         JobExp,
         PartyMembers,
+        PartyControls,
         StatusFavorites, StatusBuffs, StatusDebuffs,
         WorldConquest, WorldTravel, WorldCalendar, WorldGuilds,
         DpsMembers,
@@ -227,6 +241,8 @@ namespace headsup
         std::string resetPress{};
         bool operator==(const PopupContent&) const = default;
     };
+    // The button that tells press reads as hovered, or as held down.
+    void LightButton(PopupContent& content, std::string_view press, bool held);
 
     constexpr const char* kDot = " \xC2\xB7 "; // a middle dot between two parts of a line
     // What a card is kept by (its picked tab, its scrolling, whether it is collapsed): its heading without what is in

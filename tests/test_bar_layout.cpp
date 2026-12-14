@@ -943,6 +943,51 @@ namespace
     };
 }
 
+TEST(the_button_under_the_pointer_is_known_and_held_only_while_the_press_on_it_lasts_over_it)
+{
+    using Under = std::optional<std::pair<std::string, bool>>;
+    const PanelWidget pill{BarWidget::Target};
+    Clicks c;
+    BarInput& input = c.input;
+    input.Move(kOnBarX, kOnBarY);
+    const BarRect a{780.0f, 120.0f, 100.0f, 20.0f}, b{900.0f, 120.0f, 100.0f, 20.0f};
+    SetPopup(input, BarRect{760.0f, 44.0f, 400.0f, 300.0f}, {BarTabChip{"", a, "a", true}, BarTabChip{"", b, "b", true},
+        BarTabChip{"Travel", BarRect{780.0f, 200.0f, 100.0f, 20.0f}, "Airships", false}});
+    const auto take = [&](uint32_t message, float x, float y, uint32_t buttons = 0) {
+        return c.clicks.Take(message, buttons, x, y, true, false, false);
+    };
+    CHECK(!input.PressUnder(pill));
+    take(WM_MOUSEMOVE, 790.0f, 130.0f);
+    CHECK(input.PressUnder(pill) == Under({"a", false}));
+    CHECK(!input.PressUnder(PanelWidget{BarWidget::Job})); // another pill's pop-out
+    take(WM_MOUSEMOVE, 790.0f, 210.0f);
+    CHECK(!input.PressUnder(pill)); // a tab is no button
+    take(WM_MOUSEMOVE, 790.0f, 130.0f);
+    take(WM_LBUTTONDOWN, 790.0f, 130.0f, MK_LBUTTON);
+    CHECK(input.PressUnder(pill) == Under({"a", true}));
+    take(WM_LBUTTONUP, 790.0f, 130.0f);
+    CHECK(input.PressUnder(pill) == Under({"a", false}));
+    // Held and moved onto another, that one is only hovered; back on it, held again; off both, none.
+    take(WM_LBUTTONDOWN, 790.0f, 130.0f, MK_LBUTTON);
+    take(WM_MOUSEMOVE, 910.0f, 130.0f, MK_LBUTTON);
+    CHECK(input.PressUnder(pill) == Under({"b", false}));
+    take(WM_MOUSEMOVE, 790.0f, 130.0f, MK_LBUTTON);
+    CHECK(input.PressUnder(pill) == Under({"a", true}));
+    take(WM_MOUSEMOVE, 790.0f, 160.0f, MK_LBUTTON);
+    CHECK(!input.PressUnder(pill));
+    take(WM_LBUTTONUP, 790.0f, 160.0f);
+    // Let go off the game, no release is told: the next press anywhere ends it.
+    input.Pin(pill);
+    take(WM_LBUTTONDOWN, 790.0f, 130.0f, MK_LBUTTON);
+    input.Leave();
+    take(WM_MOUSEMOVE, 790.0f, 130.0f);
+    CHECK(input.PressUnder(pill) == Under({"a", false}));
+    take(WM_LBUTTONDOWN, 790.0f, 130.0f, MK_LBUTTON);
+    take(WM_LBUTTONDOWN, 790.0f, kGameY, MK_LBUTTON);
+    take(WM_MOUSEMOVE, 790.0f, 130.0f);
+    CHECK(input.PressUnder(pill) == Under({"a", false}));
+}
+
 TEST(a_press_the_bar_takes_keeps_its_release_from_the_game_once)
 {
     Clicks c;

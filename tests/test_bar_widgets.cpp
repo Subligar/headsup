@@ -1516,6 +1516,7 @@ namespace
             state.mainWeaponSkill   = 3;
             state.connection = SteadyLink();
             state.party      = FourMembers();
+            state.partyLeads = true; // so its pop-out's controls for a target show
             state.statuses   = {ActiveStatus{kSignetEffect, 6130.0}};
             state.homePoint  = 230; // Southern San d'Oria
             state.memory     = MemoryReport{1532, 2563, 4095};
@@ -1567,7 +1568,11 @@ namespace
         if (needs.frames) s.frames = full.frames;
         if (needs.job) s.job = full.job;
         if (needs.connection) s.connection = full.connection;
-        if (needs.party) s.party = full.party;
+        if (needs.party)
+        {
+            s.party      = full.party;
+            s.partyLeads = full.partyLeads;
+        }
         if (needs.statuses) s.statuses = full.statuses;
         if (needs.memory) s.memory = full.memory;
         if (needs.cpu) s.cpuPercent = full.cpuPercent;
@@ -2001,7 +2006,7 @@ namespace
     }
 }
 
-TEST(solo_the_party_popup_lists_you_alone_and_offers_only_invite)
+TEST(solo_the_party_popup_lists_you_alone_and_offers_invite_only_with_a_target)
 {
     Settings settings;
     BarState state;
@@ -2010,22 +2015,35 @@ TEST(solo_the_party_popup_lists_you_alone_and_offers_only_invite)
     const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
     CHECK(p.sections[0].rows[0].cells.size() == 10); // the headings, then your row
     CHECK(CellText(p.sections[0].rows[0].cells[5]) == "Tanyrus");
-    CHECK(Presses(p) == std::vector<std::vector<std::string>>{{kPartyInvitePress}});
+    CHECK(p.sections.size() == 1 && Presses(p).empty());
+    const ActorInfo goblin  = Goblin();
+    state.target            = &goblin;
+    const PopupContent with = BarPopupContent(BarWidget::Party, state, settings);
+    CHECK(with.sections.size() == 2 && with.sections[1].card == CardKind::PartyControls);
+    CHECK(Presses(with) == std::vector<std::vector<std::string>>{{kPartyInvitePress}});
 }
 
-TEST(the_party_popup_ends_with_leave_for_a_member_and_all_four_controls_for_the_leader)
+TEST(the_party_popups_controls_are_leave_for_a_member_and_for_the_leader_all_four_with_a_target)
 {
     Settings settings;
     BarState state;
-    state.party = FourMembers();
-    CHECK(Presses(BarPopupContent(BarWidget::Party, state, settings)) ==
-          std::vector<std::vector<std::string>>{{kPartyLeavePress}});
-    state.partyLeads     = true;
+    state.party            = FourMembers();
+    const ActorInfo goblin = Goblin();
+    const std::vector<std::vector<std::string>> leave{{kPartyLeavePress}};
+    CHECK(Presses(BarPopupContent(BarWidget::Party, state, settings)) == leave);
+    state.target = &goblin;
+    CHECK(Presses(BarPopupContent(BarWidget::Party, state, settings)) == leave);
+    state.partyLeads = true;
     const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
     CHECK(Presses(p) == (std::vector<std::vector<std::string>>{
                             {kPartyInvitePress, kPartyLeavePress}, {kPartyLeaderPress, kPartyDisbandPress}}));
-    const std::vector<PopupRow>& rows = p.sections[0].rows;
-    CHECK(rows.size() == 4 && rows[2].kind == RowKind::Tags && rows[3].kind == RowKind::Tags); // after the member away
+    CHECK(p.sections.size() == 2 && p.sections[1].card == CardKind::PartyControls && p.sections[1].heading.empty());
+    for (const PopupRow& row : p.sections[0].rows)
+        for (const PopupCell& cell : row.cells)
+            CHECK(cell.press.empty());
+    state.target = nullptr;
+    CHECK(Presses(BarPopupContent(BarWidget::Party, state, settings)) ==
+          (std::vector<std::vector<std::string>>{{kPartyLeavePress, kPartyDisbandPress}}));
 }
 
 TEST(a_party_control_waiting_for_its_second_press_reads_differently)
@@ -2034,14 +2052,63 @@ TEST(a_party_control_waiting_for_its_second_press_reads_differently)
     BarState state;
     state.party             = FourMembers();
     state.partyLeads        = true;
+    const ActorInfo goblin  = Goblin();
+    state.target            = &goblin;
     const PopupContent was  = BarPopupContent(BarWidget::Party, state, settings);
     state.partyArmed        = kPartyDisbandPress;
     const PopupContent now  = BarPopupContent(BarWidget::Party, state, settings);
-    const PopupCell& before = was.sections[0].rows[3].cells[1];
-    const PopupCell& after  = now.sections[0].rows[3].cells[1];
+    const PopupCell& before = was.sections[1].rows[1].cells[1];
+    const PopupCell& after  = now.sections[1].rows[1].cells[1];
     CHECK(after.press == before.press && after.text != before.text);
-    CHECK(now.sections[0].rows[2] == was.sections[0].rows[2] &&
-          now.sections[0].rows[3].cells[0] == was.sections[0].rows[3].cells[0]);
+    CHECK(now.sections[1].rows[0].cells == was.sections[1].rows[0].cells &&
+          now.sections[1].rows[1].cells[0] == was.sections[1].rows[1].cells[0]);
+}
+
+TEST(the_party_popup_is_as_wide_while_a_control_waits_as_before)
+{
+    // A small party: its members' card is narrower than two buttons that read the question.
+    Settings settings;
+    BarState state;
+    state.party[0]   = PartyMember{"Abc", 1, 1, 0, 0, 30, 0, 0, 100, 0, 103, true, 30, 0};
+    state.party[1]   = PartyMember{"Xyz", 1, 1, 0, 0, 0, 0, 0, 0, 0, 50, false};
+    state.partyLeads = true;
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const auto measure = [](const Span& span, PopupFont) {
+        return TextSize{8.0f * static_cast<float>(span.text.size()), 18.0f, 5.0f, 17.0f};
+    };
+    const float before = LayoutPopup(BarPopupContent(BarWidget::Party, state, settings), m, false, measure, 1000.0f).width;
+    state.partyArmed   = kPartyDisbandPress;
+    const PopupContent armed = BarPopupContent(BarWidget::Party, state, settings);
+    CHECK(Presses(armed) == (std::vector<std::vector<std::string>>{{kPartyLeavePress, kPartyDisbandPress}}));
+    CHECK_EQ(LayoutPopup(armed, m, false, measure, 1000.0f).width, before);
+}
+
+TEST(a_card_shows_only_while_a_shown_pop_out_holds_it)
+{
+    Settings settings;
+    CHECK(!CardShows(settings, {}, CardKind::PartyControls));
+    settings.Widget(BarWidget::Party).on = true;
+    CHECK(CardShows(settings, {BarWidget::Party}, CardKind::PartyControls));
+    CHECK(!CardShows(settings, {BarWidget::Job}, CardKind::PartyControls));
+    const PanelWidget made      = *CreateWidget(settings);
+    settings.Widget(made).popup = PopupDesign{{{CardKind::PartyMembers}}};
+    CHECK(!CardShows(settings, {made}, CardKind::PartyControls));
+    settings.Widget(made).popup = PopupDesign{{{CardKind::PartyMembers}, {CardKind::PartyControls}}};
+    CHECK(CardShows(settings, {made}, CardKind::PartyControls));
+    CHECK(!CardShows(settings, {}, CardKind::PartyControls));
+}
+
+TEST(the_target_is_read_while_a_shown_pop_out_holds_the_party_controls)
+{
+    Settings settings;
+    for (int w = 0; w < kBarWidgetCount; ++w)
+        settings.Widget(static_cast<BarWidget>(w)).on = false;
+    const PanelWidget made      = *CreateWidget(settings);
+    settings.Widget(made).popup = PopupDesign{{{CardKind::PartyControls}}};
+    CHECK(!NeedsOf(settings, {}).target);
+    CHECK(NeedsOf(settings, {made}).target);
+    settings.Widget(made).popup = PopupDesign{{{CardKind::PartyMembers}}};
+    CHECK(!NeedsOf(settings, {made}).target);
 }
 
 TEST(the_party_popup_lists_each_member_here_and_gives_one_elsewhere_a_row_of_its_own)
@@ -2050,7 +2117,7 @@ TEST(the_party_popup_lists_each_member_here_and_gives_one_elsewhere_a_row_of_its
     BarState state;
     state.party          = FourMembers();
     const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
-    CHECK(Joined(p.title) == "Party" && p.sections[0].rows.size() == 3); // the grid, the member away, Leave
+    CHECK(Joined(p.title) == "Party" && p.sections[0].rows.size() == 2); // the grid, the member away
     const PopupRow& grid = p.sections[0].rows[0];
     CHECK(grid.kind == RowKind::Grid && grid.columns == 5 && grid.cells.size() == 20); // a heading row, then three
     CHECK(CellText(grid.cells[0]) == "Name" && CellText(grid.cells[1]) == "Job & Level");

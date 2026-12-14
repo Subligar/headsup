@@ -186,6 +186,8 @@ namespace headsup
     // Whether a popup shown shows a widget's: its own, a linked pill's with that widget in it, or one whose design
     // holds one of that widget's cards.
     bool PopupShows(const Settings& settings, const std::vector<PanelWidget>& shown, BarWidget widget);
+    // Whether a shown pop-out holds the card.
+    bool CardShows(const Settings& settings, const std::vector<PanelWidget>& shown, CardKind card);
 
     // The picture each part's chip in the Widget Designer shows: the one these widgets show now, else its stand-in.
     std::array<PartMark, kWidgetPartCount> PartMarksNow(const std::vector<PanelWidget>& widgets, const BarState& state,

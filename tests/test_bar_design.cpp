@@ -283,6 +283,15 @@ TEST(every_pop_out_card_is_one_widgets_and_saves_by_a_name_of_its_own)
     CHECK(std::ranges::adjacent_find(names) == names.end());
 }
 
+TEST(the_party_pop_out_shows_its_controls_card_under_its_members_and_a_design_saves_it_by_name)
+{
+    CHECK((DefaultPopupDesign(BarWidget::Party).rows ==
+           std::vector<std::vector<CardKind>>{{CardKind::PartyMembers}, {CardKind::PartyControls}}));
+    const PopupDesign alone{{{CardKind::PartyControls}}};
+    CHECK(PopupDesignText(alone) == "party.controls");
+    CHECK(PopupDesignFrom(BarWidget::Custom, PopupDesignText(alone)) == alone);
+}
+
 TEST(each_widgets_default_pop_out_holds_its_own_cards_once_at_most_three_a_row)
 {
     for (int k = 0; k < kBarWidgetCount; ++k)

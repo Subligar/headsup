@@ -1749,6 +1749,7 @@ public:
         UpdateSkin();
         m_RmlBar.settingsRoom = m_RmlMenu.RoomFor(SettingsShownNow(), m_Settings);
         // Off, the bar is given nothing to show, and releases what it made.
+        headsup::KeepArm(m_PartyArm, headsup::CardShows(m_Settings, m_BarInput.Shown(), headsup::CardKind::PartyControls));
         if (m_Rml.Running())
             m_RmlBar.Update(m_Rml, g_BarOn ? BarStateNow(now) : headsup::BarState{}, m_Settings, SkinNow(),
                 m_Names.BackBufferWidth(), m_Names.BackBufferHeight(), m_BarInput, g_BarHidden);
