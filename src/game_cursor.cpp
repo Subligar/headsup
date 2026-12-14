@@ -86,4 +86,6 @@ namespace headsup
             kXButtonDown, kXButtonDouble};
         return std::find(std::begin(kClicks), std::end(kClicks), message) != std::end(kClicks);
     }
+
+    bool HidesMoveFromGame(uint32_t message, bool kept, bool overGui) { return message == kMouseMove && (kept || overGui); }
 }

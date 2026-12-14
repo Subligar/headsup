@@ -343,23 +343,23 @@ namespace
             headsup::SwallowsClick(message, static_cast<int>(static_cast<float>(clientX) * g_MenuScaleX),
                 static_cast<int>(static_cast<float>(clientY) * g_MenuScaleY), headsup::WindowHook::HiddenRects()) &&
             !(g_Gui != nullptr && g_Gui->GetIO().WantCaptureMouse);
+        const bool kept = barTook || overRml || hiddenWindow;
 #ifdef HEADSUP_DEV
         if (g_MouseWatch != nullptr && g_MouseWatch->Running() && g_BarSeen != nullptr)
         {
             const auto name = [](const std::optional<headsup::PanelWidget>& w) { return w ? headsup::BarWidgetName(w->kind) : "-"; };
             g_MouseWatch->Record({message, static_cast<uint32_t>(wParam), clientX, clientY, x, y, blocked, overRml, g_Gui != nullptr && g_Gui->GetIO().WantCaptureMouse,
                 g_BarOn && !g_BarHidden, g_BarSeen->Over(x, y), name(g_BarSeen->Hovered()), name(g_BarSeen->Open()), barTook,
-                hiddenWindow, barTook || overRml || hiddenWindow});
+                hiddenWindow, kept});
         }
 #endif
-        if (barTook || overRml || hiddenWindow) return true;
+        if (headsup::HidesMoveFromGame(message, kept, overGui)) headsup::PointerFix::RevealUnderWindow();
+        if (kept) return true;
         if (!g_SyncClicks) return false;
         // The game takes a click where its pointer last was, which is somewhere else after the mouse moved over another
         // window: a mouse move to the click's place goes first.
         if (!blocked && !overGui && g_GameWindow != nullptr && headsup::ClickMessage(message))
             SendMessageA(g_GameWindow, WM_MOUSEMOVE, LOWORD(wParam), lParam);
-        // The game hides its pointer for typing until it sees the mouse move, which it never does over an Ashita window.
-        if (message == WM_MOUSEMOVE && overGui) headsup::PointerFix::RevealUnderWindow();
         return false;
     }
 
