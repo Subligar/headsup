@@ -118,7 +118,8 @@ namespace headsup
     std::string ArtRules(const std::string& box, float radius, const std::string& art);
     constexpr const char* kRightCapId = "cap-right";
     constexpr const char* kHiddenClass = "hidden";
-    constexpr const char* kLitClass    = "lit"; // hovered or open, with a popup
+    constexpr const char* kLitClass    = "lit"; // hovered or open, with a popup; a picked tab, a button held down
+    constexpr const char* kHoverClass  = "over"; // a pop-out's button under the pointer
     constexpr const char* kTargetClass     = "target"; // the target's own frame and tint: off with Show Background off
     constexpr const char* kBackedClass     = "backed"; // showing its pill or tint while not lit (Show Background)
     // Shares its pill with the widget before it, or after it, and has no edge or round corners on that side.

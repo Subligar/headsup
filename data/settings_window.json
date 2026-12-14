@@ -1866,6 +1866,7 @@
         {"name": "Lua Memory", "tip": "Each addon's Lua memory, from the LinuxXI plugin."},
         {"name": "EXP", "tip": "Your EXP or merits, per hour and until the next level."},
         {"name": "Members", "tip": "Each party member's jobs, HP, MP and TP."},
+        {"name": "Quick Controls", "tip": "Buttons to invite your target, leave or disband the party, and make your target the leader."},
         {"name": "Favorites", "tip": "The statuses you starred, with a pin to show one on the panel."},
         {"name": "Buffs", "tip": "Every buff, those you have first."},
         {"name": "Debuffs", "tip": "Every debuff, those you have first."},

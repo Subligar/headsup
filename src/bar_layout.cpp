@@ -551,6 +551,16 @@ namespace headsup
         return std::pair{place->pill, &*tip};
     }
 
+    std::optional<std::pair<std::string, bool>> BarInput::PressUnder(PanelWidget pill) const
+    {
+        const PopupPlace* place = Dragging() ? nullptr : PlaceAt(m_X, m_Y);
+        if (place == nullptr || place->pill != pill) return std::nullopt;
+        for (const BarTabChip& chip : place->chips)
+            if (chip.rect.Contains(m_X, m_Y))
+                return chip.press ? std::optional(std::pair{chip.tab, chip.tab == m_Held}) : std::nullopt;
+        return std::nullopt;
+    }
+
     const PopupPlace* BarInput::PlaceAt(float x, float y) const
     {
         for (auto place = m_Popups.rbegin(); place != m_Popups.rend(); ++place)
@@ -584,6 +594,7 @@ namespace headsup
                 if (place.pill == m_PopupDrag->pill) m_Moved = std::pair{place.pill, place.rect};
         m_Drag.reset();
         m_PopupDrag.reset();
+        m_Held.clear();
     }
 
     std::optional<BarRect> BarInput::DraggedPopup(PanelWidget pill) const
@@ -615,7 +626,11 @@ namespace headsup
         Reevaluate();
     }
 
-    void BarInput::Leave() { Move(kAway, kAway); }
+    void BarInput::Leave()
+    {
+        m_Held.clear(); // let go out there, the button never reports up
+        Move(kAway, kAway);
+    }
 
     void BarInput::Reevaluate()
     {
@@ -660,6 +675,7 @@ namespace headsup
 
     bool BarInput::Press(float x, float y, bool left)
     {
+        if (left) m_Held.clear(); // a new press: the last one ended, even let go in another window
         if (!Over(x, y)) return false;
         if (!left) return true;
         const std::optional<PanelWidget> under = WidgetUnder(x, y);
@@ -710,7 +726,10 @@ namespace headsup
             if (chip.rect.Contains(x, y))
             {
                 if (chip.press)
+                {
                     m_Presses.push_back(chip.tab);
+                    m_Held = chip.tab;
+                }
                 else
                 {
                     m_Tabs[chip.key] = chip.tab;

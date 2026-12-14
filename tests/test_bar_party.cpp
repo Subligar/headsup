@@ -74,3 +74,15 @@ TEST(a_party_controls_question_runs_out_and_never_carries_to_another_control)
     CHECK_EQ(Armed(arm, 7.0), std::string_view(kPartyDisbandPress));
     CHECK(TakePartyPress(arm, kPartyDisbandPress, 8.0) != nullptr);
 }
+
+TEST(a_party_controls_question_is_forgotten_once_no_pop_out_shows_the_controls)
+{
+    PartyArm arm;
+    CHECK(TakePartyPress(arm, kPartyLeavePress, 0.0) == nullptr);
+    KeepArm(arm, false);
+    CHECK(Armed(arm, 1.0).empty());
+    CHECK(TakePartyPress(arm, kPartyLeavePress, 1.0) == nullptr);
+    CHECK(TakePartyPress(arm, kPartyDisbandPress, 2.0) == nullptr);
+    KeepArm(arm, true);
+    CHECK(TakePartyPress(arm, kPartyDisbandPress, 3.0) == PartyCommand(kPartyDisbandPress));
+}

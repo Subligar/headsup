@@ -2140,6 +2140,16 @@ namespace headsup
         });
     }
 
+    bool CardShows(const Settings& settings, const std::vector<PanelWidget>& shown, CardKind card)
+    {
+        const PanelGroups panel = Panel(settings);
+        return std::ranges::any_of(shown, [&](PanelWidget open) {
+            return std::ranges::any_of(PillOf(panel, open), [&](PanelWidget w) {
+                return Shows(settings, w) && HoldsCard(settings.Widget(w).popup, card);
+            });
+        });
+    }
+
     void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded)
     {
         if (loaded)
@@ -2192,7 +2202,7 @@ namespace headsup
             needs.nearestShip = needs.nearestShip || (PartOn(o.design, WidgetPart::WorldShip) && o.worldRoute == kNearestRoute);
         });
         needs.unixTime   = needs.unixTime || needs.nearestShip;
-        needs.target     = either(BarWidget::Target);
+        needs.target     = either(BarWidget::Target) || CardShows(settings, showing, CardKind::PartyControls);
         EachShownCopy(settings, BarWidget::Target, [&](const WidgetOptions& o) {
             needs.targetExp = needs.targetExp || PartOn(o.design, WidgetPart::TargetExp);
         });
@@ -2589,7 +2599,7 @@ namespace headsup
         case BarWidget::Job:
             return JobPopup(state.job);
         case BarWidget::Party:
-            return PartyPopup(state.party, state.partyLeads, state.partyArmed);
+            return PartyPopup(state.party, state.partyLeads, state.target != nullptr, state.partyArmed);
         case BarWidget::StatusTimers:
             return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, OwnPalette(settings),
                 ScrolledBy(state, kBuffsKey), ScrolledBy(state, kDebuffsKey));
