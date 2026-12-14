@@ -1817,8 +1817,6 @@ public:
         m_ArrowHook.Hide(m_Settings.enabled && m_Settings.cursorStyle != headsup::CursorStyle::Vanilla);
         LoadCursorFile();
         LightGamePearl();
-        m_Shot.EndFrame();
-        SendXIrisOutlines();
         m_SceneCopied      = false;
         m_LoneCursorsDrawn = false;
         const std::optional<headsup::HelpBand> band = UpdateWindows(now, mapShown);
@@ -1836,6 +1834,10 @@ public:
                      headsup::WindowsHoldKeyboard(m_GameWindows.AnyOpen(), g_MenuInbox.chatOpen));
         m_NameHook.NewFrame(NameOwners());
         DrawPanel();
+        // Last: the screenshot plugin reads the picture after this Present, so the panel must still see the
+        // captured frame as one, and the panel's own scene must not be taken for the next frame's.
+        m_Shot.EndFrame();
+        SendXIrisOutlines();
     }
 
     // The panel draws in Present, so it stands where the host puts the plugins against ImGui: under it, as Ashita
