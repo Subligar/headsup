@@ -604,7 +604,7 @@ class HeadsUp final : public IPlugin
     headsup::LinuxXIState m_LinuxXI;
     std::optional<double> m_LinuxXIAt; // when it came
     bool m_HooksTried = false;
-    bool m_PointerFailed = false; // said once; tried again when the setting changes or the folder is read again
+    std::string m_PointerFailure; // why the swap did not start; said once, tried again when the setting changes or the folder is read again
     std::tuple<headsup::PointerIcon, std::string, int> m_PointerFor; // the icon, file and size the pointer was started for
     headsup::InstalledFonts m_Fonts;
     std::vector<std::string> m_MenuFonts; // the kMenuFonts this system has, from Initialize on
@@ -3559,7 +3559,7 @@ private:
         const std::vector<std::string> entries = FolderEntries(CursorsFolder());
         m_CursorFiles = headsup::FolderFileNames(entries, headsup::kCursorExtensions);
         m_CursorFileRead.reset(); // a file that could not be read may have been put right since
-        m_PointerFailed = false;
+        m_PointerFailure.clear();
     }
 
     // The frames of the first file of the cursors folder by this name that has any, in the order of the cursor
@@ -3918,26 +3918,25 @@ private:
         const std::tuple<headsup::PointerIcon, std::string, int> pick{m_Settings.pointerIcon, m_Settings.pointerFile, m_Settings.pointerSize};
         if (!wanted || pick != m_PointerFor)
         {
-            m_PointerFailed = false;
-            m_PointerFor    = pick;
+            m_PointerFailure.clear();
+            m_PointerFor = pick;
             if (m_Pointer.Running()) m_Pointer.Stop();
         }
         if (!wanted) return;
-        if (!m_Pointer.Running() && !m_PointerFailed)
+        if (!m_Pointer.Running() && m_PointerFailure.empty())
         {
             const headsup::PointerIcon icon = m_Settings.pointerIcon;
-            const std::string failure = m_Pointer.Start(
+            m_PointerFailure = m_Pointer.Start(
                 icon == headsup::PointerIcon::Vanilla ? std::nullopt
                 : icon == headsup::PointerIcon::Chocobo ? std::optional(headsup::ChocoboPointer())
                                                         : std::optional(CursorFileFrames(m_Settings.pointerFile)),
                 m_Settings.pointerSize);
-            m_PointerFailed = !failure.empty();
-            if (m_PointerFailed)
+            if (!m_PointerFailure.empty())
                 Note("the mouse pointer is the game's, as " +
                      (icon == headsup::PointerIcon::Vanilla   ? std::string("its own at another size")
                       : icon == headsup::PointerIcon::Chocobo ? std::string("the chocobo")
                                                               : m_Settings.pointerFile + " in " + CursorsFolder()) +
-                     " could not be shown: " + failure + ".");
+                     " could not be shown: " + m_PointerFailure + ".");
         }
         m_Pointer.Animate();
     }
@@ -4580,7 +4579,7 @@ private:
     headsup::DebugSources DebugSourcesNow() const
     {
         return headsup::DebugSources{m_AshitaCore, m_Tracker, m_NameHook, m_Names, m_Nameplates, m_GameState, m_Checks,
-            m_CursorTargets, m_Player, m_Settings, m_MenuWidth, m_MenuHeight, m_Zone, Now(), kVersion};
+            m_CursorTargets, m_Player, m_Settings, m_Pointer, m_PointerFailure, m_MenuWidth, m_MenuHeight, m_Zone, Now(), kVersion};
     }
 
     // The Test button's samples due now, over your character while the game draws it, colored as the game would color

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace headsup
@@ -42,6 +43,18 @@ namespace headsup
 
     // The same size and hotspot, transparent in the same places, and the same colors everywhere else.
     bool SameCursor(const CursorImage& a, const CursorImage& b);
+
+    // A pointer the game set, and whether the swap knew it for one of the two it replaces.
+    struct SeenPointer
+    {
+        uint32_t width = 0, height = 0;
+        uint16_t hotX = 0, hotY = 0;
+        bool matched = false;
+    };
+    // The debug report's lines on the pointer swap: what is wanted (empty for the game's own pointer as it is), whether
+    // the swap runs or why not, the sizes of the game's pointer files and each pointer the game set.
+    std::string PointerReport(const std::string& wanted, int percent, bool running, const std::string& failure,
+        const std::vector<PointerSize>& fileFrames, const std::vector<SeenPointer>& seen, int windowsCursorSize);
 
     // A player's rebuild of the PlayOnline Viewer's chocobo (third_party/playonline-chocobo).
     std::vector<CursorFrame> ChocoboPointer();

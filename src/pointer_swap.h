@@ -26,6 +26,9 @@ namespace headsup
         // Called each frame: steps the animation while it shows.
         void Animate();
         HCURSOR OnSetCursor(HCURSOR cursor);
+        // For the debug report: each pointer the game set since the swap started, and the sizes of its two files' frames.
+        std::vector<SeenPointer> Seen() const;
+        std::vector<PointerSize> FileSizes() const;
 
     private:
         // Which of the game's pointer frames the cursor is, if one.
@@ -37,7 +40,12 @@ namespace headsup
         std::vector<CursorFrame> m_Replaced;        // the game's pointers the frames stand in for, from their files
         std::vector<CursorFrame> m_Shown;
         std::vector<HCURSOR> m_Frames;               // those as Windows cursors
-        std::unordered_map<HCURSOR, std::optional<size_t>> m_Known; // which of m_Replaced each pointer the game set is
+        struct Known
+        {
+            std::optional<size_t> replaced; // which of m_Replaced it is
+            SeenPointer seen;
+        };
+        std::unordered_map<HCURSOR, Known> m_Known; // each pointer the game set
         bool m_Own = false; // the game's own pointers are shown, each frame in place of itself
         HCURSOR m_GamePointer = nullptr;             // the last of those, to put back
         void** m_Slot        = nullptr;              // FFXiMain.dll's import of SetCursor
