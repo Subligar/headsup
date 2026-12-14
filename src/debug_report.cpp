@@ -39,6 +39,12 @@ namespace headsup
             s.version, s.names.BackBufferWidth(), s.names.BackBufferHeight(), s.names.TargetScaleX(), s.names.TargetScaleY(),
             s.player.level, s.player.sitting ? " (sitting)" : "", s.tracker.OutlinedCount(),
             static_cast<unsigned>(s.plates.LastShown().size()), onOff(s.settings.nameplates), onOff(s.settings.outlines));
+        const std::string pointer = !PointerSwapped(s.settings) ? ""
+            : s.settings.pointerIcon == PointerIcon::Vanilla    ? "the game's own"
+            : s.settings.pointerIcon == PointerIcon::Chocobo    ? "the chocobo"
+                                                                : s.settings.pointerFile;
+        std::fputs(PointerReport(pointer, s.settings.pointerSize, s.pointer.Running(), s.pointerFailure, s.pointer.FileSizes(),
+                       s.pointer.Seen(), GetSystemMetrics(SM_CXCURSOR)).c_str(), out);
         if (net)
             std::fprintf(out, "connection: R %d S %d meter %d\n", net->received, net->sent, net->health);
         else

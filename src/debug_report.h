@@ -8,6 +8,7 @@
 #include "nameplate_render.h"
 #include "native_hook.h"
 #include "native_locate.h"
+#include "pointer_swap.h"
 #include "settings.h"
 #include "tracker.h"
 
@@ -34,6 +35,8 @@ namespace headsup
         const CursorTargets& cursor;
         const PlayerState& player;
         const Settings& settings;
+        const PointerSwap& pointer;
+        const std::string& pointerFailure;
         float menuWidth, menuHeight;
         uint16_t zone;
         double now;

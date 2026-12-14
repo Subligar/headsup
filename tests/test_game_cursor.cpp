@@ -168,3 +168,13 @@ TEST(a_release_outside_the_window_with_no_press_goes_on)
     CHECK(!g.Keep(kLeftDouble, false, true));
     CHECK(g.Keep(kLeftUp, false, false));
 }
+
+// The game shows its hidden pointer again only on a mouse move it gets itself.
+TEST(a_move_the_game_does_not_get_brings_its_pointer_back)
+{
+    CHECK(HidesMoveFromGame(kMouseMove, true, false));  // one of HeadsUp's windows kept it
+    CHECK(HidesMoveFromGame(kMouseMove, false, true));  // an Ashita window has the mouse
+    CHECK(!HidesMoveFromGame(kMouseMove, false, false)); // the game gets it
+    CHECK(!HidesMoveFromGame(kLeftDown, true, false));
+    CHECK(!HidesMoveFromGame(kMouseWheel, true, false));
+}

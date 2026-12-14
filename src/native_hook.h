@@ -293,8 +293,9 @@ namespace headsup
     // Puts right the game's guess of its window's client area (native_locate.h's PointerMapping): each guess's
     // GetWindowRect call and GetSystemMetrics load go to HeadsUp, which answers with the client area and no borders
     // while the fix is on, and as Windows would while it is off. It also brings back the pointer the game hid for
-    // typing when the mouse moves over an Ashita window, which keeps those moves from the game. And it scales the mouse Ashita hands ImGui from
-    // client pixels to ImGui's (ImGuiMouseCalls), which differ once the window is resized away from the game's size.
+    // typing when the mouse moves over an Ashita window or one of HeadsUp's, which keep those moves from the game. And
+    // it scales the mouse Ashita hands ImGui from client pixels to ImGui's (ImGuiMouseCalls), which differ once the
+    // window is resized away from the game's size.
     class PointerFix
     {
     public:
@@ -305,7 +306,7 @@ namespace headsup
         std::string Stop();
         bool Running() const { return !m_Patches.empty(); }
         void Enable(bool on);
-        // On a mouse move an Ashita window took: shows the game's pointer through its own routine if it is hidden.
+        // On a mouse move the game never got: shows the game's pointer through its own routine if it is hidden.
         static void RevealUnderWindow();
         // Keys that set off a game command without hiding its pointer (native_locate.h's KeyHide); none keeps the game's
         // behavior.
