@@ -99,6 +99,23 @@ TEST(exp_per_hour_is_taken_over_the_last_ten_minutes_after_a_minute_of_them)
     CHECK(!t.PerHour(700.0).has_value());               // nothing in the last ten minutes
 }
 
+TEST(the_hour_average_is_taken_over_the_last_hour_of_the_same_gains)
+{
+    ExpTracker t;
+    Run(t, 0.0, 29.0, Sample(30, 1000, 7600));
+    Run(t, 30.0, 89.0, Sample(30, 1300, 7600));
+    CHECK(!t.HourAverage(50.0).has_value()); // under a minute tracked
+    Run(t, 90.0, 700.0, Sample(30, 1600, 7600));
+    CHECK_EQ(*t.HourAverage(120.0), 600.0 * 3600.0 / 120.0);
+    CHECK_EQ(*t.HourAverage(650.0), 600.0 * 3600.0 / 650.0); // the gain at 30 s still counts, past ten minutes
+    CHECK_EQ(*t.HourAverage(700.0), 600.0 * 3600.0 / 700.0);
+    CHECK(!t.PerHour(700.0).has_value());
+    Run(t, 701.0, 3650.0, Sample(30, 1600, 7600));
+    CHECK_EQ(*t.HourAverage(3650.0), 300.0 * 3600.0 / 3600.0); // the gain at 30 s has left the hour
+    Run(t, 3651.0, 3700.0, Sample(30, 1600, 7600));
+    CHECK(!t.HourAverage(3700.0).has_value()); // nothing in the last hour
+}
+
 TEST(a_job_change_starts_the_rate_again)
 {
     ExpTracker t;
@@ -107,10 +124,11 @@ TEST(a_job_change_starts_the_rate_again)
     JobSample whm = Sample(20, 500, 3000);
     whm.mainJob   = kWhm;
     Run(t, 200.0, 249.0, whm);
-    CHECK(!t.PerHour(230.0).has_value());
+    CHECK(!t.PerHour(230.0).has_value() && !t.HourAverage(230.0).has_value());
     whm.exp = 800;
     Run(t, 250.0, 300.0, whm);
     CHECK_EQ(*t.PerHour(300.0), 300.0 * 3600.0 / 100.0);
+    CHECK_EQ(*t.HourAverage(300.0), 300.0 * 3600.0 / 100.0);
 }
 
 TEST(a_gap_between_updates_counts_for_nothing)
@@ -215,6 +233,22 @@ TEST(exp_per_hour_says_the_rate_or_a_dash_until_there_is_one)
     CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}), "-");
 }
 
+TEST(the_hour_average_says_its_rate_or_a_dash_where_its_alignment_puts_it)
+{
+    WidgetOptions o;
+    o.hourAverageAlign = Align::Right;
+    const auto part = [&](const JobReport& job) {
+        WidgetContent base;
+        for (const PartContent& p : JobParts(job, o, base))
+            if (p.part == WidgetPart::JobHourAverage) return p;
+        return PartContent{WidgetPart::CustomName, ListOf(Text("no such part"))};
+    };
+    const PartContent rated = part(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt, 980.6});
+    CHECK_EQ(rated.spans.front().text, "981/hr avg");
+    CHECK(rated.align == Align::Right);
+    CHECK_EQ(part(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt}).spans.front().text, "-");
+}
+
 TEST(the_chain_part_says_its_number_and_time_left_and_nothing_without_one)
 {
     const auto said = [](std::optional<ChainNow> chain) {
@@ -242,9 +276,9 @@ TEST(the_pop_outs_chain_row_follows_the_rate)
         return std::pair{std::string("none"), std::string()};
     };
     const std::optional<ChainNow> chain = ChainNow{3, 80, false};
-    CHECK((after(JobReport{Sample(30, 12345, 20000), 1840.0, chain}, "EXP Per Hour") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
-    CHECK((after(JobReport{AtCap(3, 4000), 1840.0, chain}, "Per Hour") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
-    CHECK((after(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}, "EXP Per Hour") == std::pair{std::string("Chain "), std::string("-")}));
+    CHECK((after(JobReport{Sample(30, 12345, 20000), 1840.0, chain}, "EXP Hour Average") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
+    CHECK((after(JobReport{AtCap(3, 4000), 1840.0, chain}, "Hour Average") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
+    CHECK((after(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}, "EXP Hour Average") == std::pair{std::string("Chain "), std::string("-")}));
 }
 
 TEST(job_text_puts_the_jobs_and_levels_in_the_order_it_names)

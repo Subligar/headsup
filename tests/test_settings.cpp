@@ -3173,12 +3173,14 @@ TEST(the_job_widgets_rate_and_chain_alignments_are_kept)
 {
     Settings s;
     WidgetOptions& job = s.Widget(BarWidget::Job);
-    CHECK(job.perHourAlign == Align::Left && job.chainAlign == Align::Left);
-    job.perHourAlign = Align::Right;
-    job.chainAlign   = Align::Center;
+    CHECK(job.perHourAlign == Align::Left && job.hourAverageAlign == Align::Left && job.chainAlign == Align::Left);
+    job.perHourAlign     = Align::Right;
+    job.hourAverageAlign = Align::Center;
+    job.chainAlign       = Align::Center;
     MapStore store;
     SaveSettings(s, store);
-    CHECK(store.values["barPerHourAlign"] == "right" && store.values["barChainAlign"] == "center");
+    CHECK(store.values["barPerHourAlign"] == "right" && store.values["barHourAverageAlign"] == "center" &&
+          store.values["barChainAlign"] == "center");
     CHECK(LoadSettings(store).Widget(BarWidget::Job) == job);
     store.values["barChainAlign"] = "justify";
     CHECK(LoadSettings(store).Widget(BarWidget::Job).chainAlign == Align::Left);
