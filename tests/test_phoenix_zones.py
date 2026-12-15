@@ -113,7 +113,8 @@ class Build(unittest.TestCase):
         fishing = {zone: messages for zone, _, _, _, messages, _ in rows}
         city = {zone: kind for zone, _, _, _, _, kind in rows}
         self.assertEqual((city[235], city[100]), (1, 0))  # Bastok Markets, West Ronfaure
-        self.assertEqual(sum(city.values()), 42)
+        self.assertEqual(sum(city.values()), 43)
+        self.assertEqual(city[53], 1)  # Nashmau, a city since live of 2026-12-14
         self.assertEqual(fishing[103], 7254)  # Valkurm Dunes': "You can't fish here." is its first
         self.assertEqual(fishing[190], '')  # no water
         self.assertEqual(len(rows), 300)
