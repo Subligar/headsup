@@ -500,6 +500,20 @@ TEST(a_jump_another_plugin_put_over_the_window_draws_start_leaves_it_found)
     CHECK(LocateWindowDraw(other.Text()).problem == LocateProblem::WindowDrawChanged);
 }
 
+TEST(a_jump_padded_with_nops_over_the_window_draws_whole_start_leaves_it_found)
+{
+    // Signet's hook over all of sub esp,24h; push ebx; push ebp; push esi; push edi; mov ebp,ecx, as it stood in the
+    // live client on 2026-12-15.
+    Image hooked = WindowClient();
+    hooked.Put(kWindowRoutine, {0xE9, 0x64, 0x3F, 0x45, 0x40, 0x90, 0x90, 0x90, 0x90});
+    const WindowDraw found = LocateWindowDraw(hooked.Text());
+    CHECK(found.problem == LocateProblem::None && found.draw == kWindowRoutine);
+    // Padding that runs over the routine's first call is not the window draw's start.
+    Image over = WindowClient();
+    over.Put(kWindowRoutine, {0xE9, 0x64, 0x3F, 0x45, 0x40, 0x90, 0x90, 0x90, 0x90, 0x90});
+    CHECK(LocateWindowDraw(over.Text()).problem == LocateProblem::WindowDrawChanged);
+}
+
 TEST(the_window_list_is_the_one_the_draw_loop_starts_on)
 {
     CHECK(LocateWindowDraw(WindowClient().Text()).list == kWindowListAt);
