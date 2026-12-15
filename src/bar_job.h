@@ -16,6 +16,7 @@ namespace headsup
     constexpr int kLevelCap                 = 75;    // Phoenix's, in the Treasures of Aht Urhgan era
     constexpr uint32_t kLimitPointsPerMerit = 10000; // Phoenix's MAX_LIMIT_POINTS (merit.cpp)
     constexpr double kExpWindow             = 600.0; // seconds of gains EXP per hour is taken over
+    constexpr double kExpHourWindow         = kSecondsPerHour; // and the hour average is
     constexpr double kExpLeastSpan          = 60.0;  // seconds of them before it is shown
     constexpr double kExpMaxGap             = 5.0;   // seconds without a sample after which the next one is a new start
 
@@ -52,8 +53,11 @@ namespace headsup
         // Points gained an hour over the kExpWindow up to now's whole second, so the figure shown changes once a second
         // at most; nothing with less than kExpLeastSpan of this job tracked or nothing gained in it.
         std::optional<double> PerHour(double now) const;
+        // The same over the kExpHourWindow.
+        std::optional<double> HourAverage(double now) const;
 
     private:
+        std::optional<double> Rate(double now, double window) const;
         struct Gain
         {
             double at       = 0.0;
@@ -71,6 +75,7 @@ namespace headsup
         JobSample sample;
         std::optional<double> perHour;
         std::optional<ChainNow> chain{};
+        std::optional<double> hourAverage{};
         bool operator==(const JobReport&) const = default;
     };
 
