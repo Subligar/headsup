@@ -624,9 +624,11 @@ namespace headsup
         const uint32_t draw = CallTarget(call, text);
         // Below the section, draw - text.rva wraps past its end, which Matches rejects.
         const uint32_t entry = draw - text.rva;
-        const bool jumpedOver = Matches(text, entry, &kJumpOpcode, 1) &&
-                                Matches(text, entry + kBranchLength, kWindowDrawEntry + kBranchLength,
-                                    sizeof(kWindowDrawEntry) - kBranchLength);
+        // Another hook's jump over the start, padded with nops up to the routine's first call as Signet's is.
+        bool jumpedOver = Matches(text, entry, &kJumpOpcode, 1) &&
+                          Matches(text, entry + sizeof(kWindowDrawEntry) - 1, std::end(kWindowDrawEntry) - 1, 1);
+        for (uint32_t i = kBranchLength; jumpedOver && i + 1 < sizeof(kWindowDrawEntry); ++i)
+            jumpedOver = Matches(text, entry + i, kWindowDrawEntry + i, 1) || Matches(text, entry + i, &kNop, 1);
         if (!jumpedOver && !Matches(text, entry, kWindowDrawEntry, sizeof(kWindowDrawEntry)))
             return WindowDraw{LocateProblem::WindowDrawChanged};
         const uint32_t from = found.front() >= kWindowListReach ? found.front() - kWindowListReach : 0;
