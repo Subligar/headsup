@@ -322,11 +322,12 @@ namespace
         for (size_t i = 0; i < lists.size(); ++i)
         {
             std::fprintf(out, "%s\n{\"id\":%u,\"skills\":[", i ? "," : "", lists[i]);
-            const std::vector<uint16>& skills = battleutils::GetMobSkillList(lists[i]);
+            const std::vector<xi::MobSkill>& skills = battleutils::GetMobSkillList(lists[i]);
             for (size_t j = 0; j < skills.size(); ++j)
             {
-                std::fprintf(out, "%s%u", j ? "," : "", skills[j]);
-                if (std::ranges::find(moves, skills[j]) == moves.end()) moves.push_back(skills[j]);
+                const auto move = static_cast<uint16>(skills[j]);
+                std::fprintf(out, "%s%u", j ? "," : "", move);
+                if (std::ranges::find(moves, move) == moves.end()) moves.push_back(move);
             }
             std::fputs("]}", out);
         }
@@ -334,7 +335,7 @@ namespace
         bool first = true;
         for (const uint16 id : moves)
         {
-            CMobSkill* skill = battleutils::GetMobSkill(id);
+            CMobSkill* skill = battleutils::GetMobSkill(static_cast<xi::MobSkill>(id));
             if (skill == nullptr) continue;
             std::fprintf(out, "%s\n{\"id\":%u,\"name\":\"%s\"}", first ? "" : ",", id, JsonEscape(skill->getName()).c_str());
             first = false;

@@ -6,7 +6,7 @@
 # and data/phoenix_zones.tsv, data/phoenix_weather.tsv, data/phoenix_titles.tsv, data/phoenix_statuses.tsv,
 # data/phoenix_skill_ranks.tsv, data/phoenix_skill_caps.tsv,
 # data/phoenix_travel.tsv, data/phoenix_zonelines.tsv, data/phoenix_guilds.tsv, data/phoenix_spell_durations.tsv and the six data/phoenix_fish*.tsv from its checkout, and
-# data/phoenix_spell_areas.tsv from the spell list the database holds once the era modules have changed it; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
+# data/phoenix_spell_areas.tsv from its data/spells.yaml; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
 # submodules (not the staff-only phoenix_ac), builds the map server with the headsup_dump module, loads Phoenix's
 # database into a private MariaDB, runs the server with live's settings (live_settings.lua) until the module has dumped
 # every loaded mob, every NPC live has, every item with magic accuracy or Treasure Hunter and the /check and aggro rules
@@ -36,7 +36,6 @@ MAP_TIMEOUT=1200 # seconds for one server run to write its dump
 # watchdog lets one tick take before it kills the server; a run is held to MAP_TIMEOUT instead.
 DUMP_WATCHDOG_MS=$((MAP_TIMEOUT * 1000))
 VANADIEL_DAY=3456 # real seconds in a Vana'diel day: 24 hours of 144 s
-AOE_RADIAL=1      # spell_list.AOE: a circle around the target, whatever the caster's statuses (xi.magic.aoe)
 DUMPS="${HEADSUP_PHOENIX_DUMPS:-5}"
 COMMIT="$(tr -d '[:space:]' < "$ROOT/tools/phoenix/PHOENIX_COMMIT")"
 PHOENIX_URL=https://github.com/phoenixffxi/Phoenix.git
@@ -216,8 +215,7 @@ python3 "$ROOT/tools/phoenix/statuses.py" "$SERVER" "$STAGE" ||
     fail "status effects; data/ left unchanged"
 luajit "$ROOT/tools/phoenix/durations.lua" "$SERVER" "$LIVE_SETTINGS" "$STAGE" ||
     fail "spell durations; data/ left unchanged"
-mariadb --no-defaults -S "$SOCKET" -u root -B -e "SELECT spellid AS spell, radius, validTargets AS targets \
-    FROM $DB_NAME.spell_list WHERE AOE = $AOE_RADIAL AND radius > 0 ORDER BY spellid" > "$STAGE/phoenix_spell_areas.tsv" ||
+python3 "$ROOT/tools/phoenix/spell_areas.py" "$SERVER" "$STAGE" ||
     fail "spell areas; data/ left unchanged"
 python3 "$ROOT/tools/gen_durations.py" --check "$STAGE" ||
     fail "spell durations or areas the plugin cannot hold; data/ left unchanged"

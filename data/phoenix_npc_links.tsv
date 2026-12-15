@@ -968,22 +968,23 @@ link	kind	log	id	name	file	expansion	live
 967	hidden	0	0	Cor Artifact	scripts/quests/hiddenQuests/Crafted_Corsair_Artifact		1
 968	hidden	0	0	Crimson Orb	scripts/quests/hiddenQuests/Crimson_Orb		1
 969	hidden	0	0	Dnc Artifact	scripts/quests/hiddenQuests/Crafted_Dancer_Artifact		1
-970	hidden	0	0	Invitation Cards	scripts/quests/hiddenQuests/Invitation_Cards		1
-971	hidden	0	0	Lost Chick	scripts/quests/hiddenQuests/Lost_Chick		1
-972	hidden	0	0	Magus Artifact	scripts/quests/hiddenQuests/Crafted_Magus_Artifact		1
-973	hidden	0	0	Puppetry Artifact	scripts/quests/hiddenQuests/Crafted_Puppetry_Artifact		1
-974	hidden	0	0	Trust Abquhbah	scripts/quests/hiddenQuests/Trust_Abquhbah		0
-975	hidden	0	0	Trust Cherukiki	scripts/quests/hiddenQuests/Trust_Cherukiki		0
-976	hidden	0	0	Trust Halver	scripts/quests/hiddenQuests/Trust_Halver		0
-977	hidden	0	0	Trust Maat	scripts/quests/hiddenQuests/Trust_Maat		0
-978	hidden	0	0	Trust Nashmeira	scripts/quests/hiddenQuests/Trust_Nashmeira		0
-979	hidden	0	0	Trust Prishe	scripts/quests/hiddenQuests/Trust_Prishe		0
-980	hidden	0	0	Trust Semih	scripts/quests/hiddenQuests/Trust_Semih		0
-981	hidden	0	0	Trust Shantotto	scripts/quests/hiddenQuests/Trust_Shantotto		0
-982	hidden	0	0	Trust Shikaree Z	scripts/quests/hiddenQuests/Trust_ShikareeZ		0
-983	hidden	0	0	Trust Ulmia	scripts/quests/hiddenQuests/Trust_Ulmia		0
-984	hidden	0	0	Trust Zeid II	scripts/quests/hiddenQuests/Trust_Zeid_II		0
-985	hidden	0	0	Tutorial	scripts/quests/hiddenQuests/Tutorial_Quest		1
-986	hidden	0	0	Mimeo Stone	scripts/quests/hiddenQuests/Mimeo_Stone		1
-987	hidden	0	0	Moghouse Expo	scripts/quests/hiddenQuests/Moghouse_Exposition		1
-988	hidden	0	0	Portal Charm	scripts/quests/hiddenQuests/Portal_Charm		1
+970	hidden	0	0	Furniture Quest Armoire	scripts/quests/hiddenQuests/FurnitureQuest_Armoire		1
+971	hidden	0	0	Invitation Cards	scripts/quests/hiddenQuests/Invitation_Cards		1
+972	hidden	0	0	Lost Chick	scripts/quests/hiddenQuests/Lost_Chick		1
+973	hidden	0	0	Magus Artifact	scripts/quests/hiddenQuests/Crafted_Magus_Artifact		1
+974	hidden	0	0	Puppetry Artifact	scripts/quests/hiddenQuests/Crafted_Puppetry_Artifact		1
+975	hidden	0	0	Trust Abquhbah	scripts/quests/hiddenQuests/Trust_Abquhbah		0
+976	hidden	0	0	Trust Cherukiki	scripts/quests/hiddenQuests/Trust_Cherukiki		0
+977	hidden	0	0	Trust Halver	scripts/quests/hiddenQuests/Trust_Halver		0
+978	hidden	0	0	Trust Maat	scripts/quests/hiddenQuests/Trust_Maat		0
+979	hidden	0	0	Trust Nashmeira	scripts/quests/hiddenQuests/Trust_Nashmeira		0
+980	hidden	0	0	Trust Prishe	scripts/quests/hiddenQuests/Trust_Prishe		0
+981	hidden	0	0	Trust Semih	scripts/quests/hiddenQuests/Trust_Semih		0
+982	hidden	0	0	Trust Shantotto	scripts/quests/hiddenQuests/Trust_Shantotto		0
+983	hidden	0	0	Trust Shikaree Z	scripts/quests/hiddenQuests/Trust_ShikareeZ		0
+984	hidden	0	0	Trust Ulmia	scripts/quests/hiddenQuests/Trust_Ulmia		0
+985	hidden	0	0	Trust Zeid II	scripts/quests/hiddenQuests/Trust_Zeid_II		0
+986	hidden	0	0	Tutorial	scripts/quests/hiddenQuests/Tutorial_Quest		1
+987	hidden	0	0	Mimeo Stone	scripts/quests/hiddenQuests/Mimeo_Stone		1
+988	hidden	0	0	Moghouse Expo	scripts/quests/hiddenQuests/Moghouse_Exposition		1
+989	hidden	0	0	Portal Charm	scripts/quests/hiddenQuests/Portal_Charm		1

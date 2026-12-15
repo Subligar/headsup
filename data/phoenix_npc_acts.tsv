@@ -811,7 +811,7 @@ npc	act	items	when	says	pops	gives	keyItems	event
 17559919	trade	534	link:222	275				0
 17559920	click			276				0
 17559920	trade	4362	link:222	277				0
-17568147	shows		hour:0-23					0
+17568147	hides		hour:0-23					0
 17568172	click			278				0
 17568172	click		link:17	279				0
 17568172	click		keyItems,link:17	279				0
@@ -829,7 +829,7 @@ npc	act	items	when	says	pops	gives	keyItems	event
 17576359	click			283				0
 17576359	click		keyItems,link:216					1
 17576359	click		keyItems,link:216	284:175				0
-17580347	hides		hour:0-23					0
+17580347	shows		hour:0-23					0
 17580371	click			285				0
 17580371	trade	4358	link:583	286:4358	17580038			0
 17580371	click		link:583	287				0
@@ -952,7 +952,12 @@ npc	act	items	when	says	pops	gives	keyItems	event
 17740184	trade	13457,17161	link:409					1
 17740184	trade	12474,13593	link:411					1
 17740184	trade	615,17402	link:410					1
-17740184	click		link:987					1
+17740184	click		link:988					1
+17740184	click		link:970,step:1					1
+17740184	click		link:970,step:1			4654		0
+17740184	click		link:970,step:2			4654		0
+17740184	click		link:970,step:4			4654		0
+17740184	click		link:970,step:6			4654		0
 17740184	click		link:409					1
 17740184	click		link:409,step:1					1
 17740184	click		link:411					1
