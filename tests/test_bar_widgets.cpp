@@ -3784,11 +3784,32 @@ TEST(each_kind_of_ship_has_a_tab_of_its_routes)
     CHECK((route(travel().tabs[0], "Jeuno to San d'Oria") == std::array<std::string, 3>{"Jeuno to San d'Oria", "Departing in", "1:22"}));
 }
 
+TEST(the_guilds_card_shows_the_saved_guild_whatever_was_picked_before_and_its_first_for_a_guild_it_lacks)
+{
+    BarState state;
+    state.unixMs      = kEarthsdayTen;
+    Settings settings = WorldShowing("ship |");
+    const auto shown  = [&] {
+        const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
+        return guilds.tabs[guilds.tab].name.text;
+    };
+    const std::string first = GuildShops().front().guild, last = GuildShops().back().guild;
+    CHECK(first != last);
+    settings.guildTab = last; // after a reload, nothing picked since
+    CHECK_EQ(shown(), last);
+    // A pick goes into the settings at once, so one picked before a Revert or a profile switch shows no more.
+    const std::map<std::string, std::string> picked{{kGuildsCard, first}};
+    state.pickedTabs = &picked;
+    CHECK_EQ(shown(), last);
+    settings.guildTab = "Chips";
+    CHECK_EQ(shown(), first);
+}
+
 TEST(each_guild_has_a_tab_of_its_shops_each_on_two_lines_who_and_where_then_its_hours)
 {
     BarState state;
     state.unixMs = kEarthsdayTen;
-    const Settings settings = WorldShowing("ship |");
+    Settings settings = WorldShowing("ship |");
     const auto guilds = [&] { return BarPopupContent(BarWidget::World, state, settings).sections.at(3); };
     // A tab a guild, in the shops' order; no goblins selling chips among them.
     std::vector<std::string> names;
@@ -3811,8 +3832,7 @@ TEST(each_guild_has_a_tab_of_its_shops_each_on_two_lines_who_and_where_then_its_
     }
     // Each shop a row of its own in one socket, stacked: who and where, then under it open or closed and when that
     // changes, in parentheses.
-    const std::map<std::string, std::string> picked{{"Guilds", "Woodworking"}};
-    state.pickedTabs = &picked;
+    settings.guildTab = "Woodworking";
     const PopupSection woodworking = guilds();
     const std::vector<PopupRow>& rows = woodworking.tabs[woodworking.tab].rows;
     CHECK(woodworking.tabs[woodworking.tab].name.text == "Woodworking");
@@ -3837,10 +3857,9 @@ TEST(todays_turn_ins_say_when_they_reset_amber_under_two_hours_and_red_under_one
     constexpr int64_t kDays    = 56 * 365 + 14 + 334 + 2;
     constexpr int64_t kResetMs = (kDays * 86'400 + 15 * 3'600) * 1000;
     constexpr int64_t kHourMs = 3'600'000, kSecondMs = 1000;
-    const Settings settings = WorldShowing("ship |");
+    Settings settings = WorldShowing("ship |");
+    settings.guildTab = "Fishing";
     BarState state;
-    const std::map<std::string, std::string> picked{{"Guilds", "Fishing"}};
-    state.pickedTabs = &picked;
     const auto heading = [&](int64_t before) {
         state.unixMs              = kResetMs - before;
         const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
@@ -3864,16 +3883,14 @@ TEST(a_guilds_shops_scroll_beside_its_turn_ins_so_fishing_is_no_taller_than_cook
     for (std::vector<GuildTurnIn>& guild : today.guilds)
         guild = {GuildTurnIn{0, 16, "Flute", 12, 1120}, GuildTurnIn{0, 17, "Flute +1", 14, 1120}};
     state.turnIns = &today;
-    const Settings settings = WorldShowing("ship |");
+    Settings settings = WorldShowing("ship |");
     const BarMetrics m = MetricsFor(45, BarShape::Pills);
     const auto measure = [](const Span& span, PopupFont font) {
         const float height = font == PopupFont::Title ? 24.0f : 18.0f;
         return TextSize{8.0f * static_cast<float>(span.text.size()), height, 0.3f * height, height - 1.0f};
     };
-    std::map<std::string, std::string> picked;
-    state.pickedTabs = &picked;
     const auto laid = [&](const char* guild) {
-        picked["Guilds"] = guild;
+        settings.guildTab = guild;
         PopupContent alone;
         alone.sections = {BarPopupContent(BarWidget::World, state, settings).sections.at(3)};
         return LayoutPopup(alone, m, false, measure, 1000.0f);
@@ -3951,9 +3968,8 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
 {
     BarState state;
     state.unixMs = kEarthsdayTen;
-    const Settings settings = WorldShowing("ship |");
-    const std::map<std::string, std::string> picked{{"Guilds", "Fishing"}};
-    state.pickedTabs = &picked;
+    Settings settings = WorldShowing("ship |");
+    settings.guildTab = "Fishing";
     const auto fishing = [&] {
         const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
         return guilds.tabs[guilds.tab].rows;
@@ -4020,8 +4036,7 @@ TEST(a_craft_guilds_tab_lists_todays_turn_ins_apart_from_its_shops_with_yours_li
           text(day, 4, 3) == "Hellfire Sword" && text(day, 4, 4) == "3,488");
     CHECK(text(day, 5, 0) == "Veteran" && text(day, 5, 1) == "Item 40" && text(day, 6, 0) == "Expert" && text(day, 6, 1) == "Item 40");
     // A guild that takes no turn-ins has none.
-    const std::map<std::string, std::string> pickedTenshodo{{"Guilds", "Tenshodo"}};
-    state.pickedTabs = &pickedTenshodo;
+    settings.guildTab = "Tenshodo";
     const PopupSection guilds = BarPopupContent(BarWidget::World, state, settings).sections.at(3);
     CHECK(guilds.tabs[guilds.tab].name.text == "Tenshodo" && std::ranges::none_of(guilds.tabs[guilds.tab].rows, &PopupRow::beside));
 }
