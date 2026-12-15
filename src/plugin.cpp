@@ -1746,6 +1746,12 @@ public:
                 static_cast<float>(m_Names.BackBufferWidth()), static_cast<float>(m_Names.BackBufferHeight()));
             m_SettingsChangedAt = now;
         }
+        if (const auto picked = m_BarInput.TakePicked();
+            picked && picked->first == headsup::kGuildsCard && picked->second != m_Settings.guildTab)
+        {
+            m_Settings.guildTab = picked->second;
+            m_SettingsChangedAt = now;
+        }
         UpdateSkin();
         m_RmlBar.settingsRoom = m_RmlMenu.RoomFor(SettingsShownNow(), m_Settings);
         // Off, the bar is given nothing to show, and releases what it made.

@@ -733,6 +733,7 @@ namespace headsup
                 else
                 {
                     m_Tabs[chip.key] = chip.tab;
+                    m_Picked         = std::pair{chip.key, chip.tab};
                     if (chip.fleeting) m_Fleeting.insert(chip.key);
                 }
                 return true;

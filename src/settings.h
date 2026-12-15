@@ -352,6 +352,7 @@ namespace headsup
         int menuX = 0, menuY = 0, menuWidth = 0, menuHeight = 0;
         // Where the player left each of HeadsUp's game windows, by id, in pixels; one not here opens in the middle.
         std::vector<WindowPlace> menuPlaces;
+        std::string guildTab; // World Info's Guilds card's tab picked last; a name no tab has shows its first
         FishBarShown fishStamina = FishBarShown::HeadsUp;
         int fishBarWidth = 300;
         int fishBarX = kFishBarUnplaced, fishBarY = kFishBarUnplaced;

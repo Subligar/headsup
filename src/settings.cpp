@@ -283,6 +283,7 @@ namespace headsup
         constexpr const char* kPinnedWindowsKey = "pinnedWindows"; // "equip:100,200 statcom:0,40"
         constexpr const char* kHiddenWindowsKey = "hiddenWindows"; // "statcom inventor"
         constexpr const char* kMenuPlacesKey    = "menuPlaces";    // "testmenu:-40,300"
+        constexpr const char* kGuildTabKey      = "guildTab";
         std::vector<WindowPlace> MenuPlacesFrom(std::string_view text)
         {
             return PlacesFrom(text, [](std::string_view name) { return !name.empty(); }, -kMaxMenuSide, kMaxMenuSide);
@@ -2211,6 +2212,7 @@ namespace headsup
             s.pinnedWindows = WindowPlacesFrom(store.GetString(kPinnedWindowsKey, ""));
             s.hiddenWindows = HiddenWindowsFrom(store.GetString(kHiddenWindowsKey, ""));
             s.menuPlaces    = MenuPlacesFrom(store.GetString(kMenuPlacesKey, ""));
+            s.guildTab      = store.GetString(kGuildTabKey, s.guildTab.c_str());
             s.shiftVanillaUi = HeldSwitch(store, kShiftVanillaUiKey).value_or(s.shiftVanillaUi);
             for (size_t m = 0; m < kHelpModes; ++m)
             {
@@ -2332,6 +2334,7 @@ namespace headsup
         store.Set(kPinnedWindowsKey, WindowPlaceText(s.pinnedWindows).c_str());
         store.Set(kHiddenWindowsKey, HiddenWindowsText(s.hiddenWindows).c_str());
         store.Set(kMenuPlacesKey, WindowPlaceText(s.menuPlaces).c_str());
+        store.Set(kGuildTabKey, s.guildTab.c_str());
         StoreBool(store, kShiftVanillaUiKey, s.shiftVanillaUi);
         for (size_t m = 0; m < kHelpModes; ++m)
         {
