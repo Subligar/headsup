@@ -4224,8 +4224,10 @@ private:
                 entity->GetActorPointer(m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberTargetIndex(0)),
                 m_CursorTargets.subTarget == headsup::kModelTarget ? 0 : entity->GetActorPointer(m_CursorTargets.subTarget));
         if (color == 0) color = m_ArrowHook.PickedColor();
-        m_CursorTargets.outOfRange      = picking && headsup::PickedOutOfRange(color).value_or(false);
-        m_CursorTargets.gameArrowsShown = !m_ArrowHook.Running();
+        const std::optional<bool> outOfRange = picking ? headsup::PickedOutOfRange(color) : std::nullopt;
+        m_CursorTargets.outOfRange           = outOfRange.value_or(false);
+        m_CursorTargets.inRange              = outOfRange == false;
+        m_CursorTargets.gameArrowsShown      = !m_ArrowHook.Running();
         PlaceCursorAnchors();
     }
 

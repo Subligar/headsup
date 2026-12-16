@@ -498,9 +498,11 @@ namespace headsup
         const float sized = f.cameraBack && !self
                                 ? ScaleAtDistance(*f.cameraBack + Distance(info.feet, f.you->feet), f.minScale, f.maxScale)
                                 : NameScale(gameName.depth, gameName.box.Height(), scene.height, f.minScale, f.maxScale);
-        // The candidate is left to its cursor. With no spell known, the game's growth says who is in reach.
+        // With no spell known, the game's growth says who is in reach.
         float grown = 1.0f;
-        if (targets.subTarget != 0 && info.index != targets.subTarget)
+        if (info.index == targets.subTarget)
+            grown = CandidateGrowth(settings.spellReachScale, info.state, targets.inRange);
+        else if (targets.subTarget != 0)
             grown = ReachGrowth(settings.spellReachScale, gameName.grown, f.pickedArea && f.candidate != nullptr
                                                     ? std::optional(InSpellReach(*f.pickedArea, f.candidate->feet,
                                                           info.feet, info.state))
