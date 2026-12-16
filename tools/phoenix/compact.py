@@ -26,7 +26,7 @@ MOBTYPE_NOTORIOUS = 0x02  # Phoenix data/enums/mob_type.yaml
 MOB_KEYS = {'id', 'zone', 'name', 'minLevel', 'maxLevel', 'respawn', 'aggro', 'alwaysAggro', 'noAggro', 'type', 'link',
             'detects', 'trueDetection', 'expLevelMod', 'expBonus', 'follows', 'placeholderOf', 'immunity', 'sdt', 'elementRanks',
             'statusRanks', 'elementMeva', 'statusMeva', 'statusResist', 'stats', 'script', 'zoneName', 'jobs',
-            'charmable', 'senses', 'addEffect', 'skillList', 'damageMods', 'absorb', 'traits'}
+            'charmable', 'senses', 'addEffect', 'skillList', 'damageMods', 'absorb', 'traits', 'family', 'sublink'}
 # headsup_dump.cpp's kDamageMods and kTraitMods, in its order.
 DAMAGE_MODS = ['udmgphys', 'dmgphys', 'udmgmagic', 'dmgmagic', 'dmgmagic_ii', 'udmgrange', 'dmgrange', 'udmgbreath',
                'dmgbreath', 'dmg']
@@ -66,6 +66,17 @@ def flags(mob) -> int:
     if mob['charmable'] > 0:
         value |= MobFlag.CHARMABLE
     return int(value)
+
+
+def sublinked(mobs) -> set:
+    """The IDs of mobs that a mob of another family in their zone links with, link flag or not: a zone puts the mobs
+    that share a sublink in one link party (zone_entities.cpp), and a pulled mob calls the party's members of other
+    families (mob_controller.cpp's TryLink)."""
+    families = {}
+    for mob in mobs:
+        if mob['sublink']:
+            families.setdefault((mob['zone'], mob['sublink']), set()).add(mob['family'])
+    return {mob['id'] for mob in mobs if mob['sublink'] and families[(mob['zone'], mob['sublink'])] - {mob['family']}}
 
 
 def title(name: str) -> str:
@@ -360,10 +371,13 @@ def compact(dump_paths, out_dir, commit, settings_path, server_dir):
     snapshots = [load(path, settings) for path in dump_paths]
     differing = set()
     mobs = sorted(merge((dump_mobs for dump_mobs, _, _ in snapshots), differing), key=lambda m: m['id'])
+    linked = sublinked(mobs)
     if differing:
         shown = ', '.join(str(i) for i in sorted(differing)[:DIFFERING_SHOWN])
         print(f'compact: {len(differing)} mobs have another drop list in a later dump, kept the first: {shown}'
               f'{", ..." if len(differing) > DIFFERING_SHOWN else ""}', file=sys.stderr)
+    for mob in mobs:
+        mob['link'] = mob['link'] or mob['id'] in linked
     drops = drops_text(mobs)
     text = '\t'.join(schema.COLUMNS) + '\n' + '\n'.join(row(m) for m in mobs) + '\n'
     schema.generate(schema.parse(text, schema.TSV_NAME), schema.parse_drops(drops, schema.DROPS_NAME), commit)
