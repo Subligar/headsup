@@ -509,8 +509,8 @@ namespace headsup
                                                           info.feet, info.state))
                                                     : std::nullopt);
         p.scale                 = EaseScale(p.scale, sized, f.now - p.scaleTime);
-        p.grown                 = ShownGrowth(p.grown, grown, f.now - p.scaleTime, candidate, p.candidate);
-        p.candidate             = candidate;
+        p.grown                 = ShownGrowth(p.grown, grown, f.now - p.scaleTime, candidate, settings.snapInRange, p.snapped);
+        p.snapped               = candidate && settings.snapInRange;
         p.scaleTime             = f.now;
         const bool scales       = settings.scaleWithDistance || gamesNames;
         // Around the game's own name a plate is as big as the game draws that name, growth and all, at once. The

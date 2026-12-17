@@ -162,7 +162,7 @@ namespace headsup
             float scale      = 0.0f; // eased toward the game's name size
             float grown      = 0.0f; // eased toward how much the game grows its name in an area spell's reach
             double scaleTime = 0.0;
-            bool candidate   = false; // was the pick's candidate last frame
+            bool snapped     = false; // its growth snapped last frame
             float rise       = 0.0f; // screen pixels above its own place, eased toward clear of the plates under it
             float move       = 0.0f; // screen pixels under where the game asks for its name the game is to draw it next
             double riseTime  = 0.0;

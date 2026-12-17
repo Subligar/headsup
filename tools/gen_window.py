@@ -119,7 +119,7 @@ PIECES = Pieces(
         'base-font-size': Setting(), 'default-font': Setting(), 'base-icon-size': Setting(), 'linkpearl-outline': Setting(),
         'auto-check': Setting(), 'look-up-players': Setting(),
         'scale-with-distance': Setting(),
-        'min-size': Setting(), 'max-size': Setting(), 'show-spell-reach': Setting(words={'off': True}), 'stack-line-to-entity': Setting(), 'vertical-offset': Setting(),
+        'min-size': Setting(), 'max-size': Setting(), 'show-spell-reach': Setting(words={'off': True}), 'snap-in-range': Setting(), 'stack-line-to-entity': Setting(), 'vertical-offset': Setting(),
         'stack-names': Setting(), 'hide-during-conversation': Setting(), 'force-vanilla-text': Setting(),
         'thickness': Setting(), 'opacity': Setting(), 'smoothness': Setting(), 'outline-range': Setting(),
         'outline-fade-in': Setting(), 'stencil-note': Setting(),

@@ -1655,6 +1655,17 @@ TEST(show_line_to_entity_starts_on_and_keeps_what_was_saved)
     CHECK(!LoadSettings(saved).stackLine);
 }
 
+TEST(snap_when_in_range_starts_off_and_keeps_what_was_saved)
+{
+    MapStore file = ReleaseFile();
+    CHECK(!LoadSettings(file).snapInRange);
+    Settings on;
+    on.snapInRange = true;
+    MapStore saved;
+    SaveSettings(on, saved);
+    CHECK(LoadSettings(saved).snapInRange);
+}
+
 TEST(a_lines_saved_when_keeps_each_conditions_bit_and_drops_linkshell_members)
 {
     // Owner Is You is bit 11 and Generally bit 12 in every file saved so far; bit 10 was Linkshell Member's.
