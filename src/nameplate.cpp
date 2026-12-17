@@ -233,6 +233,11 @@ namespace headsup
         return shown + (target - shown) * static_cast<float>(1.0 - std::exp(-std::max(0.0, seconds) / kScaleEase));
     }
 
+    float ShownGrowth(float shown, float grown, double seconds, bool candidate, bool snapInRange, bool snapped)
+    {
+        return (candidate && snapInRange) || snapped ? grown : EaseScale(shown, grown, seconds);
+    }
+
     bool RedrawNow(bool drawn, double spentMs)
     {
         return !drawn || spentMs < kRedrawBudgetMs;

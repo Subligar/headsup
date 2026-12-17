@@ -43,4 +43,9 @@ namespace headsup
     {
         return inSpellReach.value_or(gameGrown > 1.0f) ? scale : 1.0f;
     }
+
+    float CandidateGrowth(float scale, const EntityState& candidate, bool inRange)
+    {
+        return inRange && PlateKindOf(candidate) == PlateKind::Mobs ? scale : 1.0f;
+    }
 }

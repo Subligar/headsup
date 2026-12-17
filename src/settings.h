@@ -431,6 +431,7 @@ namespace headsup
         bool scaleWithDistance = true;  // sizes follow how far a name's owner is from you
         bool scaleCursor       = false; // the target cursor's size follows the distance too, apart from the names
         float spellReachScale  = kDefaultSpellReachScale; // a plate in an area spell's reach, times this
+        bool snapInRange       = false; // a picked enemy grows and shrinks at once as it goes in and out of range
         std::vector<uint8_t> keepPointerKeys; // keys that set off a command without hiding the game's pointer
         CursorStyle cursorStyle = kDefaultCursorStyle;
         std::string cursorFile; // a File cursor's name in the cursors folder, without its extension
