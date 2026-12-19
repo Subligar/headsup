@@ -238,6 +238,7 @@ namespace headsup
             const std::string picked = std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass;
             css += picked + "{background-color:" + lit + ";color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
             css += picked + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
+            css += picked + "." + kDimClass + ":hover{color:" + RcssColor(c.label) + ";" + Bold(c.label) + "}";
             return css;
         }
 

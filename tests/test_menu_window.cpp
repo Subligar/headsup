@@ -113,6 +113,7 @@ namespace
     // The selection's ground: the soft accent laid over a control's own ground (Phoenix 0x352325 under 0x47C55151, Aurora
     // 0x1F2B40 under 0x385EE6FF), worked out by hand.
     constexpr uint32_t kPhoenixLit = 0xFF5D3031, kAuroraLit = 0xFF2D546A;
+    constexpr uint32_t kPhoenixLabel = 0xFFD9C2BE;
 
     bool SameColor(Rml::Colourb color, uint32_t argb)
     {
@@ -1209,7 +1210,6 @@ TEST(a_dim_entry_is_muted_and_a_picked_button_is_filled)
 // "Make it so dimmed items in any item list are much less dimmed when they are hovered."
 TEST(a_dim_entry_under_the_pointer_or_selected_takes_the_label_color)
 {
-    constexpr uint32_t kPhoenixLabel = 0xFFD9C2BE;
     Windows w;
     w.windows.Open({"finder", "Find",
         {{"", GameColumnRml(GameTextBoxRml("find", "Search") + GameListRml("found", {{{"Cesti"}, true}, {{"Lizard Cesti"}, true}}))}}, "", "", ""});
@@ -1224,6 +1224,31 @@ TEST(a_dim_entry_under_the_pointer_or_selected_takes_the_label_color)
     w.PointAt("finder", "find");
     w.Settle();
     CHECK(SameColor(color("found-0"), kPhoenixLabel) && SameColor(color("found-1"), kLook.colors.muted));
+}
+
+// "A category that is open, dimmed and under the pointer while you type in the search box stays muted."
+TEST(a_picked_dim_entry_under_the_pointer_takes_the_label_color)
+{
+    GameEntry open{{"Cesti"}, true}, other{{"Lizard Cesti"}, true};
+    open.picked = other.picked = true;
+    Windows w;
+    w.windows.Open({"finder", "Find", {{"", GameColumnRml(GameTextBoxRml("find", "Search") + GameListRml("found", {other, open}))}}, "", "", ""});
+    const auto color = [&](const char* id) { return w.Element("finder", id)->GetComputedValues().color(); };
+    const auto bold  = [&](const char* id, uint32_t argb) {
+        return w.Element("finder", id)->GetProperty("font-effect")->ToString().find(RcssColor(argb)) != Rml::String::npos;
+    };
+    // The pointer over one while the text box keeps the selection: its bold copy follows its text.
+    w.PointAt("finder", "found-1");
+    w.Settle();
+    CHECK_EQ(w.windows.Selected(), std::string("find"));
+    CHECK(SameColor(color("found-1"), kPhoenixLabel));
+    CHECK(bold("found-1", kPhoenixLabel));
+    CHECK(SameColor(color("found-0"), kLook.colors.muted) && bold("found-0", kLook.colors.muted));
+    // Selected by the keys, with the pointer elsewhere.
+    w.windows.Select("finder", "found-0");
+    w.PointAt("finder", "find");
+    w.Settle();
+    CHECK(SameColor(color("found-0"), kPhoenixLabel));
 }
 
 TEST(a_picked_entry_is_lit_while_the_selection_is_elsewhere)
