@@ -7,6 +7,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace headsup
@@ -23,7 +24,13 @@ namespace headsup
     // The characters the list's friends are playing or last played, by server id, in ascending order: what tells
     // a player in view for a friend.
     std::vector<uint32_t> FriendCharacters(const uint8_t* firstSlot);
-    bool IsFriend(std::span<const uint32_t> characters, uint32_t serverId);
+    // The names your friends were added by, in lower case and ascending order. A friend who has not played since
+    // you signed on has no character in the list yet, and the game can take minutes to fill it after they sign on.
+    // A request still pending is left out.
+    std::vector<std::string> FriendNames(const uint8_t* firstSlot);
+    // By the character's id, or by its name in any case.
+    bool IsFriend(std::span<const uint32_t> characters, std::span<const std::string> names, uint32_t serverId,
+        std::string_view name);
 
     struct FriendEntry
     {
