@@ -20,20 +20,30 @@ namespace headsup
         constexpr double kSdtPerPercent = 100.0;
         constexpr Icon kSdtIcons[kSdtCount] = {Icon::Slashing, Icon::Piercing, Icon::Impact, Icon::H2H, Icon::Fire, Icon::Ice,
             Icon::Wind, Icon::Earth, Icon::Lightning, Icon::Water, Icon::Light, Icon::Dark};
+        // The game's status ids (data/phoenix_statuses.tsv).
+        constexpr uint16_t kSleepId = 2, kPoisonId = 3, kParalysisId = 4, kBlindnessId = 5, kSilenceId = 6, kPetrificationId = 7,
+                           kStunId = 10, kBindId = 11, kWeightId = 12, kSlowId = 13, kRequiemId = 192, kElegyId = 194;
+        // A status by its id; light and dark sleep, which share the game's Sleep, by MobDB's picture of each.
         struct Status
         {
-            Icon icon;
+            std::optional<uint16_t> id;
             uint32_t immunity;
+            Icon icon = Icon::AggroNQ;
         };
-        constexpr Status kRankStatuses[kStatusRankCount] = {{Icon::Paralyze, kImmuneParalyze}, {Icon::Bind, kImmuneBind},
-            {Icon::Silence, kImmuneSilence}, {Icon::Slow, kImmuneSlow}, {Icon::Poison, kImmunePoison},
-            {Icon::LightSleep, kImmuneLightSleep}, {Icon::DarkSleep, kImmuneDarkSleep}, {Icon::Blind, kImmuneBlind},
-            {Icon::Stun, kImmuneStun}, {Icon::Gravity, kImmuneGravity}};
+        constexpr Status kRankStatuses[kStatusRankCount] = {{kParalysisId, kImmuneParalyze}, {kBindId, kImmuneBind},
+            {kSilenceId, kImmuneSilence}, {kSlowId, kImmuneSlow}, {kPoisonId, kImmunePoison},
+            {std::nullopt, kImmuneLightSleep, Icon::LightSleep}, {std::nullopt, kImmuneDarkSleep, Icon::DarkSleep},
+            {kBlindnessId, kImmuneBlind}, {kStunId, kImmuneStun}, {kWeightId, kImmuneGravity}};
         // MobDB's order after sleep, which comes first.
-        constexpr Status kImmunities[] = {{Icon::Gravity, kImmuneGravity}, {Icon::Bind, kImmuneBind}, {Icon::Stun, kImmuneStun},
-            {Icon::Silence, kImmuneSilence}, {Icon::Paralyze, kImmuneParalyze}, {Icon::Blind, kImmuneBlind},
-            {Icon::Slow, kImmuneSlow}, {Icon::Poison, kImmunePoison}, {Icon::Elegy, kImmuneElegy},
-            {Icon::Requiem, kImmuneRequiem}, {Icon::Petrify, kImmunePetrify}};
+        constexpr Status kImmunities[] = {{kWeightId, kImmuneGravity}, {kBindId, kImmuneBind}, {kStunId, kImmuneStun},
+            {kSilenceId, kImmuneSilence}, {kParalysisId, kImmuneParalyze}, {kBlindnessId, kImmuneBlind},
+            {kSlowId, kImmuneSlow}, {kPoisonId, kImmunePoison}, {kElegyId, kImmuneElegy},
+            {kRequiemId, kImmuneRequiem}, {kPetrificationId, kImmunePetrify}};
+
+        InfoIcon Badge(const Status& status, BadgeKind kind, int value)
+        {
+            return InfoIcon{.icon = status.icon, .badge = kind, .value = value, .status = status.id};
+        }
         constexpr uint32_t kBothSleeps = kImmuneLightSleep | kImmuneDarkSleep;
 
         bool Weak(int rank, int cutoff) { return cutoff != kNoWeakRank && rank < 0 && rank <= cutoff; }
@@ -79,7 +89,7 @@ namespace headsup
             const auto light = std::ranges::find(icons, Icon::LightSleep, &InfoIcon::icon);
             const auto dark  = std::ranges::find(icons, Icon::DarkSleep, &InfoIcon::icon);
             if (light == icons.end() || dark == icons.end() || light->value != dark->value) return;
-            light->icon = Icon::Sleep;
+            *light = InfoIcon{.badge = light->badge, .value = light->value, .status = kSleepId};
             icons.erase(dark);
         }
     }
@@ -171,8 +181,8 @@ namespace headsup
             const StatusBadgeRule& rule = rules.status[i];
             const int rank              = mob->statusRanks[i];
             if (!rule.show || (mob->immunity & kRankStatuses[i].immunity) != 0) continue;
-            if (Weak(rank, rule.weakRank)) statusWeak.push_back({kRankStatuses[i].icon, BadgeKind::StatusWeak, rank});
-            if (Resists(rank, rule.resistRank)) statusResist.push_back({kRankStatuses[i].icon, BadgeKind::StatusRank, rank});
+            if (Weak(rank, rule.weakRank)) statusWeak.push_back(Badge(kRankStatuses[i], BadgeKind::StatusWeak, rank));
+            if (Resists(rank, rule.resistRank)) statusResist.push_back(Badge(kRankStatuses[i], BadgeKind::StatusRank, rank));
         }
         MergeSleeps(statusWeak);
         MergeSleeps(statusResist);
@@ -185,11 +195,11 @@ namespace headsup
             for (const InfoIcon& icon : *part)
                 add(icon);
         const uint32_t sleeps = mob->immunity & kBothSleeps;
-        if (sleeps == kBothSleeps) add({Icon::Sleep, BadgeKind::Immune, 0});
+        if (sleeps == kBothSleeps) add(Badge({kSleepId, kBothSleeps}, BadgeKind::Immune, 0));
         else if (sleeps == kImmuneLightSleep) add({Icon::LightSleep, BadgeKind::Immune, 0});
         else if (sleeps == kImmuneDarkSleep) add({Icon::DarkSleep, BadgeKind::Immune, 0});
         for (const Status& status : kImmunities)
-            if ((mob->immunity & status.immunity) != 0) add({status.icon, BadgeKind::Immune, 0});
+            if ((mob->immunity & status.immunity) != 0) add(Badge(status, BadgeKind::Immune, 0));
         return set;
     }
 
@@ -252,8 +262,10 @@ namespace headsup
         case BadgeKind::StatusRank: break;
         }
         // One Sleep badge for both stands for dark sleep's spell.
-        const auto status = icon.icon == Icon::Sleep ? static_cast<std::ptrdiff_t>(StatusRank::DarkSleep)
-                                                     : std::ranges::find(kRankStatuses, icon.icon, &Status::icon) - std::begin(kRankStatuses);
+        const auto status = icon.status == kSleepId
+                                ? static_cast<std::ptrdiff_t>(StatusRank::DarkSleep)
+                                : std::ranges::find_if(kRankStatuses, [&](const Status& s) { return s.id == icon.status && s.icon == icon.icon; }) -
+                                      std::begin(kRankStatuses);
         return StatusRankText(static_cast<StatusRank>(status), icon.value, numbers);
     }
 
@@ -261,7 +273,9 @@ namespace headsup
 
     int SdtPercent(int16_t sdt) { return static_cast<int>(std::lround(sdt / kSdtPerPercent)); }
 
-    Icon StatusIcon(int status) { return kRankStatuses[status].icon; }
+    std::optional<Icon> StatusIcon(int status) { return kRankStatuses[status].id ? std::nullopt : std::optional(kRankStatuses[status].icon); }
+
+    std::optional<uint16_t> StatusId(int status) { return kRankStatuses[status].id; }
 
     uint32_t StatusImmunity(int status) { return kRankStatuses[status].immunity; }
 

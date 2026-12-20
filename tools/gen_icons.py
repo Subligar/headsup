@@ -32,10 +32,7 @@ ICONS = [(name, f'third_party/mobdb-icons/{name}.png', '') for name in
     ('LevelSync', 'third_party/xiui-icons/levelsync_icon.png', ''),
 ] + [(name, f'third_party/mobdb-icons/{name}.png', '') for name in
      ['Slashing', 'Piercing', 'Impact', 'H2H', 'Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark']] + [
-    ('Sleep', 'third_party/mobdb-icons/ImmuneSleep.png', 'light and dark sleep'),
-] + [(name, f'third_party/mobdb-icons/Immune{name}.png', '') for name in
-     ['LightSleep', 'DarkSleep', 'Gravity', 'Bind', 'Stun', 'Silence', 'Paralyze', 'Blind', 'Slow', 'Poison', 'Elegy',
-      'Requiem', 'Petrify']] + [
+    (name, f'third_party/mobdb-icons/Immune{name}.png', '') for name in ['LightSleep', 'DarkSleep']] + [
     ('Pinned', 'resources/icons/pinned.png', 'a pin, grayed until pinned'),
     ('Star', 'resources/icons/star_filled.png', 'a favorite'),
     ('StarEmpty', 'resources/icons/star_unfilled.png', 'not a favorite'),

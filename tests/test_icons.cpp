@@ -1,5 +1,7 @@
 #include "game_font.h"
 #include "icons.h"
+#include "status_icons.h"
+#include "status_ids.h"
 #include "test.h"
 
 #include <algorithm>
@@ -7,6 +9,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace headsup;
@@ -133,6 +136,9 @@ namespace
     int16_t& SdtOf(MobResistances& r, Sdt type) { return r.sdt[static_cast<int>(type)]; }
     int8_t& ElementRankOf(MobResistances& r, Element e) { return r.elementRanks[static_cast<int>(e)]; }
     int8_t& RankOf(MobResistances& r, StatusRank s) { return r.statusRanks[static_cast<int>(s)]; }
+
+    // A status's badge, drawn from the Status Icons pack by its id.
+    InfoIcon Badge(std::string_view name, BadgeKind kind, int value) { return InfoIcon{.badge = kind, .value = value, .status = test::StatusIdNamed(name)}; }
 }
 
 TEST(no_data_or_neutral_data_shows_no_badges)
@@ -212,8 +218,8 @@ TEST(status_ranks_from_4_up_highest_first_and_none_for_an_immunity)
     RankOf(r, StatusRank::Bind)     = 3; // below 4: nothing
     RankOf(r, StatusRank::Silence)  = 11;
     r.immunity                      = kImmuneSilence;
-    CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::Gravity, BadgeKind::StatusRank, 9}, {Icon::Paralyze, BadgeKind::StatusRank, 4},
-                         {Icon::Silence, BadgeKind::Immune, 0}}));
+    CHECK(Info(r) == (std::vector<InfoIcon>{Badge("Weight", BadgeKind::StatusRank, 9), Badge("Paralysis", BadgeKind::StatusRank, 4),
+                         Badge("Silence", BadgeKind::Immune, 0)}));
 }
 
 TEST(light_and_dark_sleep_merge_into_one_sleep_when_they_agree)
@@ -221,14 +227,14 @@ TEST(light_and_dark_sleep_merge_into_one_sleep_when_they_agree)
     MobResistances r = Neutral();
     RankOf(r, StatusRank::LightSleep) = 6;
     RankOf(r, StatusRank::DarkSleep)  = 6;
-    CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::Sleep, BadgeKind::StatusRank, 6}}));
+    CHECK(Info(r) == (std::vector<InfoIcon>{Badge("Sleep", BadgeKind::StatusRank, 6)}));
     RankOf(r, StatusRank::DarkSleep) = 5;
     CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::LightSleep, BadgeKind::StatusRank, 6}, {Icon::DarkSleep, BadgeKind::StatusRank, 5}}));
     RankOf(r, StatusRank::DarkSleep) = 6;
     r.immunity                       = kImmuneLightSleep; // immune to one: the other keeps its own rank
     CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::DarkSleep, BadgeKind::StatusRank, 6}, {Icon::LightSleep, BadgeKind::Immune, 0}}));
     r.immunity = kImmuneLightSleep | kImmuneDarkSleep;
-    CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::Sleep, BadgeKind::Immune, 0}}));
+    CHECK(Info(r) == (std::vector<InfoIcon>{Badge("Sleep", BadgeKind::Immune, 0)}));
 }
 
 TEST(status_weaknesses_show_when_turned_on_weakest_first_before_the_resistances)
@@ -241,13 +247,13 @@ TEST(status_weaknesses_show_when_turned_on_weakest_first_before_the_resistances)
     RankOf(r, StatusRank::Gravity)  = 6;
     RankOf(r, StatusRank::Silence)  = -3;
     r.immunity                      = kImmuneSilence; // immune: no rank
-    CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::Gravity, BadgeKind::StatusRank, 6}, {Icon::Silence, BadgeKind::Immune, 0}}));
+    CHECK(Info(r) == (std::vector<InfoIcon>{Badge("Weight", BadgeKind::StatusRank, 6), Badge("Silence", BadgeKind::Immune, 0)}));
     CHECK(Info(r, Statuses(-2, 4)) ==
-          (std::vector<InfoIcon>{{Icon::Paralyze, BadgeKind::StatusWeak, -3}, {Icon::Bind, BadgeKind::StatusWeak, -3},
-              {Icon::Poison, BadgeKind::StatusWeak, -2}, {Icon::Gravity, BadgeKind::StatusRank, 6}, {Icon::Silence, BadgeKind::Immune, 0}}));
+          (std::vector<InfoIcon>{Badge("Paralysis", BadgeKind::StatusWeak, -3), Badge("Bind", BadgeKind::StatusWeak, -3),
+              Badge("Poison", BadgeKind::StatusWeak, -2), Badge("Weight", BadgeKind::StatusRank, 6), Badge("Silence", BadgeKind::Immune, 0)}));
     CHECK(Info(r, Statuses(-3, 7)) ==
-          (std::vector<InfoIcon>{{Icon::Paralyze, BadgeKind::StatusWeak, -3}, {Icon::Bind, BadgeKind::StatusWeak, -3},
-              {Icon::Silence, BadgeKind::Immune, 0}}));
+          (std::vector<InfoIcon>{Badge("Paralysis", BadgeKind::StatusWeak, -3), Badge("Bind", BadgeKind::StatusWeak, -3),
+              Badge("Silence", BadgeKind::Immune, 0)}));
 }
 
 TEST(sleeps_that_agree_on_a_weakness_merge_too)
@@ -255,7 +261,7 @@ TEST(sleeps_that_agree_on_a_weakness_merge_too)
     MobResistances r                  = Neutral();
     RankOf(r, StatusRank::LightSleep) = -2;
     RankOf(r, StatusRank::DarkSleep)  = -2;
-    CHECK(Info(r, Statuses(-1, 4)) == (std::vector<InfoIcon>{{Icon::Sleep, BadgeKind::StatusWeak, -2}}));
+    CHECK(Info(r, Statuses(-1, 4)) == (std::vector<InfoIcon>{Badge("Sleep", BadgeKind::StatusWeak, -2)}));
     BadgeRules rules = Statuses(-1, 4);
     rules.status[static_cast<int>(StatusRank::DarkSleep)].weakRank = -3; // dark sleep's cutoff leaves only light sleep
     CHECK(Info(r, rules) == (std::vector<InfoIcon>{{Icon::LightSleep, BadgeKind::StatusWeak, -2}}));
@@ -272,7 +278,7 @@ TEST(each_status_has_its_own_switch_and_cutoffs)
     rules.status[static_cast<int>(StatusRank::Bind)].show       = false;
     rules.status[static_cast<int>(StatusRank::Silence)].weakRank = -2;
     rules.status[static_cast<int>(StatusRank::Stun)].resistRank = 6;
-    CHECK(Info(r, rules) == (std::vector<InfoIcon>{{Icon::Silence, BadgeKind::StatusWeak, -2}, {Icon::Paralyze, BadgeKind::StatusRank, 5}}));
+    CHECK(Info(r, rules) == (std::vector<InfoIcon>{Badge("Silence", BadgeKind::StatusWeak, -2), Badge("Paralysis", BadgeKind::StatusRank, 5)}));
 }
 
 TEST(either_cutoff_can_be_off)
@@ -285,8 +291,8 @@ TEST(either_cutoff_can_be_off)
     MobResistances s                = Neutral();
     RankOf(s, StatusRank::Paralyze) = 11;
     RankOf(s, StatusRank::Bind)     = -3;
-    CHECK(Info(s, Statuses(-1, kNoResistRank)) == (std::vector<InfoIcon>{{Icon::Bind, BadgeKind::StatusWeak, -3}}));
-    CHECK(Info(s, Statuses(kNoWeakRank, 1)) == (std::vector<InfoIcon>{{Icon::Paralyze, BadgeKind::StatusRank, 11}}));
+    CHECK(Info(s, Statuses(-1, kNoResistRank)) == (std::vector<InfoIcon>{Badge("Bind", BadgeKind::StatusWeak, -3)}));
+    CHECK(Info(s, Statuses(kNoWeakRank, 1)) == (std::vector<InfoIcon>{Badge("Paralysis", BadgeKind::StatusRank, 11)}));
 }
 
 TEST(the_element_limit_keeps_the_ranks_that_move_magic_evasion_most)
@@ -309,8 +315,8 @@ TEST(immunities_in_mobdbs_order_and_the_ones_without_icons_left_out)
 {
     MobResistances r = Neutral();
     r.immunity = kImmunePetrify | kImmuneGravity | kImmuneElegy | kImmuneStun | kImmuneTerror | kImmuneAddle | kImmuneCurse;
-    CHECK(Info(r) == (std::vector<InfoIcon>{{Icon::Gravity, BadgeKind::Immune, 0}, {Icon::Stun, BadgeKind::Immune, 0},
-                         {Icon::Elegy, BadgeKind::Immune, 0}, {Icon::Petrify, BadgeKind::Immune, 0}}));
+    CHECK(Info(r) == (std::vector<InfoIcon>{Badge("Weight", BadgeKind::Immune, 0), Badge("Stun", BadgeKind::Immune, 0),
+                         Badge("Elegy", BadgeKind::Immune, 0), Badge("Petrification", BadgeKind::Immune, 0)}));
 }
 
 TEST(a_mob_with_everything_fits_the_set)
@@ -320,8 +326,31 @@ TEST(a_mob_with_everything_fits_the_set)
         sdt = 2500;
     r.immunity = 0xFFFFFFFFu;
     const std::vector<InfoIcon> all = Info(r);
-    CHECK_EQ(all.size(), 12u + 12u); // 12 damage types; Sleep and the 11 other immunities with icons
+    CHECK_EQ(all.size(), 12u + 12u); // 12 damage types; Sleep and the 11 other immunities with a badge
     CHECK(all.size() <= static_cast<size_t>(kMaxInfoIcons));
+}
+
+TEST(every_status_badge_but_light_and_dark_sleep_has_a_picture_in_each_status_icons_pack)
+{
+    MobResistances weak = Neutral();
+    for (int8_t& rank : weak.statusRanks)
+        rank = kMinRank;
+    weak.statusRanks[static_cast<int>(StatusRank::DarkSleep)] = kMinRank + 1; // the sleeps apart, each with its own picture
+    MobResistances immune = Neutral();
+    immune.immunity       = 0xFFFFFFFFu;
+    int statuses = 0;
+    for (const InfoIcon& badge : Info(weak, Statuses(-1, kNoResistRank)))
+    {
+        const bool sleep = badge.icon == Icon::LightSleep || badge.icon == Icon::DarkSleep;
+        CHECK(sleep != badge.status.has_value());
+        for (int pack = 0; badge.status && pack < kStatusPackCount; ++pack)
+            CHECK(PackIcon(pack, *badge.status).has_value());
+        statuses += badge.status ? 1 : 0;
+    }
+    CHECK_EQ(statuses, kStatusRankCount - 2);
+    for (const InfoIcon& badge : Info(immune))
+        for (int pack = 0; pack < kStatusPackCount; ++pack)
+            CHECK(badge.status && PackIcon(pack, *badge.status).has_value());
 }
 
 TEST(rank_badges_read_as_the_chance_their_rank_moves)
@@ -335,9 +364,27 @@ TEST(rank_badges_read_as_the_chance_their_rank_moves)
     CHECK(BadgeText({Icon::Slashing, BadgeKind::Resist, 50}, mobs) == "-50%");
     CHECK(BadgeText({Icon::Light, BadgeKind::WeakRank, -3}, mobs) == "+5%");       // 83 - floor(83 * 0.95)
     CHECK(BadgeText({Icon::Dark, BadgeKind::ResistRank, 4}, mobs) == "-10%");      // 83 - floor(83 * 1.126)
-    CHECK(BadgeText({Icon::Paralyze, BadgeKind::StatusWeak, -2}, mobs) == "+4%");  // 83 - floor(83 * 0.96019)
-    CHECK(BadgeText({Icon::Sleep, BadgeKind::StatusRank, 11}, mobs) == "-90%");    // no further than 95% to 5%
-    CHECK(BadgeText({Icon::Bind, BadgeKind::Immune, 0}, mobs) == "\xC3\x97");
+    CHECK(BadgeText(Badge("Paralysis", BadgeKind::StatusWeak, -2), mobs) == "+4%");  // 83 - floor(83 * 0.96019)
+    CHECK(BadgeText(Badge("Sleep", BadgeKind::StatusRank, 11), mobs) == "-90%");    // no further than 95% to 5%
+    CHECK(BadgeText(Badge("Bind", BadgeKind::Immune, 0), mobs) == "\xC3\x97");
+}
+
+TEST(a_lone_dark_sleep_badge_reads_as_dark_sleeps_spell_not_light_sleeps)
+{
+    // Strong in INT and Enfeebling, weak in MND and Divine: Sleep lands far more often than Repose.
+    Caster caster;
+    caster.level                                          = 30;
+    caster.skill[static_cast<int>(MagicSkill::Enfeebling)] = 93;
+    caster.skill[static_cast<int>(MagicSkill::Divine)]     = 20;
+    caster.stat[static_cast<int>(CasterStat::Int)]          = 40;
+    caster.stat[static_cast<int>(CasterStat::Mnd)]          = 10;
+    MobStats stats{};
+    stats.value[static_cast<int>(Stat::MagicEvasion)] = 83;
+    const MobResistances res = Neutral(); // MagicTarget holds it by reference
+    const RankNumbers numbers{RankDisplay::TotalChance, true, &caster, MagicTarget{29, stats, res}};
+    const std::string dark = StatusRankText(StatusRank::DarkSleep, 4, numbers);
+    CHECK(dark != StatusRankText(StatusRank::LightSleep, 4, numbers));
+    CHECK_EQ(BadgeText({Icon::DarkSleep, BadgeKind::StatusRank, 4}, numbers), dark);
 }
 
 TEST(rank_badges_can_read_as_ranks_and_do_without_the_mob_s_stats)
@@ -346,8 +393,8 @@ TEST(rank_badges_can_read_as_ranks_and_do_without_the_mob_s_stats)
     CHECK(BadgeText({Icon::Piercing, BadgeKind::Weak, 25}, ranks) == "+25%");
     CHECK(BadgeText({Icon::Light, BadgeKind::WeakRank, -3}, ranks) == "-3");
     CHECK(BadgeText({Icon::Dark, BadgeKind::ResistRank, 6}, ranks) == "6");
-    CHECK(BadgeText({Icon::Paralyze, BadgeKind::StatusWeak, -2}, ranks) == "-2");
-    CHECK(BadgeText({Icon::Sleep, BadgeKind::StatusRank, 11}, ranks) == "11");
+    CHECK(BadgeText(Badge("Paralysis", BadgeKind::StatusWeak, -2), ranks) == "-2");
+    CHECK(BadgeText(Badge("Sleep", BadgeKind::StatusRank, 11), ranks) == "11");
     const RankNumbers unknown{RankDisplay::TotalChance, true, nullptr, std::nullopt};
     CHECK(BadgeText({Icon::Light, BadgeKind::WeakRank, -3}, unknown) == "-3");
 }
@@ -389,8 +436,8 @@ TEST(the_badge_groups_split_the_info_icons_in_order)
     };
     CHECK(group(r, BadgeRules{}, BadgeGroup::Weak) == (std::vector<InfoIcon>{{Icon::Impact, BadgeKind::Weak, 50}}));
     CHECK(group(r, BadgeRules{}, BadgeGroup::Resist) == (std::vector<InfoIcon>{{Icon::Slashing, BadgeKind::Resist, 25}}));
-    CHECK(group(r, BadgeRules{}, BadgeGroup::Status) == (std::vector<InfoIcon>{{Icon::Silence, BadgeKind::StatusRank, 6}}));
-    CHECK(group(r, BadgeRules{}, BadgeGroup::Immune) == (std::vector<InfoIcon>{{Icon::Stun, BadgeKind::Immune, 0}}));
+    CHECK(group(r, BadgeRules{}, BadgeGroup::Status) == (std::vector<InfoIcon>{Badge("Silence", BadgeKind::StatusRank, 6)}));
+    CHECK(group(r, BadgeRules{}, BadgeGroup::Immune) == (std::vector<InfoIcon>{Badge("Stun", BadgeKind::Immune, 0)}));
     CHECK_EQ(InfoIconsOf(InfoIconsFor(nullptr, BadgeRules{}), BadgeGroup::Weak).count, 0);
 
     // The ranks and the second entries: each group holds an SDT or weakness first and its rank or resistance after.
@@ -408,9 +455,9 @@ TEST(the_badge_groups_split_the_info_icons_in_order)
     CHECK(group(s, rules, BadgeGroup::Resist) ==
           (std::vector<InfoIcon>{{Icon::H2H, BadgeKind::Resist, 10}, {Icon::Ice, BadgeKind::ResistRank, 11}}));
     CHECK(group(s, rules, BadgeGroup::Status) ==
-          (std::vector<InfoIcon>{{Icon::Paralyze, BadgeKind::StatusWeak, -3}, {Icon::Gravity, BadgeKind::StatusRank, 6}}));
+          (std::vector<InfoIcon>{Badge("Paralysis", BadgeKind::StatusWeak, -3), Badge("Weight", BadgeKind::StatusRank, 6)}));
     CHECK(group(s, rules, BadgeGroup::Immune) ==
-          (std::vector<InfoIcon>{{Icon::Bind, BadgeKind::Immune, 0}, {Icon::Stun, BadgeKind::Immune, 0}}));
+          (std::vector<InfoIcon>{Badge("Bind", BadgeKind::Immune, 0), Badge("Stun", BadgeKind::Immune, 0)}));
 }
 
 TEST(each_icon_a_mobs_row_holds_belongs_to_its_own_filter_kind)
@@ -467,7 +514,7 @@ namespace
     // A 32 x 32 picture as ReadGamePearl gives one: clear black, with what paint puts at each pixel. The game's alpha
     // stands at half: 119 is opaque.
     template <typename Paint>
-    ColorPicture GamePicture(Paint paint)
+    ColorPicture GamePixels(Paint paint)
     {
         ColorPicture picture{"menu    ustatshd", 32, 32, std::vector<uint8_t>(32 * 32 * 4, 0)};
         for (int y = 0; y < 32; ++y)
@@ -530,7 +577,7 @@ TEST(the_game_lit_pearl_lays_the_games_visible_square_over_the_shapes)
     // A 16 x 16 opaque square from (8, 8), its top left quarter one color and the rest another, on a shape lit 100 above
     // and 200 below: four shape pixels a texel, so shape (12, 12) is texel (11, 11) and (52, 52) texel (21, 21), five
     // texels from where they meet. The shape gives no light of its own.
-    const ColorPicture game = GamePicture([](int x, int y, uint8_t* pixel) {
+    const ColorPicture game = GamePixels([](int x, int y, uint8_t* pixel) {
         if (x < 8 || y < 8 || x >= 24 || y >= 24) return;
         if (x < 16 && y < 16) Put(pixel, 40, 80, 120, 119);
         else Put(pixel, 90, 60, 30, 119);
@@ -543,7 +590,7 @@ TEST(the_game_lit_pearl_lays_the_games_visible_square_over_the_shapes)
     CHECK_EQ(lit.size(), shape.bgra.size());
     CHECK(Near(At(lit, 12, 12), 40, 80, 120, 1));
     CHECK(Near(At(lit, 52, 52), 90, 60, 30, 1));
-    CHECK(GameLitPearl(GamePicture([](int, int, uint8_t*) {}), shape.Bitmap(), 100).empty());
+    CHECK(GameLitPearl(GamePixels([](int, int, uint8_t*) {}), shape.Bitmap(), 100).empty());
 }
 
 TEST(the_game_lit_pearls_edge_is_the_shapes_traced_smooth)
@@ -553,7 +600,7 @@ TEST(the_game_lit_pearls_edge_is_the_shapes_traced_smooth)
     const PearlShape shape = ShapeOf([](int x, int y, uint8_t* pixel) {
         Put(pixel, 120, 120, 120, static_cast<float>(y) + 0.5f > 20.0f + (static_cast<float>(x) + 0.5f) / 3.0f ? 255 : 0);
     });
-    const std::vector<unsigned char> lit = GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 100);
+    const std::vector<unsigned char> lit = GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 100);
     int onLine = 0;
     bool smooth = true, whole = true;
     for (int y = 8; y < kShapeSide - 8; ++y)
@@ -575,11 +622,11 @@ TEST(the_game_lit_pearls_outline_is_as_thick_as_asked)
 {
     // XIUI's outline is about 1.7 of its pixels; twice that is a pixel or two more, none is none.
     const PearlShape shape = Disc(26.0f);
-    const int one = DarkFromLeft(GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 100));
-    const int two = DarkFromLeft(GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 200));
+    const int one = DarkFromLeft(GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 100));
+    const int two = DarkFromLeft(GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 200));
     CHECK(one >= 1 && one <= 3);
     CHECK(two > one && two <= 5);
-    CHECK_EQ(DarkFromLeft(GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 0)), 0);
+    CHECK_EQ(DarkFromLeft(GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 0)), 0);
 }
 
 TEST(the_clear_pixels_around_the_pearl_take_its_edges_color)
@@ -592,9 +639,9 @@ TEST(the_clear_pixels_around_the_pearl_take_its_edges_color)
             --x;
         return At(lit, x, kShapeSide / 2);
     };
-    const std::vector<unsigned char> outlined = GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 100);
+    const std::vector<unsigned char> outlined = GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 100);
     CHECK(firstClear(outlined)[1] * 2 < At(outlined, kShapeSide / 2, kShapeSide / 2)[1]);
-    const std::vector<unsigned char> plain = GameLitPearl(GamePicture(kSolidGrey), shape.Bitmap(), 0);
+    const std::vector<unsigned char> plain = GameLitPearl(GamePixels(kSolidGrey), shape.Bitmap(), 0);
     CHECK(Near(firstClear(plain), 120, 120, 120, 3));
 }
 
@@ -602,7 +649,7 @@ TEST(the_game_lit_pearl_takes_its_colors_from_the_games_solid_pixels)
 {
     // The game's pearl solid to radius 8 and partly clear and dark from 8 to 11, as its clasp and rim are: the shape,
     // a disc filling its square, shows the solid color out to its outline.
-    const ColorPicture game = GamePicture([](int x, int y, uint8_t* pixel) {
+    const ColorPicture game = GamePixels([](int x, int y, uint8_t* pixel) {
         const float dx = static_cast<float>(x) + 0.5f - 16.0f, dy = static_cast<float>(y) + 0.5f - 16.0f;
         const float r2 = dx * dx + dy * dy;
         if (r2 <= 64.0f) Put(pixel, 200, 160, 120, 119);
@@ -616,7 +663,7 @@ TEST(the_game_lit_pearl_takes_its_colors_from_the_games_solid_pixels)
 TEST(the_game_lit_pearl_smooths_the_games_block_noise)
 {
     // Texels alternating 100 and 150, as DXT's four colors a block leave the game's sheen, come out their mean.
-    const ColorPicture game = GamePicture([](int x, int y, uint8_t* pixel) {
+    const ColorPicture game = GamePixels([](int x, int y, uint8_t* pixel) {
         const uint8_t v = (x + y) % 2 == 0 ? 100 : 150;
         Put(pixel, v, v, v, 119);
     });

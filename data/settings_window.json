@@ -708,7 +708,7 @@
             {
               "key": "status-icons",
               "name": "Status Icons",
-              "tip": "The pictures the status icons use on the status widgets, their pop-outs, players' nameplates and the Buffs & Debuffs list in this window: the game's own, or a pack's. A status a pack has no picture for shows the game's. Default: HD.",
+              "tip": "The pictures the status icons use on the status widgets, their pop-outs, nameplates (players' statuses and what a mob is weak to, resists or is immune to), the Target pop-out and the Buffs & Debuffs list in this window: the game's own, or a pack's. Light Sleep and Dark Sleep keep their own pictures. A status a pack has no picture for shows the game's. Default: HD.",
               "words": [
                 {"key": "vanilla", "name": "Vanilla"}
               ]

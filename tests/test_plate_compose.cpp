@@ -1,5 +1,6 @@
 #include "plate_compose.h"
 #include "look.h"
+#include "status_ids.h"
 #include "test.h"
 
 #include <optional>
@@ -8,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <variant>
 #include <vector>
 
 using namespace headsup;
@@ -850,6 +852,7 @@ TEST(badge_tags_draw_what_the_icon_groups_and_badge_functions_give)
             {
                 IconDraw draw;
                 draw.icon       = set.icons[i].icon;
+                draw.status     = set.icons[i].status;
                 draw.badge      = BadgeText(set.icons[i], numbers);
                 draw.badgeColor = BadgeColor(set.icons[i].badge, s);
                 out.push_back(draw);
@@ -879,30 +882,36 @@ TEST(badge_tags_draw_what_the_icon_groups_and_badge_functions_give)
 
 TEST(the_settings_badge_cutoffs_decide_which_badges_the_tags_draw)
 {
-    // The Goblin Bounty Hunter's ranks: light -3, the other elements but dark -2; dark sleep -3, gravity -2.
+    // The Goblin Bounty Hunter's ranks: light -3, the other elements but dark -2; light sleep -3, gravity -2. A status
+    // draws from the Status Icons pack by its id; light sleep keeps its own picture.
     ActorInfo info = AggressiveMob();
     info.mob       = MobById(17199648);
     CHECK(info.mob != nullptr);
     Settings s;
     s.Kind(PlateKind::Mobs).lines[0].text = "$weak$resist$status$immune";
+    using Drawn = std::variant<Icon, uint16_t>;
     const auto drawn = [&]
     {
         const ComposedPlate plate = Compose(info, s);
-        std::vector<Icon> icons;
+        std::vector<Drawn> icons;
         for (const IconDraw& draw : plate.lines[0].items[0].icons)
-            icons.push_back(draw.icon);
+            icons.push_back(draw.status ? Drawn{*draw.status} : Drawn{draw.icon});
         return icons;
     };
+    const uint16_t weight = test::StatusIdNamed("Weight");
     s.elementWeakRank = -3;
-    CHECK(drawn() == std::vector<Icon>{Icon::Light});
+    CHECK(drawn() == std::vector<Drawn>{Icon::Light});
     s             = Settings{};
     s.Kind(PlateKind::Mobs).lines[0].text = "$weak$resist$status$immune";
     s.maxElements = 2;
-    CHECK(drawn() == (std::vector<Icon>{Icon::Light, Icon::Fire}));
+    CHECK(drawn() == (std::vector<Drawn>{Icon::Light, Icon::Fire}));
     s.statusBadges[static_cast<int>(StatusRank::Gravity)].weakRank = -2;
-    CHECK(drawn() == (std::vector<Icon>{Icon::Light, Icon::Fire, Icon::Gravity}));
-    s.statusBadges[static_cast<int>(StatusRank::Gravity)].show = false;
-    CHECK(drawn() == (std::vector<Icon>{Icon::Light, Icon::Fire}));
+    CHECK(drawn() == (std::vector<Drawn>{Icon::Light, Icon::Fire, weight}));
+    s.statusBadges[static_cast<int>(StatusRank::LightSleep)].weakRank = -3;
+    CHECK(drawn() == (std::vector<Drawn>{Icon::Light, Icon::Fire, Icon::LightSleep, weight}));
+    s.statusBadges[static_cast<int>(StatusRank::LightSleep)].show = false;
+    s.statusBadges[static_cast<int>(StatusRank::Gravity)].show   = false;
+    CHECK(drawn() == (std::vector<Drawn>{Icon::Light, Icon::Fire}));
 }
 
 TEST(a_plate_without_icons_keeps_its_texts_and_the_ornament_between_two_lines_still_shown)

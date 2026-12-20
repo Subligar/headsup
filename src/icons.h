@@ -42,9 +42,10 @@ namespace headsup
     };
     struct InfoIcon
     {
-        Icon icon       = Icon::AggroNQ;
+        Icon icon       = Icon::AggroNQ; // means nothing while status is set
         BadgeKind badge = BadgeKind::Immune;
         int value       = 0; // the percent's size for Weak and Resist, the rank for the ranks, 0 for Immune
+        std::optional<uint16_t> status{}; // a status's icon from Status Icons, by its game id, in place of icon
         bool operator==(const InfoIcon&) const = default;
     };
     // Every damage type and every immunity with an icon at once.
@@ -113,8 +114,10 @@ namespace headsup
     Icon SdtIcon(int sdt);
     // Damage taken as the percent a badge shows: an sdt of 2500 is +25%.
     int SdtPercent(int16_t sdt);
-    // A status's icon and MobImmunity bit, by its place in StatusRank.
-    Icon StatusIcon(int status);
+    // A status's game id for its Status Icons picture, or for light and dark sleep, which share one, MobDB's picture; and
+    // its MobImmunity bit; by its place in StatusRank.
+    std::optional<Icon> StatusIcon(int status);
+    std::optional<uint16_t> StatusId(int status);
     uint32_t StatusImmunity(int status);
 
     // An icon's pixels, rows top to bottom, each B, G, R, A as D3DFMT_A8R8G8B8 keeps it in memory.
