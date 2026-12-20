@@ -1741,6 +1741,18 @@ TEST(an_asides_boxes_stand_right_of_the_window_one_under_another_level_with_wher
         CHECK(!tip.Intersects(BoxOf(box)));
 }
 
+TEST(closing_a_window_that_leaves_its_details_to_another_part_leaves_nothing_chosen)
+{
+    Windows w;
+    GameWindowSpec spec = Notes();
+    spec.detailsElsewhere = true;
+    w.windows.Open(spec);
+    Frame(w);
+    CHECK(w.windows.Detailed().has_value());
+    w.windows.Close("notes");
+    CHECK(!w.windows.Detailed());
+}
+
 TEST(any_part_of_a_window_with_details_shows_them_under_the_pointer)
 {
     Windows w;
