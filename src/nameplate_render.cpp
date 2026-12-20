@@ -770,7 +770,7 @@ namespace headsup
                 for (size_t k = 0; k < item.icons.size(); ++k)
                 {
                     const IconDraw& draw    = item.icons[k];
-                    const IconTexture* icon = draw.status ? m_Icons.ForStatus(m_Device, OwnPalette(settings).statusIcons,
+                    const IconTexture* icon = draw.status ? m_Icons.ForStatus(m_Device, settings.statusIcons,
                                                                 *draw.status, m_GameStatusIcon)
                                                           : m_Icons.For(m_Device, draw.icon, draw.paint);
                     if (icon == nullptr) break;

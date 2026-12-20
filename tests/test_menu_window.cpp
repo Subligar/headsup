@@ -21,7 +21,7 @@ using namespace headsup;
 namespace
 {
     constexpr int kLeftButton = 0, kRightButton = 1; // RmlUi's
-    const MenuLook kLook{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+    const MenuLook kLook{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
 
     // A bag: a list of ten items with three buttons beside it, a tab of two buttons, and a tab of words alone.
     GameWindowSpec Bag()
@@ -509,24 +509,69 @@ TEST(a_right_click_over_a_window_cancels)
     CHECK(!w.windows.AnyOpen());
 }
 
-TEST(with_window_rounding_set_every_rounded_part_of_a_window_takes_it)
+TEST(a_windows_lists_and_search_box_take_section_rounding_its_controls_content_rounding_and_its_icon_buttons_stay_round)
 {
     Windows w;
     GameWindowSpec spec = Bag();
-    spec.tabs[0].rml += GameTextBoxRml("find", "Find") + "<div class=\"" + kGameRoundClass + "\" id=\"own\"></div>";
+    spec.tabs[0].rml += GameTextBoxRml("find", "Find", true) + GameTextBoxRml("note", "Note") + "<div class=\"" + kGameRoundClass +
+                        "\" id=\"own\"></div>";
     w.windows.Open(spec);
-    w.Settle();
-    // Without it, a window's own rounded box takes its controls' look.
-    CHECK_EQ(w.Element("bag", "own")->GetComputedValues().border_top_left_radius(), w.Element("bag", "items-0")->GetComputedValues().border_top_left_radius());
-    MenuLook look = kLook;
-    look.rounding = 3;
+    MenuLook look        = kLook;
+    look.rounding        = 12;
+    look.sectionRounding = 6;
+    look.contentRounding = 3;
     w.windows.Update(w.rml.context, look, {});
     w.Settle();
-    for (const char* id : {"use", "items", "items-0", "find", "own", "tab-0", kGameCogId, kMenuCloseId})
-        CHECK_EQ(w.Element("bag", id)->GetComputedValues().border_top_left_radius(), 3.0f);
-    CHECK_EQ(w.Element("bag", kGameBarId)->GetParentNode()->GetComputedValues().border_top_left_radius(), 3.0f);
+    const auto corner = [&](const char* id) { return w.Element("bag", id)->GetComputedValues().border_top_left_radius(); };
+    const auto ground = [&](const char* id) {
+        Rml::ElementList grounds;
+        w.Element("bag", id)->GetElementsByClassName(grounds, kGameGroundClass);
+        return grounds.front()->GetComputedValues().border_top_left_radius();
+    };
+    CHECK_EQ(w.windows.DocumentOf("bag")->GetComputedValues().border_top_left_radius(), 12.0f);
+    CHECK(corner("items") == 6.0f && corner("find") == 6.0f);
+    for (const char* id : {"use", "items-0", "note", "own", "tab-0"})
+        CHECK_EQ(corner(id), 3.0f);
+    CHECK(ground("use") == 3.0f && ground("items-0") == 3.0f && ground("tab-0") == 3.0f);
     // A tab stands square on its rule.
     CHECK_EQ(w.Element("bag", "tab-0")->GetComputedValues().border_bottom_left_radius(), 0.0f);
+    CHECK_EQ(w.Element("bag", kGameBarId)->GetParentNode()->GetComputedValues().border_top_left_radius(), 12.0f);
+    // The cog and close stay circles, whatever the roundings.
+    for (const char* id : {kGameCogId, kMenuCloseId})
+    {
+        Rml::Element* round = w.Element("bag", id);
+        const float half = round->GetBox().GetSize(Rml::BoxArea::Border).x / 2.0f;
+        CHECK(std::abs(round->GetComputedValues().border_top_left_radius() - half) <= 1.0f && std::abs(ground(id) - half) <= 1.0f);
+    }
+}
+
+TEST(a_windows_controls_are_never_rounded_past_half_their_height)
+{
+    Windows w;
+    GameWindowSpec spec = Bag();
+    spec.tabs[0].rml += GameTextBoxRml("find", "Find", true);
+    w.windows.Open(spec);
+    MenuLook look        = kLook;
+    look.fontPixels      = 12; // small enough that even a tab is under twice the largest rounding
+    look.sectionRounding = kMaxRounding;
+    look.contentRounding = kMaxRounding;
+    w.windows.Update(w.rml.context, look, {});
+    w.Settle();
+    CHECK(w.Element("bag", "tab-0")->GetBox().GetSize(Rml::BoxArea::Border).y < static_cast<float>(kMaxRounding));
+    const auto fits = [](Rml::Element* e, float share) {
+        const float height = e->GetBox().GetSize(Rml::BoxArea::Border).y;
+        return height > 0.0f && e->GetComputedValues().border_top_left_radius() <= height * share + 0.01f;
+    };
+    const auto ground = [&](const char* id) {
+        Rml::ElementList grounds;
+        w.Element("bag", id)->GetElementsByClassName(grounds, kGameGroundClass);
+        return grounds.front();
+    };
+    for (const char* id : {"items-0", "find"})
+        CHECK(fits(w.Element("bag", id), 0.5f));
+    CHECK(fits(ground("use"), 0.5f) && fits(ground("items-0"), 0.5f));
+    // A tab rounds only its top: its corners may reach its whole height.
+    CHECK(fits(ground("tab-0"), 1.0f));
 }
 
 TEST(a_windows_bar_stands_under_it_as_wide_as_it_while_it_holds_anything)

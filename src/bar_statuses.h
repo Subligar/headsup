@@ -1,7 +1,6 @@
 #pragma once
 
 #include "bar_content.h"
-#include "bar_theme.h"
 
 #include <cstdint>
 #include <optional>
@@ -54,12 +53,13 @@ namespace headsup
     // A time left as format writes it, a part of a second a whole one.
     std::string TimerText(double seconds, TimerFormat format);
     // A pinned status with its time left as format writes it, "-" for one you do not have or that never runs out,
-    // matched by name, shown by display in the theme's status icons; nothing for one you do not have when activeOnly.
+    // matched by name, shown by display in pack's icons, on their backgrounds with back; nothing for one you do not have
+    // when activeOnly.
     std::vector<Span> PinnedStatus(const std::vector<ActiveStatus>& active, uint16_t id, StatusDisplay display,
-        TimerFormat format, bool activeOnly, const BarPalette& theme);
+        TimerFormat format, bool activeOnly, int pack, bool back);
     // Your favorites, each with its pin and star, over every other buff in a scrolling list and every other debuff in
     // another, each scrolled its many lines: those you have first, the rest by name, one line a name, each name with
-    // its icon in the theme's status icons, in one column.
+    // its icon in pack's icons, on its background with back, in one column.
     PopupContent StatusTimersPopup(const std::vector<ActiveStatus>& active, const std::vector<uint16_t>& favorites,
-        const std::vector<uint16_t>& pins, const BarPalette& theme, size_t buffsScrolled, size_t debuffsScrolled);
+        const std::vector<uint16_t>& pins, int pack, bool back, size_t buffsScrolled, size_t debuffsScrolled);
 }

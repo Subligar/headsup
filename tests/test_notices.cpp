@@ -338,14 +338,6 @@ TEST(shrink_brings_each_line_down_to_the_width_then_both_to_the_height)
     CHECK(fit.title == 16.0f && fit.message == 13.0f);
 }
 
-TEST(set_by_theme_takes_the_themes_window_rounding_or_its_shapes)
-{
-    CHECK_EQ(NoticeRadius(-1, -1, 9.0f), 9.0f);
-    CHECK_EQ(NoticeRadius(-1, 12, 9.0f), 12.0f);
-    CHECK_EQ(NoticeRadius(4, 12, 9.0f), 4.0f);
-    CHECK_EQ(NoticeRadius(0, 12, 9.0f), 0.0f);
-}
-
 TEST(a_point_is_over_a_notice_only_inside_a_box)
 {
     const NoticeRect boxes[] = {{10.0f, 55.0f, 300.0f, 60.0f}, {10.0f, 125.0f, 300.0f, 60.0f}};

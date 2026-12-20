@@ -147,12 +147,6 @@ namespace headsup
         return fit;
     }
 
-    float NoticeRadius(int setting, int themeRounding, float shapeRadius)
-    {
-        if (setting != kThemeRounding) return static_cast<float>(setting);
-        return themeRounding != kShapeRounding ? static_cast<float>(themeRounding) : shapeRadius;
-    }
-
     int SpotShare(float pixels, float screen) { return static_cast<int>(std::lround(pixels / screen * kCasePlaceWhole)); }
 
     bool SoundWaits::Due(NoticeKind kind, double now)

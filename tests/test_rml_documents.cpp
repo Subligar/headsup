@@ -858,7 +858,7 @@ TEST(every_popup_and_the_settings_it_shows_draw_over_the_settings_window)
     const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
     const PopupFaces faces = {PopupFace{"Barlow Condensed", 18, 22}, PopupFace{"Barlow Condensed", 14, 17},
         PopupFace{"Barlow Condensed", 16, 19}, PopupFace{"Barlow Condensed", 16, 19}};
-    const MenuLook menu{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+    const MenuLook menu{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
     // Each popup document as the bar makes it, a popup at the top left, and the settings view and window there too.
     const auto popups = [&](std::optional<int> z) {
         Rml::ElementDocument* d = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), "popups");
@@ -905,7 +905,7 @@ TEST(a_popup_over_the_settings_window_keeps_the_pointer_from_the_window_under_it
     const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
     const PopupFaces faces = {PopupFace{"Barlow Condensed", 18, 22}, PopupFace{"Barlow Condensed", 14, 17},
         PopupFace{"Barlow Condensed", 16, 19}, PopupFace{"Barlow Condensed", 16, 19}};
-    const MenuLook menu{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+    const MenuLook menu{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
     Rml::ElementDocument* window = rml.context->LoadDocumentFromMemory(MenuDocument(menu), "window");
     window->SetProperty(Rml::PropertyId::Left, Rml::Property(0.0f, Rml::Unit::PX));
     window->SetProperty(Rml::PropertyId::Top, Rml::Property(0.0f, Rml::Unit::PX));
@@ -1922,7 +1922,7 @@ TEST(a_text_box_holds_its_fonts_descenders_in_every_bundled_window_font)
         for (const int pixels : {12, 16, 18, 24})
         {
             test::RmlSession rml;
-            const MenuLook menu{MenuTheme::Phoenix, font, kMarcellusSC, pixels, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+            const MenuLook menu{MenuTheme::Phoenix, font, kMarcellusSC, pixels, 0, false, kPhoenixMenuColors, std::nullopt};
             Rml::ElementDocument* window = rml.context->LoadDocumentFromMemory(MenuDocument(menu), "window");
             window->SetProperty(Rml::PropertyId::FontSize, Rml::Property(static_cast<float>(pixels), Rml::Unit::PX));
             Rml::Element* box = window->AppendChild(window->CreateElement("input"));
@@ -2065,29 +2065,78 @@ TEST(the_top_panel_a_pop_out_and_the_help_bar_clip_their_art_to_their_own_roundi
         }
 }
 
-TEST(the_settings_windows_corners_are_its_window_rounding_in_the_games_art_too)
+TEST(a_control_is_never_rounded_past_half_its_height_so_a_pill_draws_whole)
+{
+    // Corners larger than half the height are scaled down to meet, and a gradient fill shows a line where they do.
+    test::RmlSession rml;
+    MenuLook menu{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
+    menu.rounding        = 12;
+    menu.sectionRounding = kMaxRounding;
+    menu.contentRounding = kMaxRounding;
+    Rml::ElementDocument* window = rml.context->LoadDocumentFromMemory(MenuDocument(menu), "menu");
+    window->SetProperty(Rml::PropertyId::FontSize, Rml::Property(static_cast<float>(menu.fontPixels), Rml::Unit::PX));
+    Rml::Element* page = window->GetElementById(kMenuPageId);
+    page->SetInnerRML("<div class=\"btn\" id=\"button\">Go</div><div class=\"nav\" id=\"nav\">Page</div>"
+                      "<input type=\"range\" id=\"slider\" min=\"0\" max=\"10\" value=\"5\"/>"
+                      "<div class=\"" + std::string(kMenuFindClass) + "\"><input type=\"text\" id=\"find\"/></div>"
+                      "<div class=\"linebox\"><div class=\"btn accent chip in\" id=\"chip\">Name</div></div>");
+    window->Show();
+    rml.context->Update();
+    const auto pill = [](Rml::Element* e) {
+        const float height = e->GetBox().GetSize(Rml::BoxArea::Border).y;
+        return height > 0.0f && e->GetComputedValues().border_top_left_radius() <= height / 2.0f + 0.01f;
+    };
+    for (const char* id : {"button", "nav", "find", "chip"})
+        CHECK(pill(window->GetElementById(id)));
+    Rml::Element* slider = window->GetElementById("slider");
+    Rml::Element* track  = nullptr;
+    for (int i = 0; i < slider->GetNumChildren(true); ++i)
+        if (slider->GetChild(i)->GetTagName() == "slidertrack") track = slider->GetChild(i);
+    CHECK(track && track->GetNumChildren(true) == 1 && track->GetChild(0)->GetTagName() == "sliderprogress");
+    CHECK(pill(track) && pill(track->GetChild(0)));
+}
+
+TEST(the_settings_windows_corners_are_window_rounding_its_sections_section_rounding_and_its_controls_content_rounding)
 {
     const GameSkinLook art{SkinFrame{0, 1.0f, 0.5f, 1.0f, 0xFF808080u}, PaletteOf(BarTheme::UmbraDark), kPhoenixMenuColors};
     for (const bool skinned : {false, true})
-        for (const std::optional<int> rounding : {std::optional<int>(), std::optional<int>(14)})
+    {
+        test::RmlSession rml;
+        MenuLook menu{skinned ? MenuTheme::GameWindow : MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false,
+            kPhoenixMenuColors, skinned ? std::optional(art.frame) : std::nullopt};
+        menu.rounding        = 12;
+        menu.sectionRounding = 6;
+        menu.contentRounding = 3;
+        Rml::ElementDocument* window = rml.context->LoadDocumentFromMemory(MenuDocument(menu), "menu");
+        Rml::Element* page = window->GetElementById(kMenuPageId);
+        const auto add = [&](const char* classes) {
+            Rml::Element* e = page->AppendChild(window->CreateElement("div"));
+            e->SetClassNames(classes);
+            return e;
+        };
+        Rml::Element *card = add(kMenuCardClass), *toggle = add("check"), *button = add("btn"), *swatch = add("swatch");
+        add("")->SetInnerRML("<input type=\"text\" id=\"note\"/>");
+        add(kMenuFindClass)->SetInnerRML("<input type=\"text\" id=\"find\"/>");
+        window->Show();
+        rml.context->Update();
+        const auto corner = [](Rml::Element* e) { return e->GetComputedValues().border_top_left_radius(); };
+        CHECK_EQ(corner(window), 12.0f);
+        CHECK_EQ(corner(card), 6.0f);
+        CHECK(corner(toggle) == 3.0f && corner(button) == 3.0f && corner(swatch) == 3.0f);
+        // A search box is a section; any other text box a control.
+        CHECK(corner(window->GetElementById("find")) == 6.0f && corner(window->GetElementById("note")) == 3.0f);
+        Rml::Element* close = window->GetElementById(kMenuCloseId); // a circle
+        CHECK(std::abs(corner(close) - close->GetBox().GetSize(Rml::BoxArea::Border).x / 2.0f) <= 1.0f);
+        // The game's art draws the dropdown's list and the tip, and cannot round them.
+        const float lists = skinned ? 0.0f : 6.0f;
+        CHECK(corner(window->GetElementById(kMenuPopupId)) == lists && corner(window->GetElementById(kMenuTipId)) == lists);
+        if (skinned)
         {
-            test::RmlSession rml;
-            const MenuLook menu{skinned ? MenuTheme::GameWindow : MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0,
-                false, kPhoenixMenuColors, skinned ? std::optional(art.frame) : std::nullopt, rounding};
-            Rml::ElementDocument* window = rml.context->LoadDocumentFromMemory(MenuDocument(menu), "menu");
-            window->Show();
-            rml.context->Update();
-            // Its own look's corners by default: round in its colors, square in the game's art.
-            const float corners = window->GetComputedValues().border_top_left_radius();
-            if (rounding)
-                CHECK_EQ(corners, static_cast<float>(*rounding));
-            else
-                CHECK(skinned ? corners == 0.0f : corners > 0.0f);
-            if (!skinned) continue;
-            Rml::Element* art = ArtOf(window->GetElementById(kMenuArtId));
-            CHECK(art != nullptr && ClippedToCorners(art) == rounding.has_value());
-            CHECK_EQ(rml.Said(), "");
+            Rml::Element* drawn = ArtOf(window->GetElementById(kMenuArtId));
+            CHECK(drawn != nullptr && ClippedToCorners(drawn));
         }
+        CHECK_EQ(rml.Said(), "");
+    }
 }
 
 TEST(a_pop_outs_text_box_keeps_the_keyboard_and_its_text_while_the_pop_out_is_written_again)

@@ -1833,7 +1833,7 @@ namespace headsup
                 {
                     const auto rank = static_cast<size_t>(part) - static_cast<size_t>(WidgetPart::StatusPin1);
                     parts.push_back({part, rank < settings.statusPins.size()
-                                               ? PinnedStatus(state.statuses, settings.statusPins[rank], o.statusDisplay, o.timerFormat, o.statusActiveOnly, OwnPalette(settings))
+                                               ? PinnedStatus(state.statuses, settings.statusPins[rank], o.statusDisplay, o.timerFormat, o.statusActiveOnly, settings.statusIcons, o.statusBackground)
                                                : std::vector<Span>{}});
                 }
                 return parts;
@@ -1894,7 +1894,7 @@ namespace headsup
                 const StatusDesign pinned = PinnedLines(o.pinDesign, settings.statusPins);
                 for (size_t line = 0; line < lines.size(); ++line)
                     for (const uint16_t id : pinned[line])
-                        AddPart(lines[line], PinnedStatus(state.statuses, id, o.statusDisplay, o.timerFormat, o.statusActiveOnly, OwnPalette(settings)));
+                        AddPart(lines[line], PinnedStatus(state.statuses, id, o.statusDisplay, o.timerFormat, o.statusActiveOnly, settings.statusIcons, o.statusBackground));
                 if (lines[0].empty()) std::swap(lines[0], lines[1]);
                 base.title    = std::move(lines[0]);
                 base.subtitle = std::move(lines[1]);
@@ -2606,7 +2606,7 @@ namespace headsup
         case BarWidget::Party:
             return PartyPopup(state.party, state.partyLeads, state.target != nullptr, state.partyArmed);
         case BarWidget::StatusTimers:
-            return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, OwnPalette(settings),
+            return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, settings.statusIcons, o.statusBackground,
                 ScrolledBy(state, kBuffsKey), ScrolledBy(state, kDebuffsKey));
         case BarWidget::World:
             return WorldPopup(state, settings.guildTab);

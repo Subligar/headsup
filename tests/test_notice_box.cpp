@@ -377,11 +377,9 @@ TEST(corner_rounding_and_alignment_reach_the_box)
     rml.context->Update();
     CHECK_EQ(Box(rml, 0)->GetComputedValues().border_top_left_radius(), 12.0f);
     CHECK(Part(Box(rml, 0), "title")->GetComputedValues().text_align() == Rml::Style::TextAlign::Center);
-    settings.noticeRounding                = kThemeRounding;
-    settings.barTheme                      = BarTheme::Custom;
-    settings.customPalette                 = Gold();
-    settings.customPalette.windowRounding  = 7;
-    box.Update(rml.context, settings.customPalette, settings, shown, Frame());
+    settings.noticeRounding = kUseWindowRounding;
+    settings.windowRounding = 7;
+    box.Update(rml.context, Gold(), settings, shown, Frame());
     rml.context->Update();
     CHECK_EQ(Box(rml, 0)->GetComputedValues().border_top_left_radius(), 7.0f);
     box.Close();
