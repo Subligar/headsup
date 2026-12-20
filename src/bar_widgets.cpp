@@ -761,15 +761,22 @@ namespace headsup
             {
                 const bool immuneTo = (res.immunity & StatusImmunity(s)) != 0;
                 const int rank      = res.statusRanks[s];
-                statuses.cells.push_back(Cell(immuneTo ? Text(kTimesSign, Tone::Immune)
-                                                       : Ranked(StatusRankText(static_cast<StatusRank>(s), rank, numbers), rank),
-                    StatusIcon(s)));
+                PopupCell cell = Cell(immuneTo ? Text(kTimesSign, Tone::Immune)
+                                               : Ranked(StatusRankText(static_cast<StatusRank>(s), rank, numbers), rank),
+                    StatusIcon(s));
+                if (const std::optional<uint16_t> id = StatusId(s)) cell.status = StatusMark{*id, settings.statusIcons, false};
+                statuses.cells.push_back(std::move(cell));
             }
 
             PopupRow immune{RowKind::Line, 0, {}};
             const InfoIconSet immunities = InfoIconsOf(InfoIconsFor(&res, BadgeRules{}), BadgeGroup::Immune);
             for (int i = 0; i < immunities.count; ++i)
-                immune.cells.push_back(PopupCell{immunities.icons[i].icon, true, {}});
+            {
+                const InfoIcon& immunity = immunities.icons[i];
+                PopupCell cell{immunity.status ? std::nullopt : std::optional(immunity.icon), true, {}};
+                if (immunity.status) cell.status = StatusMark{*immunity.status, settings.statusIcons, false};
+                immune.cells.push_back(std::move(cell));
+            }
             if (immune.cells.empty()) immune.cells.push_back(Cell(Text("None", Tone::Neutral)));
 
             PopupSection identityRows = Section(CardKind::TargetOverview, "", ListOf(std::move(identity), Tags(mob)));

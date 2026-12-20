@@ -5,6 +5,7 @@
 #include "ph_timers.h"
 #include "labels.h"
 #include "popup_layout.h"
+#include "status_ids.h"
 #include "test.h"
 #include "vanadiel.h"
 #include "weather.h"
@@ -425,7 +426,16 @@ TEST(the_target_popup_has_every_element_and_status_with_its_percent)
     CHECK(moves.kind == RowKind::Grid && moves.columns == 3 && moves.cells.size() == 3);
     CHECK(Joined(moves.cells[0].text) == "Goblin Rush" && Joined(moves.cells[2].text) == "Bomb Toss Suicide");
     const PopupRow& statuses = Section(popup, "Statuses")->rows[0];
-    CHECK(statuses.columns == 5 && statuses.cells.size() == 10 && statuses.cells[0].icon == Icon::Paralyze);
+    CHECK(statuses.columns == 5 && statuses.cells.size() == 10);
+    // Each status in Status Icons' pack by its id, but light and dark sleep, which share one, in MobDB's pictures.
+    const StatusMark paralysis{test::StatusIdNamed("Paralysis"), settings.statusIcons, false};
+    CHECK(statuses.cells[0].status == paralysis && !statuses.cells[0].icon);
+    CHECK(statuses.cells[5].icon == Icon::LightSleep && !statuses.cells[5].status);
+    CHECK(statuses.cells[6].icon == Icon::DarkSleep && !statuses.cells[6].status);
+    settings.statusIcons = kVanillaStatusIcons;
+    CHECK(Section(BarPopupContent(BarWidget::Target, state, settings), "Statuses")->rows[0].cells[0].status ==
+          (StatusMark{paralysis.id, kVanillaStatusIcons, false}));
+    settings.statusIcons = kHdStatusIcons;
     CHECK(Section(popup, "Immune")->rows[0].cells[0].text == (std::vector<Span>{{"None", Tone::Neutral}}));
     CHECK(Joined(Section(popup, "Spawn")->rows[0].cells[0].text) == "Respawn 5:00");
     // Its level, job and con said in full, in the con's color; its ID after its name (17199648 is 0x1067220).
@@ -694,9 +704,15 @@ TEST(an_immunity_shows_a_cross_in_its_status_and_an_icon_under_immune)
     const PopupContent popup = BarPopupContent(BarWidget::Target, state, settings);
     CHECK(Section(popup, "Statuses")->rows[0].cells[0].text == (std::vector<Span>{{"\xC3\x97", Tone::Immune}}));
     const PopupRow& immune = Section(popup, "Immune")->rows[0];
-    CHECK(!immune.cells.empty());
+    const uint16_t paralysis = test::StatusIdNamed("Paralysis");
+    CHECK(std::ranges::any_of(immune.cells, [&](const PopupCell& cell) { return cell.status && cell.status->id == paralysis; }));
+    // Each a status in Status Icons' pack, or light or dark sleep alone in MobDB's picture, with the × over it.
     for (const PopupCell& cell : immune.cells)
-        CHECK(cell.immune && cell.icon.has_value() && cell.text.empty());
+    {
+        CHECK(cell.immune && cell.text.empty());
+        CHECK(cell.status ? !cell.icon && cell.status->pack == settings.statusIcons && !cell.status->back
+                          : cell.icon == Icon::LightSleep || cell.icon == Icon::DarkSleep);
+    }
 }
 
 TEST(the_forecast_shows_vanadiels_date_day_time_and_moon_as_its_design_sets)
