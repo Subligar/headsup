@@ -147,8 +147,7 @@
             {"key": "text-scale", "name": "Text Scale", "tip": "Makes the text in the pop-outs larger or smaller. At 1x a pop-out's title is 18 px, its section titles 16 px and its text 14 px. Default: 1.0x."},
             {"key": "popup-width", "name": "Width", "tip": "Makes each pop-out and its sections wider, without changing the text. Default: 1.0x."},
             {"key": "popup-height", "name": "Height", "tip": "Makes each pop-out and its sections taller, without changing the text. Default: 1.0x."},
-            {"key": "popup-rounding", "name": "Pop-out Rounding", "tip": "How round the corners of the pop-outs are. Default: 0 px."},
-            {"key": "section-rounding", "name": "Section Rounding", "tip": "How round the corners of the sections in the pop-outs are. Default: 10 px."}
+            {"key": "popup-rounding", "name": "Pop-out Rounding", "tip": "How round the corners of the pop-outs are. Default: 0 px."}
           ]
         },
         {
@@ -206,6 +205,7 @@
                 {"key": "bar-text-align", "name": "Bar Text Alignment", "tip": "Puts the EXP Bar's text at its left or right end, or in its middle. Default is {default}."},
                 {"key": "mem-text", "name": "Show Mem Text", "tip": "Puts \"Mem\" before the Memory button's figures. Off, the figures alone. Default is {default}."},
                 {"key": "status-display", "name": "Display", "tip": "What shows for each pinned status: its name, its icon, or both with the icon first. Default is {default}."},
+                {"key": "status-background", "name": "Show Status Background", "tip": "Puts a buff's or a debuff's background behind each status icon on this widget and in its pop-out. Default is {default}."},
                 {"key": "timer-format", "name": "Timer Format", "tip": "How each pinned status's time left reads on the widget. The pop-out keeps its own. Default is {default}."},
                 {"key": "active-only", "name": "Active Statuses Only", "tip": "Shows a pinned status on the widget only while you have it. The pop-out and the Widget Designer still list it. Default is {default}."},
                 {"key": "earned-align", "name": "Earned EXP Alignment", "tip": "Puts the Earned EXP text at the left or right of the widget, or in its middle. Texts on one line with the same alignment go together, two spaces apart. Default is {default}."},
@@ -557,7 +557,7 @@
                 {"name": "Truncate", "tip": "Cuts the text off and ends it with an ellipsis."}
               ]
             },
-            {"key": "notice-rounding", "name": "Corner Rounding", "tip": "How round the corners are. Set by Theme uses your theme's Window Rounding. Default: Set by Theme."},
+            {"key": "notice-rounding", "name": "Corner Rounding", "tip": "How round the corners are. Use Window Rounding matches the Window Rounding on the Theme page. Default: Use Window Rounding."},
             {"key": "notice-bar", "name": "Countdown Bar", "tip": "Shows a thin bar in each notification that runs down until the notification goes. Default: On."},
             {"key": "notice-master-volume", "name": "Master Volume", "tip": "How loud every notification's sound is. Each kind's Alert Volume is multiplied by this. Default: 100%."},
             {"key": "notice-fade", "name": "Fade Speed", "tip": "How long a notification takes to fade out once its time is up. At 0 s it goes at once. Default: 1.4 s."},
@@ -686,16 +686,16 @@
     {
       "key": "theme",
       "name": "Theme",
+      "description": "These settings affect the appearance of all windows created by HeadsUp. You can choose a base theme and customize it to your liking.",
       "cards": [
         {
           "key": "theme-look",
-          "name": "Theme",
-          "description": "The look of the top panel, this config menu, the fishing bar and many more parts of HeadsUp.",
+          "name": "Appearance",
           "settings": [
             {
               "key": "theme",
               "name": "Theme",
-              "tip": "The look of the top panel, its pop-outs, this config window, the fishing bar and many more parts of HeadsUp. Your own themes are listed under the built-in ones.",
+              "tip": "The look of the top panel, its pop-outs, this settings window, the fishing bar and the other parts of HeadsUp. Your own themes are listed under the built-in ones. Changing anything in Style or Colors makes a custom theme from the one in use and saves it in config/headsup/themes.",
               "words": [
                 {"key": "built-in", "name": "Built-in Themes"},
                 {"key": "custom", "name": "Custom Themes"},
@@ -704,13 +704,23 @@
                 {"key": "delete", "name": "Delete Custom Theme", "tip": "Deletes this custom theme's file from the themes folder, and goes back to the built-in theme it was first copied from."},
                 {"key": "rename", "name": "Rename Custom Theme", "tip": "Puts the custom theme's name in a box to change. It is also its file's name, and changes once you press Enter or click out of the box."}
               ]
-            }
+            },
+            {
+              "key": "status-icons",
+              "name": "Status Icons",
+              "tip": "The pictures the status icons use on the status widgets, their pop-outs, players' nameplates and the Buffs & Debuffs list in this window: the game's own, or a pack's. A status a pack has no picture for shows the game's. Default: HD.",
+              "words": [
+                {"key": "vanilla", "name": "Vanilla"}
+              ]
+            },
+            {"key": "window-rounding", "name": "Window Rounding", "tip": "How round the corners of HeadsUp's windows are: this settings window, the auction house and the other game windows HeadsUp draws, and the notifications set to Use Window Rounding. Default: 8 px."},
+            {"key": "section-rounding", "name": "Section Rounding", "tip": "How round the boxes inside HeadsUp's windows and pop-outs are: cards, lists, search boxes, tooltips and a dropdown's open list. Tooltips and open lists stay square on the Vanilla theme, as the game's art draws them. Use Window Rounding gives them the windows' corners. Default: Use Window Rounding."},
+            {"key": "content-rounding", "name": "Content Rounding", "tip": "How round the controls are: buttons, switches, sliders, text boxes, dropdowns, list entries, tabs (the auction house's stay square) and the pop-outs' tags. Use Window Rounding gives them the windows' corners. Default: Use Window Rounding."}
           ]
         },
         {
-          "key": "theme-colors",
-          "name": "Customize Appearance",
-          "description": "Every part of the theme in use. Changing one on a built-in theme makes a custom theme from it, named after it, and picks it. A custom theme saves each change as you make it, in config/headsup/themes.",
+          "key": "theme-style",
+          "name": "Style",
           "settings": [
             {
               "key": "background-style",
@@ -722,10 +732,6 @@
                 {"name": "Vanilla Window", "tip": "The game's own window art, of the Window Type below."}
               ]
             },
-            {"key": "theme-background", "name": "Background Color", "indent": true, "tip": "The strip's one color, with its opacity: lower it to see the game through the strip."},
-            {"key": "theme-top", "name": "Top Color", "indent": true, "tip": "The strip's color at its top, with its opacity."},
-            {"key": "theme-middle", "name": "Middle Color", "indent": true, "tip": "The panel's color just past halfway down its gradient."},
-            {"key": "theme-bottom", "name": "Bottom Color", "indent": true, "tip": "The strip's color at its foot, with its opacity."},
             {"key": "background-opacity", "name": "Background Opacity", "indent": true, "tip": "How much of the game shows through the top panel's strip. At 100% none of it does."},
             {"key": "window-type", "name": "Window Type", "indent": true, "tip": "Which of the game's eight window frames the art is. Auto is the one picked in the game's Config, Windows, Shared, followed as you change it. Default: Auto."},
             {
@@ -741,17 +747,17 @@
               ]
             },
             {"key": "theme-border-thickness", "name": "Border Thickness", "tip": "How many pixels thick the border is: the line along the strip's foot, or with Vanilla Window the frame around the top panel, the help bar, the pop-outs, the fishing bar and this window. 0 for none."},
-            {"key": "window-rounding", "name": "Window Rounding", "tip": "How round the corners of HeadsUp's windows are, such as this settings window. It leaves the top panel, the widgets, the pop-outs and the help bar to their own Corner Rounding. Auto keeps the corners of the theme's own style. Default: Auto."},
-            {"key": "popup-opacity", "name": "Pop-out Opacity", "tip": "How much of the game shows through the pop-outs. At 100% none of it does."},
-            {
-              "key": "status-icons",
-              "name": "Status Icons",
-              "tip": "The pictures of the status effects in the Status Timers widget and its pop-out: the game's own, or a pack's. A status a pack has no picture for shows the game's. Default: HD.",
-              "words": [
-                {"key": "vanilla", "name": "Vanilla"}
-              ]
-            },
-            {"key": "status-background", "name": "Show Status Background", "tip": "Puts a buff's or a debuff's background behind each status icon. Default: off."},
+            {"key": "popup-opacity", "name": "Pop-out Opacity", "tip": "How much of the game shows through the pop-outs. At 100% none of it does."}
+          ]
+        },
+        {
+          "key": "theme-colors",
+          "name": "Colors",
+          "settings": [
+            {"key": "theme-background", "name": "Background Color", "tip": "The strip's color when Background Style is Plain, with its opacity: lower it to see the game through the strip."},
+            {"key": "theme-top", "name": "Top Color", "tip": "The strip's color at its top when Background Style is Gradient, with its opacity."},
+            {"key": "theme-middle", "name": "Middle Color", "tip": "The strip's color just past halfway down its gradient."},
+            {"key": "theme-bottom", "name": "Bottom Color", "tip": "The strip's color at its foot when Background Style is Gradient, with its opacity."},
             {
               "key": "theme-palette",
               "rows": [
@@ -1452,7 +1458,7 @@
         {"name": "Umbra Dark", "tip": "Each widget in a grey pill, lit in blue."},
         {"name": "Phoenix Red", "tip": "The ornate strip in Phoenix's dark red."},
         {"name": "Aurora", "tip": "Slate glass, lit from cyan into violet."},
-        {"name": "Custom", "tip": "One of your own themes, from the Customize Appearance card."},
+        {"name": "Custom", "tip": "One of your own themes. Change anything in Style or Colors on the Theme page to make one."},
         {"name": "Vanilla", "tip": "The game's own window art, of the Window Type the game is set to, in colors taken from it."}
       ]
     },
@@ -2010,6 +2016,7 @@
     {"key": "checks-picked", "name": "{count} Picked"},
     {"key": "local", "name": "Automatic"},
     {"key": "themes", "name": "Set by Theme"},
+    {"key": "use-window-rounding", "name": "Use Window Rounding"},
     {"key": "flexible", "name": "Flexible"},
     {"key": "custom-color", "name": "Custom"},
     {"key": "default", "name": "Default"},

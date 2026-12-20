@@ -1,5 +1,4 @@
 #include "bar_statuses.h"
-#include "bar_theme.h"
 #include "player_status.h"
 #include "status_icons.h"
 #include "test.h"
@@ -79,9 +78,8 @@ TEST(status_names_are_phoenixs_and_one_it_lacks_has_none)
 
 TEST(each_pinned_status_shows_with_its_time_left)
 {
-    const BarPalette& theme = PaletteOf(BarTheme::PhoenixGold);
     const auto pinned = [&](const std::vector<ActiveStatus>& active, uint16_t id) {
-        return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, false, theme);
+        return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, false, kHdStatusIcons, false);
     };
     std::vector<ActiveStatus> active{{40, 1800.0}, {kSignetEffect, std::nullopt}};
     CHECK(pinned(active, 40) == (std::vector<Span>{Text("Protect"), Text(" 0:30:00", Tone::Dim)}));
@@ -90,15 +88,14 @@ TEST(each_pinned_status_shows_with_its_time_left)
     // A status matches by name: Sleep II's time shows for a pinned Sleep.
     active.push_back(ActiveStatus{19, 60.0});
     CHECK(Joined(pinned(active, 2)) == "Sleep 0:01:00");
-    CHECK(Joined(PinnedStatus(active, 2, StatusDisplay::Name, TimerFormat::Short, false, theme)) == "Sleep 1.0m");
+    CHECK(Joined(PinnedStatus(active, 2, StatusDisplay::Name, TimerFormat::Short, false, kHdStatusIcons, false)) == "Sleep 1.0m");
 }
 
 // John's "Active Statuses Only": a pin you do not have shows nothing, one you have shows as before.
 TEST(active_statuses_only_drops_a_pinned_status_you_do_not_have)
 {
-    const BarPalette& theme = PaletteOf(BarTheme::PhoenixGold);
     const std::vector<ActiveStatus> active{{40, 1800.0}, {kSignetEffect, std::nullopt}};
-    const auto pinned = [&](uint16_t id) { return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, true, theme); };
+    const auto pinned = [&](uint16_t id) { return PinnedStatus(active, id, StatusDisplay::Name, TimerFormat::Full, true, kHdStatusIcons, false); };
     CHECK(pinned(33).empty());
     CHECK(Joined(pinned(40)) == "Protect 0:30:00" && Joined(pinned(kSignetEffect)) == "Signet -");
 }
@@ -142,28 +139,24 @@ TEST(a_status_timers_time_left_reads_as_its_timer_format_says)
     CHECK_EQ(TimerText(59.2, TimerFormat::Simple), std::string("60s"));
 }
 
-TEST(display_shows_a_pinned_statuss_icon_before_its_name_or_alone_in_the_themes_status_icons)
+TEST(display_shows_a_pinned_statuss_icon_before_its_name_or_alone_in_the_pack_and_background_it_is_given)
 {
-    BarPalette theme  = PaletteOf(BarTheme::PhoenixGold);
-    theme.statusIcons = 1;
-    theme.statusBack  = true;
     const std::vector<ActiveStatus> active{{40, 1800.0}};
     const StatusMark protect{40, 1, true};
-    const std::vector<Span> both = PinnedStatus(active, 40, StatusDisplay::Both, TimerFormat::Simple, false, theme);
+    const std::vector<Span> both = PinnedStatus(active, 40, StatusDisplay::Both, TimerFormat::Simple, false, 1, true);
     CHECK(both.size() == 3 && both[0].status == protect && both[0].text.empty());
     CHECK(!both[1].status && both[1].text == " Protect" && both[2].text == " 30m 0s");
-    const std::vector<Span> icon = PinnedStatus(active, 40, StatusDisplay::Icon, TimerFormat::Simple, false, theme);
+    const std::vector<Span> icon = PinnedStatus(active, 40, StatusDisplay::Icon, TimerFormat::Simple, false, 1, true);
     CHECK(icon.size() == 2 && icon[0].status == protect && Joined(icon) == " 30m 0s");
-    CHECK(std::ranges::none_of(PinnedStatus(active, 40, StatusDisplay::Name, TimerFormat::Simple, false, theme),
+    CHECK(std::ranges::none_of(PinnedStatus(active, 40, StatusDisplay::Name, TimerFormat::Simple, false, 1, true),
         [](const Span& s) { return s.status.has_value(); }));
 }
 
 TEST(the_popup_lists_your_favorites_with_pins_over_every_buff_then_every_debuff_those_you_have_first)
 {
-    const BarPalette& theme = PaletteOf(BarTheme::PhoenixGold);
     // Protect and Haste are buffs; Dia and Paralysis are debuffs.
     const std::vector<ActiveStatus> active{{40, 1800.0}, {33, 90.0}, {134, 30.0}};
-    const PopupContent p = StatusTimersPopup(active, {kSignetEffect, 40}, {40}, theme, 3, 5);
+    const PopupContent p = StatusTimersPopup(active, {kSignetEffect, 40}, {40}, kHdStatusIcons, false, 3, 5);
     CHECK(Joined(p.title) == "Status Timers" && p.sections.size() == 3);
     CHECK(p.sections[0].heading == "Favorites" && p.sections[1].heading == "Buffs" && p.sections[2].heading == "Debuffs");
     const PopupRow& top = p.sections[0].rows[0];
@@ -172,7 +165,7 @@ TEST(the_popup_lists_your_favorites_with_pins_over_every_buff_then_every_debuff_
     CHECK(top.cells[0].icon == Icon::Pinned && top.cells[0].tint->tone == Tone::Dim && top.cells[0].press == std::string(kStatusPinPress) + "253");
     CHECK(top.cells[1].icon == Icon::Star && top.cells[1].press == std::string(kStatusFavoritePress) + "253");
     CHECK(Joined(top.cells[2].text) == "Signet" && Joined(top.cells[3].text) == "0s" && top.cells[3].align == Align::Right);
-    CHECK(top.cells[2].status == (StatusMark{kSignetEffect, kHdStatusIcons, false})); // Phoenix Gold's icons, with no background
+    CHECK(top.cells[2].status == (StatusMark{kSignetEffect, kHdStatusIcons, false})); // the icons it is given, with no background
     CHECK(top.cells[4].icon == Icon::Pinned && Joined(top.cells[7].text) == "30m 00s"); // Protect, pinned
     const auto namesOf = [](const PopupRow& list) {
         std::vector<std::string> names;
@@ -196,15 +189,12 @@ TEST(the_popup_lists_your_favorites_with_pins_over_every_buff_then_every_debuff_
     CHECK(buffs.cells[0].icon == Icon::StarEmpty && buffs.cells[0].press == std::string(kStatusFavoritePress) + "33");
     CHECK(buffs.cells[1].status && buffs.cells[1].status->id == 33 && debuffs.cells[1].status->id == 134);
     // No favorites: a line saying how to keep one.
-    CHECK(StatusTimersPopup(active, {}, {}, theme, 0, 0).sections[0].rows[0].kind == RowKind::Line);
+    CHECK(StatusTimersPopup(active, {}, {}, kHdStatusIcons, false, 0, 0).sections[0].rows[0].kind == RowKind::Line);
 }
 
-TEST(the_popups_status_icons_are_the_themes_with_its_background_setting)
+TEST(the_popups_status_icons_are_the_pack_and_background_it_is_given)
 {
-    BarPalette theme  = PaletteOf(BarTheme::PhoenixGold);
-    theme.statusIcons = 2;
-    theme.statusBack  = true;
-    const PopupContent p = StatusTimersPopup({}, {40}, {40}, theme, 0, 0);
+    const PopupContent p = StatusTimersPopup({}, {40}, {40}, 2, true, 0, 0);
     CHECK(p.sections[0].rows[0].cells[2].status == (StatusMark{40, 2, true}));
     CHECK(p.sections[1].rows[0].cells[1].status->pack == 2 && p.sections[2].rows[0].cells[1].status->back);
 }

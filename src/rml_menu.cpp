@@ -296,8 +296,8 @@ namespace headsup
         const MenuTheme theme    = MenuThemeFor(settings, skin);
         return MenuLook{theme, host.textFont, kMarcellusSC, settings.menuFontSize, LiftOf(host.textFont, settings.menuFontSize),
             host.developer, MenuColorsFor(settings, skin),
-            theme == MenuTheme::GameWindow ? std::optional(FrameAsSet(settings, skin->frame)) : std::nullopt,
-            OwnPalette(settings).windowRounding != kShapeRounding ? std::optional(OwnPalette(settings).windowRounding) : std::nullopt};
+            theme == MenuTheme::GameWindow ? std::optional(FrameAsSet(settings, skin->frame)) : std::nullopt, settings.windowRounding,
+            RoundingOr(settings.themeSectionRounding, settings.windowRounding), RoundingOr(settings.contentRounding, settings.windowRounding)};
     }
 
     bool RmlMenu::Document(const MenuHost& host, const Settings& settings)

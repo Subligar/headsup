@@ -58,8 +58,7 @@ namespace headsup
         bool operator==(const InlineBar&) const = default;
     };
 
-    // A status's icon from a theme's Status Icons (kVanillaStatusIcons or a pack's place), over its buff's or debuff's
-    // background with the theme's Show Status Background.
+    // A status's icon in Status Icons' pack, on its buff or debuff background when back is set.
     struct StatusMark
     {
         uint16_t id = 0;

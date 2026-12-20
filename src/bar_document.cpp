@@ -815,9 +815,9 @@ namespace headsup
         css += "#panel{position:absolute;left:0px;top:0px;" + (look.skin ? SkinEdgeRules(*look.skin) : PanelRules(panel)) + "}";
         if (look.skin) css += ArtRules("#panel", panel.radius, SkinFillRules(*look.skin));
         css += ".card{" + FlatRules(PopupCard(look), true) + "}";
-        css += ".tag{" + FlatRules(PopupTag(look, 0.0f), false) + "}";
+        css += ".tag{" + FlatRules(PopupTag(look), false) + "}";
         // A card's tabs as tags, the picked one in the accent.
-        css += ".tab{" + FlatRules(PopupTag(look, 0.0f), false) + "}";
+        css += ".tab{" + FlatRules(PopupTag(look), false) + "}";
         css += ".track{background-color:" + RcssColor(kScrollTrack) + ";}";
         css += ".thumb{background-color:" + RcssColor(kScrollThumb) + ";}";
         css += BarRules(look.palette); // its .ibar .track over the scrollbar's .track
@@ -997,10 +997,13 @@ namespace headsup
             case PopupPiece::Kind::PinChip:
             case PopupPiece::Kind::CogChip:
             case PopupPiece::Kind::ActionChip:
+            {
+                // A tab is a tag; the chips with a picture stay round.
+                const float radius = piece.kind == PopupPiece::Kind::Tab ? PopupTag(look).radius : piece.height / 2.0f;
                 rml += std::string("<div class=\"p tab") + (piece.open ? " lit" : "") + "\" style=\"" +
-                       BoxAt(piece.x, piece.y, piece.width, piece.height) + "border-radius:" + Px(piece.height / 2.0f) +
-                       ";\"></div>";
+                       BoxAt(piece.x, piece.y, piece.width, piece.height) + "border-radius:" + Px(radius) + ";\"></div>";
                 break;
+            }
             case PopupPiece::Kind::ScrollTrack:
             case PopupPiece::Kind::ScrollThumb:
                 rml += std::string("<div class=\"p ") + (piece.kind == PopupPiece::Kind::ScrollTrack ? "track" : "thumb") +
@@ -1019,7 +1022,7 @@ namespace headsup
                 rml += std::string("<div class=\"p tag") +
                        (piece.look == ButtonLook::Plain ? "" : std::string(" ") + (piece.look == ButtonLook::Held ? kLitClass : kHoverClass)) +
                        "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
-                       "border-radius:" + Px(PopupTag(look, piece.height).radius) + ";\"></div>";
+                       "border-radius:" + Px(PopupTag(look).radius) + ";\"></div>";
                 break;
             }
         }

@@ -351,7 +351,8 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     plus.span               = Text(kCollapsedSign, Tone::Heading);
     PopupPiece minus        = piece(PopupPiece::Kind::Sign, 160.0f, 10.0f, 18.0f, 18.0f);
     minus.span              = Text(kOpenSign, Tone::Heading);
-    layout.pieces = {card, title, value, icon, mark, star, rule, tag, socket, time, tab, track, thumb, item, plus, minus};
+    const PopupPiece pin    = piece(PopupPiece::Kind::PinChip, 150.0f, 80.0f, 20.0f, 20.0f);
+    layout.pieces = {card, title, value, icon, mark, star, rule, tag, socket, time, tab, track, thumb, item, plus, minus, pin};
     // The title's line box starts 2 px under where the layout put its line; the text's, at it.
     const PopupFaces faces = {PopupFace{"Marcellus SC", 24, 29, 2.0f}, PopupFace{"Barlow Condensed", 18, 22, 0.0f, 9.0f},
         PopupFace{"Marcellus SC", 15, 18, 0.0f}, PopupFace{"Marcellus SC", 15, 18, 0.0f}};
@@ -374,14 +375,16 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     CHECK(Has(rml, "<img class=\"p\" src=\"" + IconSource(Icon::Star) +
                        "\" style=\"left:140px;top:52px;width:15px;height:15px;image-color:#e8c35aff;\"/>"));
     CHECK(Has(rml, "<div class=\"p rule\" style=\"left:60px;top:46px;width:100px;\"></div>"));
-    CHECK(Has(rml, "<div class=\"p tag\" style=\"left:20px;top:80px;width:50px;height:21px;border-radius:10.5px;\"></div>"));
+    // A tag and a tab take Content Rounding, the windows' 8 px by default; a pin's chip stays round.
+    CHECK(Has(rml, "<div class=\"p tag\" style=\"left:20px;top:80px;width:50px;height:21px;border-radius:8px;\"></div>"));
+    CHECK(Has(rml, "<div class=\"p tab\" style=\"left:150px;top:80px;width:20px;height:20px;border-radius:10px;\"></div>"));
     CHECK(Has(rml, "<div class=\"p socket\" style=\"left:24px;top:70px;width:172px;height:26px;\"></div>"));
     // A scrollbar's track and its thumb, both round at their ends.
     CHECK(Has(rml, "<div class=\"p track\" style=\"left:190px;top:72px;width:4px;height:22px;border-radius:2px;\"></div>"));
     CHECK(Has(rml, "<div class=\"p thumb\" style=\"left:190px;top:76px;width:4px;height:7px;border-radius:2px;\"></div>"));
     CHECK(Has(rml, "<img class=\"p\" src=\"hu:item/4443\" style=\"left:120px;top:104px;width:19.3px;height:19.3px;\"/>"));
     // The picked tab is lit.
-    CHECK(Has(rml, "<div class=\"p tab lit\" style=\"left:24px;top:104px;width:50px;height:21px;border-radius:10.5px;\"></div>"));
+    CHECK(Has(rml, "<div class=\"p tab lit\" style=\"left:24px;top:104px;width:50px;height:21px;border-radius:8px;\"></div>"));
     // A collapse chip's sign is bars with as many pixels on each side of them: a plus across and down, a minus across.
     CHECK(Has(rml, "<div class=\"p\" style=\"left:104px;top:17px;width:9px;height:3px;background-color:"));
     CHECK(Has(rml, "<div class=\"p\" style=\"left:107px;top:14px;width:3px;height:9px;background-color:"));
@@ -527,10 +530,10 @@ TEST(the_popup_document_styles_its_faces_and_boxes_from_the_look)
     CHECK(Has(rml, ".socket{box-sizing:border-box;border:1px;border-color:#00000059 #ffffff14 #ffffff14 #00000059;"));
     CHECK(Has(rml, ".tab{") && Has(rml, ".tab.lit,"));
     CHECK(Has(rml, ".track{") && Has(rml, ".thumb{"));
-    // The panel: one fill top to bottom, the theme's faint edge, square by default; its sections 10 px round.
+    // The panel: one fill top to bottom, the theme's faint edge, square by default; its sections on Window Rounding's 8 px.
     CHECK(Has(rml, "#panel{position:absolute;left:0px;top:0px;box-sizing:border-box;border:1px #3a3a42ff;"
                    "border-radius:0px;decorator:vertical-gradient(#1d1d21ff #1d1d21ff);}"));
-    CHECK(Has(rml, ".card{box-sizing:border-box;border:1px #ffffff1e;border-radius:10px;background-color:#ffffff12;}"));
+    CHECK(Has(rml, ".card{box-sizing:border-box;border:1px #ffffff1e;border-radius:8px;background-color:#ffffff12;}"));
     CHECK(Has(rml, ".tag{box-sizing:border-box;border:1px transparent;background-color:#2c2c33ff;}"));
     CHECK(!Has(rml, IconSource(Icon::Star)));
 }

@@ -1003,16 +1003,14 @@ TEST(the_custom_theme_saves_and_loads_back_every_part_and_a_file_without_it_has_
     s.customPalette.border       = 5;
     s.customPalette.background   = BarBackground::Window;
     s.customPalette.windowType   = 3;
-    s.customPalette.windowRounding = 12;
     s.customPalette.separator    = DashMark::Dot;
-    s.customPalette.statusIcons  = 1;
-    s.customPalette.statusBack   = true;
     s.customThemeName            = "Dusk";
     MapStore file;
     SaveSettings(s, file);
     CHECK(file.values["customThemeStripTop"] == "10203000" && file.values["customThemeShape"] == "glass");
     CHECK(file.values["customThemeBackground"] == "window" && file.values["customThemeSeparator"] == "dot");
-    CHECK(file.values["customThemeStatusIcons"] == std::string(kStatusPackNames[1]) && file.values["customThemeStatusBackground"] == "true");
+    CHECK(!file.values.contains("customThemeStatusIcons") && !file.values.contains("customThemeStatusBackground"));
+    CHECK(!file.values.contains("customThemeWindowRounding"));
     CHECK_EQ(file.values["customThemeName"], std::string("Dusk"));
     CHECK(LoadSettings(file) == s);
     MapStore fresh;
@@ -1020,12 +1018,98 @@ TEST(the_custom_theme_saves_and_loads_back_every_part_and_a_file_without_it_has_
     MapStore garbled;
     garbled.values["customThemeAccent"] = "not a color";
     garbled.values["customThemeBorder"] = "99";
-    garbled.values["customThemeWindowRounding"] = "-5";
-    garbled.values["customThemeStatusIcons"] = "Missing Pack";
     const Settings read = LoadSettings(garbled);
-    CHECK_EQ(read.customPalette.statusIcons, PaletteOf(BarTheme::PhoenixGold).statusIcons);
     CHECK(read.customPalette.accent == PaletteOf(BarTheme::PhoenixGold).accent && read.customPalette.border == kMaxStripBorder);
-    CHECK_EQ(read.customPalette.windowRounding, kShapeRounding);
+}
+
+TEST(use_window_rounding_takes_the_windows_and_any_other_rounding_is_its_own_zero_included)
+{
+    CHECK_EQ(RoundingOr(kUseWindowRounding, 12), 12);
+    CHECK_EQ(RoundingOr(0, 12), 0);
+    CHECK_EQ(RoundingOr(5, 12), 5);
+}
+
+TEST(a_new_install_has_hd_icons_and_8_px_windows_with_sections_and_content_on_them_and_saves_each_status_timers_switch)
+{
+    MapStore fresh;
+    Settings s = LoadSettings(fresh);
+    CHECK_EQ(StatusIconsName(s.statusIcons), std::string("HD"));
+    CHECK(s.windowRounding == 8 && s.themeSectionRounding == kUseWindowRounding && s.contentRounding == kUseWindowRounding);
+    const PanelWidget second = *CloneWidget(s, BarWidget::StatusTimers);
+    CHECK(!s.Widget(BarWidget::StatusTimers).statusBackground && !s.Widget(second).statusBackground);
+    s.Widget(second).statusBackground = true;
+    MapStore saved;
+    SaveSettings(s, saved);
+    CHECK(saved.values["statusIcons"] == "HD" && saved.values["windowRounding"] == "8.0000");
+    CHECK(saved.values["themeSectionRounding"] == "-1.0000" && saved.values["contentRounding"] == "-1.0000");
+    CHECK(saved.values["statusBackground"] == "false" && saved.values["statusBackground_2"] == "true");
+    CHECK(LoadSettings(saved) == s);
+}
+
+TEST(the_window_section_and_content_roundings_hold_to_their_ranges_and_status_icons_naming_no_pack_are_hd)
+{
+    MapStore store;
+    store.values["enabled"]              = "true";
+    store.values["windowRounding"]       = "40";
+    store.values["themeSectionRounding"] = "99";
+    store.values["contentRounding"]      = "-5";
+    Settings s = LoadSettings(store);
+    CHECK(s.windowRounding == 32 && s.themeSectionRounding == 32 && s.contentRounding == kUseWindowRounding);
+    store.values["windowRounding"] = "-1"; // Window Rounding has no Use Window Rounding of its own
+    CHECK_EQ(LoadSettings(store).windowRounding, 0);
+    store.values["statusIcons"] = "Missing Pack";
+    CHECK_EQ(StatusIconsName(LoadSettings(store).statusIcons), std::string("HD"));
+}
+
+TEST(the_custom_themes_icons_rounding_and_status_backgrounds_are_carried_over_once_and_a_built_in_theme_carries_none)
+{
+    Settings s;
+    const PanelWidget second = *CloneWidget(s, BarWidget::StatusTimers);
+    MapStore file;
+    SaveSettings(s, file);
+    for (const char* key : {"statusIcons", "windowRounding", "statusBackground", "statusBackground_2"})
+        file.values.erase(key);
+    file.values["barTheme"]                    = "custom";
+    file.values["customThemeStatusIcons"]      = "XIView";
+    file.values["customThemeWindowRounding"]   = "20.0000";
+    file.values["customThemeStatusBackground"] = "true";
+    const Settings carried = LoadSettings(file);
+    CHECK_EQ(StatusIconsName(carried.statusIcons), std::string("XIView"));
+    CHECK_EQ(carried.windowRounding, 20);
+    CHECK(carried.Widget(BarWidget::StatusTimers).statusBackground && carried.Widget(second).statusBackground);
+    file.values["customThemeWindowRounding"] = "-1.0000"; // Auto
+    CHECK_EQ(LoadSettings(file).windowRounding, 8);
+    MapStore builtIn = file;
+    builtIn.values["barTheme"] = "phoenixGold";
+    const Settings gold = LoadSettings(builtIn);
+    CHECK(StatusIconsName(gold.statusIcons) == "HD" && gold.windowRounding == 8);
+    CHECK(!gold.Widget(BarWidget::StatusTimers).statusBackground && !gold.Widget(second).statusBackground);
+    // Once the new keys are saved they win, and a copy without its own switch is not given the old one.
+    file.values["statusIcons"]      = "HD";
+    file.values["windowRounding"]   = "5.0000";
+    file.values["statusBackground"] = "false";
+    const Settings since = LoadSettings(file);
+    CHECK(StatusIconsName(since.statusIcons) == "HD" && since.windowRounding == 5);
+    CHECK(!since.Widget(BarWidget::StatusTimers).statusBackground && !since.Widget(second).statusBackground);
+}
+
+TEST(the_pop_outs_section_rounding_is_carried_over_once_unless_it_was_the_old_default)
+{
+    MapStore store;
+    store.values["enabled"]         = "true";
+    store.values["sectionRounding"] = "4";
+    CHECK_EQ(LoadSettings(store).themeSectionRounding, 4);
+    store.values["sectionRounding"] = "10";
+    CHECK_EQ(LoadSettings(store).themeSectionRounding, kUseWindowRounding);
+    store.values["sectionRounding"] = "-1"; // Set by Theme before round 23, which draws 0 px since
+    CHECK_EQ(LoadSettings(store).themeSectionRounding, 0);
+    store.values["sectionRounding"]      = "4";
+    store.values["themeSectionRounding"] = "7";
+    CHECK_EQ(LoadSettings(store).themeSectionRounding, 7);
+    // Never written again.
+    MapStore saved;
+    SaveSettings(LoadSettings(store), saved);
+    CHECK(!saved.values.contains("sectionRounding"));
 }
 
 TEST(the_windows_help_mode_follows_the_panels_help_line_and_the_games_own_strip)
@@ -1442,7 +1526,7 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
     const Settings d;
     CHECK(d.barFontRatio == kDefaultFontRatio && d.popupTextScale == kDefaultPopupScale && d.barIconScale == kDefaultIconScale);
     CHECK(d.popupWidthScale == kDefaultPopupScale && d.popupHeightScale == kDefaultPopupScale);
-    CHECK(d.barRounding == 0 && d.widgetRounding == 8 && d.popupRounding == 0 && d.sectionRounding == 10);
+    CHECK(d.barRounding == 0 && d.widgetRounding == 8 && d.popupRounding == 0);
     MapStore store;
     store.values["barFontRatio"]     = "9";
     store.values["popupTextScale"]   = "0.01";
@@ -1453,7 +1537,6 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
     store.values["barRounding"]      = "33";
     store.values["widgetRounding"]   = "-1"; // Set by Theme, before round 23: none now
     store.values["popupRounding"]    = "999";
-    store.values["sectionRounding"]  = "12";
     store.values["helpBarRounding"]  = "40";
     const Settings s = LoadSettings(store);
     CHECK(s.barFontRatio == kMaxFontRatio && s.popupTextScale == kMinPopupScale && s.barIconScale == kMinIconScale);
@@ -1475,7 +1558,7 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
     CHECK(MetricsFor(100, BarShape::Pills).height == 100.0f);
     store.values["barIconScale"] = "150";
     CHECK(LoadSettings(store).barIconScale == 150);
-    CHECK(s.barRounding == kMaxRounding && s.widgetRounding == 0 && s.popupRounding == kMaxRounding && s.sectionRounding == 12);
+    CHECK(s.barRounding == kMaxRounding && s.widgetRounding == 0 && s.popupRounding == kMaxRounding);
     CHECK(d.helpBarRounding == kThemeRounding && s.helpBarRounding == kMaxRounding);
 }
 
@@ -3520,7 +3603,7 @@ TEST(the_notification_settings_load_inside_their_ranges_and_save_back)
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
     CHECK(fresh.noticeWidth == 300 && fresh.noticeHeight == kFlexibleNoticeHeight && fresh.noticeFit == NoticeFit::Shrink);
-    CHECK(fresh.noticeRounding == kThemeRounding && fresh.noticeBar && fresh.noticeVolume == 100);
+    CHECK(fresh.noticeRounding == kUseWindowRounding && fresh.noticeBar && fresh.noticeVolume == 100);
     CHECK(fresh.noticeSeconds == 8 && fresh.noticeAnchor == HelpAnchor::Left && fresh.noticeEdge == NoticeEdge::Top);
     CHECK(fresh.noticeAlign == HelpAnchor::Center && fresh.noticeMost == 6 && fresh.noticeFade == 1.4f);
     CHECK(fresh.noticeAcross == kFishBarUnplaced && fresh.noticeDown == kFishBarUnplaced);
