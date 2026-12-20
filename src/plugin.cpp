@@ -640,6 +640,7 @@ class HeadsUp final : public IPlugin
     bool m_SceneCopied      = false; // this frame: the first draw to cover the back buffer came
     bool m_LoneCursorsDrawn = false; // this frame
     bool m_UiHidden = false;
+    bool m_EventHides = false; // an event alone hides HeadsUp's windows: no screenshot, no map
     float m_GuiAlpha = 1.0f;
     int m_GuiFlags = 0;
     bool m_FontsWereVisible = true, m_PrimitivesWereVisible = true;
@@ -1163,7 +1164,9 @@ public:
         const auto item = [&](uint32_t container, uint32_t slot) -> std::optional<headsup::dev::BagItem> {
             const Ashita::FFXI::item_t* in = inventory->GetContainerItem(container, slot);
             if (in == nullptr || in->Id == 0) return std::nullopt;
-            return headsup::dev::BagItem{in->Id, in->Count, in->Flags};
+            headsup::dev::BagItem held{in->Id, in->Count, in->Flags};
+            std::ranges::copy(in->Extra, held.extra.begin());
+            return held;
         };
         const auto bagSize = [&](uint32_t container) { return inventory->GetContainerCountMax(container); };
         const auto facts   = [](uint16_t id) -> std::optional<headsup::dev::ItemFacts> {
@@ -1172,7 +1175,17 @@ public:
             const std::string description = found->Description[0] != nullptr ? found->Description[0] : "";
             return headsup::dev::ItemFacts{found->Name[0] != nullptr ? found->Name[0] : "", found->Flags, found->StackSize,
                 found->Level, found->Races, found->Jobs, found->Damage, found->Delay,
-                headsup::Cp932ToUtf8(headsup::KeptElementMarks(description), [](const std::string& bytes) { return Cp932AsUtf8(bytes); })};
+                headsup::Cp932ToUtf8(headsup::KeptElementMarks(description), [](const std::string& bytes) { return Cp932AsUtf8(bytes); }),
+                found->MaxCharges, found->CastDelay, found->RecastDelay};
+        };
+        // Every item is asked: the extras keep the answer.
+        const auto itemByLogName = [](std::string_view name) -> uint16_t {
+            const auto same = [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b)); };
+            for (uint32_t id = 1; g_Resources != nullptr && id <= UINT16_MAX; ++id)
+                if (const IItem* item = g_Resources->GetItemById(id); item != nullptr && item->LogNameSingular[0] != nullptr &&
+                    std::ranges::equal(std::string_view(item->LogNameSingular[0]), name, same))
+                    return static_cast<uint16_t>(id);
+            return 0;
         };
         const auto spellLevels = [](uint16_t id) {
             const ISpell* spell = g_Resources != nullptr ? g_Resources->GetSpellById(id) : nullptr;
@@ -1200,13 +1213,14 @@ public:
             for (const headsup::OpenWindow& w : headsup::WindowHook::Listed())
                 if (!w.hidden)
                     shown.push_back({headsup::ShortName(w.key), static_cast<float>(w.left) * acrossScale, static_cast<float>(w.top) * downScale,
-                        static_cast<float>(w.right) * acrossScale, static_cast<float>(w.bottom) * downScale, w.keyboard});
+                        static_cast<float>(w.right) * acrossScale, static_cast<float>(w.bottom) * downScale, w.keyboard, w.mcd});
             return shown;
         };
         const auto menuLook = [&] { return headsup::MenuLookFor(MenuHostNow(), m_Settings); };
         use(headsup::dev::Host{Now(), m_Zone, KnowsSpell, command, sound, read, write, std::move(party), item, bagSize,
             facts, spellLevels, distanceTo, entities->GetRace(m_SelfIndex), player->GetMainJob(), player->GetMainJobLevel(),
-            std::move(jobLevels), gameWindows, menuLook, g_PointerChose, m_Rml.PointerAt(), m_RmlMenu.open, m_RmlMenu.ExtraPageOpen()});
+            std::move(jobLevels), gameWindows, menuLook, itemByLogName, g_PointerChose, m_Rml.PointerAt(), m_RmlMenu.open, m_RmlMenu.ExtraPageOpen(),
+            UnixMsOf(std::chrono::system_clock::now()), m_Settings.enabled && m_EventHides});
     }
 #endif
 
@@ -1660,6 +1674,7 @@ public:
         }
         const bool mapShown = headsup::MapShown(m_OpenWindows);
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
+        m_EventHides        = m_Player.inEvent && !m_Screenshot && !mapShown;
         StartRml();
         g_BarOn     = headsup::BarRuns(m_Settings, loginStatus) && m_Rml.Running();
         g_BarHidden = m_UiHidden || (m_Settings.hidePanelChatExpanded && headsup::ChatExpanded(m_OpenWindows));
