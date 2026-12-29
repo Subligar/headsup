@@ -57,7 +57,7 @@ namespace headsup
         void Heard(const SkillChangeMessage& message);
         void Seen(const Crafts& crafts);
         const SkillTenthsAll& Tenths() const { return m_Tenths; }
-        int Latest() const { return m_Latest; } // the skill of the last gain or level message, kSkillNone before one
+        int Latest() const { return m_Latest; } // the last skill to rise, kSkillNone before one
 
     private:
         struct Last

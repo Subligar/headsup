@@ -2063,7 +2063,6 @@ TEST(a_short_text_line_leaves_the_bar_at_the_exp_bars_default_width)
     CHECK_EQ(rml.Said(), "");
 }
 
-// The bar takes no room of its line, so the line must keep its own height or the text line rises into it.
 // A created widget can put the bar beside the name on one line, where it cannot stretch to the line: it is drawn inline
 // at the EXP bar's default width, the width the panel counts for it.
 TEST(a_created_widgets_skill_bar_beside_the_name_is_inline_at_the_exp_bars_width)
@@ -2103,6 +2102,7 @@ TEST(a_created_widgets_skill_bar_beside_the_name_is_inline_at_the_exp_bars_width
     CHECK_EQ(rml.Said(), "");
 }
 
+// The bar takes no room of its line, so the line must keep its own height or the text line rises into it.
 TEST(a_line_with_only_a_bar_keeps_a_lines_height)
 {
     Settings settings;
