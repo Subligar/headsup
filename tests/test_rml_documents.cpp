@@ -2027,7 +2027,7 @@ namespace
 }
 
 // Enhancing Magic (34) at "~252.0 / 230" is wider than the EXP bar's default of 100 pixels; Axe (5) is not: PLD has no
-// Axe, so it reads "-".
+// Axe, so it reads kNoSkillMark.
 TEST(a_skills_widgets_bar_is_as_wide_as_its_text_line)
 {
     Settings settings;

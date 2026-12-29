@@ -4872,6 +4872,12 @@ TEST(the_skills_widget_keeps_its_levels_until_the_server_sends_skills_again)
     CHECK_EQ(SkillShown(sent, kSwordSkill), "Sword  ~94.0 / 250");
 }
 
+TEST(a_skill_your_jobs_cant_use_shows_the_pop_outs_dash_for_its_level)
+{
+    const BarState state = SkillsState(kWarJob, kMnkJob);
+    CHECK_EQ(SkillShown(state, kNinjutsuSkill), std::string("Ninjutsu  ") + kNoSkillMark);
+}
+
 TEST(a_skills_widget_shows_its_own_icon_when_turned_on)
 {
     BarState state = SkillsState(kWarJob, kMnkJob);

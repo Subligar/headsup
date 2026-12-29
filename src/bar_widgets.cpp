@@ -1305,7 +1305,7 @@ namespace headsup
                 std::nullopt, std::nullopt, kSkillBarSegments}; // 0 wide: the whole line
             return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Skill))},
                 {WidgetPart::SkillName, ListOf(Text(skill->name)), Align::Left, {}, true},
-                {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-")), Align::Right, {}, true},
+                {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text(kNoSkillMark)), Align::Right, {}, true},
                 {WidgetPart::SkillBar, ListOf(std::move(bar))}};
         }
 
