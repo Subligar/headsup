@@ -691,7 +691,6 @@ namespace headsup
             case FishColumn::Chance: return row.chance;
             case FishColumn::Sell: return static_cast<int>(row.sell);
             case FishColumn::Others: return row.others;
-            case FishColumn::Score: return row.score;
             }
             return 0;
         };

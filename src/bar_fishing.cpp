@@ -1,11 +1,13 @@
 #include "bar_fishing.h"
 #include "bar_look.h"
 
+#include "function_ref.h"
 #include "zones.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -13,12 +15,26 @@ namespace headsup
 {
     namespace
     {
-        constexpr int kHereColumns = 7, kSkillUpColumns = 8, kFindColumns = 8;
         constexpr const char* kListGap = ", ";
         constexpr const char* kNone    = "-";
-        constexpr int kFirstSorted     = 1; // the column of FishColumn's first, after the fish
-        constexpr int kUnscored        = static_cast<int>(FishColumn::Score); // the columns before Score, which only skill-ups have
         constexpr double kPercent      = 100.0;
+
+        // A card's column: its title, the column a press on it sorts by, whether it and its cells are centered, and
+        // what hovering the title says.
+        struct FishHeading
+        {
+            const char* title;
+            std::optional<FishColumn> sort = std::nullopt;
+            bool centered   = false;
+            const char* tip = nullptr;
+        };
+        constexpr FishHeading kName{"Name"}, kWhere{"Where"}, kRod{"Rod"}, kBait{"Bait"};
+        constexpr FishHeading kLevel{"Level", FishColumn::Level, true,
+            "The maximum level at which you will gain skill-up points from this fish."};
+        constexpr FishHeading kSkillUp{"Skill-Up", FishColumn::Chance, true,
+            "The percentage chance that you will get a skill-up from this fish at your current fishing level."};
+        constexpr FishHeading kVendor{"Vendor", FishColumn::Sell, true, "How much gil the fish will sell for to a vendor."};
+        constexpr FishHeading kOthers{"Others", FishColumn::Others, true};
 
         // The first most of names, then how many more there are.
         std::string More(size_t count)
@@ -59,27 +75,31 @@ namespace headsup
             return cell;
         }
 
-        // The rows sorted by the card's sort, under its titles: those of the sorted columns (FishColumn's, after the
-        // fish) pressed to sort by them, each sorted one with its place and way.
-        PopupRow Headed(int columns, std::vector<FishRow>& rows, std::initializer_list<const char*> headings,
-            std::span<const FishSortKey> sort, const std::string& press, int sorted = kUnscored)
+        // The rows sorted by the card's sort under the headings, each row's cells as add makes them: a sorting
+        // column's title pressed to sort by it, with its place and way while it does.
+        PopupRow Headed(std::span<const FishHeading> headings, std::vector<FishRow>& rows, std::span<const FishSortKey> sort,
+            const std::string& press, FunctionRef<void(PopupRow&, const FishRow&)> add)
         {
             SortFish(rows, sort);
-            PopupRow grid = Grid(columns, (rows.size() + 1) * static_cast<size_t>(columns));
+            PopupRow grid = Grid(static_cast<int>(headings.size()), (rows.size() + 1) * headings.size());
             grid.header   = true;
-            for (const char* heading : headings)
+            for (const FishHeading& heading : headings)
             {
-                PopupCell title = Cell(Text(heading, Tone::Dim));
-                const int column = static_cast<int>(grid.cells.size()) - kFirstSorted;
-                if (column >= 0 && column < sorted)
+                PopupCell title = Cell(Text(heading.title, Tone::Dim));
+                if (heading.tip != nullptr) title.tip.push_back(ListOf(Text(heading.tip)));
+                if (heading.sort)
                 {
-                    title.press = press + std::to_string(column);
-                    if (const auto key = std::ranges::find(sort, static_cast<FishColumn>(column), &FishSortKey::column); key != sort.end())
+                    title.press = press + std::to_string(static_cast<int>(*heading.sort));
+                    if (const auto key = std::ranges::find(sort, *heading.sort, &FishSortKey::column); key != sort.end())
                         title.text.push_back(Text(" " + std::to_string(key - sort.begin() + 1) + (Ascending(*key) ? kSortedUp : kSortedDown),
                             Tone::Heading));
                 }
                 grid.cells.push_back(std::move(title));
             }
+            for (const FishRow& row : rows)
+                add(grid, row);
+            for (size_t i = 0; i < grid.cells.size(); ++i)
+                if (headings[i % headings.size()].centered) grid.cells[i].align = Align::Center;
             return grid;
         }
 
@@ -194,49 +214,44 @@ namespace headsup
         if (!search.empty() && found.empty()) find.rows.push_back(LineOf("No fish by that name.", Tone::Dim));
         else if (!search.empty())
         {
-            PopupRow grid = Headed(kFindColumns, found, {"Fish", "Level", "Skill-Up", "Sells For", "Others", "Rod", "Bait", "Where"},
-                sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find));
-            for (const FishRow& row : found)
-            {
-                AddFacts(grid, row, itemName);
-                grid.cells.push_back(RodCell(row, itemName));
-                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
-                grid.cells.push_back(ZonesCell(row, kFindZones));
-            }
-            find.rows.push_back(std::move(grid));
+            constexpr FishHeading kFindHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kRod, kBait};
+            find.rows.push_back(Headed(kFindHeadings, found, sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find),
+                [&](PopupRow& grid, const FishRow& row) {
+                    AddFacts(grid, row, itemName);
+                    grid.cells.push_back(ZonesCell(row, kFindZones));
+                    grid.cells.push_back(RodCell(row, itemName));
+                    grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+                }));
         }
         popup.sections.push_back(std::move(find));
         if (!here.empty())
         {
-            PopupRow grid = Headed(kHereColumns, here, {"Fish", "Level", "Skill-Up", "Sells For", "Others", "Rod", "Bait"},
-                sorts[static_cast<size_t>(FishCard::Here)], SortPress(slot, FishCard::Here));
-            for (const FishRow& row : here)
-            {
-                AddFacts(grid, row, itemName);
-                grid.cells.push_back(RodCell(row, itemName));
-                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
-            }
-            grid.scrolled = scrolled[0];
-            grid.scroll   = kFishHereKey;
-            popup.sections.push_back(Section(CardKind::FishingHere, "Fish Here", ListOf(std::move(grid))));
+            constexpr FishHeading kHereHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kRod, kBait};
+            PopupRow list = Headed(kHereHeadings, here, sorts[static_cast<size_t>(FishCard::Here)], SortPress(slot, FishCard::Here),
+                [&](PopupRow& grid, const FishRow& row) {
+                    AddFacts(grid, row, itemName);
+                    grid.cells.push_back(RodCell(row, itemName));
+                    grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+                });
+            list.scrolled = scrolled[0];
+            list.scroll   = kFishHereKey;
+            popup.sections.push_back(Section(CardKind::FishingHere, "Fish Here", ListOf(std::move(list))));
         }
         PopupSection best = Section(CardKind::FishingSkillUp, "Best Skill-Ups");
         if (skillUps.empty())
             best.rows.push_back(LineOf("No fish can raise your skill right now.", Tone::Dim));
         else
         {
-            PopupRow grid = Headed(kSkillUpColumns, skillUps, {"Fish", "Level", "Chance", "Sells For", "Others", "Score", "Where", "Bait"},
-                sorts[static_cast<size_t>(FishCard::SkillUps)], SortPress(slot, FishCard::SkillUps), kFishColumnCount);
-            for (const FishRow& row : skillUps)
-            {
-                AddFacts(grid, row, itemName);
-                grid.cells.push_back(Cell(Text(std::to_string(row.score))));
-                grid.cells.push_back(ZonesCell(row, kTopZones));
-                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
-            }
-            grid.scrolled = scrolled[1];
-            grid.scroll   = kSkillUpsKey;
-            best.rows.push_back(std::move(grid));
+            constexpr FishHeading kSkillUpHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kBait};
+            PopupRow list = Headed(kSkillUpHeadings, skillUps, sorts[static_cast<size_t>(FishCard::SkillUps)],
+                SortPress(slot, FishCard::SkillUps), [&](PopupRow& grid, const FishRow& row) {
+                    AddFacts(grid, row, itemName);
+                    grid.cells.push_back(ZonesCell(row, kTopZones));
+                    grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+                });
+            list.scrolled = scrolled[1];
+            list.scroll   = kSkillUpsKey;
+            best.rows.push_back(std::move(list));
         }
         popup.sections.push_back(std::move(best));
         return popup;
