@@ -255,6 +255,7 @@ namespace headsup
             kPetrificationStatus, kBlindnessStatus};
         bool statusBack      = false;
         bool statusPartyOnly = true;
+        bool grayByHp        = false; // the line with $name mixed toward the dead gray as HP falls
         bool operator==(const KindSettings&) const = default;
     };
     std::array<KindSettings, kPlateKindCount> DefaultKinds();

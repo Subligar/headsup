@@ -2461,6 +2461,10 @@ namespace headsup
                         },
                         tip);
                 break;
+            case SettingPiece::GrayNameByHp:
+                form.Fade(!shown);
+                if (HasPlateBars(*c.kind)) form.Switch(label.c_str(), s.Kind(*c.kind).grayByHp, tip);
+                break;
             case SettingPiece::UnusedTags:
                 form.Fade(!shown);
                 // Under the chips, so nothing above moves under the mouse when it comes and goes.

@@ -1127,6 +1127,7 @@
               {"key": "all", "name": "All"}
             ]
           },
+          {"key": "gray-name-by-hp", "name": "Gray Out Name by HP", "tip": "Fades the line with this entity's name toward gray as its HP falls, a step for each 10% lost. The line keeps its own color at full HP. Off by default.", "kinds": ["mobs", "players", "self", "pets"]},
           {"key": "unused-tags"}
         ]
       },

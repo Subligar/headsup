@@ -4226,6 +4226,25 @@ TEST(each_kinds_starred_statuses_and_their_switches_are_kept_and_only_its_kinds_
     CHECK((LoadSettings(store).Kind(PlateKind::Mobs).shownStatuses == std::vector<uint16_t>{40}));
 }
 
+TEST(gray_out_name_by_hp_is_kept_for_each_kind_with_an_hp_bar_and_npcs_write_none)
+{
+    const std::vector<PlateKind> kinds{PlateKind::Mobs, PlateKind::Players, PlateKind::Self, PlateKind::Pets};
+    for (const bool on : {true, false})
+    {
+        Settings s;
+        for (const PlateKind kind : kinds)
+            s.Kind(kind).grayByHp = on == (kind != PlateKind::Players); // one kind unlike the others
+        MapStore store;
+        SaveSettings(s, store);
+        CHECK(!store.values.contains("npcsGrayNameByHp"));
+        CHECK(store.values["petsGrayNameByHp"] == (on ? "true" : "false"));
+        const Settings read = LoadSettings(store);
+        for (const PlateKind kind : kinds)
+            CHECK_EQ(read.Kind(kind).grayByHp, s.Kind(kind).grayByHp);
+    }
+    CHECK(!Settings{}.Kind(PlateKind::Mobs).grayByHp); // off for a new install
+}
+
 // An emptied list must not come back as the six a file without the key gets, even through a reader that takes an
 // empty value for none, as Windows' profile reader can for a line with nothing after its "=".
 TEST(an_emptied_starred_list_stays_empty_through_the_settings_file)

@@ -153,6 +153,7 @@ PIECES = Pieces(
         'outline-colors': Setting(entity=True, unnamed=True),
         'design': Setting(entity=True, unnamed=True, words={'move-up': False, 'move-down': False}),
         'max-icons-shown': Setting(entity=True, kinds=('players', 'self'), words={'all': True}),
+        'gray-name-by-hp': Setting(entity=True, kinds=('mobs', 'players', 'self', 'pets')),
         'unused-tags': Setting(entity=True, unnamed=True),
         'plate-status-background': Setting(entity=True), 'status-party-only': Setting(entity=True, kinds=('players',)),
         'shown-statuses': Setting(entity=True, unnamed=True, words={'buffs': True, 'debuffs': True}),

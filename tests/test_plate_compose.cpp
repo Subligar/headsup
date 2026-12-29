@@ -1730,3 +1730,58 @@ TEST(a_plate_of_nothing_but_bars_still_shows_them)
         CHECK((FillsOf(Compose(HurtMob(), s)) == std::vector<float>{0.75f}));
     }
 }
+
+TEST(gray_out_name_by_hp_mixes_the_name_lines_own_color_toward_the_dead_gray_a_tenth_at_a_time)
+{
+    // Each expected color mixed by hand, channel by channel, with the dead gray's 0x58 and rounded.
+    Settings s;
+    KindSettings& mobs = s.Kind(PlateKind::Mobs);
+    mobs.grayByHp      = true;
+    mobs.lines[kBottomLine].color = ColorPick{ColorSource::Claim};
+    s.palette.claim[static_cast<int>(ClaimState::Yours)] = ColorFromRgb(0xF0A040);
+    ActorInfo mob    = AggressiveMob();
+    mob.state.claim  = ClaimState::Yours;
+    const auto at = [&](uint8_t hp) {
+        mob.hpPercent = hp;
+        return Compose(mob, s);
+    };
+    const auto name = [&](uint8_t hp) { return at(hp).lines[kBottomLine].look.color; };
+    CHECK_EQ(name(100), 0xFFF0A040u);
+    CHECK_EQ(name(50), 0xFFA47C4Cu);
+    CHECK_EQ(name(5), 0xFF675F56u); // one step short of the gray
+    CHECK_EQ(name(54), 0xFFB3834Au); // 51% to 60% are one step
+    CHECK_EQ(name(51), 0xFFB3834Au);
+    // The line without $name keeps its toughness color.
+    CHECK_EQ(at(50).lines[kMiddleLine].look.color, at(100).lines[kMiddleLine].look.color);
+    // Every source starts from its own color.
+    mobs.lines[kBottomLine].color = ColorPick{ColorSource::Toughness};
+    s.palette.toughness[static_cast<int>(LabelShade::EvenMatch)] = ColorFromRgb(0x2080FE);
+    CHECK_EQ(name(100), 0xFF2080FEu);
+    CHECK_EQ(name(50), 0xFF3C6CABu);
+    mobs.lines[kBottomLine].color = ColorPick{ColorSource::Custom, ColorFromRgb(0xC03020)};
+    CHECK_EQ(name(100), 0xFFC03020u);
+    CHECK_EQ(name(50), 0xFF8C443Cu);
+    // $name as a slot's second choice still makes it the name's line.
+    mobs.lines[kBottomLine].text = "${level|name}";
+    CHECK_EQ(name(50), 0xFF8C443Cu);
+    // Switched off, nothing changes at any HP.
+    mobs.grayByHp = false;
+    CHECK_EQ(name(50), 0xFFC03020u);
+    CHECK_EQ(name(5), 0xFFC03020u);
+    mobs.grayByHp = true;
+    // A dead mob is the dead gray, as without it: its name is its plate's one line.
+    mob.state.alive = false;
+    CHECK_EQ(at(50).lines.back().look.color, kDeadTextArgb);
+    // A Vanilla row has no plate of HeadsUp's to gray.
+    mob.state.alive = true;
+    mobs.rows[CategoryIndex(Category::WillAttack)].plate = PlateMode::Vanilla;
+    CHECK(at(50).lines.empty());
+    // An NPC has no life to lose, whatever its kind's switch holds.
+    ActorInfo npc;
+    npc.state.kind  = EntityKind::Npc;
+    npc.state.alive = true;
+    npc.hpPercent   = 50;
+    std::snprintf(npc.name, sizeof(npc.name), "Signpost");
+    s.Kind(PlateKind::Npcs).grayByHp = true;
+    CHECK_EQ(Compose(npc, s).lines.back().look.color, kGame);
+}
