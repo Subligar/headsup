@@ -31,7 +31,7 @@ namespace headsup
         WorldOres,
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
-        SkillsIcon, Skill1Name, Skill1Level, Skill2Name, Skill2Level,
+        SkillsIcon, SkillName, SkillLevel,
         FishingIcon, FishingBest, FishingHere,
         CustomName, // a created widget's Name
     };
@@ -59,7 +59,7 @@ namespace headsup
     // None for the game's help; for a created widget every part of every widget, icons too, and its own Name.
     std::span<const WidgetPart> PartsOf(BarWidget kind);
     // A widget whose parts its Widget Designer arranges and its settings file keeps: Home Point's name and the DPS and
-    // Fishing widgets' two lines are always on, so they have none.
+    // Skills widgets' lines are always on, so they have none.
     bool HasDesigner(BarWidget kind);
     // The widget whose part it is: its icon's too, and the created widget's for its Name.
     BarWidget WidgetOfPart(WidgetPart part);

@@ -4696,10 +4696,14 @@ TEST(the_dps_widget_shows_your_dps_over_your_alliances_with_each_member_in_its_p
 
 namespace
 {
-    // Phoenix's ids (data/enums): WAR 1, MNK 2, THF 6; Hand-to-Hand 1, Sword 3, Evasion 29, Ninjutsu 39. Caps from its
-    // data/skills.yaml at 75: WAR's Sword (B) 250, THF's Hand-to-Hand (E) 200.
-    constexpr uint8_t kWarJob = 1, kMnkJob = 2, kThfJob = 6;
-    constexpr int kHandToHandSkill = 1, kSwordSkill = 3, kNinjutsuSkill = 39;
+    // Phoenix's ids (data/enums): WAR 1, MNK 2, THF 6, PLD 7; Hand-to-Hand 1, Sword 3, Great Axe 6, Club 11, Evasion 29,
+    // Ninjutsu 39. Caps from its data/skills.yaml at 75: WAR's Sword (B) 250, THF's Hand-to-Hand (E) 200, PLD's Club
+    // (A-) 269.
+    constexpr uint8_t kWarJob = 1, kMnkJob = 2, kThfJob = 6, kPldJob = 7;
+    constexpr int kHandToHandSkill = 1, kSwordSkill = 3, kGreatAxeSkill = 6, kClubSkill = 11, kNinjutsuSkill = 39,
+                  kSmithingCraft = 50;
+    // A combat skill's slot in the tenths: after the nine crafts, Sword the third and Club the eleventh of Skills().
+    constexpr size_t kSwordTenths = 9 + 2, kClubTenths = 9 + 10;
 
     BarState SkillsState(uint8_t mainJob, uint8_t subJob)
     {
@@ -4719,47 +4723,101 @@ namespace
         const auto at = std::ranges::find(popup.sections, std::optional(card), &PopupSection::card);
         return at != popup.sections.end() ? &*at : nullptr;
     }
+
+    std::string SkillShown(const BarState& state, int pick = kSkillAuto)
+    {
+        Settings settings;
+        const PanelWidget skills{BarWidget::Skills};
+        settings.Widget(skills).on    = true;
+        settings.Widget(skills).skill = pick;
+        return Joined(Content(skills, state, settings).title);
+    }
 }
 
-TEST(the_skills_widget_shows_each_pick_as_its_level_over_its_cap)
+TEST(the_skills_widget_shows_its_pick_as_its_level_over_its_cap)
 {
-    Settings settings;
-    const PanelWidget skills{BarWidget::Skills};
-    settings.Widget(skills).on    = true;
-    settings.Widget(skills).skill = kSwordSkill;
     BarState state = SkillsState(kWarJob, kMnkJob);
     state.skills->combat[kSwordSkill] = 93;
-    const WidgetContent w = Content(skills, state, settings);
-    CHECK_EQ(Joined(w.title), "Sword  93 / 250");
+    state.skillTenths[kSwordTenths]   = SkillTenths{93, 4, 4};
+    CHECK_EQ(SkillShown(state, kSwordSkill), "Sword  93.4 / 250");
+    Settings settings;
+    settings.Widget(BarWidget::Skills).on    = true;
+    settings.Widget(BarWidget::Skills).skill = kSwordSkill;
+    const WidgetContent w = Content(PanelWidget{BarWidget::Skills}, state, settings);
     CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.tone == Tone::Own; }));
 }
 
 TEST(a_capped_skill_shows_in_the_capped_color_even_over_its_cap)
 {
-    Settings settings;
-    const PanelWidget skills{BarWidget::Skills};
-    settings.Widget(skills).on    = true;
-    settings.Widget(skills).skill = kHandToHandSkill;
     BarState state = SkillsState(kThfJob, kMnkJob);
     state.skills->combat[kHandToHandSkill] = 0x8000 | 205; // gear past THF's E cap of 200
-    const WidgetContent w = Content(skills, state, settings);
-    CHECK_EQ(Joined(w.title), "Hand-to-Hand  205 / 200");
+    CHECK_EQ(SkillShown(state, kHandToHandSkill), "Hand-to-Hand  205.0 / 200");
+    Settings settings;
+    settings.Widget(BarWidget::Skills).on    = true;
+    settings.Widget(BarWidget::Skills).skill = kHandToHandSkill;
+    const WidgetContent w = Content(PanelWidget{BarWidget::Skills}, state, settings);
     CHECK(w.title.back().tone == Tone::Own && w.title.back().argb == kSkillCappedColor); // the level
 }
 
-TEST(a_new_skills_widget_shows_the_main_weapons_skill_alone)
+TEST(a_new_skills_widget_shows_the_latest_skill_to_rise)
 {
-    Settings settings;
-    const PanelWidget skills{BarWidget::Skills};
-    settings.Widget(skills).on = true;
+    BarState state = SkillsState(kWarJob, kMnkJob);
+    state.mainWeaponSkill = kGreatAxeSkill;
+    state.latestSkill     = kSwordSkill;
+    state.skills->combat[kSwordSkill] = 93;
+    CHECK_EQ(SkillShown(state), "Sword  ~93.0 / 250");
+    state.latestSkill = kSmithingCraft; // a craft is always yours
+    CHECK(SkillShown(state).starts_with("Smithing  "));
+}
+
+TEST(auto_shows_the_main_weapons_skill_until_one_rises)
+{
     BarState state = SkillsState(kWarJob, kMnkJob);
     state.mainWeaponSkill = kSwordSkill;
     state.skills->combat[kSwordSkill] = 93;
-    const WidgetContent w = Content(skills, state, settings);
-    CHECK_EQ(Joined(w.title), "Sword  93 / 250");
-    CHECK(w.subtitle.empty()); // Skill 2 is None: no name and no level
+    CHECK_EQ(SkillShown(state), "Sword  ~93.0 / 250");
     state.mainWeaponSkill = 0; // an empty hand fights Hand-to-Hand
-    CHECK_EQ(Joined(Content(skills, state, settings).title), "Hand-to-Hand  0 / 210"); // WAR's D at 75
+    CHECK_EQ(SkillShown(state), "Hand-to-Hand  ~0.0 / 210"); // WAR's D at 75
+    CHECK_EQ(SkillShown(state, kMainWeapon), "Hand-to-Hand  ~0.0 / 210");
+}
+
+TEST(auto_leaves_a_skill_your_jobs_lack_for_the_main_weapons)
+{
+    BarState state = SkillsState(kWarJob, kMnkJob);
+    state.mainWeaponSkill = kSwordSkill;
+    state.latestSkill     = kNinjutsuSkill; // raised as a ninja, now a warrior
+    CHECK(SkillShown(state).starts_with("Sword  "));
+}
+
+TEST(a_combat_skill_with_gear_on_still_shows_its_tenths_on_the_level_in_memory)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252; // 250 and +2 from gear
+    state.skillTenths[kClubTenths]   = SkillTenths{250, 3, 3};
+    CHECK_EQ(SkillShown(state, kClubSkill), "Club  252.3 / 269");
+}
+
+TEST(a_combat_skill_with_no_skill_up_seen_reads_rough_with_an_empty_bar)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252;
+    CHECK_EQ(SkillShown(state, kClubSkill), "Club  ~252.0 / 269");
+}
+
+// The game reads every skill 0 from the first zoning frame until the server sends your skills (2026-12-28, zonelog.txt).
+TEST(the_skills_widget_keeps_its_levels_until_the_server_sends_skills_again)
+{
+    BarState loaded = SkillsState(kWarJob, kMnkJob);
+    loaded.skills->combat[kSwordSkill] = 93;
+    CharacterReadings held;
+    HoldWhileLoading(loaded, held, true, true);
+    BarState arrived = SkillsState(kWarJob, kMnkJob); // loaded, the skills not sent yet
+    HoldWhileLoading(arrived, held, true, false);
+    CHECK_EQ(SkillShown(arrived, kSwordSkill), "Sword  ~93.0 / 250");
+    BarState sent = SkillsState(kWarJob, kMnkJob);
+    sent.skills->combat[kSwordSkill] = 94;
+    HoldWhileLoading(sent, held, true, true);
+    CHECK_EQ(SkillShown(sent, kSwordSkill), "Sword  ~94.0 / 250");
 }
 
 TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
@@ -4780,7 +4838,7 @@ TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
     const auto sword = std::ranges::find_if(combat->rows[0].cells, [](const PopupCell& c) { return Joined(c.text) == "Sword"; });
     CHECK(sword != combat->rows[0].cells.end());
     const PopupCell& level = *(sword + 1);
-    CHECK(Joined(level.text) == "250 / 250" && level.text[0].argb == kSkillCappedColor);
+    CHECK(Joined(level.text) == "250.0 / 250" && level.text[0].argb == kSkillCappedColor);
 }
 
 TEST(the_skills_are_read_while_a_created_widget_borrows_a_skills_part)
@@ -4797,7 +4855,7 @@ TEST(the_skills_are_read_while_a_created_widget_borrows_a_skills_part)
 namespace
 {
     // Smithing is skill 50, the crafts' third word; at 45 in rank 5, Journeyman, it caps at 60 ((5 + 1) x 10).
-    constexpr int kSmithingSkill = 50, kSmithingWord = 2;
+    constexpr int kSmithingWord = 2;
     constexpr uint16_t kSmithing45 = (45 << 5) | 5;
 
     BarState SmithingState(uint16_t word, SkillTenths tenths)
@@ -4858,7 +4916,7 @@ TEST(a_craft_picked_for_the_panel_shows_its_tenths_and_no_bar)
     Settings settings;
     const PanelWidget skills{BarWidget::Skills};
     settings.Widget(skills).on    = true;
-    settings.Widget(skills).skill = kSmithingSkill;
+    settings.Widget(skills).skill = kSmithingCraft;
     const WidgetContent w = Content(skills, SmithingState(kSmithing45, SkillTenths{45, 3, 3}), settings);
     CHECK_EQ(Joined(w.title), "Smithing  45.3 / 60");
     CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.bar.has_value(); }));

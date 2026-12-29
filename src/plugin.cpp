@@ -4106,7 +4106,11 @@ private:
         if (needs.skills)
         {
             s.skills = SkillsInMemory();
-            if (m_SkillTenthsOf != 0) s.skillTenths = m_SkillTenths.Tenths(); // another character's would look known
+            if (m_SkillTenthsOf != 0) // another character's would look known
+            {
+                s.skillTenths = m_SkillTenths.Tenths();
+                s.latestSkill = m_SkillTenths.Latest();
+            }
             const uint16_t weapon = EquippedItem(headsup::kMainSlot);
             const IItem* item     = weapon != 0 && g_Resources != nullptr ? g_Resources->GetItemById(weapon) : nullptr;
             s.mainWeaponSkill     = item != nullptr ? item->Skill : headsup::kSkillNone;

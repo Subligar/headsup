@@ -3682,33 +3682,47 @@ TEST(the_currency_widget_keeps_its_two_currencies)
     CHECK(loaded.currency == kYourConquestCurrency && loaded.secondCurrency == *CurrencyOfKey("allied_notes"));
 }
 
-TEST(the_skills_widget_keeps_its_two_picks_by_the_servers_names)
+TEST(the_skills_widget_keeps_its_pick_by_the_servers_names)
 {
     Settings s;
-    CHECK(s.Widget(BarWidget::Skills).skill == kMainWeapon && s.Widget(BarWidget::Skills).secondSkill == kSkillNone);
-    const PanelWidget second = *CloneWidget(s, BarWidget::Skills);
-    s.Widget(BarWidget::Skills).skill       = 4;  // Phoenix's great_sword
-    s.Widget(BarWidget::Skills).secondSkill = 51; // and goldsmithing
-    s.Widget(second).skill                  = kSkillNone;
-    s.Widget(second).secondSkill            = kMainWeapon;
+    CHECK(s.Widget(BarWidget::Skills).skill == kSkillAuto);
+    const PanelWidget second = *CloneWidget(s, BarWidget::Skills), third = *CloneWidget(s, BarWidget::Skills);
+    s.Widget(BarWidget::Skills).skill = 4;  // Phoenix's great_sword
+    s.Widget(second).skill            = 51; // goldsmithing
+    s.Widget(third).skill             = kMainWeapon;
     MapStore store;
     SaveSettings(s, store);
     CHECK_EQ(store.values["barSkill"], "great_sword");
-    CHECK_EQ(store.values["barSkill2"], "goldsmithing");
-    CHECK_EQ(store.values["barSkill_2"], "none");
-    CHECK_EQ(store.values["barSkill2_2"], "weapon");
+    CHECK_EQ(store.values["barSkill_2"], "goldsmithing");
+    CHECK_EQ(store.values["barSkill_3"], "weapon");
+    CHECK(!store.values.contains("barSkill2"));
     const Settings loaded = LoadSettings(store);
     CHECK(loaded.Widget(BarWidget::Skills) == s.Widget(BarWidget::Skills));
-    CHECK(loaded.Widget(second) == s.Widget(second));
+    CHECK(loaded.Widget(second) == s.Widget(second) && loaded.Widget(third) == s.Widget(third));
+    s.Widget(BarWidget::Skills).skill = kSkillAuto;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["barSkill"], "auto");
+    CHECK(LoadSettings(store).Widget(BarWidget::Skills).skill == kSkillAuto);
 }
 
 TEST(an_unknown_skill_word_keeps_the_picks_default)
 {
     MapStore store;
-    store.values["barSkill"]  = "bogus";
-    store.values["barSkill2"] = "automaton_melee"; // a skill the widget leaves out
-    const WidgetOptions loaded = LoadSettings(store).Widget(BarWidget::Skills);
-    CHECK(loaded.skill == kMainWeapon && loaded.secondSkill == kSkillNone);
+    store.values["barSkill"] = "automaton_melee"; // a skill the widget leaves out
+    CHECK(LoadSettings(store).Widget(BarWidget::Skills).skill == kSkillAuto);
+}
+
+// Skill 2 and None went before the widget reached a release (HEADSUP-355).
+TEST(a_saved_none_or_second_skill_leaves_the_default)
+{
+    MapStore store;
+    store.values["barSkill"]  = "none";
+    store.values["barSkill2"] = "sword";
+    const Settings loaded = LoadSettings(store);
+    CHECK(loaded.Widget(BarWidget::Skills).skill == kSkillAuto);
+    MapStore saved;
+    SaveSettings(loaded, saved);
+    CHECK(!saved.values.contains("barSkill2"));
 }
 
 TEST(the_currency_favorites_are_kept_in_order_and_an_unknown_or_repeated_one_is_left_out)

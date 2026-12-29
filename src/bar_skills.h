@@ -14,10 +14,11 @@ namespace headsup
     struct JobSample;
     struct SkillTenths;
 
-    // Phoenix's skill IDs (data/enums/skill_type.yaml), 0 its own none. A pick of the main hand's skill is kMainWeapon.
-    constexpr int kSkillNone = 0, kMainWeapon = -1, kEmptyHandSkill = 1; // an empty main hand fights Hand-to-Hand
-    constexpr const char* kSkillNoneKey = "none";
+    // Phoenix's skill IDs (data/enums/skill_type.yaml), 0 its own none. A pick of the main hand's skill is kMainWeapon,
+    // of the last skill to rise kSkillAuto.
+    constexpr int kSkillNone = 0, kMainWeapon = -1, kSkillAuto = -2, kEmptyHandSkill = 1; // an empty hand fights Hand-to-Hand
     constexpr const char* kMainWeaponKey = "weapon";
+    constexpr const char* kSkillAutoKey  = "auto";
     // Ashita's combat skills are in skill ID order; its craft skills start at Fishing.
     constexpr int kCombatSkillCount = 48, kCraftSkillCount = 16;
     // A combat or magic skill's word: its level, gear and merits in it, and the cap flag on top (the game's blue).
@@ -46,7 +47,7 @@ namespace headsup
     std::span<const SkillInfo> Skills();
     constexpr size_t kSkillCount = 42; // Skills()'s
     const SkillInfo* SkillInfoOf(int id); // nullptr for one Skills leaves out
-    // A pick's saved key and back: kSkillNoneKey, kMainWeaponKey or a skill's. nullptr for no pick.
+    // A pick's saved key and back: kSkillAutoKey, kMainWeaponKey or a skill's. nullptr for no pick.
     const char* SkillKey(int pick);
     std::optional<int> SkillNamed(std::string_view key);
 
@@ -76,5 +77,8 @@ namespace headsup
     // "45.3 / 60" from tenths at the craft's level, "~45.3 / 60" while they are not narrowed to one and "~45.0 / 60"
     // from tenths of another level.
     std::string CraftLevelText(const CraftSkill& craft, const SkillTenths& tenths);
+    // A combat or magic skill's level in memory, gear and merits in it, with the tenths of its base level, which no
+    // level in memory can check: "252.3 / 269", rough as a craft's while not narrowed to one, whole while capped.
+    std::string SkillLevelText(const SkillNow& skill, const SkillTenths& tenths);
     float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths); // full at the cap
 }

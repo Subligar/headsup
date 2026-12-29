@@ -65,6 +65,12 @@ namespace headsup
 
         static_assert(std::size(kSkills) == kSkillCount);
 
+        std::string TenthsText(uint16_t level, uint16_t cap, const SkillTenths& tenths)
+        {
+            return (tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(level) + "." +
+                   std::to_string(tenths.lowest) + kOfCap + std::to_string(cap);
+        }
+
         // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
         std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
         {
@@ -85,7 +91,7 @@ namespace headsup
 
     const char* SkillKey(int pick)
     {
-        if (pick == kSkillNone) return kSkillNoneKey;
+        if (pick == kSkillAuto) return kSkillAutoKey;
         if (pick == kMainWeapon) return kMainWeaponKey;
         const SkillInfo* skill = SkillInfoOf(pick);
         return skill != nullptr ? skill->key : nullptr;
@@ -93,7 +99,7 @@ namespace headsup
 
     std::optional<int> SkillNamed(std::string_view key)
     {
-        if (key == kSkillNoneKey) return kSkillNone;
+        if (key == kSkillAutoKey) return kSkillAuto;
         if (key == kMainWeaponKey) return kMainWeapon;
         const auto* it = std::ranges::find(kSkills, key, &SkillInfo::key);
         return it != std::end(kSkills) ? std::optional<int>(it->id) : std::nullopt;
@@ -126,9 +132,12 @@ namespace headsup
 
     std::string CraftLevelText(const CraftSkill& craft, const SkillTenths& tenths)
     {
-        const bool known = tenths.level == craft.level;
-        return (known && tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(craft.level) + "." +
-               std::to_string(known ? tenths.lowest : 0) + kOfCap + std::to_string(CraftCap(craft.rank));
+        return TenthsText(craft.level, CraftCap(craft.rank), tenths.level == craft.level ? tenths : SkillTenths{});
+    }
+
+    std::string SkillLevelText(const SkillNow& skill, const SkillTenths& tenths)
+    {
+        return TenthsText(skill.level, skill.cap, skill.capped ? SkillTenths{skill.level, 0, 0} : tenths);
     }
 
     float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths)
