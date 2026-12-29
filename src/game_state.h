@@ -1,7 +1,7 @@
 #pragma once
 
 #include "check.h"
-#include "craft_tenths.h"
+#include "skill_tenths.h"
 #include "currencies.h"
 #include "fish_catch.h"
 #include "game_packets.h"
@@ -30,7 +30,7 @@ namespace headsup
         std::optional<PartyInvite> invited;   // you were invited to a party or an alliance
         bool inviteOver = false;              // the server called the invite off
         std::optional<ExpGain> gained;        // your EXP or limit points from a kill
-        std::optional<CraftSkillMessage> craftSkill; // one of your crafts rose, dropped or reached a level
+        std::optional<SkillChangeMessage> skillChange; // one of your skills rose, dropped or reached a level
     };
 
     // A player's /check as the server answered it: the message, then the general part, kept until the next check of

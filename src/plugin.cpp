@@ -131,7 +131,7 @@ namespace
     constexpr const char* kThemesFolder      = "themes";  // and their saved top panel themes
     constexpr const char* kOutpostsFile      = "outposts.txt"; // every character's supply runs, as overseers told them
     constexpr const char* kDedicationFile    = "dedication.txt"; // every character's Dedication cap left (exp_bonuses.h)
-    constexpr const char* kCraftSkillsFile   = "craft_skills.txt"; // every character's crafts' tenths (craft_tenths.h)
+    constexpr const char* kCraftSkillsFile   = "craft_skills.txt"; // every character's skills' tenths (skill_tenths.h)
     constexpr uint8_t kCorsairJob            = 17;               // Phoenix's JOB_COR
     constexpr const char* kIncludedFile      = "friends_excluded.txt"; // Friends Included, for every character alike
     constexpr const char* kTurnInsFile       = "guild_turnins.txt"; // today's guild point turn-ins, as Phoenix's site gave them
@@ -740,8 +740,8 @@ class HeadsUp final : public IPlugin
     uint32_t m_BonusesOf    = 0;     // the character m_Bonuses is of
     bool m_DedicationLoaded = false; // their saved Dedication was looked at
     std::optional<headsup::DedicationSave> m_DedicationSaved;
-    headsup::CraftTracker m_CraftTenths;
-    uint32_t m_CraftTenthsOf = 0; // the character m_CraftTenths is of, once their skills in memory are theirs
+    headsup::SkillTracker m_SkillTenths;
+    uint32_t m_SkillTenthsOf = 0; // the character m_SkillTenths is of, once their skills in memory are theirs
     std::optional<std::pair<uint32_t, double>> m_LastDefeat; // the mob of the last defeat message, and when
     std::unordered_map<uint32_t, std::pair<int, double>> m_DeadLevels; // a dead mob's checked level, and when it died
     headsup::MobTreasureHunters m_TreasureHunters;
@@ -1286,10 +1286,10 @@ public:
         if (next.mobDied) m_LastDefeat = std::pair{*next.mobDied, Now()};
         if (next.mobDied) m_TreasureHunters.Forget(*next.mobDied);
         if (next.gained) GainedExp(*next.gained);
-        if (next.craftSkill && m_CraftTenthsOf != 0)
+        if (next.skillChange && m_SkillTenthsOf != 0)
         {
-            m_CraftTenths.Heard(*next.craftSkill);
-            SaveCraftTenths();
+            m_SkillTenths.Heard(*next.skillChange);
+            SaveSkillTenths();
         }
         if (next.mobDied && headsup::PhTimersRun(m_Settings))
             if (const auto mob = headsup::SightingOf(headsup::MobById(*next.mobDied))) m_PhTimers.Died(Now(), *mob);
@@ -1495,34 +1495,34 @@ public:
 
     // Each frame in game while the skills in memory are yours: a character's saved tenths the first time, then the
     // levels and caps the memory holds, which a zone-in or a login may have changed with no message.
-    void UpdateCraftTenths()
+    void UpdateSkillTenths()
     {
         IPlayer* player          = m_AshitaCore->GetMemoryManager()->GetPlayer();
         const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
-        if (character != m_CraftTenthsOf) m_CraftTenthsOf = 0;
+        if (character != m_SkillTenthsOf) m_SkillTenthsOf = 0;
         if (character == 0 || m_GameState.Loading() || !m_GameState.SkillsSent() || player->GetIsZoning() != 0) return;
         const std::optional<headsup::SkillReading> skills = SkillsInMemory();
         if (!skills) return;
-        if (m_CraftTenthsOf == 0)
+        if (m_SkillTenthsOf == 0)
         {
-            const headsup::CraftTenthsFile file = headsup::CraftTenthsFileFrom(ReadText(CraftSkillsPath()));
+            const headsup::SkillTenthsFile file = headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath()));
             const auto line = file.find(character);
-            m_CraftTenths   = line != file.end() ? headsup::CraftTracker(line->second) : headsup::CraftTracker();
-            m_CraftTenthsOf = character;
+            m_SkillTenths   = line != file.end() ? headsup::SkillTracker(line->second) : headsup::SkillTracker();
+            m_SkillTenthsOf = character;
         }
         headsup::Crafts crafts{};
         for (size_t c = 0; c < crafts.size(); ++c)
             crafts[c] = headsup::CraftSkillOf(skills->crafts[c]);
-        m_CraftTenths.Seen(crafts);
+        m_SkillTenths.Seen(crafts);
     }
 
     // Writes this character's line of craft_skills.txt as the tenths now are.
-    void SaveCraftTenths()
+    void SaveSkillTenths()
     {
-        if (m_CraftTenthsOf == 0) return;
-        headsup::CraftTenthsFile file = headsup::CraftTenthsFileFrom(ReadText(CraftSkillsPath()));
-        file[m_CraftTenthsOf]         = m_CraftTenths.Tenths();
-        if (!WriteText(CraftSkillsPath(), headsup::CraftTenthsFileText(file)))
+        if (m_SkillTenthsOf == 0) return;
+        headsup::SkillTenthsFile file = headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath()));
+        file[m_SkillTenthsOf]         = m_SkillTenths.Tenths();
+        if (!WriteText(CraftSkillsPath(), headsup::SkillTenthsFileText(file)))
             Note("could not save craft skills to " + CraftSkillsPath() + ".");
     }
 
@@ -1667,12 +1667,12 @@ public:
             m_Chain.LoggedOut();
             SaveDedication();
             m_BonusesOf     = 0;
-            m_CraftTenthsOf = 0;
+            m_SkillTenthsOf = 0;
         }
         else
         {
             UpdateBonuses();
-            UpdateCraftTenths();
+            UpdateSkillTenths();
         }
         const bool mapShown = headsup::MapShown(m_OpenWindows);
         m_UiHidden          = m_Screenshot || m_Player.inEvent || mapShown;
@@ -4106,7 +4106,7 @@ private:
         if (needs.skills)
         {
             s.skills = SkillsInMemory();
-            if (m_CraftTenthsOf != 0) s.craftTenths = m_CraftTenths.Tenths(); // another character's would look known
+            if (m_SkillTenthsOf != 0) s.skillTenths = m_SkillTenths.Tenths(); // another character's would look known
             const uint16_t weapon = EquippedItem(headsup::kMainSlot);
             const IItem* item     = weapon != 0 && g_Resources != nullptr ? g_Resources->GetItemById(weapon) : nullptr;
             s.mainWeaponSkill     = item != nullptr ? item->Skill : headsup::kSkillNone;

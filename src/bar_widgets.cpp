@@ -1273,7 +1273,7 @@ namespace headsup
             if (const SkillInfo* info = SkillInfoOf(id); info != nullptr && info->group == SkillGroup::Crafting)
             {
                 const auto craft = static_cast<size_t>(id - kFirstCraftSkill);
-                text = CraftLevelText(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
+                text = CraftLevelText(CraftSkillOf(state.skills->crafts[craft]), state.skillTenths[craft]);
             }
             return skill.capped ? Colored(std::move(text), kSkillCappedColor) : Text(std::move(text));
         }
@@ -1342,7 +1342,7 @@ namespace headsup
                     {
                         const auto craft = static_cast<size_t>(skill.id - kFirstCraftSkill);
                         PopupCell bar;
-                        bar.bar = CraftBarDone(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
+                        bar.bar = CraftBarDone(CraftSkillOf(state.skills->crafts[craft]), state.skillTenths[craft]);
                         grid.cells.push_back(std::move(bar));
                     }
                 }

@@ -9,7 +9,7 @@
 #include "fish_pool.h"
 #include "bar_party.h"
 #include "bar_skills.h"
-#include "craft_tenths.h"
+#include "skill_tenths.h"
 #include "bar_statuses.h"
 #include "bar_types.h"
 #include "friend_list.h"
@@ -106,7 +106,7 @@ namespace headsup
         std::string update; // a newer HeadsUp release's version; empty for none
         std::optional<SkillReading> skills; // yours, while the Skills widget shows; read with the job
         int mainWeaponSkill = kSkillNone;   // the main hand's item's skill; none for an empty hand
-        CraftTenthsAll craftTenths{};       // as the skill messages narrowed them
+        SkillTenthsAll skillTenths{};       // as the skill messages narrowed them
         std::optional<Angler> angler; // where and with what you fish
         bool fishingCapped = false;   // your fishing skill can rise no more
         bool (*hasKeyItem)(uint16_t key) = nullptr; // whether you hold a key item, for the fish behind one

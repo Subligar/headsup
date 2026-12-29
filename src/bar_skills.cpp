@@ -2,6 +2,7 @@
 
 #include "bar_job.h"
 #include "game_packets.h"
+#include "skill_tenths.h"
 
 #include <algorithm>
 #include <iterator>
@@ -62,6 +63,8 @@ namespace headsup
             {56, kCraftGuildNames[8], "cooking", SkillGroup::Crafting},
         };
 
+        static_assert(std::size(kSkills) == kSkillCount);
+
         // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
         std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
         {
@@ -121,14 +124,14 @@ namespace headsup
 
     bool CraftAtCap(const CraftSkill& craft) { return craft.capped && craft.level == CraftCap(craft.rank); }
 
-    std::string CraftLevelText(const CraftSkill& craft, const CraftTenths& tenths)
+    std::string CraftLevelText(const CraftSkill& craft, const SkillTenths& tenths)
     {
         const bool known = tenths.level == craft.level;
         return (known && tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(craft.level) + "." +
                std::to_string(known ? tenths.lowest : 0) + kOfCap + std::to_string(CraftCap(craft.rank));
     }
 
-    float CraftBarDone(const CraftSkill& craft, const CraftTenths& tenths)
+    float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths)
     {
         if (CraftAtCap(craft)) return 1.0f;
         return tenths.level == craft.level ? static_cast<float>(tenths.lowest) / kTenthsPerLevel : 0.0f;

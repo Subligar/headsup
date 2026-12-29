@@ -4800,11 +4800,11 @@ namespace
     constexpr int kSmithingSkill = 50, kSmithingWord = 2;
     constexpr uint16_t kSmithing45 = (45 << 5) | 5;
 
-    BarState SmithingState(uint16_t word, CraftTenths tenths)
+    BarState SmithingState(uint16_t word, SkillTenths tenths)
     {
         BarState state                    = SkillsState(kWarJob, kMnkJob);
         state.skills->crafts[kSmithingWord] = word;
-        state.craftTenths[kSmithingWord]    = tenths;
+        state.skillTenths[kSmithingWord]    = tenths;
         return state;
     }
 
@@ -4823,7 +4823,7 @@ namespace
 
 TEST(a_crafts_known_tenths_show_after_its_level_and_fill_its_bar)
 {
-    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{45, 3, 3}));
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, SkillTenths{45, 3, 3}));
     CHECK(row.size() == 4);
     CHECK_EQ(Joined(row[2].text), "45.3 / 60");
     CHECK(row[3].bar.has_value() && std::fabs(*row[3].bar - 0.3f) < 0.001f);
@@ -4831,14 +4831,14 @@ TEST(a_crafts_known_tenths_show_after_its_level_and_fill_its_bar)
 
 TEST(a_crafts_tenths_not_yet_narrowed_to_one_show_their_least_marked_rough)
 {
-    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{45, 3, 9}));
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, SkillTenths{45, 3, 9}));
     CHECK(row.size() == 4);
     CHECK_EQ(Joined(row[2].text), "~45.3 / 60");
 }
 
 TEST(tenths_of_another_level_than_the_memorys_are_not_shown)
 {
-    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, CraftTenths{44, 3, 3}));
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(kSmithing45, SkillTenths{44, 3, 3}));
     CHECK(row.size() == 4);
     CHECK_EQ(Joined(row[2].text), "~45.0 / 60");
     CHECK(row[3].bar.has_value() && *row[3].bar == 0.0f);
@@ -4846,7 +4846,7 @@ TEST(tenths_of_another_level_than_the_memorys_are_not_shown)
 
 TEST(a_craft_at_its_cap_shows_its_level_whole_in_the_capped_color_with_a_full_bar)
 {
-    const std::vector<PopupCell> row = SmithingRow(SmithingState(0x8000 | (60 << 5) | 5, CraftTenths{60, 0, 0}));
+    const std::vector<PopupCell> row = SmithingRow(SmithingState(0x8000 | (60 << 5) | 5, SkillTenths{60, 0, 0}));
     CHECK(row.size() == 4);
     CHECK_EQ(Joined(row[2].text), "60.0 / 60");
     CHECK(row[2].text.front().argb == kSkillCappedColor);
@@ -4859,7 +4859,7 @@ TEST(a_craft_picked_for_the_panel_shows_its_tenths_and_no_bar)
     const PanelWidget skills{BarWidget::Skills};
     settings.Widget(skills).on    = true;
     settings.Widget(skills).skill = kSmithingSkill;
-    const WidgetContent w = Content(skills, SmithingState(kSmithing45, CraftTenths{45, 3, 3}), settings);
+    const WidgetContent w = Content(skills, SmithingState(kSmithing45, SkillTenths{45, 3, 3}), settings);
     CHECK_EQ(Joined(w.title), "Smithing  45.3 / 60");
     CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.bar.has_value(); }));
 }
