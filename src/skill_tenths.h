@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bar_skills.h"
+#include "function_ref.h"
 #include "guild_points.h"
 
 #include <array>
@@ -47,6 +48,9 @@ namespace headsup
     // A slot for each of Skills(): the crafts first by guild id, then the others in Skills()'s order.
     using SkillTenthsAll = std::array<SkillTenths, kSkillCount>;
     std::optional<size_t> TenthsSlot(int id);
+    // config/headsup/craft_skills.txt: a line a character, its server id and then each skill's level, lowest and
+    // highest tenths in slot order, a space apart.
+    using SkillTenthsFile = std::map<uint32_t, SkillTenthsAll>;
 
     // Narrows each skill's tenths from the skill messages; a craft's against the levels the game's memory holds.
     class SkillTracker
@@ -54,6 +58,9 @@ namespace headsup
     public:
         SkillTracker() = default;
         explicit SkillTracker(const SkillTenthsAll& saved) : m_Tenths(saved) {}
+        // Once the skills in memory are character's: kept while it is theirs already, else from their saved line.
+        void For(uint32_t character, FunctionRef<SkillTenthsFile()> saved);
+        uint32_t Of() const { return m_Character; } // the character it is for, 0 before one
         void Heard(const SkillChangeMessage& message);
         void Seen(const Crafts& crafts);
         const SkillTenthsAll& Tenths() const { return m_Tenths; }
@@ -70,15 +77,9 @@ namespace headsup
         SkillTenthsAll m_Tenths{};
         std::optional<Last> m_Last; // the gain or drop a level message may follow
         int m_Latest = kSkillNone;
+        uint32_t m_Character = 0;
     };
 
-    // Whether the character read now is not the one the tracker is kept for (kept 0: none yet), so it must be read
-    // again: the party list reads no one while a zone loads, which keeps it.
-    bool ReadsAnotherCharacter(uint32_t kept, uint32_t read);
-
-    // config/headsup/craft_skills.txt: a line a character, its server id and then each skill's level, lowest and
-    // highest tenths in slot order, a space apart.
-    using SkillTenthsFile = std::map<uint32_t, SkillTenthsAll>;
     std::string SkillTenthsFileText(const SkillTenthsFile& file);
     SkillTenthsFile SkillTenthsFileFrom(std::string_view text); // a line it cannot read is left out
 }

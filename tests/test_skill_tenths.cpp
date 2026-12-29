@@ -222,13 +222,32 @@ TEST(the_latest_skill_is_the_last_to_rise)
     CHECK(t.Latest() == kSword);
 }
 
-TEST(a_zone_in_that_reads_no_character_keeps_the_tracker_and_another_character_does_not)
+// As measured in game (2026-12-28, !zone 101): the login status reads 1 for about 3 s from the zone-out while your id
+// stays the same, and the plugin stops tracking until the skills are yours again; then it asks for the same character.
+TEST(the_same_character_after_a_zone_change_keeps_its_tracker_and_another_starts_from_its_own_line)
 {
-    constexpr uint32_t kYou = 2002, kOther = 2003;
-    CHECK(!ReadsAnotherCharacter(kYou, 0)); // the party list while a zone loads
-    CHECK(!ReadsAnotherCharacter(kYou, kYou));
-    CHECK(ReadsAnotherCharacter(kYou, kOther));
-    CHECK(ReadsAnotherCharacter(0, kYou)); // none read yet
+    constexpr uint32_t kOther = 1002;
+    SkillTenthsFile file;
+    file[kYou][kSmithing]   = {40, 0, 9};
+    file[kOther][kSmithing] = {12, 4, 4};
+    int reads       = 0;
+    const auto read = [&] {
+        ++reads;
+        return file;
+    };
+    SkillTracker t;
+    t.For(kYou, read);
+    CHECK(t.Of() == kYou && reads == 1 && Is(t, 40, 0, 9));
+    Gain(t, 3, kSword);
+    CHECK(t.Latest() == kSword);
+    t.For(kYou, read); // in game again after the zone-in
+    CHECK(reads == 1 && t.Latest() == kSword && t.Tenths() != SkillTracker(file[kYou]).Tenths());
+    t.For(kOther, read);
+    CHECK(t.Of() == kOther && reads == 2 && t.Latest() == kSkillNone && t.Tenths() == SkillTracker(file[kOther]).Tenths());
+    t.For(kYou, read); // back to you: your saved line, your latest skill gone with the tracker
+    CHECK(t.Of() == kYou && t.Latest() == kSkillNone && Is(t, 40, 0, 9));
+    t.For(3003, read); // a character with no line
+    CHECK(t.Tenths() == SkillTenthsAll{} && t.Latest() == kSkillNone);
 }
 
 TEST(a_line_with_only_crafts_still_reads_and_the_other_skills_are_unknown)

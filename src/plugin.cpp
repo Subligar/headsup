@@ -741,7 +741,6 @@ class HeadsUp final : public IPlugin
     bool m_DedicationLoaded = false; // their saved Dedication was looked at
     std::optional<headsup::DedicationSave> m_DedicationSaved;
     headsup::SkillTracker m_SkillTenths;
-    uint32_t m_SkillTenthsOf = 0; // the character m_SkillTenths is of, once their skills in memory are theirs
     std::optional<std::pair<uint32_t, double>> m_LastDefeat; // the mob of the last defeat message, and when
     std::unordered_map<uint32_t, std::pair<int, double>> m_DeadLevels; // a dead mob's checked level, and when it died
     headsup::MobTreasureHunters m_TreasureHunters;
@@ -1286,7 +1285,7 @@ public:
         if (next.mobDied) m_LastDefeat = std::pair{*next.mobDied, Now()};
         if (next.mobDied) m_TreasureHunters.Forget(*next.mobDied);
         if (next.gained) GainedExp(*next.gained);
-        if (next.skillChange && m_SkillTenthsOf != 0)
+        if (next.skillChange && SkillTenthsAreYours())
         {
             m_SkillTenths.Heard(*next.skillChange);
             SaveSkillTenths();
@@ -1499,29 +1498,29 @@ public:
     {
         IPlayer* player          = m_AshitaCore->GetMemoryManager()->GetPlayer();
         const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
-        if (headsup::ReadsAnotherCharacter(m_SkillTenthsOf, character)) m_SkillTenthsOf = 0;
         if (character == 0 || m_GameState.Loading() || !m_GameState.SkillsSent() || player->GetIsZoning() != 0) return;
         const std::optional<headsup::SkillReading> skills = SkillsInMemory();
         if (!skills) return;
-        if (m_SkillTenthsOf == 0)
-        {
-            const headsup::SkillTenthsFile file = headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath()));
-            const auto line = file.find(character);
-            m_SkillTenths   = line != file.end() ? headsup::SkillTracker(line->second) : headsup::SkillTracker();
-            m_SkillTenthsOf = character;
-        }
+        m_SkillTenths.For(character, [&] { return headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath())); });
         headsup::Crafts crafts{};
         for (size_t c = 0; c < crafts.size(); ++c)
             crafts[c] = headsup::CraftSkillOf(skills->crafts[c]);
         m_SkillTenths.Seen(crafts);
     }
 
+    // The tracker is the character's in game, read once their skills in memory were theirs. It is kept through a logout
+    // and through a zone change, where the login status reads 1 for seconds with your id unchanged.
+    bool SkillTenthsAreYours()
+    {
+        const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
+        return character != 0 && m_SkillTenths.Of() == character;
+    }
+
     // Writes this character's line of craft_skills.txt as the tenths now are.
     void SaveSkillTenths()
     {
-        if (m_SkillTenthsOf == 0) return;
         headsup::SkillTenthsFile file = headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath()));
-        file[m_SkillTenthsOf]         = m_SkillTenths.Tenths();
+        file[m_SkillTenths.Of()]      = m_SkillTenths.Tenths();
         if (!WriteText(CraftSkillsPath(), headsup::SkillTenthsFileText(file)))
             Note("could not save craft skills to " + CraftSkillsPath() + ".");
     }
@@ -1667,7 +1666,6 @@ public:
             m_Chain.LoggedOut();
             SaveDedication();
             m_BonusesOf     = 0;
-            m_SkillTenthsOf = 0;
         }
         else
         {
@@ -4106,7 +4104,7 @@ private:
         if (needs.skills)
         {
             s.skills = SkillsInMemory();
-            if (m_SkillTenthsOf != 0) // another character's would look known
+            if (SkillTenthsAreYours()) // another character's would look known
             {
                 s.skillTenths = m_SkillTenths.Tenths();
                 s.latestSkill = m_SkillTenths.Latest();

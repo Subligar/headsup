@@ -89,7 +89,14 @@ namespace headsup
         }
     }
 
-    bool ReadsAnotherCharacter(uint32_t kept, uint32_t read) { return read != 0 && read != kept; }
+    void SkillTracker::For(uint32_t character, FunctionRef<SkillTenthsFile()> saved)
+    {
+        if (character == m_Character) return;
+        const SkillTenthsFile file = saved();
+        const auto line            = file.find(character);
+        *this                      = line != file.end() ? SkillTracker(line->second) : SkillTracker();
+        m_Character                = character;
+    }
 
     std::string SkillTenthsFileText(const SkillTenthsFile& file)
     {
