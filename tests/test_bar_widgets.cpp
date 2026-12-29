@@ -1496,7 +1496,7 @@ TEST(the_zone_popups_nearby_friends_are_your_friends_playing_in_its_region)
     CHECK(!Section(BarPopupContent(BarWidget::Zone, state, settings), "Nearby Friends"));
 }
 
-TEST(the_zone_popup_ranks_the_influence_in_its_region_and_stars_who_holds_it)
+TEST(the_zone_popup_ranks_the_influence_in_its_region_and_stars_who_holds_it_and_who_leads)
 {
     Settings settings;
     BarState state;
@@ -1530,17 +1530,56 @@ TEST(the_zone_popup_ranks_the_influence_in_its_region_and_stars_who_holds_it)
             stars.push_back(row.cells[0].star);
         return stars;
     };
+    // Which lines carry the outlined star of who leads for the next tally, and how many lines each one's tip has.
+    const auto leading = [&] {
+        std::vector<bool> leads;
+        const PopupContent now = BarPopupContent(BarWidget::Zone, state, settings);
+        for (const PopupRow& row : Section(now, "Influence")->rows)
+            leads.push_back(row.cells[0].leads);
+        return leads;
+    };
+    const auto tipLines = [&] {
+        std::vector<size_t> lines;
+        const PopupContent now = BarPopupContent(BarWidget::Zone, state, settings);
+        for (const PopupRow& row : Section(now, "Influence")->rows)
+            lines.push_back(row.cells[0].tip.size());
+        return lines;
+    };
+    // The holder leading: both marks on its row, a tip line for each.
     CHECK(starred() == (std::vector<bool>{true, false, false, false, false}));
+    CHECK(leading() == (std::vector<bool>{true, false, false, false, false}));
+    CHECK(tipLines() == (std::vector<size_t>{2, 0, 0, 0, 0}));
     (*state.owners)[0] = Nation::Beastmen; // a holder behind in the race keeps its place in it
     CHECK(starred() == (std::vector<bool>{false, false, false, true, false}));
+    CHECK(leading() == (std::vector<bool>{true, false, false, false, false}));
+    CHECK(tipLines() == (std::vector<size_t>{1, 0, 0, 1, 0}));
     (*state.owners)[0] = Nation::None; // no one holds it
     CHECK(starred() == (std::vector<bool>{false, false, false, false, false}));
+    CHECK(leading() == (std::vector<bool>{true, false, false, false, false}));
+    // The second in the race holding it: the leader has only the outlined star, the holder only the filled one.
+    (*state.owners)[0] = Nation::SanDoria;
+    state.shares =
+        RegionShares{{{Nation::Bastok, 40}, {Nation::SanDoria, 35}, {Nation::Windurst, 20}, {Nation::Beastmen, 5}}};
+    CHECK(starred() == (std::vector<bool>{false, true, false, false, false}));
+    CHECK(leading() == (std::vector<bool>{true, false, false, false, false}));
+    CHECK(tipLines() == (std::vector<size_t>{1, 1, 0, 0, 0}));
+    // Beastmen ahead lead as a nation does.
+    state.shares =
+        RegionShares{{{Nation::Beastmen, 50}, {Nation::SanDoria, 30}, {Nation::Bastok, 20}, {Nation::Windurst, 0}}};
+    CHECK(Lines(*Section(BarPopupContent(BarWidget::Zone, state, settings), "Influence")).front() == "Beastmen 50%");
+    CHECK(leading() == (std::vector<bool>{true, false, false, false, false}));
+    // A tie for the most: the server gives the region to nobody, and rounded figures can hide who is ahead.
+    state.shares =
+        RegionShares{{{Nation::Bastok, 40}, {Nation::Windurst, 40}, {Nation::SanDoria, 20}, {Nation::Beastmen, 0}}};
+    CHECK(leading() == (std::vector<bool>{false, false, false, false, false}));
+    CHECK(tipLines() == (std::vector<size_t>{0, 0, 1, 0, 0}));
     (*state.owners)[0] = Nation::Windurst; // a new week: no influence yet, in the nations' order
     state.shares =
         RegionShares{{{Nation::SanDoria, 0}, {Nation::Bastok, 0}, {Nation::Windurst, 0}, {Nation::Beastmen, 0}}};
     CHECK(Lines(*Section(BarPopupContent(BarWidget::Zone, state, settings), "Influence")) ==
           (std::vector<std::string>{"San d'Oria 0%", "Bastok 0%", "Windurst 0%", "Beastmen 0%", "Tally in 2d 8h"}));
     CHECK(starred() == (std::vector<bool>{false, false, true, false, false}));
+    CHECK(leading() == (std::vector<bool>{false, false, false, false, false}));
     state.zone = 230; // Southern San d'Oria: a city region, outside the conquest
     CHECK(Section(BarPopupContent(BarWidget::Zone, state, settings), "Influence") == nullptr);
 }

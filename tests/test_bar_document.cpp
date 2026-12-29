@@ -337,7 +337,10 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     icon.icon       = Icon::Link;
     PopupPiece mark = piece(PopupPiece::Kind::ImmuneMark, 30.0f, 60.0f, 12.0f, 12.0f);
     mark.span       = Text("x", Tone::Immune);
-    const PopupPiece star = piece(PopupPiece::Kind::Star, 140.0f, 52.0f, 14.9f, 14.9f);
+    PopupPiece star     = piece(PopupPiece::Kind::Star, 140.0f, 52.0f, 14.9f, 14.9f);
+    star.icon           = Icon::Star;
+    PopupPiece outlined = piece(PopupPiece::Kind::Star, 160.0f, 52.0f, 14.9f, 14.9f);
+    outlined.icon       = Icon::StarEmpty;
     const PopupPiece rule = piece(PopupPiece::Kind::Rule, 60.0f, 46.0f, 100.0f, 1.0f);
     const PopupPiece tag  = piece(PopupPiece::Kind::Tag, 20.0f, 80.0f, 50.0f, 21.0f);
     const PopupPiece socket = piece(PopupPiece::Kind::Socket, 24.0f, 70.0f, 172.0f, 26.0f);
@@ -352,7 +355,7 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     PopupPiece minus        = piece(PopupPiece::Kind::Sign, 160.0f, 10.0f, 18.0f, 18.0f);
     minus.span              = Text(kOpenSign, Tone::Heading);
     const PopupPiece pin    = piece(PopupPiece::Kind::PinChip, 150.0f, 80.0f, 20.0f, 20.0f);
-    layout.pieces = {card, title, value, icon, mark, star, rule, tag, socket, time, tab, track, thumb, item, plus, minus, pin};
+    layout.pieces = {card, title, value, icon, mark, star, outlined, rule, tag, socket, time, tab, track, thumb, item, plus, minus, pin};
     // The title's line box starts 2 px under where the layout put its line; the text's, at it.
     const PopupFaces faces = {PopupFace{"Marcellus SC", 24, 29, 2.0f}, PopupFace{"Barlow Condensed", 18, 22, 0.0f, 9.0f},
         PopupFace{"Marcellus SC", 15, 18, 0.0f}, PopupFace{"Marcellus SC", 15, 18, 0.0f}};
@@ -374,6 +377,8 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     // A star is HeadsUp's own white one, in the coin's gold.
     CHECK(Has(rml, "<img class=\"p\" src=\"" + IconSource(Icon::Star) +
                        "\" style=\"left:140px;top:52px;width:15px;height:15px;image-color:#e8c35aff;\"/>"));
+    CHECK(Has(rml, "<img class=\"p\" src=\"" + IconSource(Icon::StarEmpty) +
+                       "\" style=\"left:160px;top:52px;width:15px;height:15px;image-color:#e8c35aff;\"/>"));
     CHECK(Has(rml, "<div class=\"p rule\" style=\"left:60px;top:46px;width:100px;\"></div>"));
     // A tag and a tab take Content Rounding, the windows' 8 px by default; a pin's chip stays round.
     CHECK(Has(rml, "<div class=\"p tag\" style=\"left:20px;top:80px;width:50px;height:21px;border-radius:8px;\"></div>"));

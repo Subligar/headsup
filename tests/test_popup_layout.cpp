@@ -265,6 +265,36 @@ TEST(a_starred_cell_has_a_star_after_its_text_from_the_top_of_the_texts_ink)
     CHECK(star.line == name.line && star.x + star.width < Find(l, "61%")->x);
     CHECK(Near(l.width - bare.width, gap + star.width)); // the widest row is as much wider
     CHECK(Near(Find(l, "61%")->x + Find(l, "61%")->width, Find(l, "21%")->x + Find(l, "21%")->width));
+    CHECK(star.icon == Icon::Star);
+}
+
+TEST(a_leading_cell_has_an_outlined_star_after_its_text_and_after_a_filled_one)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const auto laid = [&](bool starred, bool leads) {
+        PopupRow held = Labeled(Text("Bastok and its two allies"), Text("45%")); // the widest row
+        held.cells[0].star  = starred;
+        held.cells[0].leads = leads;
+        PopupContent c;
+        c.title = {{"Zone", Tone::Normal}};
+        c.sections.push_back(PopupSection{"Influence", {held}});
+        return LayoutPopup(c, m, false, Fake);
+    };
+    const PopupLayout both = laid(true, true), leader = laid(false, true), holder = laid(true, false);
+    const std::vector<const PopupPiece*> alone = Of(leader, PopupPiece::Kind::Star);
+    CHECK(alone.size() == 1u && alone.front()->icon == Icon::StarEmpty);
+    const std::vector<const PopupPiece*> stars = Of(both, PopupPiece::Kind::Star);
+    CHECK_EQ(stars.size(), 2u);
+    if (stars.size() != 2u) return;
+    const PopupPiece &filled = *stars[0], &outlined = *stars[1];
+    CHECK(filled.icon == Icon::Star && outlined.icon == Icon::StarEmpty);
+    // After the filled one by an icon's gap, as big and as high, and inside the card, short of the share.
+    const float gap = outlined.x - (filled.x + filled.width);
+    CHECK(gap > 0.0f && gap < m.popupText);
+    CHECK(Near(outlined.width, filled.width) && Near(outlined.y, filled.y) && outlined.line == filled.line);
+    const PopupPiece& card = *Of(both, PopupPiece::Kind::Card).front();
+    CHECK(outlined.x + outlined.width < Find(both, "45%")->x && outlined.x + outlined.width < card.x + card.width);
+    CHECK(Near(both.width - holder.width, gap + outlined.width)); // the row is as much wider
 }
 
 namespace

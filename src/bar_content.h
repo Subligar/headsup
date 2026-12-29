@@ -133,6 +133,7 @@ namespace headsup
         bool immune = false; // the icon carries a × in the immunity color
         std::vector<Span> text;
         bool star = false; // a star after the text: who holds what the cell's row is about
+        bool leads = false; // an outlined star after it: who leads for the next tally
         uint16_t item = 0; // a game item's picture before the text, in place of an icon
         std::optional<StatusMark> status{}; // a status's icon there, in place of an icon
         Align align   = Align::Left; // in a grid, against its column's left, in its middle or against its right

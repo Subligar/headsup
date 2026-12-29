@@ -66,6 +66,8 @@ namespace headsup
         constexpr int kSupplyColumns       = 2; // a region's name, and its supply run's flag and word
         constexpr uint16_t kGilItem  = 0xFFFF;
         constexpr const char* kNoMapSquare = "(?-?)"; // the game's <pos> in a zone without a map
+        constexpr const char* kHolderTip = "Controls the region now";
+        constexpr const char* kLeaderTip = "Leads for the next tally";
 
         Span Percent(int percent)
         {
@@ -2500,12 +2502,19 @@ namespace headsup
             {
                 PopupSection influence = Section(CardKind::ZoneInfluence, "Influence");
                 const Nation owner = OwnerOf(zone, state);
-                for (const RegionShare& share : *state.shares)
+                // The tally gives the region only to one strictly ahead; shares come largest first.
+                const RegionShares& shares = *state.shares;
+                const Nation leader = shares[0].percent > shares[1].percent ? shares[0].nation : Nation::None;
+                for (const RegionShare& share : shares)
                 {
                     PopupRow row = Labeled(Colored(NationName(share.nation), NationColor(share.nation)),
                         Text(std::to_string(share.percent) + "%"));
-                    row.cells[0].star    = share.nation == owner;
-                    row.cells[0].picture = NationCrest(share.nation);
+                    PopupCell& nation = row.cells[0];
+                    nation.star       = share.nation == owner;
+                    nation.leads      = share.nation == leader;
+                    nation.picture    = NationCrest(share.nation);
+                    if (nation.star) nation.tip.push_back(ListOf(Text(kHolderTip)));
+                    if (nation.leads) nation.tip.push_back(ListOf(Text(kLeaderTip)));
                     influence.rows.push_back(std::move(row));
                 }
                 influence.rows.push_back(Labeled("Tally in", Text(SpanText(SecondsToTally(state.unixMs)))));

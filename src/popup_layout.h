@@ -32,7 +32,7 @@ namespace headsup
             Text,
             Icon,
             ImmuneMark, // a ×, its ink centered in the piece: inside an immune icon, at its bottom right
-            Star,       // a starred cell's star, after its text
+            Star,       // a starred or leading cell's star (its icon), after its text
             Rule,       // an ornate heading's fading line
             Tag,        // a tag's frame, under its text
             Card,       // a section's rounded ground, under its heading and rows
@@ -54,7 +54,7 @@ namespace headsup
         float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f; // from the popup's top-left corner
         Span span;                                             // Text
         PopupFont font = PopupFont::Text;
-        Icon icon      = Icon::AggroNQ; // Icon
+        Icon icon      = Icon::AggroNQ; // Icon, Star
         size_t line    = 0;             // in the layout's lines
         bool open      = false;         // Tab: picked
         ButtonLook look = ButtonLook::Plain; // Tag: its button's
