@@ -2162,12 +2162,17 @@ namespace headsup
         });
     }
 
-    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded)
+    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded, bool skillsSent)
     {
         if (loaded)
         {
+            if (!skillsSent && state.angler && held.angler)
+            {
+                state.angler->skill = held.angler->skill;
+                state.fishingCapped = held.fishingCapped;
+            }
             held = {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses, state.unixMs, state.homePoint,
-                state.skills, state.mainWeaponSkill};
+                state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods};
             return;
         }
         const double since = static_cast<double>(state.unixMs - held.unixMs) / kMsPerSecond;
@@ -2180,6 +2185,9 @@ namespace headsup
         state.homePoint = held.homePoint;
         state.skills    = held.skills;
         state.mainWeaponSkill = held.mainWeaponSkill;
+        state.angler          = held.angler;
+        state.fishingCapped   = held.fishingCapped;
+        state.legendaryRods   = held.legendaryRods;
         for (ActiveStatus& status : state.statuses)
             if (status.secondsLeft) status.secondsLeft = std::max(0.0, *status.secondsLeft - since);
     }

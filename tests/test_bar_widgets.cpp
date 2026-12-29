@@ -863,13 +863,13 @@ TEST(while_your_data_loads_the_panel_keeps_what_it_last_read_and_the_status_time
     loaded.homePoint  = 230;
     CharacterReadings held;
     BarState first = loaded;
-    HoldWhileLoading(first, held, true);
+    HoldWhileLoading(first, held, true, true);
     CHECK(Joined(Content(BarWidget::Currency, first, settings).title) == "1,234,567");
 
     BarState zoning;
     zoning.unixMs  = loaded.unixMs + 5'000;
     zoning.bags[0] = BagCount{3, 80}; // the first items back
-    HoldWhileLoading(zoning, held, false);
+    HoldWhileLoading(zoning, held, false, false);
     CHECK(Joined(Content(BarWidget::Currency, zoning, settings).title) == "1,234,567");
     CHECK(Joined(Content(BarWidget::Bags, zoning, settings).title) == "45 / 80");
     CHECK(Joined(Content(BarWidget::Job, zoning, settings).title) == "WAR 30 / NIN 15");
@@ -882,11 +882,71 @@ TEST(while_your_data_loads_the_panel_keeps_what_it_last_read_and_the_status_time
     arrived.zone    = 104;
     arrived.gil     = 1234000;
     arrived.bags[0] = BagCount{44, 80};
-    HoldWhileLoading(arrived, held, true);
+    HoldWhileLoading(arrived, held, true, true);
     CHECK(Joined(Content(BarWidget::Bags, arrived, settings).title) == "44 / 80");
     BarState again;
-    HoldWhileLoading(again, held, false);
+    HoldWhileLoading(again, held, false, false);
     CHECK(again.zone == 104 && again.gil == 1234000u && !again.job.has_value()); // held from the newest loaded frame
+}
+
+namespace
+{
+    constexpr uint16_t kWestRonfaure = 100, kEastRonfaure = 101, kLuShangs = 17386;
+    constexpr int kSkill30 = 30, kSkill31 = 31;
+    constexpr uint8_t kFullMoon = 4;
+    // You fishing in West Ronfaure at 30.0 with Lu Shang's, as the evidence's runs began.
+    BarState Fishing30()
+    {
+        BarState state;
+        state.unixMs        = 1'800'000'000'000;
+        state.angler        = Angler{kWestRonfaure, 0, 0, 0, kLuShangs, 0, kSkill30, kFullMoon};
+        state.legendaryRods = {kLuShangs};
+        return state;
+    }
+}
+
+// The game reads your fishing skill 0 from the first zoning frame until the server sends your skills, and your rod,
+// bait and legendary rods 0 for the first second of loading (2026-12-28, zonelog.txt).
+TEST(a_loading_zone_keeps_the_fishing_lists_it_had)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Fishing).on = true;
+    BarState loaded = Fishing30();
+    loaded.fishingCapped = true;
+    CharacterReadings held;
+    HoldWhileLoading(loaded, held, true, true);
+    loaded.fishingCapped = false;
+    const std::string best = Joined(Content(BarWidget::Fishing, loaded, settings).title);
+    CHECK(best.ends_with(" 20%")); // Zafmlug Bass, where skill 0's best is Moat Carp at 42%
+    BarState zoning;
+    zoning.unixMs = loaded.unixMs + 5'000;
+    zoning.angler = Angler{kEastRonfaure, 0, 0, 0, 0, 0, 0, kFullMoon};
+    HoldWhileLoading(zoning, held, false, false);
+    CHECK(zoning.angler && zoning.angler->zone == kWestRonfaure && zoning.angler->skill == kSkill30 && zoning.angler->rod == kLuShangs);
+    CHECK(zoning.legendaryRods == std::vector<uint16_t>{kLuShangs} && zoning.fishingCapped);
+    zoning.fishingCapped = false;
+    CHECK_EQ(Joined(Content(BarWidget::Fishing, zoning, settings).title), best);
+}
+
+TEST(the_fishing_skill_is_kept_until_the_server_sends_skills_again)
+{
+    BarState loaded = Fishing30();
+    loaded.fishingCapped = true;
+    CharacterReadings held;
+    HoldWhileLoading(loaded, held, true, true);
+    // Loaded in East Ronfaure, the bags back and the skills not yet.
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        BarState arrived = Fishing30();
+        arrived.angler->zone = kEastRonfaure;
+        arrived.angler->skill = 0;
+        HoldWhileLoading(arrived, held, true, false);
+        CHECK(arrived.angler->zone == kEastRonfaure && arrived.angler->skill == kSkill30 && arrived.fishingCapped);
+    }
+    BarState sent = Fishing30();
+    sent.angler->skill = kSkill31;
+    HoldWhileLoading(sent, held, true, true);
+    CHECK(sent.angler->skill == kSkill31 && !sent.fishingCapped);
 }
 
 TEST(each_widget_follows_its_switch_and_a_switched_off_one_builds_nothing)

@@ -3996,7 +3996,7 @@ private:
     headsup::BarState BarStateNow(double now)
     {
         headsup::BarState s = BarStateRead(now);
-        headsup::HoldWhileLoading(s, m_Held, PlayerLoaded());
+        headsup::HoldWhileLoading(s, m_Held, PlayerLoaded(), m_GameState.SkillsSent());
         return s;
     }
 

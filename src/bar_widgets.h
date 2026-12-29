@@ -126,10 +126,13 @@ namespace headsup
         uint16_t homePoint = 0;
         std::optional<SkillReading> skills;
         int mainWeaponSkill = kSkillNone;
+        std::optional<Angler> angler; // its skill and fishingCapped kept on after loading, until the skills come
+        bool fishingCapped = false;
+        std::vector<uint16_t> legendaryRods;
     };
     // Loaded, held takes state's readings; while loading, state shows held's instead, their status timers run down
-    // since.
-    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded);
+    // since. Until skillsSent, state shows held's fishing skill and fishingCapped even when loaded.
+    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded, bool skillsSent);
 
     // The parts of BarState that the shown widgets and the open popup read, for the plugin to gather only those; it
     // always copies the weather, the owners, the shares, your home point and your respawn timers.
