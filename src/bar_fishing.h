@@ -34,8 +34,9 @@ namespace headsup
     std::string ShortRod(std::string_view name);
     // The Find a Fish card with its search box and, once something is typed, what it found; the Fish Here card where
     // there is fishing; and the Best Skill-Ups card. Each sorted by its sort (SortFish, by FishCard), its titles
-    // pressed for the copy in slot. scrolled: the lines Fish Here and Best Skill-Ups are scrolled past.
+    // pressed for the copy in slot. scrolled: the lines Fish Here and Best Skill-Ups are scrolled past. With ahPrice,
+    // each card has an AH column.
     PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
         const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
-        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled);
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled, PriceLookupFn ahPrice = nullptr);
 }

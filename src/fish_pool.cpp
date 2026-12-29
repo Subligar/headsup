@@ -688,12 +688,14 @@ namespace headsup
 
     void SortFish(std::vector<FishRow>& rows, std::span<const FishSortKey> keys)
     {
-        const auto value = [](const FishRow& row, FishColumn column) {
+        const auto priced = [](const FishRow& row) { return row.ah && row.ah->sales > 0; };
+        const auto value  = [&](const FishRow& row, FishColumn column) {
             switch (column)
             {
             case FishColumn::Level: return static_cast<int>(row.level);
             case FishColumn::Chance: return row.chance;
             case FishColumn::Sell: return static_cast<int>(row.sell);
+            case FishColumn::Ah: return priced(row) ? static_cast<int>(row.ah->median) : 0;
             case FishColumn::Others: return row.others;
             }
             return 0;
@@ -703,6 +705,7 @@ namespace headsup
             {
                 const bool fishOnly = key.column == FishColumn::Level || key.column == FishColumn::Others;
                 if (fishOnly && a.baits.empty() != b.baits.empty()) return b.baits.empty();
+                if (key.column == FishColumn::Ah && priced(a) != priced(b)) return priced(a);
                 const int x = value(a, key.column), y = value(b, key.column);
                 if (x != y) return Ascending(key) ? x < y : x > y;
             }

@@ -37,6 +37,10 @@ namespace headsup
             "The percentage chance that you will get a skill-up from this fish at your current fishing level."};
         constexpr FishHeading kVendor{"Vendor", FishColumn::Sell, true, "How much gil the fish will sell for to a vendor."};
         constexpr FishHeading kOthers{"Others", FishColumn::Others, true};
+        constexpr FishHeading kAh{"AH", FishColumn::Ah, true,
+            "How much gil the fish might sell for at the auction house. Based on when you last viewed each fish on the auction house."};
+        constexpr double kAhOftenPerDay = 4.0, kAhDailyPerDay = 1.0; // sales a day for gold, then blue; red under
+        constexpr long kTenths          = 10;
 
         // The first most of names, then how many more there are.
         std::string More(size_t count)
@@ -110,14 +114,41 @@ namespace headsup
             return kFishSortPress + std::to_string(slot) + " " + std::to_string(static_cast<int>(card)) + " ";
         }
 
-        // The catch, its level, its skill-up chance, its price and how many other fish its bait hooks: a dash for what
-        // it has none of. An item has no baits, and its level is no fishing skill.
-        void AddFacts(PopupRow& grid, const FishRow& row, const char* (*itemName)(uint16_t))
+        // "~" and the median, in a color for how often it sells, or "?" while no sale is known. Its tip: the lowest and
+        // highest sale, how often it sells and when it was checked, or that it never was.
+        PopupCell AhCell(const std::optional<ItemPrice>& price)
+        {
+            if (!price)
+            {
+                PopupCell cell = Cell(Text("?", Tone::Dim));
+                cell.tip.push_back(ListOf(Text("You haven't looked at it on the auction house yet.", Tone::Dim)));
+                return cell;
+            }
+            if (price->sales == 0)
+            {
+                PopupCell cell = Cell(Text("?", Tone::Dim));
+                cell.tip.push_back(ListOf(Text("No sales in its price history.")));
+                cell.tip.push_back(ListOf(Text("Last checked: " + price->checked, Tone::Dim)));
+                return cell;
+            }
+            const uint32_t color = price->perDay >= kAhOftenPerDay ? kStarColor : price->perDay >= kAhDailyPerDay ? kAhDailyColor : kAhRareColor;
+            PopupCell cell     = Cell(Colored("~" + Grouped(price->median), color));
+            const long tenths  = std::lround(price->perDay * kTenths);
+            cell.tip.push_back(ListOf(Text(Grouped(price->low) + " - " + Grouped(price->high) + " gil" + (price->fromStacks ? " each, sold in stacks" : ""))));
+            cell.tip.push_back(ListOf(Text("Sells " + std::to_string(tenths / kTenths) + "." + std::to_string(tenths % kTenths) + " times a day")));
+            cell.tip.push_back(ListOf(Text("Last checked: " + price->checked, Tone::Dim)));
+            return cell;
+        }
+
+        // The catch, its level, its skill-up chance, its price, its auction price with ah, and how many other fish its
+        // bait hooks: a dash for what it has none of. An item has no baits, and its level is no fishing skill.
+        void AddFacts(PopupRow& grid, const FishRow& row, const char* (*itemName)(uint16_t), bool ah)
         {
             grid.cells.push_back(CatchCell(row.item, itemName, row.reach ? Tone::Normal : Tone::Dim));
             grid.cells.push_back(Cell(Text(row.baits.empty() ? kNone : std::to_string(row.level), Tone::Dim)));
             grid.cells.push_back(Cell(Text(row.chance == 0 ? kNone : std::to_string(row.chance) + "%")));
             grid.cells.push_back(Cell(Text(row.sell == 0 ? kNone : Grouped(row.sell) + " gil", Tone::Dim)));
+            if (ah) grid.cells.push_back(AhCell(row.ah));
             grid.cells.push_back(Cell(Text(row.baits.empty() ? kNone : std::to_string(row.others), Tone::Dim)));
         }
 
@@ -229,8 +260,22 @@ namespace headsup
 
     PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
         const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
-        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled)
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled, PriceLookupFn ahPrice)
     {
+        std::vector<FishHeading> facts{kName, kLevel, kSkillUp, kVendor};
+        if (ahPrice != nullptr)
+        {
+            facts.push_back(kAh);
+            for (std::vector<FishRow>* rows : {&here, &skillUps, &found})
+                for (FishRow& row : *rows)
+                    row.ah = ahPrice(row.item);
+        }
+        facts.push_back(kOthers);
+        const auto headings = [&](std::initializer_list<FishHeading> after) {
+            std::vector<FishHeading> all = facts;
+            all.insert(all.end(), after);
+            return all;
+        };
         PopupContent popup;
         popup.title = ListOf(Text("Fishing"));
         PopupRow box{RowKind::Input, 0, ListOf(Cell(Text("Search fish", Tone::Dim)))};
@@ -239,10 +284,9 @@ namespace headsup
         if (!search.empty() && found.empty()) find.rows.push_back(LineOf("No fish by that name.", Tone::Dim));
         else if (!search.empty())
         {
-            constexpr FishHeading kFindHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kRod, kBait};
-            find.rows.push_back(Headed(kFindHeadings, found, sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find),
+            find.rows.push_back(Headed(headings({kWhere, kRod, kBait}), found, sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find),
                 [&](PopupRow& grid, const FishRow& row) {
-                    AddFacts(grid, row, itemName);
+                    AddFacts(grid, row, itemName, ahPrice != nullptr);
                     grid.cells.push_back(ZonesCell(row, kTopZones));
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
@@ -251,10 +295,9 @@ namespace headsup
         popup.sections.push_back(std::move(find));
         if (!here.empty())
         {
-            constexpr FishHeading kHereHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kRod, kBait};
-            PopupRow list = Headed(kHereHeadings, here, sorts[static_cast<size_t>(FishCard::Here)], SortPress(slot, FishCard::Here),
+            PopupRow list = Headed(headings({kRod, kBait}), here, sorts[static_cast<size_t>(FishCard::Here)], SortPress(slot, FishCard::Here),
                 [&](PopupRow& grid, const FishRow& row) {
-                    AddFacts(grid, row, itemName);
+                    AddFacts(grid, row, itemName, ahPrice != nullptr);
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
                 });
@@ -267,10 +310,9 @@ namespace headsup
             best.rows.push_back(LineOf("No fish can raise your skill right now.", Tone::Dim));
         else
         {
-            constexpr FishHeading kSkillUpHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kRod, kBait};
-            PopupRow list = Headed(kSkillUpHeadings, skillUps, sorts[static_cast<size_t>(FishCard::SkillUps)],
+            PopupRow list = Headed(headings({kWhere, kRod, kBait}), skillUps, sorts[static_cast<size_t>(FishCard::SkillUps)],
                 SortPress(slot, FishCard::SkillUps), [&](PopupRow& grid, const FishRow& row) {
-                    AddFacts(grid, row, itemName);
+                    AddFacts(grid, row, itemName, ahPrice != nullptr);
                     grid.cells.push_back(ZonesCell(row, kTopZones));
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));

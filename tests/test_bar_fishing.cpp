@@ -531,12 +531,37 @@ namespace
     }
 }
 
+
+namespace
+{
+    // What the auction house's price histories said, as the extras hand it: Moat Carp's sales a day as a test sets
+    // them, Sardine looked at and never sold, the rest never looked at.
+    double carpPerDay = 4.0;
+    std::optional<ItemPrice> SomePrices(uint16_t item)
+    {
+        switch (item)
+        {
+        case kMoatCarp: return ItemPrice{300, 200, 450, 12, carpPerDay, true, "12/28 15:04"};
+        case kBibikibo: return ItemPrice{1500, 1500, 1500, 1, 0.5, false, "12/27 09:30"};
+        case kHamsi: return ItemPrice{100, 90, 110, 3, 1.0, false, "12/27 09:31"};
+        case kSardine: return ItemPrice{0, 0, 0, 0, 0.0, false, "12/26 10:00"};
+        default: return std::nullopt;
+        }
+    }
+    Fishing Priced()
+    {
+        Fishing f;
+        f.state.ahPrice = SomePrices;
+        return f;
+    }
+}
+
 TEST(pressing_a_sorted_heading_sorts_by_its_own_column_whatever_columns_stand_before_it)
 {
-    Fishing f;
+    Fishing f = Priced();
     f.Search("i");
     const std::pair<const char*, FishColumn> sorted[] = {{"Level", FishColumn::Level}, {"Skill-Up", FishColumn::Chance},
-        {"Vendor", FishColumn::Sell}, {"Others", FishColumn::Others}};
+        {"Vendor", FishColumn::Sell}, {"AH", FishColumn::Ah}, {"Others", FishColumn::Others}};
     for (const auto& [card, kind] : {std::pair{CardKind::FishingFind, FishCard::Find}, std::pair{CardKind::FishingHere, FishCard::Here},
              std::pair{CardKind::FishingSkillUp, FishCard::SkillUps}})
         for (const auto& [heading, column] : sorted)
@@ -547,28 +572,103 @@ TEST(pressing_a_sorted_heading_sorts_by_its_own_column_whatever_columns_stand_be
         }
 }
 
-TEST(the_level_skill_up_vendor_and_others_columns_are_centered_heading_and_cells)
+TEST(the_level_skill_up_vendor_ah_and_others_columns_are_centered_heading_and_cells)
 {
-    Fishing f;
+    Fishing f = Priced();
     const PopupContent popup = f.Search("i");
     for (const PopupRow* grid : Grids(popup))
         for (size_t c = 0; c < grid->cells.size(); ++c)
         {
             const std::string heading = Joined(grid->cells.at(c % static_cast<size_t>(grid->columns)).text);
-            const bool centered = heading == "Level" || heading == "Skill-Up" || heading == "Vendor" || heading == "Others";
+            const bool centered = heading == "Level" || heading == "Skill-Up" || heading == "Vendor" || heading == "AH" || heading == "Others";
             CHECK(grid->cells[c].align == (centered ? Align::Center : Align::Left));
         }
 }
 
-TEST(the_level_skill_up_and_vendor_headings_carry_a_tip_and_name_and_others_carry_none)
+TEST(the_level_skill_up_vendor_and_ah_headings_carry_a_tip_and_name_and_others_carry_none)
 {
-    Fishing f;
+    Fishing f = Priced();
     const PopupContent popup = f.Search("i");
     for (const PopupRow* grid : Grids(popup))
     {
-        for (const char* heading : {"Level", "Skill-Up", "Vendor"})
+        for (const char* heading : {"Level", "Skill-Up", "Vendor", "AH"})
             CHECK(!CellOf(*grid, 0, heading).tip.empty());
         for (const char* heading : {"Name", "Others"})
             CHECK(CellOf(*grid, 0, heading).tip.empty());
     }
+}
+
+TEST(the_auction_column_stands_between_vendor_and_others_on_every_card)
+{
+    Fishing f = Priced();
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+        CHECK(ColumnOf(*grid, "AH") == ColumnOf(*grid, "Vendor") + 1 && ColumnOf(*grid, "Others") == ColumnOf(*grid, "AH") + 1);
+}
+
+TEST(with_no_price_lookup_there_is_no_auction_column)
+{
+    Fishing f;
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+        for (int c = 0; c < grid->columns; ++c)
+            CHECK(Joined(grid->cells.at(static_cast<size_t>(c)).text) != "AH");
+}
+
+TEST(a_fish_with_no_price_shows_a_question_mark)
+{
+    // Item 4469 was never looked at; Sardine was, and its history had no sales.
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const auto line = [](const PopupRow& grid, const std::string& name) {
+        const std::vector<std::vector<std::string>> lines = Lines(grid);
+        return static_cast<size_t>(std::ranges::find(lines, name, [](const auto& l) { return l.front(); }) - lines.begin());
+    };
+    for (const PopupCell* cell : {&CellOf(here, line(here, "Item 4469"), "AH"),
+             &CellOf(skillUps, line(skillUps, CatchName(SomeNames, kSardine)), "AH")})
+        CHECK(cell->text == ListOf(Text("?", Tone::Dim)));
+}
+
+TEST(a_price_is_gold_at_four_sales_a_day_blue_at_one_and_red_under_it)
+{
+    // Moat Carp's median, 300 gil, a fish from its stacks' sales.
+    const std::pair<double, uint32_t> colors[] = {{4.0, kStarColor}, {3.99, kAhDailyColor}, {1.0, kAhDailyColor}, {0.99, kAhRareColor}};
+    for (const auto& [perDay, argb] : colors)
+    {
+        carpPerDay               = perDay;
+        const PopupContent popup = Priced().Popup();
+        const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
+        const size_t carp = static_cast<size_t>(std::ranges::find_if(here.cells, [](const PopupCell& c) { return Joined(c.text) == "Moat Carp"; }) -
+                                                here.cells.begin()) / static_cast<size_t>(here.columns);
+        CHECK(CellOf(here, carp, "AH").text == ListOf(Colored("~300", argb)));
+    }
+    carpPerDay = 4.0;
+}
+
+TEST(sorting_by_the_auction_price_puts_unknown_prices_last_both_ways)
+{
+    // Bibikibo 1,500, Moat Carp 300 and Hamsi 100; Sardine never sold and the rest never looked at, in the score's order.
+    Fishing f = Priced();
+    CHECK(PressTitle(f, CardKind::FishingSkillUp, "AH"));
+    CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) == Named({kBibikibo, kMoatCarp, kHamsi, kCrayfish, kGreedie, kCopperFrog, kSardine}));
+    CHECK(PressTitle(f, CardKind::FishingSkillUp, "AH"));
+    CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) == Named({kHamsi, kMoatCarp, kBibikibo, kCrayfish, kGreedie, kCopperFrog, kSardine}));
+}
+
+TEST(the_auction_cell_has_a_tip_whether_or_not_it_has_a_price)
+{
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const std::vector<std::vector<std::string>> lines = Lines(skillUps);
+    const auto tipOf = [&](uint16_t item) -> const std::vector<std::vector<Span>>& {
+        const auto at = std::ranges::find(lines, CatchName(SomeNames, item), [](const auto& l) { return l.front(); });
+        return CellOf(skillUps, static_cast<size_t>(at - lines.begin()), "AH").tip;
+    };
+    std::string carp;
+    for (const std::vector<Span>& tipLine : tipOf(kMoatCarp))
+        carp += Joined(tipLine) + "\n";
+    // Its lowest and highest sale and when it was checked; one never sold, when; one never looked at, a line.
+    CHECK(carp.find("200") != std::string::npos && carp.find("450") != std::string::npos && carp.find("12/28 15:04") != std::string::npos);
+    CHECK(!tipOf(kSardine).empty() && !tipOf(kCrayfish).empty());
 }
