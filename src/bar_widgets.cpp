@@ -2209,6 +2209,7 @@ namespace headsup
                 state.fishingCapped = held.fishingCapped;
             }
             if (!skillsSent && held.skills) state.skills = held.skills;
+            if (!skillsSent && !state.job) state.job = held.job; // the jobs read none with the skills, for Auto's check
             const CharacterReadings was = std::exchange(held, {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses,
                 state.unixMs, state.homePoint, state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods});
             // From the zone-out, still loaded, the game reads no rod, bait or legendary rod: the last rod read is kept.

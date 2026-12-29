@@ -4872,6 +4872,30 @@ TEST(the_skills_widget_keeps_its_levels_until_the_server_sends_skills_again)
     CHECK_EQ(SkillShown(sent, kSwordSkill), "Sword  ~94.0 / 250");
 }
 
+// Measured in game: after a zone-in the jobs and skills read 0 for about 6 s, until the server sends the skills.
+TEST(auto_keeps_a_combat_skill_while_the_jobs_read_none_until_the_skills_come)
+{
+    BarState loaded = SkillsState(kPldJob, kWarJob);
+    loaded.skills->combat[kClubSkill] = 200;
+    loaded.latestSkill                = kClubSkill;
+    CharacterReadings held;
+    HoldWhileLoading(loaded, held, true, true);
+    CHECK(SkillShown(loaded).starts_with("Club  "));
+    BarState arrived;                   // loaded, the jobs read none and the skills not sent yet
+    arrived.skills      = SkillReading{};
+    arrived.latestSkill = kClubSkill;
+    HoldWhileLoading(arrived, held, true, false);
+    CHECK(SkillShown(arrived).starts_with("Club  "));
+    CHECK(arrived.job && arrived.job->sample.mainJob == kPldJob);
+    BarState early = SkillsState(kWarJob, kMnkJob); // a job read before the skills is shown at once
+    HoldWhileLoading(early, held, true, false);
+    CHECK(early.job->sample.mainJob == kWarJob);
+    BarState sent = SkillsState(kWarJob, kMnkJob); // a job read once the skills come is the one shown
+    sent.latestSkill = kClubSkill;
+    HoldWhileLoading(sent, held, true, true);
+    CHECK(sent.job->sample.mainJob == kWarJob);
+}
+
 TEST(a_skill_your_jobs_cant_use_shows_the_pop_outs_dash_for_its_level)
 {
     const BarState state = SkillsState(kWarJob, kMnkJob);
