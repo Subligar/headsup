@@ -59,6 +59,7 @@ ICONS = [(name, f'third_party/mobdb-icons/{name}.png', '') for name in
     ('Accept', 'resources/icons/accept.png', "a compact invite's Accept"),
     ('Decline', 'resources/icons/decline.png', "a compact invite's Decline"),
     ('Update', 'resources/icons/update.png', "the Update widget's arrow"),
+    ('Fish', 'resources/icons/fish.png', "the Fishing widget's fish"),
 ]
 # Each folder here is a pack of status icons, each named by its status id, as XIUI's are.
 STATUS_PACKS = 'resources/icons/status'

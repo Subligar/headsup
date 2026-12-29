@@ -21,7 +21,8 @@ namespace headsup
     // After a sorted column's title, its place in the sort, then which way its values run.
     constexpr const char* kSortedUp = "\u25B2", *kSortedDown = "\u25BC";
 
-    // The best skill-up's picture, name and chance, whatever order the list is in, and the count of the catches here.
+    // The fish icon while there is something to show, the best skill-up's picture, name and chance, whatever order the
+    // list is in, and the count of the catches here.
     std::vector<PartContent> FishingParts(const std::vector<FishRow>& skillUps, const std::vector<FishRow>& here,
         const char* (*itemName)(uint16_t), WidgetContent& base);
     // Whether the item's name holds the text, whatever the case.

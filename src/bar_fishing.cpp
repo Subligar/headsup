@@ -180,15 +180,21 @@ namespace headsup
         const char* (*itemName)(uint16_t), WidgetContent& base)
     {
         base.hasPopup = true;
-        std::vector<PartContent> parts{{WidgetPart::FishingBest, {}}, {WidgetPart::FishingHere, {}}};
+        std::vector<PartContent> parts{{WidgetPart::FishingIcon, {}}, {WidgetPart::FishingBest, {}}, {WidgetPart::FishingHere, {}}};
+        if (!skillUps.empty() || !here.empty())
+        {
+            Span fish = Text("");
+            fish.icon = Icon::Fish;
+            parts[0].spans = ListOf(std::move(fish));
+        }
         if (!skillUps.empty())
         {
             const FishRow& best = *std::ranges::max_element(skillUps, {}, &FishRow::score);
             Span name = Text(CatchName(itemName, best.item) + " " + std::to_string(best.chance) + "%");
             name.item = best.item;
-            parts[0].spans = ListOf(std::move(name));
+            parts[1].spans = ListOf(std::move(name));
         }
-        if (!here.empty()) parts[1].spans = ListOf(Text(std::to_string(here.size())), Text(" here", Tone::Dim));
+        if (!here.empty()) parts[2].spans = ListOf(Text(std::to_string(here.size())), Text(" here", Tone::Dim));
         return parts;
     }
 

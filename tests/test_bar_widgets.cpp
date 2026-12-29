@@ -4778,3 +4778,17 @@ TEST(a_craft_picked_for_the_panel_shows_its_tenths_and_no_bar)
     CHECK_EQ(Joined(w.title), "Smithing  45.3 / 60");
     CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.bar.has_value(); }));
 }
+
+TEST(a_fishing_widget_shows_its_icon_on_the_left_and_none_when_hidden)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Fishing).on = true;
+    BarState state;
+    state.angler = Angler{100, 0, 0, 0, 0, 0, 0, 4}; // West Ronfaure at level 0, the full moon
+    WidgetContent w = Content(BarWidget::Fishing, state, settings);
+    CHECK(w.icons == std::vector<Icon>{Icon::Fish} && !w.iconsRight);
+    CHECK(Joined(w.title).ends_with(" 42%"));
+    settings.Widget(BarWidget::Fishing).iconSide = IconSide::Hide;
+    w = Content(BarWidget::Fishing, state, settings);
+    CHECK(w.icons.empty() && Joined(w.title).ends_with(" 42%"));
+}
