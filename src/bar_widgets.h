@@ -130,8 +130,9 @@ namespace headsup
         bool fishingCapped = false;
         std::vector<uint16_t> legendaryRods;
     };
-    // Loaded, held takes state's readings; while loading, state shows held's instead, their status timers run down
-    // since. Until skillsSent, state shows held's fishing skill and fishingCapped even when loaded.
+    // Loaded, held takes state's readings, but for a rod read as none, which keeps the last rod, bait and legendary rods;
+    // while loading, state shows held's instead, their status timers run down since. Until skillsSent, state shows
+    // held's fishing skill and fishingCapped even when loaded.
     void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded, bool skillsSent);
 
     // The parts of BarState that the shown widgets and the open popup read, for the plugin to gather only those; it

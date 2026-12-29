@@ -928,6 +928,31 @@ TEST(a_loading_zone_keeps_the_fishing_lists_it_had)
     CHECK_EQ(Joined(Content(BarWidget::Fishing, zoning, settings).title), best);
 }
 
+// The zone-out reads no rod, bait or legendary rod about 3 s before loading starts, while you still count as loaded.
+TEST(a_loading_zone_keeps_the_rod_and_bait_from_before_the_zone_out)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Fishing).on = true;
+    constexpr uint16_t kLittleWorm = 17396;
+    BarState fishing = Fishing30();
+    fishing.angler->bait = kLittleWorm;
+    CharacterReadings held;
+    HoldWhileLoading(fishing, held, true, true);
+    const std::string best = Joined(Content(BarWidget::Fishing, fishing, settings).title);
+    BarState zoneOut = Fishing30();
+    zoneOut.unixMs += 1'300;
+    zoneOut.angler->rod = zoneOut.angler->bait = 0;
+    zoneOut.legendaryRods.clear();
+    HoldWhileLoading(zoneOut, held, true, true);
+    BarState zoning;
+    zoning.unixMs = zoneOut.unixMs + 3'200;
+    zoning.angler = Angler{kWestRonfaure, 0, 0, 0, 0, 0, 0, kFullMoon};
+    HoldWhileLoading(zoning, held, false, false);
+    CHECK(zoning.angler && zoning.angler->rod == kLuShangs && zoning.angler->bait == kLittleWorm);
+    CHECK(zoning.legendaryRods == std::vector<uint16_t>{kLuShangs});
+    CHECK_EQ(Joined(Content(BarWidget::Fishing, zoning, settings).title), best);
+}
+
 TEST(the_fishing_skill_is_kept_until_the_server_sends_skills_again)
 {
     BarState loaded = Fishing30();

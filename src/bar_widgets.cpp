@@ -2171,8 +2171,16 @@ namespace headsup
                 state.angler->skill = held.angler->skill;
                 state.fishingCapped = held.fishingCapped;
             }
-            held = {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses, state.unixMs, state.homePoint,
-                state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods};
+            const CharacterReadings was = std::exchange(held, {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses,
+                state.unixMs, state.homePoint, state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods});
+            // From the zone-out, still loaded, the game reads no rod, bait or legendary rod: the last rod read is kept.
+            // shortcut: a rod taken off before zoning still counts while the zone loads; read the zone-out to tell them apart.
+            if (held.angler && held.angler->rod == 0 && was.angler)
+            {
+                held.angler->rod   = was.angler->rod;
+                held.angler->bait  = was.angler->bait;
+                held.legendaryRods = was.legendaryRods;
+            }
             return;
         }
         const double since = static_cast<double>(state.unixMs - held.unixMs) / kMsPerSecond;
