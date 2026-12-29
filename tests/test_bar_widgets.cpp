@@ -2005,25 +2005,26 @@ TEST(the_job_widget_shows_jobs_and_exp_to_next_or_merits_at_the_cap_over_a_bar_o
     JobSample s;
     s.mainJob = 1, s.mainLevel = 30, s.subJob = 13, s.subLevel = 15;
     s.exp = 4140, s.expNeeded = 7600;
-    state.job = JobReport{s, 18000.0, std::nullopt, 12000.0};
+    state.job = JobReport{s, 18000.0, std::nullopt};
     const WidgetContent w = Content(BarWidget::Job, state, settings);
     CHECK(w.shown && w.hasPopup && w.figures && Joined(w.title) == "WAR 30 / NIN 15" &&
           Joined(w.subtitle) == "3,460 til next level  ");
     CHECK(w.subtitle.back().bar && std::fabs(w.subtitle.back().bar->done - 4140.0f / 7600.0f) < 1e-6f); // the bar after it
     CHECK(Joined(BarPopupContent(BarWidget::Job, state, settings).title) == "Job and EXP"); // words: the title font
     CHECK(Lines(BarPopupContent(BarWidget::Job, state, settings).sections[0]) ==
-          (std::vector<std::string>{"Earned EXP 4,140 / 7,600", "Til Next Level 3,460", "EXP Per Hour (10 Min) 18,000",
-              "EXP Hour Average 12,000", "Chain -", "Next Level in 11m 32s",
+          (std::vector<std::string>{"Earned EXP 4,140 / 7,600", "Til Next Level 3,460", "Next Level in 11m 32s",
               "Limit Points 0 / 10,000"})); // 7,600 - 4,140 = 3,460; at 18,000 an hour that is 692 s
+    CHECK(Lines(BarPopupContent(BarWidget::Job, state, settings).sections[1]) ==
+          (std::vector<std::string>{"EXP Per Hour 18,000", "Chain -"}));
 
     s.mainLevel = 75, s.subLevel = 37, s.merits = 7, s.meritsMax = 10, s.limitPoints = 4210;
     state.job = JobReport{s, std::nullopt};
     CHECK(Content(BarWidget::Job, state, settings).subtitle.front().text == "7 merits");
     CHECK(Content(BarWidget::Job, state, settings).subtitle.back().bar->done == 0.421f); // limit points to the next merit
     CHECK(Lines(BarPopupContent(BarWidget::Job, state, settings).sections[0]) ==
-          (std::vector<std::string>{"Merits 7 / 10", "Limit Points 4,210 / 10,000", "Per Hour (10 Min) -", "Hour Average -",
-              "Chain -",
+          (std::vector<std::string>{"Merits 7 / 10", "Limit Points 4,210 / 10,000",
               "Limit Mode is off, so EXP does not become merits."}));
+    CHECK(Lines(BarPopupContent(BarWidget::Job, state, settings).sections[1]) == (std::vector<std::string>{"Per Hour -", "Chain -"}));
 }
 
 TEST(the_job_widget_says_one_merit_and_promises_no_merit_without_limit_mode)

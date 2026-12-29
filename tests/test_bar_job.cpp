@@ -87,33 +87,30 @@ TEST(at_the_cap_limit_points_count_and_a_merit_is_ten_thousand_of_them)
     CHECK_EQ(Gained(AtCap(10, 9999), AtCap(10, 9999)), 0u); // at the merit cap
 }
 
-TEST(exp_per_hour_is_taken_over_the_last_ten_minutes_after_a_minute_of_them)
+TEST(exp_per_hour_is_taken_over_the_last_hour_after_a_minute_of_it)
 {
     ExpTracker t;
     Run(t, 0.0, 29.0, Sample(30, 1000, 7600));
     Run(t, 30.0, 89.0, Sample(30, 1300, 7600));
     CHECK(!t.PerHour(50.0).has_value()); // under a minute tracked
-    Run(t, 90.0, 120.0, Sample(30, 1600, 7600));
-    CHECK_EQ(*t.PerHour(120.0), 600.0 * 3600.0 / 120.0);
-    CHECK_EQ(*t.PerHour(650.0), 300.0 * 3600.0 / 600.0); // the gain at 30 s has left the window
-    CHECK(!t.PerHour(700.0).has_value());               // nothing in the last ten minutes
+    Run(t, 90.0, 700.0, Sample(30, 1600, 7600));
+    CHECK_EQ(*t.PerHour(120.0), 600.0 * 3600.0 / 120.0); // under an hour, the time tracked divides
+    CHECK_EQ(*t.PerHour(700.0), 600.0 * 3600.0 / 700.0); // the gain at 30 s, 11 minutes old, still counts
+    Run(t, 701.0, 3690.0, Sample(30, 1600, 7600));
+    CHECK_EQ(*t.PerHour(3690.0), 300.0 * 3600.0 / 3600.0); // the gain at 30 s, 61 minutes old, does not
+    Run(t, 3691.0, 3700.0, Sample(30, 1600, 7600));
+    CHECK(!t.PerHour(3700.0).has_value()); // nothing in the last hour
 }
 
-TEST(the_hour_average_is_taken_over_the_last_hour_of_the_same_gains)
+TEST(exp_per_hour_is_rounded_to_tens_under_600_to_fifties_under_1200_and_to_hundreds_from_there)
 {
-    ExpTracker t;
-    Run(t, 0.0, 29.0, Sample(30, 1000, 7600));
-    Run(t, 30.0, 89.0, Sample(30, 1300, 7600));
-    CHECK(!t.HourAverage(50.0).has_value()); // under a minute tracked
-    Run(t, 90.0, 700.0, Sample(30, 1600, 7600));
-    CHECK_EQ(*t.HourAverage(120.0), 600.0 * 3600.0 / 120.0);
-    CHECK_EQ(*t.HourAverage(650.0), 600.0 * 3600.0 / 650.0); // the gain at 30 s still counts, past ten minutes
-    CHECK_EQ(*t.HourAverage(700.0), 600.0 * 3600.0 / 700.0);
-    CHECK(!t.PerHour(700.0).has_value());
-    Run(t, 701.0, 3650.0, Sample(30, 1600, 7600));
-    CHECK_EQ(*t.HourAverage(3650.0), 300.0 * 3600.0 / 3600.0); // the gain at 30 s has left the hour
-    Run(t, 3651.0, 3700.0, Sample(30, 1600, 7600));
-    CHECK(!t.HourAverage(3700.0).has_value()); // nothing in the last hour
+    CHECK_EQ(RoundedRate(594.0), 590u);
+    CHECK_EQ(RoundedRate(595.0), 600u);
+    CHECK_EQ(RoundedRate(600.0), 600u);
+    CHECK_EQ(RoundedRate(1174.0), 1150u);
+    CHECK_EQ(RoundedRate(1175.0), 1200u);
+    CHECK_EQ(RoundedRate(1249.0), 1200u);
+    CHECK_EQ(RoundedRate(1250.0), 1300u);
 }
 
 TEST(a_job_change_starts_the_rate_again)
@@ -124,11 +121,10 @@ TEST(a_job_change_starts_the_rate_again)
     JobSample whm = Sample(20, 500, 3000);
     whm.mainJob   = kWhm;
     Run(t, 200.0, 249.0, whm);
-    CHECK(!t.PerHour(230.0).has_value() && !t.HourAverage(230.0).has_value());
+    CHECK(!t.PerHour(230.0).has_value());
     whm.exp = 800;
     Run(t, 250.0, 300.0, whm);
     CHECK_EQ(*t.PerHour(300.0), 300.0 * 3600.0 / 100.0);
-    CHECK_EQ(*t.HourAverage(300.0), 300.0 * 3600.0 / 100.0);
 }
 
 TEST(a_gap_between_updates_counts_for_nothing)
@@ -194,9 +190,9 @@ TEST(exp_per_hour_is_taken_at_the_last_whole_second_so_its_figure_changes_once_a
     t.Update(130.5, Sample(30, 1400, 7600), kMe);
     CHECK_EQ(*t.PerHour(130.75), 300.0 * 3600.0 / 130.0);
     CHECK_EQ(*t.PerHour(131.0), 400.0 * 3600.0 / 131.0);
-    Run(t, 131.0, 630.0, Sample(30, 1400, 7600));
-    t.Update(630.5, Sample(30, 1400, 7600), kMe);
-    CHECK_EQ(*t.PerHour(630.5), 400.0 * 3600.0 / 600.0);
+    Run(t, 131.0, 3630.0, Sample(30, 1400, 7600));
+    t.Update(3630.5, Sample(30, 1400, 7600), kMe);
+    CHECK_EQ(*t.PerHour(3630.5), 400.0 * 3600.0 / 3600.0);
 }
 
 TEST(each_exp_button_says_its_own_text_and_at_the_cap_the_limit_points_and_merits)
@@ -229,24 +225,8 @@ TEST(exp_per_hour_says_the_rate_or_a_dash_until_there_is_one)
             if (part.part == WidgetPart::JobPerHour) return part.spans.front().text;
         return std::string("no such part");
     };
-    CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt}), "1,840/hr");
+    CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt}), "1,800/hr");
     CHECK_EQ(said(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}), "-");
-}
-
-TEST(the_hour_average_says_its_rate_or_a_dash_where_its_alignment_puts_it)
-{
-    WidgetOptions o;
-    o.hourAverageAlign = Align::Right;
-    const auto part = [&](const JobReport& job) {
-        WidgetContent base;
-        for (const PartContent& p : JobParts(job, o, base))
-            if (p.part == WidgetPart::JobHourAverage) return p;
-        return PartContent{WidgetPart::CustomName, ListOf(Text("no such part"))};
-    };
-    const PartContent rated = part(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt, 980.6});
-    CHECK_EQ(rated.spans.front().text, "981/hr avg");
-    CHECK(rated.align == Align::Right);
-    CHECK_EQ(part(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt}).spans.front().text, "-");
 }
 
 TEST(the_chain_part_says_its_number_and_time_left_and_nothing_without_one)
@@ -264,21 +244,91 @@ TEST(the_chain_part_says_its_number_and_time_left_and_nothing_without_one)
     CHECK_EQ(said(std::nullopt), "");
 }
 
-TEST(the_pop_outs_chain_row_follows_the_rate)
+TEST(the_pop_out_puts_the_rate_and_chain_in_an_exp_efficiency_card_under_the_first_below_the_cap_and_at_it)
 {
-    // The label of the row after the one labeled after.
-    const auto after = [](const JobReport& job, const std::string& label) {
-        const PopupContent popup         = JobPopup(job);
-        const std::vector<PopupRow>& rows = popup.sections.front().rows;
-        for (size_t i = 0; i + 1 < rows.size(); ++i)
-            if (!rows[i].cells.empty() && rows[i].cells.front().text.front().text == label + " ")
-                return std::pair{rows[i + 1].cells.front().text.front().text, rows[i + 1].cells.back().text.front().text};
-        return std::pair{std::string("none"), std::string()};
+    // A card's labeled rows as label and value.
+    const auto pairs = [](const PopupSection& card) {
+        std::vector<std::pair<std::string, std::string>> rows;
+        for (const PopupRow& row : card.rows)
+            if (row.kind == RowKind::Pair) rows.emplace_back(row.cells.front().text.front().text, row.cells.back().text.front().text);
+        return rows;
     };
     const std::optional<ChainNow> chain = ChainNow{3, 80, false};
-    CHECK((after(JobReport{Sample(30, 12345, 20000), 1840.0, chain}, "EXP Hour Average") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
-    CHECK((after(JobReport{AtCap(3, 4000), 1840.0, chain}, "Hour Average") == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
-    CHECK((after(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt}, "EXP Hour Average") == std::pair{std::string("Chain "), std::string("-")}));
+    for (const JobSample& sample : {Sample(30, 12345, 20000), AtCap(3, 4000)})
+    {
+        const PopupContent popup = JobPopup(JobReport{sample, 1840.4, chain});
+        CHECK_EQ(popup.sections.size(), static_cast<size_t>(2));
+        CHECK(popup.sections[0].card == CardKind::JobExp && popup.sections[1].card == CardKind::JobEfficiency);
+        const auto efficiency = pairs(popup.sections[1]);
+        CHECK_EQ(efficiency.size(), static_cast<size_t>(2));
+        CHECK_EQ(efficiency[0].second, std::string("1,800")); // as the panel's part says it
+        CHECK((efficiency[1] == std::pair{std::string("Chain "), std::string("3 (1:20)")}));
+        for (const auto& [label, value] : pairs(popup.sections[0]))
+            CHECK(label.find("Per Hour") == std::string::npos && label != "Chain ");
+    }
+    const PopupContent none = JobPopup(JobReport{Sample(30, 12345, 20000), std::nullopt, std::nullopt});
+    CHECK((pairs(none.sections[1]).back() == std::pair{std::string("Chain "), std::string("-")}));
+}
+
+TEST(next_level_in_goes_by_the_rate_before_it_is_rounded)
+{
+    const PopupContent popup = JobPopup(JobReport{Sample(30, 12345, 20000), 1840.4, std::nullopt});
+    std::string said = "none";
+    for (const PopupRow& row : popup.sections[0].rows)
+        if (row.kind == RowKind::Pair && row.cells.front().text.front().text == "Next Level in ") said = row.cells.back().text.front().text;
+    // 7,655 EXP at 1,840.4 an hour is 14,974 seconds; at the 1,800 shown it would be 4h 15m.
+    CHECK_EQ(said, std::string("4h 09m"));
+}
+
+namespace
+{
+    // Gains of 100, 200 and 100 EXP at minutes 0, 10 and 20, the samples running on to now.
+    ExpTracker ThreeGains(double now)
+    {
+        ExpTracker t;
+        Run(t, -60.0, -1.0, Sample(30, 1000, 7600));
+        Run(t, 0.0, 599.0, Sample(30, 1100, 7600));
+        Run(t, 600.0, 1199.0, Sample(30, 1300, 7600));
+        Run(t, 1200.0, now, Sample(30, 1400, 7600));
+        return t;
+    }
+
+    bool Near(const PlotPoint& p, double x, double y) { return std::fabs(p.x - x) < 1e-5 && std::fabs(p.y - y) < 1e-5; }
+}
+
+TEST(the_plot_puts_each_gain_along_the_time_since_the_first_and_up_the_total_earned)
+{
+    const std::vector<PlotPoint> points = ThreeGains(1800.0).Plot(1800.0);
+    CHECK_EQ(points.size(), static_cast<size_t>(3));
+    CHECK(Near(points[0], 0.0, 1.0 / 4.0) && Near(points[1], 1.0 / 3.0, 3.0 / 4.0) && Near(points[2], 2.0 / 3.0, 1.0));
+    // Read again within the same 15 seconds, it is the same, so the pop-out is not built again.
+    CHECK(ThreeGains(1810.0).Plot(1810.0) == points);
+}
+
+TEST(the_plot_leaves_out_a_gain_over_an_hour_old_and_starts_an_hour_ago)
+{
+    const std::vector<PlotPoint> points = ThreeGains(3660.0).Plot(3660.0);
+    CHECK_EQ(points.size(), static_cast<size_t>(2));
+    // From minute 1: the gains at minutes 10 and 20, 200 of the 300 EXP, then all of it.
+    CHECK(Near(points[0], 540.0 / 3600.0, 2.0 / 3.0) && Near(points[1], 1140.0 / 3600.0, 1.0));
+}
+
+TEST(the_plot_of_one_gain_is_one_point_and_of_none_nothing)
+{
+    ExpTracker t;
+    Run(t, 0.0, 59.0, Sample(30, 1000, 7600));
+    CHECK(t.Plot(59.0).empty());
+    Run(t, 60.0, 120.0, Sample(30, 1100, 7600));
+    CHECK_EQ(t.Plot(120.0).size(), static_cast<size_t>(1));
+}
+
+TEST(a_gain_just_after_the_plots_step_ends_it_and_the_rest_move_left)
+{
+    ExpTracker t = ThreeGains(1804.0);
+    Run(t, 1805.0, 1810.0, Sample(30, 1500, 7600)); // 100 more 5 seconds into the step that starts at 1800
+    const std::vector<PlotPoint> points = t.Plot(1810.0);
+    CHECK_EQ(points.size(), static_cast<size_t>(4));
+    CHECK(Near(points[3], 1.0, 1.0) && Near(points[1], 600.0 / 1805.0, 3.0 / 5.0));
 }
 
 TEST(job_text_puts_the_jobs_and_levels_in_the_order_it_names)

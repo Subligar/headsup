@@ -72,7 +72,7 @@ TEST(a_design_saves_as_text_and_loads_back)
 {
     CHECK_EQ(DesignText(BarWidget::Zone, DefaultDesign(BarWidget::Zone)), "name coordinates | region nation");
     CHECK_EQ(DesignText(BarWidget::EarthTime, DefaultDesign(BarWidget::EarthTime)), "time | -server -vana -date");
-    const char* const job = "-jobs tonext bar | -earned -percent -perhour -houravg -chain";
+    const char* const job = "-jobs tonext bar | -earned -percent -perhour -chain";
     CHECK_EQ(DesignText(BarWidget::Job, DesignFrom(BarWidget::Job, job)), job);
     for (int k = 0; k < kBarWidgetCount; ++k)
     {
@@ -85,11 +85,26 @@ TEST(a_design_saves_as_text_and_loads_back)
 
 TEST(the_job_widgets_rate_and_chain_are_off_by_default_and_in_an_older_design)
 {
-    CHECK_EQ(DesignText(BarWidget::Job, DefaultDesign(BarWidget::Job)), "jobs | tonext bar -earned -percent -perhour -houravg -chain");
+    CHECK_EQ(DesignText(BarWidget::Job, DefaultDesign(BarWidget::Job)), "jobs | tonext bar -earned -percent -perhour -chain");
     const WidgetDesign older = DesignFrom(BarWidget::Job, "jobs | tonext bar");
     CHECK(HoldsPart(older, WidgetPart::JobPerHour) && !PartOn(older, WidgetPart::JobPerHour));
-    CHECK(HoldsPart(older, WidgetPart::JobHourAverage) && !PartOn(older, WidgetPart::JobHourAverage));
     CHECK(HoldsPart(older, WidgetPart::JobChain) && !PartOn(older, WidgetPart::JobChain));
+}
+
+TEST(a_saved_job_design_with_the_hour_average_loads_without_it_and_keeps_the_rest)
+{
+    CHECK_EQ(DesignText(BarWidget::Job, DesignFrom(BarWidget::Job, "jobs houravg | tonext perhour bar -earned -percent -chain")),
+        "jobs | tonext perhour bar -earned -percent -chain");
+}
+
+TEST(the_job_pop_out_has_an_exp_efficiency_card_under_its_first_that_saves_and_loads_by_name)
+{
+    CHECK((CardsOf(BarWidget::Job) == std::vector<CardKind>{CardKind::JobExp, CardKind::JobEfficiency}));
+    CHECK((DefaultPopupDesign(BarWidget::Job).rows ==
+           std::vector<std::vector<CardKind>>{{CardKind::JobExp}, {CardKind::JobEfficiency}}));
+    const PopupDesign alone{{{CardKind::JobEfficiency}}};
+    CHECK_EQ(PopupDesignText(alone), std::string("job.efficiency"));
+    CHECK(PopupDesignFrom(BarWidget::Custom, PopupDesignText(alone)) == alone);
 }
 
 TEST(world_infos_guild_turn_ins_are_off_by_default_and_in_an_older_design)

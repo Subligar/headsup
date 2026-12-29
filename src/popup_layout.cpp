@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <optional>
 
 namespace headsup
@@ -36,6 +37,10 @@ namespace headsup
         constexpr float kTabHeadingGap    = 0.3f;  // more under the tabs over a tab's own title than over a socket
         constexpr float kScrollbar        = 0.25f; // a scrollbar's width
         constexpr size_t kMostTabsInRow   = 6;     // a card's tabs share rows of no more than this, evenly
+        constexpr float kPlotLines        = 6.0f;  // a plot is as tall as this many of the card's lines
+        constexpr float kPlotDot          = 0.4f;  // a plot's dot across, in popupText
+        constexpr float kPlotLine         = 0.12f; // the line between two of them, as thick
+        constexpr float kDegreesPerRadian = 180.0f / std::numbers::pi_v<float>;
 
 
         constexpr const char* kFigure = "0"; // a cell's bar sits on the middle of a figure's ink
@@ -157,6 +162,13 @@ namespace headsup
                 float inset, pad; // from the socket's sides and top to the text
             };
             std::optional<Input> input;
+            struct Plot
+            {
+                std::vector<PlotPoint> points;
+                float y, height; // from the card's top
+                float dot, thick; // a dot's side and a line's thickness
+            };
+            std::vector<Plot> plots; // drawn across the card's inside once its width is known
             bool card     = false;
             float reserve = 0.0f; // its height with its tallest tab picked, which sets its row's
             bool beside   = false; // in one row with the card before it
@@ -377,6 +389,14 @@ namespace headsup
                 const PopupRow& row = rows[r];
                 if (row.beside) closeColumn(false);
                 if (!row.nested) closeSocket();
+                if (row.kind == RowKind::Plot && !row.plot.empty())
+                {
+                    const float line = measure(Span{kFigure}, PopupFont::Text).height + metrics.rowGap;
+                    b.plots.push_back(Block::Plot{row.plot, y, kPlotLines * line - metrics.rowGap, std::round(unit * kPlotDot),
+                        std::max(1.0f, std::round(unit * kPlotLine))});
+                    y += kPlotLines * line;
+                    continue;
+                }
                 if (row.cells.empty()) continue;
                 if (row.kind == RowKind::Input)
                 {
@@ -647,6 +667,31 @@ namespace headsup
                 b.pieces[chip.piece].width = chip.width;
                 for (size_t part = 1; part <= chip.parts; ++part)
                     b.pieces[chip.piece + part].x += chip.left + (chip.width - chip.name) / 2.0f;
+            }
+            // Each plot's points across the card's inside, those less than a pixel after the one before taking its place; a
+            // line from each to the next, under the dots.
+            for (const Block::Plot& plot : b.plots)
+            {
+                const float dot = plot.dot, thick = plot.thick;
+                const float left = b.pad + dot / 2.0f, across = width - 2.0f * b.pad - dot;
+                std::vector<std::pair<float, float>> at;
+                for (const PlotPoint& p : plot.points)
+                {
+                    const std::pair<float, float> middle{left + p.x * across, plot.y + dot / 2.0f + (1.0f - p.y) * (plot.height - dot)};
+                    if (!at.empty() && middle.first - at.back().first < 1.0f) at.back() = middle;
+                    else at.push_back(middle);
+                }
+                for (size_t i = 0; i + 1 < at.size(); ++i)
+                {
+                    const float dx = at[i + 1].first - at[i].first, dy = at[i + 1].second - at[i].second;
+                    const float length = std::hypot(dx, dy);
+                    PopupPiece segment{PopupPiece::Kind::Segment, (at[i].first + at[i + 1].first - length) / 2.0f,
+                        (at[i].second + at[i + 1].second - thick) / 2.0f, length, thick, {}};
+                    segment.angle = std::atan2(dy, dx) * kDegreesPerRadian;
+                    b.pieces.push_back(std::move(segment));
+                }
+                for (const auto& [mx, my] : at)
+                    b.pieces.push_back(PopupPiece{PopupPiece::Kind::Dot, mx - dot / 2.0f, my - dot / 2.0f, dot, dot, {}});
             }
             if (b.card) l.pieces.push_back(PopupPiece{PopupPiece::Kind::Card, x, y, width, b.height, {}, PopupFont::Text,
                             Icon::AggroNQ, line});

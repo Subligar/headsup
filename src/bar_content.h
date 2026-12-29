@@ -154,6 +154,14 @@ namespace headsup
         Grid, // cells in columns
         Pair, // a label and its value, the value at the right edge
         Input, // a text box across the card, its one cell's text its hint
+        Plot,  // its points, dots joined by lines across the card
+    };
+
+    // A plot's point, as shares of its width from the left and of its height from the bottom.
+    struct PlotPoint
+    {
+        float x = 0.0f, y = 0.0f;
+        bool operator==(const PlotPoint&) const = default;
     };
 
     struct PopupRow
@@ -178,6 +186,7 @@ namespace headsup
         size_t scrolled = 0;
         size_t most     = 0; // the most of its socket's lines it shows; 0 for the usual
         std::string input{}; // Input: what its text is kept by
+        std::vector<PlotPoint> plot{}; // Plot: its points, left to right
         bool operator==(const PopupRow&) const = default;
     };
 
@@ -203,7 +212,7 @@ namespace headsup
         BagsList,
         ClockServer,
         PerfConnection, PerfSession, PerfPlayOnline, PerfMemory, PerfProcessor, PerfLinuxXI, PerfLua,
-        JobExp,
+        JobExp, JobEfficiency,
         PartyMembers,
         PartyControls,
         StatusFavorites, StatusBuffs, StatusDebuffs,
