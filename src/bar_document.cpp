@@ -111,13 +111,14 @@ namespace headsup
     namespace
     {
         // An EXP bar taking no room of its line: its track trackPlace from the middle the panel's text rules give it.
-        std::string BarRml(const InlineBar& bar, const BarLook& look, const std::string& trackPlace)
+        // stretch: a 0-wide bar alone on its line, a block as wide as the line; anywhere else it is drawn at its least.
+        std::string BarRml(const InlineBar& bar, const BarLook& look, const std::string& trackPlace, bool stretch = false)
         {
             const auto height       = static_cast<float>(bar.height);
             const float done        = std::clamp(bar.done, 0.0f, 1.0f);
             const std::string place = "height:" + Px(height) + ";margin-top:" + Px(-height / 2.0f) + ";" + trackPlace;
-            const std::string width = bar.width > 0 ? Px(static_cast<float>(bar.width))
-                                                    : "auto;display:block;min-width:" + Px(static_cast<float>(bar.Least()));
+            const std::string width = bar.width == 0 && stretch ? "auto;display:block;min-width:" + Px(static_cast<float>(bar.Least()))
+                                                                : Px(static_cast<float>(bar.Least()));
             std::string rml = "<span class=\"ibar\" style=\"width:" + width + ";\">";
             if (bar.segments > 0)
             {
@@ -258,7 +259,8 @@ namespace headsup
             // A bar alone that spans its line: a block as wide as the widget's other line. It takes no height, so the
             // space after it keeps the line's.
             if (spans.size() == 1 && spans[0].bar && spans[0].bar->width == 0)
-                return std::string("<div class=\"") + classes + "\"><span class=\"t whole\">" + Spans(spans, look) + "&nbsp;</span></div>";
+                return std::string("<div class=\"") + classes + "\"><span class=\"t whole\">" + BarRml(*spans[0].bar, look, "", true) +
+                       "&nbsp;</span></div>";
             if (!columns.empty() || std::ranges::none_of(spans, [](const Span& s) { return s.align.has_value(); }))
                 return std::string("<div class=\"") + classes + "\"><span class=\"t\">" +
                        (columns.empty() ? Spans(spans, look) : Cells(spans, look, columns)) + "</span></div>";

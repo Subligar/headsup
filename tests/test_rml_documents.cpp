@@ -2064,6 +2064,45 @@ TEST(a_short_text_line_leaves_the_bar_at_the_exp_bars_default_width)
 }
 
 // The bar takes no room of its line, so the line must keep its own height or the text line rises into it.
+// A created widget can put the bar beside the name on one line, where it cannot stretch to the line: it is drawn inline
+// at the EXP bar's default width, the width the panel counts for it.
+TEST(a_created_widgets_skill_bar_beside_the_name_is_inline_at_the_exp_bars_width)
+{
+    test::RmlSession rml;
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    settings.Widget(BarWidget::Skills).skill = 11; // Club
+    const PanelWidget made                    = *CreateWidget(settings);
+    settings.Widget(made).design              = DesignFrom(BarWidget::Custom, "skills.name1 skills.bar |");
+    BarState state;
+    JobSample jobs;
+    jobs.mainJob   = 7;
+    jobs.mainLevel = jobs.syncedMainLevel = 75;
+    state.job    = JobReport{jobs, std::nullopt};
+    state.skills = SkillReading{};
+    state.skills->combat[11] = 252;
+    WidgetContent c = BarWidgetContent(made, state, settings);
+    Steady(c, look);
+    BarTextPlace place;
+    place.title  = BarLinePlace{22, 6.0f, 1.0f, 11.0f};
+    place.detail = BarLinePlace{18, 30.0f, 1.0f, 9.0f};
+    Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+    bar->Show();
+    Rml::Element* widget = bar->GetElementById(WidgetId(BarWidget::Skills));
+    widget->SetClass(kHiddenClass, false);
+    widget->SetInnerRML(WidgetRml(c, look, {}));
+    rml.context->Update();
+    Rml::ElementList bars;
+    widget->GetElementsByClassName(bars, "ibar");
+    CHECK(bars.size() == 2); // the line's and its hidden copy's, which sizes it
+    for (Rml::Element* drawn : bars)
+    {
+        CHECK(drawn->GetDisplay() == Rml::Style::Display::InlineBlock);
+        CHECK_EQ(WidthOf(drawn), static_cast<float>(kDefaultExpBarWidth));
+    }
+    CHECK_EQ(rml.Said(), "");
+}
+
 TEST(a_line_with_only_a_bar_keeps_a_lines_height)
 {
     Settings settings;

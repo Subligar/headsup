@@ -57,7 +57,7 @@ namespace headsup
         Align align = Align::Center; // its text's
         std::optional<uint32_t> back{}, fill{}; // ARGB; none for the theme's
         int segments = 0;
-        int Least() const { return width > 0 ? width : kDefaultExpBarWidth; } // 0 wide spans its line, at least this
+        int Least() const { return width > 0 ? width : kDefaultExpBarWidth; } // 0 wide spans its line alone on it, at least this, else is this
         bool operator==(const InlineBar&) const = default;
     };
 
