@@ -1,13 +1,24 @@
 #include "game_state.h"
 
+#include "currency_events.h"
 #include "zones.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace headsup
 {
     namespace
     {
+        // assault/container.lua adds 100 at entry without a word, then what was earned past 100 with its message.
+        // shortcut: Periqia's Shades of Vengeance mission adds nothing at entry; tell it apart if that 100 is ever missed.
+        constexpr int32_t kAssaultEntryPoints = 100;
+
+        void Gain(std::optional<uint32_t>& held, uint32_t amount)
+        {
+            if (held) *held += amount;
+        }
+
         // A message number past the zone's first fishing message; nothing in a zone without fishing or not yet known.
         std::optional<uint16_t> FishingStep(std::optional<uint16_t> zoneId, uint16_t message)
         {
@@ -68,6 +79,8 @@ namespace headsup
                 }
                 m_Player = *player;
             }
+            if (const std::optional<int> assault = m_Zone ? AssaultZone(*m_Zone) : std::nullopt)
+                Gain(m_Currencies[*assault], kAssaultEntryPoints);
             break;
         case kBagsSentPacket:
             if (ParseAllBagsSent(data, size)) m_Loading = false;
@@ -75,7 +88,11 @@ namespace headsup
         case kTalkNumPacket:
         case kTalkNumWorkPacket:
             if (const std::optional<TalkMessage> talk = ParseTalkMessage(id, data, size); talk && talk->who == m_Player)
+            {
                 if (const std::optional<uint16_t> step = FishingStep(m_Zone, talk->message)) ReadFishMessage(m_Fish, *step);
+                if (const std::optional<int> points = m_Zone ? AssaultGain(*m_Zone, talk->message) : std::nullopt; points && id == kTalkNumWorkPacket)
+                    Gain(m_Currencies[*points], static_cast<uint32_t>(std::max(talk->number - kAssaultEntryPoints, 0)));
+            }
             break;
         case kCatchPacket:
             if (const std::optional<CatchMessage> caught = ParseCatchMessage(data, size); caught && caught->who == m_Player)
@@ -94,6 +111,21 @@ namespace headsup
             break;
         case kEventNumPacket:
             next.guardEvent = ParseGuardEvent(data, size);
+            if (const std::optional<EventNumbers> e = ParseEventNumbers(data, size))
+                for (const CurrencyNews& news : CurrencyNewsOf(e->zone, e->event, e->numbers))
+                {
+                    if (news.gain)
+                        Gain(m_Currencies[news.currency], news.amount);
+                    else
+                        m_Currencies[news.currency] = news.amount;
+                }
+            break;
+        case kUnityPacket:
+            if (const std::optional<Unity> unity = ParseUnity(data, size))
+            {
+                m_Currencies[*CurrencyOfKey(kSparksKey)] = unity->sparks;
+                m_Currencies[*CurrencyOfKey(kDeedsKey)]  = unity->deeds;
+            }
             break;
         case kConquestPacket:
             m_ConquestOwed = false; // whether HeadsUp asked or not

@@ -40,6 +40,7 @@ namespace headsup
     constexpr uint16_t kInspectMessagePacket = 0x0CA; // server to client: a check's name, title and bazaar message
     constexpr uint16_t kTalkNumPacket        = 0x036; // server to client: a message from the zone's dialog
     constexpr uint16_t kTalkNumWorkPacket    = 0x02A; // server to client: one with numbers in it
+    constexpr uint16_t kUnityPacket          = 0x110; // server to client: your Sparks and Deeds, after each change in Sparks
     constexpr uint16_t kCatchPacket          = 0x027; // server to client: a numbered message with an item and a count
     constexpr uint16_t kInvitePacket         = 0x0DC; // server to client: you are invited to a party or an alliance
     constexpr uint16_t kInviteCancelPacket   = 0x0DE; // server to client: the invite is off (Phoenix never sends it)
@@ -69,6 +70,7 @@ namespace headsup
     {
         uint32_t who = 0;
         uint16_t message = 0;
+        int32_t number = 0; // a kTalkNumWorkPacket's first number (Num[0] at 0x08); 0 for a kTalkNumPacket
     };
     std::optional<TalkMessage> ParseTalkMessage(uint16_t id, const uint8_t* data, uint32_t size);
     // A kCatchPacket's message, whose it is and its item: UniqueNo at 0x04, MesNum at 0x0A (its top bit dropped), the
@@ -80,6 +82,14 @@ namespace headsup
         uint16_t item = 0;
     };
     std::optional<CatchMessage> ParseCatchMessage(const uint8_t* data, uint32_t size);
+    // Phoenix's s2c 0x110 (GP_SERV_COMMAND_UNITY): Sparks in the low 24 bits at 0x04, Deeds at 0x08.
+    struct Unity
+    {
+        uint32_t sparks = 0;
+        uint16_t deeds  = 0;
+        bool operator==(const Unity&) const = default;
+    };
+    std::optional<Unity> ParseUnity(const uint8_t* data, uint32_t size);
     // Phoenix's s2c 0x057: WeatherNumber at 0x08.
     std::optional<Weather> ParseWeather(const uint8_t* data, uint32_t size);
     // A craft's word as the server sends it and the game keeps it: its rank, level and cap flag.

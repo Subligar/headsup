@@ -30,6 +30,8 @@ namespace headsup
     };
     // Gil first; the rest in the order of Phoenix's GP_SERV_COMMAND_CURRENCIES_1 and _2.
     constexpr const char* kImperialStandingKey = "imperial_standing";
+    constexpr const char* kSparksKey           = "sparks";
+    constexpr const char* kDeedsKey            = "deeds";
     inline constexpr CurrencyInfo kCurrencyTable[] = {
         {"gil", "Gil", 0, 0, 0},
         {"cp_sandoria", "Conquest Points (San d'Oria)", kCurrencies1Packet, 0x04, 4},
@@ -61,7 +63,7 @@ namespace headsup
         {"infamy", "Infamy", kCurrencies1Packet, 0x6C, 2},
         {"prestige", "Prestige", kCurrencies1Packet, 0x6E, 2},
         {"legion_points", "Legion Points", kCurrencies1Packet, 0x70, 4},
-        {"sparks", "Sparks of Eminence", kCurrencies1Packet, 0x74, 4},
+        {kSparksKey, "Sparks of Eminence", kCurrencies1Packet, 0x74, 4},
         {"shining_stars", "Shining Stars", kCurrencies1Packet, 0x78, 4},
         {kImperialStandingKey, "Imperial Standing", kCurrencies1Packet, 0x7C, 4},
         {"assault_leujaoam", "Assault Points (Leujaoam)", kCurrencies1Packet, 0x80, 4},
@@ -81,7 +83,7 @@ namespace headsup
         {"traverser_stones", "Traverser Stones", kCurrencies1Packet, 0xC0, 4},
         {"voidstones", "Voidstones", kCurrencies1Packet, 0xC4, 4},
         {"unity_accolades", "Unity Accolades", kCurrencies1Packet, 0xE4, 4},
-        {"deeds", "Deeds", kCurrencies1Packet, 0xF8, 2},
+        {kDeedsKey, "Deeds", kCurrencies1Packet, 0xF8, 2},
         {"bayld", "Bayld", kCurrencies2Packet, 0x04, 4},
         {"escha_beads", "Escha Beads", kCurrencies2Packet, 0x4A, 2},
         {"escha_silt", "Escha Silt", kCurrencies2Packet, 0x4C, 4},
