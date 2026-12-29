@@ -3825,6 +3825,22 @@ TEST(the_status_favorites_and_pins_are_kept_and_an_unknown_or_repeated_one_is_le
     CHECK((LoadSettings(store).statusFavorites == std::vector<uint16_t>{40, kSignetEffect}));
 }
 
+TEST(the_tracked_respawns_are_kept_and_an_emptied_list_stays_empty)
+{
+    Settings s;
+    CHECK(s.respawnTracked.empty());
+    s.respawnTracked = {17567860, 16797969};
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["respawnTracked"], "17567860 16797969");
+    CHECK((LoadSettings(store).respawnTracked == std::vector<uint32_t>{17567860, 16797969}));
+    s.respawnTracked.clear();
+    SaveSettings(s, store);
+    CHECK(LoadSettings(store).respawnTracked.empty());
+    store.values["respawnTracked"] = "17567860 x 99999999999";
+    CHECK((LoadSettings(store).respawnTracked == std::vector<uint32_t>{17567860}));
+}
+
 TEST(each_status_timers_copy_keeps_where_every_status_ever_pinned_goes_and_a_hand_edits_unknown_or_repeated_one_is_left_out)
 {
     Settings s;

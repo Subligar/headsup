@@ -324,7 +324,7 @@ namespace headsup
             return loot;
         }
 
-        PopupSection Spawn(const MobRecord& mob, const BarState& state)
+        PopupSection Spawn(const MobRecord& mob, const BarState& state, const Settings& settings)
         {
             PopupSection spawn = Section(CardKind::TargetSpawn, "Spawn");
             const MobInfo& info = InfoOf(mob);
@@ -343,16 +343,24 @@ namespace headsup
                 const int chance    = nm != nullptr ? InfoOf(*nm).lotteryChance : 0;
                 spawn.rows.push_back(LineOf(std::string("Placeholder for ") + (nm != nullptr ? nm->name : "an NM") +
                     (chance > 0 ? " (" + std::to_string(chance) + "%)" : "")));
-                if (state.targetPhSeconds)
-                {
-                    const double left = *state.targetPhSeconds;
-                    spawn.rows.push_back(LineOf(left > 0.0 ? "Back in " + Countdown(left) : "Due Now", Tone::Weak));
-                }
+            }
+            if (state.targetPhSeconds)
+            {
+                const double left = *state.targetPhSeconds;
+                spawn.rows.push_back(LineOf(left > 0.0 ? "Back in " + Countdown(left) : "Due Now", Tone::Weak));
             }
             if (mob.placeholders > 0)
                 spawn.rows.push_back(LineOf(std::to_string(mob.placeholders) +
                     (mob.placeholders == 1 ? " placeholder" : " placeholders") + " in this zone"));
-            if (mob.placeholderOf == 0 && mob.placeholders == 0)
+            if (CanTrack(mob))
+            {
+                const bool tracked = TracksKind(settings.respawnTracked, mob);
+                PopupCell track    = Cell(Text("Track Respawn"), tracked ? Icon::Star : Icon::StarEmpty);
+                track.tint         = tracked ? Colored("", kStarColor) : Text("", Tone::Dim);
+                track.press        = kTrackRespawnPress + std::to_string(mob.id);
+                spawn.rows.push_back(Line(std::move(track)));
+            }
+            else if (mob.placeholderOf == 0 && mob.placeholders == 0)
                 spawn.rows.push_back(LineOf("Not an NM Placeholder", Tone::Dim));
             return spawn;
         }
@@ -811,7 +819,7 @@ namespace headsup
             if (std::optional<PopupSection> moves = TpMoves(mob, state, settings)) popup.sections.push_back(std::move(*moves));
             if (std::optional<PopupSection> list = NameList(CardKind::TargetSpells, "Spells", SpellsAt(mob, level, state)))
                 popup.sections.push_back(std::move(*list));
-            popup.sections.push_back(Spawn(mob, state));
+            popup.sections.push_back(Spawn(mob, state, settings));
             for (PopupSection& loot : Loot(mob, state, settings))
                 popup.sections.push_back(std::move(loot));
             return popup;
@@ -2094,6 +2102,20 @@ namespace headsup
             else
                 list.push_back(status);
             place();
+            return true;
+        }
+        if (press.starts_with(kTrackRespawnPress))
+        {
+            const std::string number(press.substr(std::string_view(kTrackRespawnPress).size()));
+            char* end                   = nullptr;
+            const unsigned long long id = std::strtoull(number.c_str(), &end, 10);
+            const MobRecord* mob        = id <= UINT32_MAX ? MobById(static_cast<uint32_t>(id)) : nullptr;
+            if (number.empty() || *end != '\0' || mob == nullptr || !CanTrack(*mob)) return false;
+            // Untracking takes every saved spawn of the kind, as each one tracks it.
+            if (TracksKind(settings.respawnTracked, *mob))
+                std::erase_if(settings.respawnTracked, [&](uint32_t saved) { return TracksKind(std::span(&saved, 1), *mob); });
+            else
+                settings.respawnTracked.push_back(mob->id);
             return true;
         }
         if (press.starts_with(kPopupResetPress))

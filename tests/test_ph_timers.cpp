@@ -12,6 +12,11 @@ namespace
     constexpr uint32_t kOtherWorm     = 17191195;
     constexpr uint32_t kLaTheineMob   = 17195258; // zone 102
     constexpr uint32_t kWildRabbit    = 17190918; // no lottery
+    constexpr uint16_t kOrdellesCaves = 193;
+    constexpr uint32_t kStroper       = 17567860; // Stroper Chyme, a regular mob on a 720 s respawn
+    constexpr uint32_t kOtherStroper  = 17567946;
+    constexpr uint32_t kJormungand    = 16797969; // notorious, on a 302,400 s respawn, with no placeholders
+    constexpr uint32_t kSnipper       = 16781313; // a regular mob on no respawn timer
     // From the defeat message to the placeholder's return: its despawn, less the second the message waits, then its
     // respawn.
     constexpr double kWormSpan = kDeathToDespawnSeconds - kDefeatMessageSeconds + 180.0;
@@ -29,24 +34,65 @@ namespace
 TEST(a_placeholder_is_seen_with_its_respawn_and_its_nms_name)
 {
     const MobRecord* worm = MobById(kWorm);
-    const auto seen       = SightingOf(worm);
+    const auto seen       = SightingOf(worm, {});
     CHECK(seen.has_value());
-    CHECK(seen->serverId == kWorm && seen->respawnSeconds == 180 && seen->nmName == "Bigmouth Billy");
-    CHECK(!SightingOf(MobById(kWildRabbit)).has_value()); // no lottery
-    CHECK(!SightingOf(nullptr).has_value());
+    CHECK(seen->serverId == kWorm && seen->respawnSeconds == 180 && seen->name == "Bigmouth Billy");
+    CHECK(!SightingOf(MobById(kWildRabbit), {}).has_value()); // no lottery
+    CHECK(!SightingOf(nullptr, {}).has_value());
     MobRecord orphan     = *worm;
     orphan.placeholderOf = 1; // an NM the data does not have
-    CHECK(SightingOf(&orphan)->nmName == "NM");
+    CHECK(SightingOf(&orphan, {})->name == "NM");
 }
 
 TEST(a_lottery_nm_is_seen_with_its_placeholders_respawn_and_its_own_name)
 {
-    const auto seen = SightingOf(MobById(kBigmouthBilly));
+    const auto seen = SightingOf(MobById(kBigmouthBilly), {});
     CHECK(seen.has_value());
-    CHECK(seen->serverId == kBigmouthBilly && seen->respawnSeconds == 180 && seen->nmName == "Bigmouth Billy");
+    CHECK(seen->serverId == kBigmouthBilly && seen->respawnSeconds == 180 && seen->name == "Bigmouth Billy");
     MobRecord untimed          = *MobById(kBigmouthBilly);
     untimed.placeholderRespawn = 0; // its placeholders are on no timer
-    CHECK(SightingOf(&untimed).has_value() && SightingOf(&untimed)->respawnSeconds == 0);
+    CHECK(SightingOf(&untimed, {}).has_value() && SightingOf(&untimed, {})->respawnSeconds == 0);
+}
+
+TEST(a_tracked_regular_mobs_death_starts_a_timer_in_its_own_name)
+{
+    const std::vector<uint32_t> tracked{kStroper};
+    const auto seen = SightingOf(MobById(kStroper), tracked);
+    CHECK(seen.has_value() && seen->serverId == kStroper && seen->respawnSeconds == 720 && seen->name == "Stroper Chyme");
+    CHECK(!SightingOf(MobById(kStroper), {}).has_value()); // untracked
+    PhTimers t;
+    Fought(t, 100.0, *seen);
+    // Due at 100 - 1 + 15 + 720 = 834, 12:14 away.
+    CHECK_EQ(*t.SecondsLeft(kStroper, 100.0), 734.0);
+    CHECK(t.Lines(kOrdellesCaves, 100.0)[0].text == "Stroper Chyme [074] 12:14");
+}
+
+TEST(tracking_one_mob_tracks_every_spawn_of_its_name_in_its_zone)
+{
+    const std::vector<uint32_t> tracked{kStroper};
+    const auto other = SightingOf(MobById(kOtherStroper), tracked);
+    CHECK(other.has_value() && other->serverId == kOtherStroper);
+    PhTimers t;
+    Fought(t, 100.0, *SightingOf(MobById(kStroper), tracked));
+    Fought(t, 110.0, *other);
+    CHECK_EQ(t.Lines(kOrdellesCaves, 110.0).size(), 2u);
+    MobRecord elsewhere = *MobById(kStroper);
+    elsewhere.id        = kWildRabbit; // the same name in East Ronfaure
+    CHECK(!SightingOf(&elsewhere, tracked).has_value());
+    // A placeholder and a lottery NM are seen as before.
+    const std::vector<uint32_t> both{kWorm, kBigmouthBilly};
+    CHECK(SightingOf(MobById(kWorm), both)->name == "Bigmouth Billy" && SightingOf(MobById(kWorm), both)->respawnSeconds == 180);
+    CHECK(SightingOf(MobById(kBigmouthBilly), both)->serverId == kBigmouthBilly);
+}
+
+TEST(only_a_regular_mob_on_a_respawn_timer_can_be_tracked)
+{
+    CHECK(CanTrack(*MobById(kStroper)));
+    CHECK(!CanTrack(*MobById(kWorm)) && !CanTrack(*MobById(kBigmouthBilly)));
+    CHECK(!CanTrack(*MobById(kSnipper)));
+    // Notorious with no placeholders: not a lottery NM, still an NM. Even saved straight into the list, it is not seen.
+    CHECK(!CanTrack(*MobById(kJormungand)));
+    CHECK(!SightingOf(MobById(kJormungand), std::vector<uint32_t>{kJormungand}).has_value());
 }
 
 TEST(a_placeholders_defeat_starts_its_timer)

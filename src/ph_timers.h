@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -21,12 +22,18 @@ namespace headsup
     {
         uint32_t serverId;
         uint32_t respawnSeconds; // 0 when it is not on a timer, like a Dynamis statue's spawn
-        std::string nmName;
+        std::string name;
     };
 
-    // A lottery placeholder, timed by its own respawn and named for its NM, or a lottery NM, timed by its placeholders'
-    // respawn, which Phoenix sets on the placeholder when the NM dies; nullopt for any other mob.
-    std::optional<PhSighting> SightingOf(const MobRecord* mob);
+    // A mob on a respawn timer that is neither a placeholder nor an NM, which the player may track.
+    bool CanTrack(const MobRecord& mob);
+    // A mob CanTrack of a kind tracked: the same name in the same zone as a mob in tracked.
+    bool TracksKind(std::span<const uint32_t> tracked, const MobRecord& mob);
+
+    // A lottery placeholder, timed by its own respawn and named for its NM; a lottery NM, timed by its placeholders'
+    // respawn, which Phoenix sets on the placeholder when the NM dies; or a tracked mob (TracksKind), timed by its own
+    // respawn under its own name; nullopt for any other mob.
+    std::optional<PhSighting> SightingOf(const MobRecord* mob, std::span<const uint32_t> tracked);
 
     // Phoenix's rule: a timer is the player's who fought or watched the mob, not anyone's who stood near it. A death
     // starts one only if, while the mob lived, the player targeted it, or was active while it was on their screen; a
@@ -73,7 +80,7 @@ namespace headsup
     private:
         struct Timer
         {
-            std::string nmName;
+            std::string name;
             double dueAt;
         };
         std::unordered_map<uint32_t, Timer> m_Timers;

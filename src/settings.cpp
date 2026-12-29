@@ -240,6 +240,7 @@ namespace headsup
         constexpr const char* kNoCurrencies = "none"; // an emptied list, which a reader may take an empty value as no key for
         constexpr const char* kCollapsedKey = "popupCollapsed"; // the collapsed pop-out cards' keys, a space apart
         constexpr const char* kStatusFavoritesKey = "statusFavorites", *kStatusPinsKey = "statusPins"; // status ids
+        constexpr const char* kRespawnTrackedKey = "respawnTracked"; // mob server ids, a space apart
 
         std::string SpaceApart(const std::vector<std::string>& words)
         {
@@ -248,10 +249,10 @@ namespace headsup
                 text += (text.empty() ? "" : " ") + word;
             return text;
         }
-        std::string SpaceApart(const std::vector<uint16_t>& ids)
+        template <typename Id> std::string SpaceApart(const std::vector<Id>& ids)
         {
             std::vector<std::string> words;
-            for (const uint16_t id : ids)
+            for (const Id id : ids)
                 words.push_back(std::to_string(id));
             return SpaceApart(words);
         }
@@ -267,6 +268,19 @@ namespace headsup
                 if (*end == '\0' && id <= UINT16_MAX && *StatusName(static_cast<uint16_t>(id)) != '\0' &&
                     std::ranges::find(ids, static_cast<uint16_t>(id)) == ids.end())
                     ids.push_back(static_cast<uint16_t>(id));
+            }
+            return ids;
+        }
+        // Mob server ids a space apart, as SpaceApart writes them: a word that is not one is left out.
+        std::vector<uint32_t> MobIds(const std::string& text)
+        {
+            std::vector<uint32_t> ids;
+            std::istringstream words(text);
+            for (std::string word; words >> word;)
+            {
+                char* end                   = nullptr;
+                const unsigned long long id = std::strtoull(word.c_str(), &end, 10);
+                if (*end == '\0' && id <= UINT32_MAX) ids.push_back(static_cast<uint32_t>(id));
             }
             return ids;
         }
@@ -2134,6 +2148,7 @@ namespace headsup
             }
             s.statusFavorites = StatusIds(store.GetString(kStatusFavoritesKey, SpaceApart(s.statusFavorites).c_str()));
             s.statusPins      = StatusIds(store.GetString(kStatusPinsKey, SpaceApart(s.statusPins).c_str()));
+            s.respawnTracked  = MobIds(store.GetString(kRespawnTrackedKey, ""));
             std::istringstream keys(store.GetString(kKeepPointerKey, ""));
             for (std::string key; keys >> key;)
             {
@@ -2314,6 +2329,7 @@ namespace headsup
         store.Set(kCollapsedKey, SpaceApart(s.collapsedSections).c_str());
         store.Set(kStatusFavoritesKey, s.statusFavorites.empty() ? kNoStatuses : SpaceApart(s.statusFavorites).c_str());
         store.Set(kStatusPinsKey, s.statusPins.empty() ? kNoStatuses : SpaceApart(s.statusPins).c_str());
+        store.Set(kRespawnTrackedKey, SpaceApart(s.respawnTracked).c_str());
         for (int i = 0; i < kStatusRankCount; ++i)
         {
             const std::string base = kStatusKeys[i];
