@@ -109,6 +109,7 @@ namespace headsup
         // Whether the skills in the game's memory are this character's: not from a zone-in, which may be another
         // character's login, until the server sends them (only when the client asks, so maybe after loading).
         bool SkillsSent() const { return m_SkillsSent; }
+        std::optional<uint32_t> Player() const { return m_Player; }
         // Whether HeadsUp should ask for the currencies (kCurrencies1Request and _2) now: once after loading and once
         // after each login. open: the bar runs with the Gil widget on and the game is not zoning.
         bool CurrencyRequestDue(double now, bool open) const;

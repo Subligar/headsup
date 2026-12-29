@@ -1498,7 +1498,9 @@ public:
     {
         IPlayer* player          = m_AshitaCore->GetMemoryManager()->GetPlayer();
         const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
-        if (character == 0 || m_GameState.Loading() || !m_GameState.SkillsSent() || player->GetIsZoning() != 0) return;
+        if (!headsup::PartyReadsYou(character, m_GameState.Player()) || m_GameState.Loading() || !m_GameState.SkillsSent() ||
+            player->GetIsZoning() != 0)
+            return;
         const std::optional<headsup::SkillReading> skills = SkillsInMemory();
         if (!skills) return;
         m_SkillTenths.For(character, [&] { return headsup::SkillTenthsFileFrom(ReadText(CraftSkillsPath())); });
@@ -1513,7 +1515,7 @@ public:
     bool SkillTenthsAreYours()
     {
         const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
-        return character != 0 && m_SkillTenths.Of() == character;
+        return headsup::PartyReadsYou(character, m_GameState.Player()) && m_SkillTenths.Of() == character;
     }
 
     // Writes this character's line of craft_skills.txt as the tenths now are.

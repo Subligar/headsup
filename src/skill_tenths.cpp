@@ -89,6 +89,8 @@ namespace headsup
         }
     }
 
+    bool PartyReadsYou(uint32_t party, std::optional<uint32_t> you) { return party != 0 && you == party; }
+
     void SkillTracker::For(uint32_t character, FunctionRef<SkillTenthsFile()> saved)
     {
         if (character == m_Character) return;

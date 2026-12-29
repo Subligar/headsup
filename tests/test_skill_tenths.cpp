@@ -224,6 +224,15 @@ TEST(the_latest_skill_is_the_last_to_rise)
 
 // As measured in game (2026-12-28, !zone 101): the login status reads 1 for about 3 s from the zone-out while your id
 // stays the same, and the plugin stops tracking until the skills are yours again; then it asks for the same character.
+TEST(the_party_list_reads_you_only_as_the_character_you_zoned_in_as)
+{
+    constexpr uint32_t kOther = 1002;
+    CHECK(PartyReadsYou(kYou, kYou)); // through a zone change the id stays the same
+    CHECK(!PartyReadsYou(kYou, kOther)); // its slot still on the last character after another logs in
+    CHECK(!PartyReadsYou(kYou, std::nullopt)); // no zone-in seen yet, nor the plugin's first read in game
+    CHECK(!PartyReadsYou(0, kYou));
+}
+
 TEST(the_same_character_after_a_zone_change_keeps_its_tracker_and_another_starts_from_its_own_line)
 {
     constexpr uint32_t kOther = 1002;

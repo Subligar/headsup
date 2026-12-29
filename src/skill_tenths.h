@@ -80,6 +80,10 @@ namespace headsup
         uint32_t m_Character = 0;
     };
 
+    // Whether the party list's id for you is the character the game state took you for (the last zone-in's, or the
+    // party list's own once in game when the plugin loaded mid-game); 0 is no one.
+    bool PartyReadsYou(uint32_t party, std::optional<uint32_t> you);
+
     std::string SkillTenthsFileText(const SkillTenthsFile& file);
     SkillTenthsFile SkillTenthsFileFrom(std::string_view text); // a line it cannot read is left out
 }
