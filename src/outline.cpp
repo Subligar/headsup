@@ -92,6 +92,7 @@ namespace headsup
     void OutlineRenderer::DrawOutlined(D3DPRIMITIVETYPE type, UINT minIndex, UINT numVertices, UINT startIndex, UINT primCount,
         const ActorInfo& owner, const Settings& settings)
     {
+        m_StencilTried     = true;
         m_StencilAvailable = BoundSurfaceHasStencil();
         if (!m_StencilAvailable)
         {

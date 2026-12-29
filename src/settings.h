@@ -495,6 +495,7 @@ namespace headsup
     };
 
     bool NameplatesOn(const Settings& s);
+    const char* OutlineModeKey(OutlineMode mode); // "disabled", "shown", ...: its settings value
     // How game windows move: HeadsUp's way, every view under the panel at its reference place with nothing of the
     // player's, or the game's, where it puts them. Each clears the windows' own offsets.
     void UseHeadsUpWindowDefaults(Settings& s);

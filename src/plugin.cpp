@@ -509,6 +509,7 @@ class HeadsUp final : public IPlugin
     headsup::OutlineRenderer m_Outline;
     using XIrisOutlinesFn = void(__cdecl*)(const char* source, const XIrisActorOutline* entries, uint32_t count);
     XIrisOutlinesFn m_XIrisOutlines = nullptr; // null without XIris
+    headsup::NoOutlineWatch m_NoOutlineWatch;
     headsup::GameNames m_Names;
     headsup::NameplateRenderer m_Nameplates;
     headsup::BarInput m_BarInput;
@@ -1857,6 +1858,16 @@ public:
         // The inbox first: it forgets the keys let go unseen each frame, with a window open or not.
         HoldGameKeys(g_MenuInbox.HoldsKeys() || m_Rml.HoldsKeys() ||
                      headsup::WindowsHoldKeyboard(m_GameWindows.AnyOpen(), g_MenuInbox.chatOpen));
+        // Mobs behind the camera are no sign: only those whose names the game drew this frame, which NewFrame forgets.
+        const bool outlinesWanted = !Unseen() && std::ranges::any_of(m_Tracker.Actors(), [&](headsup::ActorPtr actor) {
+            const headsup::ActorInfo* info = m_Tracker.Find(actor);
+            return info->outline && m_NameHook.Drawn(info->index) != nullptr;
+        });
+        // XIris draws the outlines itself.
+        if (m_XIrisOutlines == nullptr && m_NoOutlineWatch.Seen(now, outlinesWanted, m_Outline.MeshesLastFrame()))
+            Print("outlines can't be drawn here: mobs should have one, but none has been drawn for " +
+                  std::to_string(headsup::kNoOutlineSeconds) +
+                  " seconds. Please type /hu debug (or use Generate Report under Debug Mode) and send us the file it writes.");
         m_NameHook.NewFrame(NameOwners());
         DrawPanel();
         // Last: the screenshot plugin reads the picture after this Present, so the panel must still see the
@@ -4639,7 +4650,20 @@ private:
         std::string path;
         std::FILE* out = OpenLog("debug", path);
         if (out == nullptr) return;
-        headsup::WriteDebugReport(DebugSourcesNow(), NetCountersNow(), out);
+        uint32_t bodyDraws = 0;
+        for (uint32_t index = 0; index < headsup::kMaxEntities; ++index)
+            bodyDraws += m_Names.MeshDraws(static_cast<uint16_t>(index));
+        const headsup::OutlineFacts outline{.toOutline = m_Tracker.OutlinedCount(),
+            .meshes        = m_Outline.MeshesLastFrame(),
+            .bodyDraws     = bodyDraws,
+            .stencilTried  = m_Outline.StencilTried(),
+            .stencil       = m_Outline.StencilAvailable(),
+            .modelHook     = m_ModelHook.Running(),
+            .proxy         = !m_ReadTexture,
+            .direct3d      = headsup::Direct3DProductName(),
+            .xiris         = m_XIrisOutlines != nullptr,
+            .hiddenInEvent = headsup::HiddenInEvent(m_Settings, m_Player)};
+        headsup::WriteDebugReport(DebugSourcesNow(), NetCountersNow(), outline, out);
         std::fclose(out);
         Print("wrote " + path + "; recording " + std::to_string(kCaptureFrames) + " frames");
         m_CapturePath = path;

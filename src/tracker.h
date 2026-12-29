@@ -79,9 +79,14 @@ namespace headsup
         std::optional<Pool> pool = std::nullopt; // yours, and your party's and alliance's in your zone
     };
 
+    // Why an actor has no outline: the first of these checks it fails.
+    enum class NoOutline : uint8_t { None, OutlinesOff, HiddenInEvent, Dead, Untargetable, TooFar, RowOff, NotTargeted };
+
     struct ActorInfo
     {
         bool outline       = false;
+        NoOutline noOutline = NoOutline::None;
+        int outlineRow      = 0; // into KindSettings::rows: the row whose Outline decided
         uint8_t stencilRef = 0;     // 1 to kMaxStencilRef when outlined
         uint32_t argb      = 0;     // the outline's D3DCOLOR
         uint8_t outlineAlpha = 0xFF; // and how opaque it is drawn

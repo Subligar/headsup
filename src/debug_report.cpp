@@ -30,7 +30,8 @@ namespace headsup
         "\nframe  dt(ms)  game's names: hooked replaced | nameplates shown, S if drawn into the scene, s<scene to screen scale> | per entity "
         "with a game name: index m<body meshes> c<name color> (name box: center, top-bottom) d<name depth> p<plate's name, px>\n";
 
-    void WriteDebugReport(const DebugSources& s, const std::optional<NetCounters>& net, std::FILE* out)
+    void WriteDebugReport(const DebugSources& s, const std::optional<NetCounters>& net, const OutlineFacts& outline,
+        std::FILE* out)
     {
         IEntity* entity = s.core->GetMemoryManager()->GetEntity();
         auto onOff      = [](bool on) { return on ? "on" : "off"; };
@@ -39,6 +40,7 @@ namespace headsup
             s.version, s.names.BackBufferWidth(), s.names.BackBufferHeight(), s.names.TargetScaleX(), s.names.TargetScaleY(),
             s.player.level, s.player.sitting ? " (sitting)" : "", s.tracker.OutlinedCount(),
             static_cast<unsigned>(s.plates.LastShown().size()), onOff(s.settings.nameplates), onOff(s.settings.outlines));
+        std::fputs(OutlineReport(outline, s.settings).c_str(), out);
         const std::string pointer = !PointerSwapped(s.settings) ? ""
             : s.settings.pointerIcon == PointerIcon::Vanilla    ? "the game's own"
             : s.settings.pointerIcon == PointerIcon::Chocobo    ? "the chocobo"
@@ -128,6 +130,7 @@ namespace headsup
                 static_cast<unsigned>(info->argb), info->level.text,
                 static_cast<unsigned>(ToArgb(s.settings.palette.toughness[static_cast<int>(info->level.shade)])),
                 info->alive ? IconsFor(info->mob, kAllDetection).count : 0);
+            if (!info->outline) std::fprintf(out, " | no outline: %s", NoOutlineText(*info).c_str());
             if (const CheckResult* checked = s.checks.Result(serverId, s.now))
                 std::fprintf(out, " | checked Lv %d %s", checked->level, Abbrev(checked->con));
             if (frame != nullptr)

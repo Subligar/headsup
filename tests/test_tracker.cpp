@@ -808,3 +808,58 @@ TEST(only_party_members_keeps_statuses_off_strangers_but_not_off_you_your_party_
     t.Update({stranger, member, you, mob}, kLevel20, s, CursorTargets{});
     CHECK(t.Find(0x1000)->statuses == paralyzed);
 }
+
+TEST(a_mob_without_an_outline_says_the_first_check_it_fails)
+{
+    Settings s;
+    s.hideInEvent = true;
+    Tracker t;
+    ActorInput hidden = BountyHunter(0x3000);
+    hidden.untargetable = true;
+    ActorInput hiddenAndFar = BountyHunter(0x3100, s.maxDistance + 1.0f);
+    hiddenAndFar.untargetable = true;
+    ActorInput fallen = Player(0x5000);
+    fallen.alive      = false;
+    t.Update({BountyHunter(0x2000), BountyHunter(0x2100, s.maxDistance + 1.0f), hidden, hiddenAndFar, fallen,
+                 BountyHunter(0x2200, 10.0f, false), Mob(0x2300, 1, "Goblin Bounty Hunter"), Mob(0x2400, kSnipper, "Snipper"),
+                 Mob(0x2500, kSnipper, "Snipper", s.maxDistance + 1.0f), Claimed(Mob(0x2600, kSnipper, "Snipper"), true)},
+        kLevel20, s, CursorTargets{});
+    auto reason = [&](ActorPtr actor) { return static_cast<int>(t.Find(actor)->noOutline); };
+    auto row    = [&](ActorPtr actor) { return t.Find(actor)->outlineRow; };
+    CHECK_EQ(reason(0x2000), static_cast<int>(NoOutline::None));
+    CHECK_EQ(reason(0x2100), static_cast<int>(NoOutline::TooFar));
+    CHECK_EQ(reason(0x3000), static_cast<int>(NoOutline::Untargetable));
+    CHECK_EQ(reason(0x3100), static_cast<int>(NoOutline::Untargetable)); // and too far, which comes later
+    CHECK_EQ(reason(0x5000), static_cast<int>(NoOutline::Dead));
+    // A dead mob goes by its Dead row, a mob without data by its No Data row, both off by default.
+    CHECK_EQ(reason(0x2200), static_cast<int>(NoOutline::RowOff));
+    CHECK_EQ(row(0x2200), CategoryIndex(Category::Dead));
+    CHECK_EQ(reason(0x2300), static_cast<int>(NoOutline::RowOff));
+    CHECK_EQ(row(0x2300), CategoryIndex(Category::Unknown));
+    CHECK_EQ(reason(0x2400), static_cast<int>(NoOutline::RowOff));
+    CHECK_EQ(row(0x2400), CategoryIndex(Category::WontAttack));
+    CHECK_EQ(reason(0x2500), static_cast<int>(NoOutline::TooFar)); // before its row
+    // The claim row steps aside by default, so the Passive row decides.
+    CHECK_EQ(reason(0x2600), static_cast<int>(NoOutline::RowOff));
+    CHECK_EQ(row(0x2600), CategoryIndex(Category::WontAttack));
+    for (const ActorPtr actor : t.Actors())
+        CHECK_EQ(t.Find(actor)->outline, reason(actor) == static_cast<int>(NoOutline::None));
+
+    Settings whenTargeted = s;
+    SetMobOutline(whenTargeted, Category::WillAttack, OutlineMode::WhenTargeted);
+    t.Update({BountyHunter(0x2000)}, kLevel20, whenTargeted, CursorTargets{});
+    CHECK_EQ(reason(0x2000), static_cast<int>(NoOutline::NotTargeted));
+    CHECK_EQ(row(0x2000), CategoryIndex(Category::WillAttack));
+
+    const PlayerState talking{20, false, true};
+    t.Update({BountyHunter(0x2000), hidden}, talking, s, CursorTargets{});
+    CHECK_EQ(reason(0x2000), static_cast<int>(NoOutline::HiddenInEvent));
+    CHECK_EQ(reason(0x3000), static_cast<int>(NoOutline::HiddenInEvent)); // before untargetable
+    s.outlines = false;
+    t.Update({BountyHunter(0x2000)}, talking, s, CursorTargets{});
+    CHECK_EQ(reason(0x2000), static_cast<int>(NoOutline::OutlinesOff));
+    s.outlines = true;
+    s.enabled  = false;
+    t.Update({BountyHunter(0x2000)}, kLevel20, s, CursorTargets{});
+    CHECK_EQ(reason(0x2000), static_cast<int>(NoOutline::OutlinesOff));
+}

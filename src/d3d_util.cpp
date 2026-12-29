@@ -1,6 +1,7 @@
 #include "d3d_util.h"
 
 #include "native_hook.h" // kGameModule
+#include "outline_report.h"
 
 #include <algorithm>
 #include <string_view>
@@ -11,7 +12,7 @@ namespace headsup
     {
         constexpr DWORD kWineDeclarationHandles = 0xF0000000; // Wine numbers declaration handles from here
         constexpr uintptr_t kStackScanBytes     = 0x1000;     // the game's draw call chain fits well inside this
-        constexpr std::wstring_view kLeakingProxyName = L"Direct3D8 to Direct3D9 Proxy"; // its version info's ProductName
+        constexpr std::u16string_view kLeakingProxyName = u"Direct3D8 to Direct3D9 Proxy"; // its version info's ProductName
 
         struct CodeRange
         {
@@ -36,18 +37,21 @@ namespace headsup
                 }
             return {};
         }
+
+        std::u16string_view Direct3DVersionInfo()
+        {
+            const HMODULE module = GetModuleHandleA(kDirect3DModule);
+            const HRSRC info     = module != nullptr ? FindResourceA(module, MAKEINTRESOURCEA(VS_VERSION_INFO), RT_VERSION) : nullptr;
+            const HGLOBAL loaded = info != nullptr ? LoadResource(module, info) : nullptr;
+            const auto* data     = loaded != nullptr ? static_cast<const char16_t*>(LockResource(loaded)) : nullptr;
+            if (data == nullptr) return {};
+            return std::u16string_view(data, SizeofResource(module, info) / sizeof(char16_t));
+        }
     }
 
-    bool GetTextureLeaks()
-    {
-        const HMODULE module = GetModuleHandleA(kDirect3DModule);
-        const HRSRC info     = module != nullptr ? FindResourceA(module, MAKEINTRESOURCEA(VS_VERSION_INFO), RT_VERSION) : nullptr;
-        const HGLOBAL loaded = info != nullptr ? LoadResource(module, info) : nullptr;
-        const auto* data     = loaded != nullptr ? static_cast<const wchar_t*>(LockResource(loaded)) : nullptr;
-        if (data == nullptr) return false;
-        const std::wstring_view block(data, SizeofResource(module, info) / sizeof(wchar_t));
-        return block.find(kLeakingProxyName) != std::wstring_view::npos;
-    }
+    bool GetTextureLeaks() { return Direct3DVersionInfo().find(kLeakingProxyName) != std::u16string_view::npos; }
+
+    std::string Direct3DProductName() { return ProductNameIn(Direct3DVersionInfo()); }
 
     bool IsDeclarationHandle(DWORD vertexShader)
     {
