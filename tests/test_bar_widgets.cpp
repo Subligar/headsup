@@ -4696,10 +4696,10 @@ TEST(the_dps_widget_shows_your_dps_over_your_alliances_with_each_member_in_its_p
 
 namespace
 {
-    // Phoenix's ids (data/enums): WAR 1, MNK 2, THF 6, PLD 7; Hand-to-Hand 1, Sword 3, Great Axe 6, Club 11, Evasion 29,
+    // Phoenix's ids (data/enums): WAR 1, MNK 2, WHM 3, BLM 4, THF 6, PLD 7; Hand-to-Hand 1, Sword 3, Great Axe 6, Club 11, Evasion 29,
     // Ninjutsu 39. Caps from its data/skills.yaml at 75: WAR's Sword (B) 250, THF's Hand-to-Hand (E) 200, PLD's Club
     // (A-) 269.
-    constexpr uint8_t kWarJob = 1, kMnkJob = 2, kThfJob = 6, kPldJob = 7;
+    constexpr uint8_t kWarJob = 1, kMnkJob = 2, kWhmJob = 3, kBlmJob = 4, kThfJob = 6, kPldJob = 7;
     constexpr int kHandToHandSkill = 1, kSwordSkill = 3, kGreatAxeSkill = 6, kClubSkill = 11, kNinjutsuSkill = 39,
                   kSmithingCraft = 50;
     // A combat skill's slot in the tenths: after the nine crafts, Sword the third and Club the eleventh of Skills().
@@ -4900,8 +4900,37 @@ TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
     // The capped Sword's level is in the capped color there too.
     const auto sword = std::ranges::find_if(combat->rows[0].cells, [](const PopupCell& c) { return Joined(c.text) == "Sword"; });
     CHECK(sword != combat->rows[0].cells.end());
-    const PopupCell& level = *(sword + 1);
+    const PopupCell& level = *(sword + 2);
     CHECK(Joined(level.text) == "250.0 / 250" && level.text[0].argb == kSkillCappedColor);
+}
+
+TEST(every_skills_row_has_a_rank_a_level_and_a_segmented_bar)
+{
+    Settings settings;
+    BarState state = SkillsState(kWhmJob, kBlmJob);
+    state.skills->combat[kClubSkill] = 200;
+    state.skillTenths[kClubTenths]   = SkillTenths{200, 4, 4};
+    const PopupContent popup = BarPopupContent(PanelWidget{BarWidget::Skills}, state, settings);
+    for (const CardKind card : {CardKind::SkillsCombat, CardKind::SkillsMagic, CardKind::SkillsCrafts})
+    {
+        const PopupSection* section = CardOf(popup, card);
+        CHECK(section != nullptr && section->rows.size() == 1 && section->rows[0].columns == 4);
+        const std::vector<PopupCell>& cells = section->rows[0].cells;
+        CHECK(!cells.empty() && cells.size() % 4 == 0);
+        for (size_t row = 0; row < cells.size(); row += 4)
+        {
+            CHECK(!Joined(cells[row + 1].text).empty());
+            CHECK(Joined(cells[row + 2].text).find(" / ") != std::string::npos);
+            CHECK(cells[row + 3].bar.has_value() && cells[row + 3].barSegments == kSkillBarSegments);
+        }
+    }
+    // WHM's Club (B+, 256 at 75) as the Club row reads it.
+    const std::vector<PopupCell>& combat = CardOf(popup, CardKind::SkillsCombat)->rows[0].cells;
+    const auto club = std::ranges::find_if(combat, [](const PopupCell& c) { return Joined(c.text) == "Club"; });
+    CHECK(club != combat.end());
+    CHECK_EQ(Joined((club + 1)->text), "B+");
+    CHECK_EQ(Joined((club + 2)->text), "200.4 / 256");
+    CHECK(std::fabs(*(club + 3)->bar - 0.4f) < 0.001f);
 }
 
 TEST(the_skills_are_read_while_a_created_widget_borrows_a_skills_part)

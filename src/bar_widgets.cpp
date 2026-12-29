@@ -1309,8 +1309,8 @@ namespace headsup
                 {WidgetPart::SkillBar, ListOf(std::move(bar))}};
         }
 
-        // A card each for combat, magic and crafting: each skill your jobs have, a craft with its rank, and no card with
-        // none of them.
+        // A card each for combat, magic and crafting: each skill your jobs have with its rank, level and bar, and no card
+        // with none of them.
         PopupContent SkillsPopup(const BarState& state)
         {
             PopupContent popup;
@@ -1322,34 +1322,32 @@ namespace headsup
                 CardKind card;
                 const char* heading;
             };
-            constexpr int kSkillColumns = 2, kCraftColumns = 4; // the name, a craft's rank, the level over the cap, its bar
+            constexpr int kSkillColumns = 4; // the name, its rank, the level over the cap, its bar
             constexpr SkillCard kSkillCards[] = {{SkillGroup::Combat, CardKind::SkillsCombat, "Combat Skills"},
                 {SkillGroup::Magic, CardKind::SkillsMagic, "Magic Skills"}, {SkillGroup::Crafting, CardKind::SkillsCrafts, "Crafting"}};
             const JobSample jobs = JobsOf(state);
             for (const SkillCard& card : kSkillCards)
             {
                 const bool crafts = card.group == SkillGroup::Crafting;
-                PopupRow grid     = Grid(crafts ? kCraftColumns : kSkillColumns, 0);
+                PopupRow grid     = Grid(kSkillColumns, 0);
                 for (const SkillInfo& skill : Skills())
                 {
                     if (skill.group != card.group) continue;
                     const std::optional<SkillNow> now = SkillOf(*state.skills, skill.id, jobs);
                     if (!now) continue;
                     grid.cells.push_back(Cell(Text(skill.name)));
-                    if (crafts) grid.cells.push_back(Cell(Text(kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)], Tone::Dim)));
+                    const char* rank = crafts ? kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)]
+                                              : kSkillRankNames[*SkillRankOf(skill.id, jobs) - 1];
+                    grid.cells.push_back(Cell(Text(rank, Tone::Dim)));
                     PopupCell level = Cell(SkillLevelSpan(state, skill.id, *now));
                     level.align     = Align::Right;
                     grid.cells.push_back(std::move(level));
-                    if (crafts)
-                    {
-                        const auto craft = static_cast<size_t>(skill.id - kFirstCraftSkill);
-                        PopupCell bar;
-                        bar.bar = CraftBarDone(CraftSkillOf(state.skills->crafts[craft]), state.skillTenths[craft]);
-                        grid.cells.push_back(std::move(bar));
-                    }
+                    PopupCell bar;
+                    bar.bar         = SkillBarDoneOf(state, skill.id, *now);
+                    bar.barSegments = kSkillBarSegments;
+                    grid.cells.push_back(std::move(bar));
                 }
                 if (grid.cells.empty()) continue;
-                grid.spread = !crafts; // a craft's bar after its level keeps the level in its column
                 popup.sections.push_back(Section(card.card, card.heading, ListOf(std::move(grid))));
             }
             return popup;

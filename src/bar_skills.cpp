@@ -71,13 +71,20 @@ namespace headsup
                    std::to_string(tenths.lowest) + kOfCap + std::to_string(cap);
         }
 
-        // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
-        std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
+        std::optional<uint8_t> RankOf(int skill, uint8_t job)
         {
             const auto byJob = [](const SkillRankRecord& r) { return std::pair<int, int>{r.skill, r.job}; };
             const auto* it   = std::ranges::lower_bound(kSkillRanks, std::pair<int, int>{skill, job}, {}, byJob);
-            if (it == std::end(kSkillRanks) || it->skill != skill || it->job != job || level == 0) return std::nullopt;
-            return kSkillCaps[std::min<size_t>(level, std::size(kSkillCaps)) - 1][it->rank - 1];
+            if (it == std::end(kSkillRanks) || it->skill != skill || it->job != job) return std::nullopt;
+            return it->rank;
+        }
+
+        // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
+        std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
+        {
+            const std::optional<uint8_t> rank = RankOf(skill, job);
+            if (!rank || level == 0) return std::nullopt;
+            return kSkillCaps[std::min<size_t>(level, std::size(kSkillCaps)) - 1][*rank - 1];
         }
     }
 
@@ -109,6 +116,13 @@ namespace headsup
     {
         if (const std::optional<uint16_t> main = CapOf(id, jobs.mainJob, jobs.syncedMainLevel)) return main;
         return CapOf(id, jobs.subJob, SubLevelUnder(jobs.syncedMainLevel, jobs.syncedSubLevel));
+    }
+
+    std::optional<uint8_t> SkillRankOf(int id, const JobSample& jobs)
+    {
+        if (CapOf(id, jobs.mainJob, jobs.syncedMainLevel)) return RankOf(id, jobs.mainJob);
+        if (CapOf(id, jobs.subJob, SubLevelUnder(jobs.syncedMainLevel, jobs.syncedSubLevel))) return RankOf(id, jobs.subJob);
+        return std::nullopt;
     }
 
     std::optional<SkillNow> SkillOf(const SkillReading& reading, int id, const JobSample& jobs)

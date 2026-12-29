@@ -98,3 +98,35 @@ TEST(every_skill_key_is_its_own_and_finds_its_id)
     CHECK(!SkillNamed("automaton_melee").has_value());
     CHECK(!SkillNamed("synergy").has_value());
 }
+
+namespace
+{
+    // WHM 3, BLM 4; Club 11, Staff 12, Healing Magic 33, Dark Magic 37. Ranks read from data/phoenix_skill_ranks.tsv:
+    // WHM's Club 3, Staff 6 and Healing 1; BLM's Club 6 and Dark Magic 2; neither has Great Axe.
+    constexpr uint8_t kWhm = 3, kBlm = 4;
+    constexpr int kClub = 11, kStaff = 12, kHealing = 33, kDark = 37;
+
+    std::string RankName(int id, const JobSample& jobs)
+    {
+        const std::optional<uint8_t> rank = SkillRankOf(id, jobs);
+        return rank ? kSkillRankNames[*rank - 1] : "none";
+    }
+}
+
+TEST(a_white_mages_club_is_b_plus_its_staff_c_plus_and_its_healing_a_plus)
+{
+    const JobSample whm = Jobs(kWhm, 75, kBlm, 37);
+    CHECK_EQ(RankName(kClub, whm), "B+"); // BLM's C+ under it
+    CHECK_EQ(RankName(kStaff, whm), "C+");
+    CHECK_EQ(RankName(kHealing, whm), "A+");
+}
+
+TEST(a_skill_only_the_subjob_has_takes_the_subjobs_rank)
+{
+    CHECK_EQ(RankName(kDark, Jobs(kWhm, 75, kBlm, 37)), "A-");
+}
+
+TEST(a_skill_neither_job_has_has_no_rank)
+{
+    CHECK_EQ(RankName(kGreatAxe, Jobs(kWhm, 75, kBlm, 37)), "none");
+}
