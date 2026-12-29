@@ -2379,6 +2379,19 @@ TEST(the_dps_widgets_settings_have_no_designer_set_its_pets_and_damage_and_ask_f
     CHECK(w.state.dpsResetRequested);
 }
 
+TEST(a_dps_widgets_link_widget_row_comes_right_after_alignment)
+{
+    Window w;
+    const PanelWidget dps{BarWidget::Dps}, zone{BarWidget::Zone};
+    w.settings.Widget(dps).on = w.settings.Widget(zone).on = true;
+    w.settings.Widget(dps).combine = zone;
+    w.readings.settingsOf          = {dps};
+    const FormBlock* rows          = Block(w.Pass(), "toppanel-widgets");
+    const size_t alignment = At(rows, "toppanel-widgets-alignment-dps"), combine = At(rows, "toppanel-widgets-combine-dps"),
+                 padding = At(rows, "toppanel-widgets-linked-padding-dps"), pets = At(rows, "toppanel-widgets-include-pets-dps");
+    CHECK(alignment < combine && combine < padding && padding < pets && pets != std::string::npos);
+}
+
 TEST(show_mem_text_shows_with_the_performance_widgets_memory_button_and_switches_its_label)
 {
     Window w;
