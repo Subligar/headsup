@@ -83,6 +83,7 @@ namespace headsup
         int bag         = 0;                        // Bags: the container of its Bag 1 buttons, by Ashita's number
         int secondBag   = kMogSatchel;              // its Bag 2 buttons', the same way
         int skill       = kSkillAuto;               // Skills: Skill Shown, a skill ID, kSkillAuto or kMainWeapon
+        bool skillBarBottom = false;                // its bar under its name and level
         CustomIcons weatherIcons = CustomIcons::Always; // Forecast: its weather pictures
         bool zoneId = true;                         // Zone: its number after its name in the pop-out's header
         bool memText = false;                       // Performance: "Mem" before its Memory button's figures

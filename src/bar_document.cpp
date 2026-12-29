@@ -116,7 +116,9 @@ namespace headsup
             const auto height       = static_cast<float>(bar.height);
             const float done        = std::clamp(bar.done, 0.0f, 1.0f);
             const std::string place = "height:" + Px(height) + ";margin-top:" + Px(-height / 2.0f) + ";" + trackPlace;
-            std::string rml = "<span class=\"ibar\" style=\"width:" + Px(static_cast<float>(bar.width)) + ";\">";
+            const std::string width = bar.width > 0 ? Px(static_cast<float>(bar.width))
+                                                    : "auto;display:block;min-width:" + Px(static_cast<float>(bar.Least()));
+            std::string rml = "<span class=\"ibar\" style=\"width:" + width + ";\">";
             if (bar.segments > 0)
             {
                 const int filled = static_cast<int>(done * static_cast<float>(bar.segments));
@@ -253,6 +255,10 @@ namespace headsup
         std::string Line(const char* classes, const std::vector<Span>& spans, const BarLook& look,
             const std::vector<float>& columns = {})
         {
+            // A bar alone that spans its line: a block as wide as the widget's other line. It takes no height, so the
+            // space after it keeps the line's.
+            if (spans.size() == 1 && spans[0].bar && spans[0].bar->width == 0)
+                return std::string("<div class=\"") + classes + "\"><span class=\"t whole\">" + Spans(spans, look) + "&nbsp;</span></div>";
             if (!columns.empty() || std::ranges::none_of(spans, [](const Span& s) { return s.align.has_value(); }))
                 return std::string("<div class=\"") + classes + "\"><span class=\"t\">" +
                        (columns.empty() ? Spans(spans, look) : Cells(spans, look, columns)) + "</span></div>";
@@ -594,7 +600,7 @@ namespace headsup
             for (const auto& [line, at] : {std::pair{".title", &place.title}, std::pair{".title.alone", &place.alone},
                      std::pair{".title.figures", &place.figures}, std::pair{".title.figures.alone", &place.figuresAlone},
                      std::pair{".detail", &place.detail}})
-                css += scope + line + " .track{top:" + Px(at->capsMiddle) + ";}";
+                css += scope + line + " .track," + scope + line + " .segs{top:" + Px(at->capsMiddle) + ";}";
             return css;
         }
     }
@@ -691,6 +697,7 @@ namespace headsup
         // With no text, the room it kept from the text is split either side, so the icons sit in the middle.
         css += ".bare .icon{margin-left:" + Px(m.gap / 2.0f) + ";margin-right:" + Px(m.gap / 2.0f) + ";}";
         css += ".icon.cog{margin-right:0px;}";
+        css += ".t.whole{display:block;}";
         css += ".t{white-space:pre;}";
         css += ".cell{display:inline-block;white-space:pre;}";
         // Only a figure in its steady box: the second line of figures is a .fig too, and must stay a block as wide as

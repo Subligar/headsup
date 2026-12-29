@@ -241,7 +241,7 @@ namespace headsup
         const float side = LineIconSide(face.size, face.iconShare);
         return PictureSpaced(span, last) ? kPictureGap + side
                : span.picture != GamePicture::None || span.icon || span.coin || span.item != 0 || span.status ? kLineIconGap + side
-               : span.bar                        ? static_cast<float>(span.bar->width)
+               : span.bar                        ? static_cast<float>(span.bar->Least())
                                                  : 0.0f;
     }
 

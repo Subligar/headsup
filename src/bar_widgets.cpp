@@ -1278,6 +1278,14 @@ namespace headsup
 
         JobSample JobsOf(const BarState& state) { return state.job ? state.job->sample : JobSample{}; }
 
+        float SkillBarDoneOf(const BarState& state, int id, const SkillNow& skill)
+        {
+            const size_t slot = *TenthsSlot(id);
+            return SkillInfoOf(id)->group == SkillGroup::Crafting
+                       ? CraftBarDone(CraftSkillOf(state.skills->crafts[slot]), state.skillTenths[slot])
+                       : SkillBarDone(skill, state.skillTenths[slot]);
+        }
+
         // The icon, then the pick's name and level over its cap: Main Weapon is the main hand's skill, Hand-to-Hand
         // with nothing there, and Auto the last skill to rise while your jobs have it, else Main Weapon's.
         std::vector<PartContent> SkillParts(const BarState& state, const WidgetOptions& o, WidgetContent& base)
@@ -1288,10 +1296,17 @@ namespace headsup
             const bool usable = latest != nullptr && (latest->group == SkillGroup::Crafting || SkillCapOf(latest->id, JobsOf(state)));
             const int id = o.skill == kSkillAuto ? (usable ? latest->id : weapon) : o.skill == kMainWeapon ? weapon : o.skill;
             const SkillInfo* skill = SkillInfoOf(id);
-            if (skill == nullptr) return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}, {WidgetPart::SkillName, {}}, {WidgetPart::SkillLevel, {}}};
+            if (skill == nullptr)
+                return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}, {WidgetPart::SkillName, {}}, {WidgetPart::SkillLevel, {}},
+                    {WidgetPart::SkillBar, {}}};
             const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
-            return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}, {WidgetPart::SkillName, ListOf(Text(skill->name))},
-                {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-"))}};
+            Span bar = Text("");
+            bar.bar  = InlineBar{now ? SkillBarDoneOf(state, id, *now) : 0.0f, 0, kDefaultExpBarHeight, "", Align::Center,
+                std::nullopt, std::nullopt, kSkillBarSegments}; // 0 wide: the whole line
+            return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))},
+                {WidgetPart::SkillName, ListOf(Text(skill->name)), Align::Left, {}, true},
+                {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-")), Align::Right, {}, true},
+                {WidgetPart::SkillBar, ListOf(std::move(bar))}};
         }
 
         // A card each for combat, magic and crafting: each skill your jobs have, a craft with its rank, and no card with
@@ -1935,6 +1950,7 @@ namespace headsup
                 for (DesignChip& chip : line)
                     chip.on = ChipOn(chip);
             WidgetContent w = ComposeContent(design, std::move(parts), std::move(base));
+            if (widget.kind == BarWidget::Skills && o.skillBarBottom) std::swap(w.title, w.subtitle);
             if (w.title.empty() && w.icons.empty() && !w.cog && w.picture == GamePicture::None)
             {
                 // With every part off it is an empty box; Performance with no messages waiting, and Fishing and a created

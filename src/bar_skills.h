@@ -27,6 +27,7 @@ namespace headsup
     // this catches only one with no bonus; one never raised is a plain 0.
     constexpr uint16_t kJobLacksSkill = kSkillCapped;
     constexpr int kCraftLevelsPerRank = 10;
+    constexpr int kSkillBarSegments = 10; // a tenth of a level each
     constexpr const char* kOfCap = " / ", *kRoughMark = "~"; // "45 / 60", and before a level whose tenths are not known
     constexpr uint32_t kSkillCappedColor = 0xFF80C8FF; // a blue like the game's for a capped skill, not taken from it
 
@@ -80,5 +81,6 @@ namespace headsup
     // A combat or magic skill's level in memory, gear and merits in it, with the tenths of its base level, which no
     // level in memory can check: "252.3 / 269", rough as a craft's while not narrowed to one, whole while capped.
     std::string SkillLevelText(const SkillNow& skill, const SkillTenths& tenths);
+    float SkillBarDone(const SkillNow& skill, const SkillTenths& tenths); // full while capped
     float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths); // full at the cap
 }

@@ -184,6 +184,7 @@
                 {"key": "currency-1", "name": "Currency 1", "tip": "The currency the widget's Currency 1 buttons show. Default is Gil."},
                 {"key": "currency-2", "name": "Currency 2", "tip": "The currency the widget's Currency 2 buttons show. Default is Conquest Points, your nation's."},
                 {"key": "skill-shown", "name": "Skill Shown", "tip": "The skill the widget shows. Auto follows the last skill to rise, and your main weapon's until one does or when your jobs can't use it. Main Weapon follows the weapon in your main hand, and Hand-to-Hand when it is empty. Default is Auto."},
+                {"key": "bar-position", "name": "Bar Position", "tip": "Whether the bar is drawn over the skill's name and level or under them. Default is Top."},
                 {"key": "custom-icons", "name": "Use Custom Icons", "tip": "When the widget and its pop-out show HeadsUp's own weather pictures in place of the game's element icons. Default is {default}."},
                 {"key": "ship", "name": "Tracked Ship", "tip": "The boat or airship whose next sailing the Ship button shows. Nearest follows the one closest to you on foot. Default is Nearest."},
                 {"key": "shop", "name": "Tracked Shop", "tip": "The guild shop whose hours the Guild Shop button shows."},
@@ -1489,7 +1490,7 @@
         {"name": "Placeholder Timers", "tip": "The respawn timers of the NMs and placeholders that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under NM Placeholder Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
         {"name": "Update", "tip": "Shows when a newer version of HeadsUp is out, with its version number. Click it to open the release on GitHub. Shows nothing while you have the newest."},
-        {"name": "Skills", "tip": "The last skill to rise, or one you pick, with its level and cap, blue when capped. Hover for every combat, magic and crafting skill you have."},
+        {"name": "Skills", "tip": "The last skill to rise, or one you pick, with its level and cap, blue when capped, and a bar of the tenths it has risen. Hover for every combat, magic and crafting skill you have."},
         {"name": "Fishing", "tip": "The fish with your best chance to raise your fishing skill, and how many catches there are where you stand. Hover for what you can catch here with its baits and best rod, the best skill-ups from every zone, and a search for any fish."},
         {"name": "Custom Widget", "tip": "A widget you made. It can show any widget's buttons on the panel and any widget's sections in its pop-out."}
       ]
@@ -1737,6 +1738,13 @@
       ]
     },
     {
+      "key": "skill-bar-positions",
+      "options": [
+        {"name": "Top"},
+        {"name": "Bottom"}
+      ]
+    },
+    {
       "key": "blue-learned",
       "options": [
         {"name": "Star", "tip": "Still blue, with a star after it."},
@@ -1822,6 +1830,7 @@
         {"name": "Skills Icon", "tip": "A sword's picture."},
         {"name": "Skill Name", "tip": "The name of the skill shown."},
         {"name": "Skill Level", "tip": "The skill's level and cap, blue when capped."},
+        {"name": "Skill Bar", "tip": "The tenths of a level the skill has risen, as ten segments, full when capped."},
         {"name": "Fishing Icon", "tip": "A fish's picture."},
         {"name": "Best Skill-Up", "tip": "The fish with your best chance to raise your fishing skill, and that chance. Shows nothing once no fish can raise it."},
         {"name": "Fish Here", "tip": "How many fish and items you can catch where you stand. Shows nothing in a zone with no fishing."},

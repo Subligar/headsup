@@ -4724,13 +4724,23 @@ namespace
         return at != popup.sections.end() ? &*at : nullptr;
     }
 
-    std::string SkillShown(const BarState& state, int pick = kSkillAuto)
+    WidgetContent SkillsWidget(const BarState& state, int pick = kSkillAuto, bool barBottom = false)
     {
         Settings settings;
         const PanelWidget skills{BarWidget::Skills};
-        settings.Widget(skills).on    = true;
-        settings.Widget(skills).skill = pick;
-        return Joined(Content(skills, state, settings).title);
+        settings.Widget(skills).on             = true;
+        settings.Widget(skills).skill          = pick;
+        settings.Widget(skills).skillBarBottom = barBottom;
+        return Content(skills, state, settings);
+    }
+    // Its name and level, under its bar.
+    std::string SkillShown(const BarState& state, int pick = kSkillAuto) { return Joined(SkillsWidget(state, pick).subtitle); }
+    // How far its bar is filled.
+    std::optional<float> SkillBar(const BarState& state, int pick = kSkillAuto)
+    {
+        const WidgetContent w = SkillsWidget(state, pick);
+        if (w.title.size() != 1 || !w.title[0].bar) return std::nullopt;
+        return w.title[0].bar->done;
     }
 }
 
@@ -4740,11 +4750,8 @@ TEST(the_skills_widget_shows_its_pick_as_its_level_over_its_cap)
     state.skills->combat[kSwordSkill] = 93;
     state.skillTenths[kSwordTenths]   = SkillTenths{93, 4, 4};
     CHECK_EQ(SkillShown(state, kSwordSkill), "Sword  93.4 / 250");
-    Settings settings;
-    settings.Widget(BarWidget::Skills).on    = true;
-    settings.Widget(BarWidget::Skills).skill = kSwordSkill;
-    const WidgetContent w = Content(PanelWidget{BarWidget::Skills}, state, settings);
-    CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.tone == Tone::Own; }));
+    const WidgetContent w = SkillsWidget(state, kSwordSkill);
+    CHECK(std::ranges::none_of(w.subtitle, [](const Span& s) { return s.tone == Tone::Own; }));
 }
 
 TEST(a_capped_skill_shows_in_the_capped_color_even_over_its_cap)
@@ -4752,11 +4759,8 @@ TEST(a_capped_skill_shows_in_the_capped_color_even_over_its_cap)
     BarState state = SkillsState(kThfJob, kMnkJob);
     state.skills->combat[kHandToHandSkill] = 0x8000 | 205; // gear past THF's E cap of 200
     CHECK_EQ(SkillShown(state, kHandToHandSkill), "Hand-to-Hand  205.0 / 200");
-    Settings settings;
-    settings.Widget(BarWidget::Skills).on    = true;
-    settings.Widget(BarWidget::Skills).skill = kHandToHandSkill;
-    const WidgetContent w = Content(PanelWidget{BarWidget::Skills}, state, settings);
-    CHECK(w.title.back().tone == Tone::Own && w.title.back().argb == kSkillCappedColor); // the level
+    const WidgetContent w = SkillsWidget(state, kHandToHandSkill);
+    CHECK(w.subtitle.back().tone == Tone::Own && w.subtitle.back().argb == kSkillCappedColor); // the level
 }
 
 TEST(a_new_skills_widget_shows_the_latest_skill_to_rise)
@@ -4802,6 +4806,54 @@ TEST(a_combat_skill_with_no_skill_up_seen_reads_rough_with_an_empty_bar)
     BarState state = SkillsState(kPldJob, kWarJob);
     state.skills->combat[kClubSkill] = 252;
     CHECK_EQ(SkillShown(state, kClubSkill), "Club  ~252.0 / 269");
+    CHECK(SkillBar(state, kClubSkill) == 0.0f);
+}
+
+TEST(the_widget_is_a_bar_over_the_name_and_level)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252;
+    state.skillTenths[kClubTenths]   = SkillTenths{250, 3, 3};
+    const WidgetContent w = SkillsWidget(state, kClubSkill);
+    CHECK(w.title.size() == 1 && w.title[0].bar.has_value());
+    const InlineBar& bar = *w.title[0].bar;
+    CHECK(bar.segments == 10 && bar.width == 0 && bar.height == kDefaultExpBarHeight); // 0: the whole line
+    CHECK_EQ(Joined(w.subtitle), "Club  252.3 / 269");
+    CHECK(w.subtitle.front().align == Align::Left && w.subtitle.back().align == Align::Right);
+}
+
+TEST(bar_position_bottom_puts_the_bar_under_them)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252;
+    const WidgetContent w = SkillsWidget(state, kClubSkill, true);
+    CHECK_EQ(Joined(w.title), "Club  ~252.0 / 269");
+    CHECK(w.subtitle.size() == 1 && w.subtitle[0].bar.has_value());
+}
+
+TEST(the_bar_is_empty_until_a_skill_up_is_seen_and_full_at_the_cap)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252;
+    CHECK(SkillBar(state, kClubSkill) == 0.0f);
+    state.skillTenths[kClubTenths] = SkillTenths{250, 3, 9}; // three tenths at least
+    CHECK(SkillBar(state, kClubSkill) == 0.3f);
+    state.skillTenths[kClubTenths] = SkillTenths{250, 7, 7};
+    CHECK(SkillBar(state, kClubSkill) == 0.7f);
+    state.skills->combat[kClubSkill] = 0x8000 | 269;
+    CHECK(SkillBar(state, kClubSkill) == 1.0f);
+}
+
+TEST(the_name_and_level_are_not_dimmed_on_either_line)
+{
+    BarState state = SkillsState(kPldJob, kWarJob);
+    state.skills->combat[kClubSkill] = 252;
+    for (const bool bottom : {false, true})
+    {
+        const WidgetContent w = SkillsWidget(state, kClubSkill, bottom);
+        for (const std::vector<Span>* line : {&w.title, &w.subtitle})
+            CHECK(std::ranges::none_of(*line, [](const Span& s) { return s.tone == Tone::Dim; }));
+    }
 }
 
 // The game reads every skill 0 from the first zoning frame until the server sends your skills (2026-12-28, zonelog.txt).
@@ -4911,15 +4963,15 @@ TEST(a_craft_at_its_cap_shows_its_level_whole_in_the_capped_color_with_a_full_ba
     CHECK(row[3].bar.has_value() && *row[3].bar == 1.0f);
 }
 
-TEST(a_craft_picked_for_the_panel_shows_its_tenths_and_no_bar)
+TEST(a_craft_picked_for_the_panel_shows_its_tenths_on_its_bar)
 {
     Settings settings;
     const PanelWidget skills{BarWidget::Skills};
     settings.Widget(skills).on    = true;
     settings.Widget(skills).skill = kSmithingCraft;
     const WidgetContent w = Content(skills, SmithingState(kSmithing45, SkillTenths{45, 3, 3}), settings);
-    CHECK_EQ(Joined(w.title), "Smithing  45.3 / 60");
-    CHECK(std::ranges::none_of(w.title, [](const Span& s) { return s.bar.has_value(); }));
+    CHECK_EQ(Joined(w.subtitle), "Smithing  45.3 / 60");
+    CHECK(w.title.size() == 1 && w.title[0].bar && std::fabs(w.title[0].bar->done - 0.3f) < 0.001f);
 }
 
 TEST(a_fishing_widget_shows_its_icon_on_the_left_and_none_when_hidden)

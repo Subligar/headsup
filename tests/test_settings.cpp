@@ -3712,6 +3712,19 @@ TEST(an_unknown_skill_word_keeps_the_picks_default)
     CHECK(LoadSettings(store).Widget(BarWidget::Skills).skill == kSkillAuto);
 }
 
+TEST(the_skills_widgets_bar_position_is_each_copys_own_and_kept)
+{
+    Settings s;
+    const PanelWidget copy = *CloneWidget(s, BarWidget::Skills);
+    CHECK(!s.Widget(BarWidget::Skills).skillBarBottom);
+    s.Widget(copy).skillBarBottom = true;
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["barSkillBarBottom_2"], "true");
+    const Settings read = LoadSettings(store);
+    CHECK(!read.Widget(BarWidget::Skills).skillBarBottom && read.Widget(copy).skillBarBottom);
+}
+
 // Skill 2 and None went before the widget reached a release (HEADSUP-355).
 TEST(a_saved_none_or_second_skill_leaves_the_default)
 {

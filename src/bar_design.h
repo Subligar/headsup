@@ -31,7 +31,7 @@ namespace headsup
         WorldOres,
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
-        SkillsIcon, SkillName, SkillLevel,
+        SkillsIcon, SkillName, SkillLevel, SkillBar,
         FishingIcon, FishingBest, FishingHere,
         CustomName, // a created widget's Name
     };
@@ -107,6 +107,7 @@ namespace headsup
         std::vector<Span> spans;
         std::optional<Align> align{}; // a text's own place on its line
         std::vector<Span> alone{};    // what it shows with no part before it on its line, when that differs
+        bool bright = false;          // not dimmed on the second line
     };
     // base with its lines made of parts as design orders them, a part's gap between two. The parts of marks alone at
     // the very start of the first line are its leading icons and coin; a first line with nothing gives way to the

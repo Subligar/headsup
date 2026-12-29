@@ -1286,6 +1286,13 @@ namespace headsup
                         o.skill = choices[static_cast<size_t>(picked)];
                     }
                     break;
+                case WidgetTabsRow::BarPosition:
+                    if (kind == BarWidget::Skills)
+                    {
+                        const std::vector<const char*> names = NamesOf(c.layout.OptionsOf(WindowList::SkillBarPositions));
+                        form.Segments(label.c_str(), o.skillBarBottom, names.data(), static_cast<int>(names.size()), row.tip);
+                    }
+                    break;
                 case WidgetTabsRow::CustomIcons:
                     if (kind == BarWidget::Weather)
                     {

@@ -28,7 +28,7 @@ namespace headsup
             P::WorldBastok, P::WorldWindurst, P::WorldBeastmen, P::WorldOres};
         constexpr P kHomePoint[] = {P::HomePointName};
         constexpr P kDps[]       = {P::DpsYou, P::DpsParty};
-        constexpr P kSkills[]    = {P::SkillName, P::SkillLevel};
+        constexpr P kSkills[]    = {P::SkillName, P::SkillLevel, P::SkillBar};
         constexpr P kFishing[]   = {P::FishingBest, P::FishingHere};
 
         // By WidgetPart.
@@ -38,13 +38,13 @@ namespace headsup
             "perhour", "houravg", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
-            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "icon", "best", "here", "name"};
+            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "bar", "icon", "best", "here", "name"};
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
             "jobs | tonext bar -earned -percent -perhour -houravg -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
-            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "name1 level1 |", "best | -here", "name |"};
+            "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "bar | name1 level1", "best | -here", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';
 
@@ -477,7 +477,7 @@ namespace headsup
         if (placed[0].empty()) std::swap(placed[0], placed[1]);
         // The second line is the quieter one: a part there dims, unless it shades its own text.
         for (PartContent& part : placed[1])
-            if (std::ranges::none_of(part.spans, [](const Span& s) { return s.tone == Tone::Dim; }))
+            if (!part.bright && std::ranges::none_of(part.spans, [](const Span& s) { return s.tone == Tone::Dim; }))
                 for (Span& span : part.spans)
                     if (span.tone == Tone::Normal && !span.text.empty()) span.tone = Tone::Dim;
         std::array<std::vector<Span>, kDesignLines> lines;

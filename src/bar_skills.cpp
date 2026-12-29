@@ -140,6 +140,11 @@ namespace headsup
         return TenthsText(skill.level, skill.cap, skill.capped ? SkillTenths{skill.level, 0, 0} : tenths);
     }
 
+    float SkillBarDone(const SkillNow& skill, const SkillTenths& tenths)
+    {
+        return skill.capped ? 1.0f : static_cast<float>(tenths.lowest) / kTenthsPerLevel;
+    }
+
     float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths)
     {
         if (CraftAtCap(craft)) return 1.0f;

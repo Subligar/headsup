@@ -330,6 +330,7 @@ namespace headsup
         constexpr const char* kBarBagKey      = "barBag";
         constexpr const char* kBarSecondBagKey = "barBag2";
         constexpr const char* kBarSkillKey       = "barSkill"; // the Skills widget's, by SkillKey
+        constexpr const char* kSkillBarBottomKey = "barSkillBarBottom";
         constexpr const char* kWeatherIconsKey = "weatherIcons"; // the Forecast widget's, by kCustomIconsNames
         const char* const kCustomIconsNames[kCustomIconsCount] = {"never", "missing", "always"};
         constexpr const char* kWorldRouteKey    = "barWorldRoute";
@@ -1706,6 +1707,7 @@ namespace headsup
                 break;
             case BarWidget::Skills:
                 if (const std::optional<int> skill = SkillNamed(text(kBarSkillKey))) o.skill = *skill;
+                o.skillBarBottom = flag(kSkillBarBottomKey, o.skillBarBottom);
                 break;
             case BarWidget::Fishing:
                 o.fishingBaits = static_cast<FishBaits>(NameIndex(kFishingBaitsNames, kFishBaitsCount, text(kFishingBaitsKey),
@@ -1840,6 +1842,7 @@ namespace headsup
                 break;
             case BarWidget::Skills:
                 text(kBarSkillKey, SkillKey(o.skill));
+                flag(kSkillBarBottomKey, o.skillBarBottom);
                 break;
             case BarWidget::Fishing:
                 text(kFishingBaitsKey, kFishingBaitsNames[static_cast<int>(o.fishingBaits)]);

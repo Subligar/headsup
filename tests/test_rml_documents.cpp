@@ -1975,6 +1975,118 @@ TEST(a_pop_out_cells_segmented_bar_has_its_segments)
     CHECK_EQ(rml.Said(), "");
 }
 
+namespace
+{
+    // The Skills widget showing one of a 75 PLD/WAR's skills, laid out on lines placed as a panel places them.
+    struct SkillsLaid
+    {
+        Rml::Element* text   = nullptr; // both lines' box
+        Rml::Element* segs   = nullptr; // the bar
+        Rml::Element* sizer  = nullptr; // the name and level's line, as wide as its text
+        Rml::Element* barLine = nullptr;
+        Rml::Element* textLine = nullptr;
+        WidgetContent content{};
+    };
+    SkillsLaid SkillsLaidOut(test::RmlSession& rml, const BarLook& look, int skill, bool barBottom = false)
+    {
+        Settings settings;
+        WidgetOptions& o  = settings.Widget(BarWidget::Skills);
+        o.on              = true;
+        o.skill           = skill;
+        o.skillBarBottom  = barBottom;
+        BarState state;
+        JobSample jobs;
+        jobs.mainJob   = 7;
+        jobs.subJob    = 1;
+        jobs.mainLevel = jobs.syncedMainLevel = 75;
+        jobs.subLevel = jobs.syncedSubLevel = 37;
+        state.job    = JobReport{jobs, std::nullopt};
+        state.skills = SkillReading{};
+        state.skills->combat[static_cast<size_t>(skill)] = 252;
+        WidgetContent c = BarWidgetContent(PanelWidget{BarWidget::Skills}, state, settings);
+        Steady(c, look);
+        BarTextPlace place;
+        place.title  = BarLinePlace{22, 6.0f, 1.0f, 11.0f};
+        place.detail = BarLinePlace{18, 30.0f, 1.0f, 9.0f};
+        Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+        bar->Show();
+        Rml::Element* widget = bar->GetElementById(WidgetId(BarWidget::Skills));
+        widget->SetClass(kHiddenClass, false);
+        widget->SetInnerRML(WidgetRml(c, look, {}));
+        rml.context->Update();
+        Rml::ElementList texts, segs, sizers, titles, details;
+        widget->GetElementsByClassName(texts, "text");
+        widget->GetElementsByClassName(segs, "segs");
+        widget->GetElementsByClassName(sizers, "sizer");
+        widget->GetElementsByClassName(titles, "title");
+        widget->GetElementsByClassName(details, "detail");
+        if (texts.size() != 1 || segs.size() != 1 || sizers.size() != 1 || titles.size() != 1 || details.size() != 1) return {};
+        return SkillsLaid{texts[0], segs[0], sizers[0], barBottom ? details[0] : titles[0], barBottom ? titles[0] : details[0], c};
+    }
+    float WidthOf(Rml::Element* e) { return e->GetBox().GetSize(Rml::BoxArea::Border).x; }
+}
+
+// Enhancing Magic (34) at "~252.0 / 230" is wider than the EXP bar's default of 100 pixels; Axe (5) is not: PLD has no
+// Axe, so it reads "-".
+TEST(a_skills_widgets_bar_is_as_wide_as_its_text_line)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    for (const bool bottom : {false, true})
+    {
+        test::RmlSession rml;
+        const SkillsLaid laid = SkillsLaidOut(rml, look, 34, bottom);
+        CHECK(laid.segs != nullptr);
+        if (laid.segs == nullptr) continue;
+        CHECK(WidthOf(laid.sizer) > static_cast<float>(kDefaultExpBarWidth));
+        CHECK(std::abs(WidthOf(laid.segs) - WidthOf(laid.sizer)) < 0.5f);
+        CHECK(std::abs(WidthOf(laid.text) - WidthOf(laid.sizer)) < 0.5f);
+        CHECK(std::abs(LeftOf(laid.segs) - LeftOf(laid.sizer)) < 0.5f);
+        CHECK_EQ(rml.Said(), "");
+    }
+}
+
+TEST(a_short_text_line_leaves_the_bar_at_the_exp_bars_default_width)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    test::RmlSession rml;
+    const SkillsLaid laid = SkillsLaidOut(rml, look, 5);
+    CHECK(laid.segs != nullptr);
+    if (laid.segs == nullptr) return;
+    CHECK(WidthOf(laid.sizer) < static_cast<float>(kDefaultExpBarWidth));
+    CHECK(std::abs(WidthOf(laid.segs) - static_cast<float>(kDefaultExpBarWidth)) < 0.5f);
+    CHECK(std::abs(WidthOf(laid.text) - static_cast<float>(kDefaultExpBarWidth)) < 0.5f);
+    // The room the panel keeps for the widget is the room it is drawn in.
+    CHECK(laid.content.title.size() == 1);
+    CHECK_EQ(MarkWidth(laid.content.title[0], look.TitleFace(laid.content), true), WidthOf(laid.segs));
+    CHECK_EQ(rml.Said(), "");
+}
+
+// The bar takes no room of its line, so the line must keep its own height or the text line rises into it.
+TEST(a_line_with_only_a_bar_keeps_a_lines_height)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    for (const bool bottom : {false, true})
+    {
+        test::RmlSession rml;
+        const SkillsLaid laid = SkillsLaidOut(rml, look, 11, bottom);
+        CHECK(laid.barLine != nullptr);
+        if (laid.barLine == nullptr) continue;
+        CHECK_EQ(laid.barLine->GetBox().GetSize(Rml::BoxArea::Border).y, bottom ? 18.0f : 22.0f);
+        CHECK_EQ(laid.textLine->GetBox().GetSize(Rml::BoxArea::Border).y, bottom ? 22.0f : 18.0f);
+        // Each line's top where its place puts it: the title 6 down, the detail 30, after the title's 6 and 22.
+        Rml::Element* title = bottom ? laid.textLine : laid.barLine;
+        Rml::Element* detail = bottom ? laid.barLine : laid.textLine;
+        CHECK_EQ(detail->GetAbsoluteOffset(Rml::BoxArea::Border).y - title->GetAbsoluteOffset(Rml::BoxArea::Border).y, 24.0f);
+        // The bar's middle on its line's capitals' middle, as an EXP bar's.
+        const float middle = laid.segs->GetAbsoluteOffset(Rml::BoxArea::Border).y + laid.segs->GetBox().GetSize(Rml::BoxArea::Border).y / 2.0f;
+        CHECK(std::abs(middle - laid.barLine->GetAbsoluteOffset(Rml::BoxArea::Border).y - (bottom ? 9.0f : 11.0f)) <= 0.5f);
+        CHECK_EQ(rml.Said(), "");
+    }
+}
+
 TEST(a_widgets_icon_stands_on_the_middle_of_its_lone_lines_figures_as_a_clock_ticks)
 {
     // The user's profile when they saw the clock's icon off its time: a 45 px panel in the game's window art, icons at
