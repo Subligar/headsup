@@ -4872,6 +4872,17 @@ TEST(the_skills_widget_keeps_its_levels_until_the_server_sends_skills_again)
     CHECK_EQ(SkillShown(sent, kSwordSkill), "Sword  ~94.0 / 250");
 }
 
+TEST(a_skills_widget_shows_its_own_icon_when_turned_on)
+{
+    BarState state = SkillsState(kWarJob, kMnkJob);
+    CHECK(SkillsWidget(state).icons.empty()); // hidden until you turn it on
+    Settings settings;
+    settings.Widget(BarWidget::Skills).on       = true;
+    settings.Widget(BarWidget::Skills).iconSide = IconSide::Left;
+    CHECK(Content(BarWidget::Skills, state, settings).icons == std::vector<Icon>{Icon::Skill});
+    CHECK(DefaultMark(WidgetPart::SkillsIcon) == PartMark{Icon::Skill});
+}
+
 TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
 {
     Settings settings;

@@ -3725,6 +3725,16 @@ TEST(the_skills_widgets_bar_position_is_each_copys_own_and_kept)
     CHECK(!read.Widget(BarWidget::Skills).skillBarBottom && read.Widget(copy).skillBarBottom);
 }
 
+TEST(a_new_skills_widget_hides_its_icon)
+{
+    Settings s;
+    CHECK(s.Widget(BarWidget::Skills).iconSide == IconSide::Hide);
+    CHECK(s.Widget(*CloneWidget(s, BarWidget::Skills)).iconSide == IconSide::Hide);
+    MapStore empty;
+    CHECK(LoadSettings(empty).Widget(BarWidget::Skills).iconSide == IconSide::Hide);
+    CHECK(s.Widget(BarWidget::Zone).iconSide == IconSide::Left);
+}
+
 // Skill 2 and None went before the widget reached a release (HEADSUP-355).
 TEST(a_saved_none_or_second_skill_leaves_the_default)
 {

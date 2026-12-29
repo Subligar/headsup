@@ -525,7 +525,7 @@ namespace headsup
         case WidgetPart::ClockIcon: return PartMark{Icon::Clock};
         case WidgetPart::HomePointIcon: return PartMark{Icon::HomePoint};
         case WidgetPart::PartyIcon: return PartMark{Icon::Person};
-        case WidgetPart::SkillsIcon: return PartMark{Icon::Slashing};
+        case WidgetPart::SkillsIcon: return PartMark{Icon::Skill};
         case WidgetPart::FishingIcon: return PartMark{Icon::Fish};
         case WidgetPart::ZoneCrest:
         case WidgetPart::WorldSanDoria: return PartMark{std::nullopt, GamePicture::SanDoriaCrest};

@@ -1827,7 +1827,7 @@
         {"name": "Home Point Icon", "tip": "A house with a map pin."},
         {"name": "Your DPS", "tip": "Your damage per second."},
         {"name": "Party DPS", "tip": "Your party's damage per second, all of you added up. Shows nothing while you are not in a party."},
-        {"name": "Skills Icon", "tip": "A sword's picture."},
+        {"name": "Skills Icon", "tip": "A hammer and anvil."},
         {"name": "Skill Name", "tip": "The name of the skill shown."},
         {"name": "Skill Level", "tip": "The skill's level and cap, blue when capped."},
         {"name": "Skill Bar", "tip": "The tenths of a level the skill has risen, as ten segments, full when capped."},

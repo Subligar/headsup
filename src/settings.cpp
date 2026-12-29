@@ -1892,7 +1892,7 @@ namespace headsup
         o.design     = DefaultDesign(widget.kind);
         if (widget.kind == BarWidget::Custom) o.name = CreatedWidgetName(widget);
         o.popup      = DefaultPopupDesign(widget.kind);
-        if (widget.kind == BarWidget::EarthTime) o.iconSide = IconSide::Hide;
+        if (widget.kind == BarWidget::EarthTime || widget.kind == BarWidget::Skills) o.iconSide = IconSide::Hide;
         o.uniformFont = widget.kind == BarWidget::HomePoint || widget.kind == BarWidget::StatusTimers || widget.kind == BarWidget::PhTimers;
         return o;
     }

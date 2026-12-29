@@ -1297,13 +1297,13 @@ namespace headsup
             const int id = o.skill == kSkillAuto ? (usable ? latest->id : weapon) : o.skill == kMainWeapon ? weapon : o.skill;
             const SkillInfo* skill = SkillInfoOf(id);
             if (skill == nullptr)
-                return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}, {WidgetPart::SkillName, {}}, {WidgetPart::SkillLevel, {}},
+                return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Skill))}, {WidgetPart::SkillName, {}}, {WidgetPart::SkillLevel, {}},
                     {WidgetPart::SkillBar, {}}};
             const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
             Span bar = Text("");
             bar.bar  = InlineBar{now ? SkillBarDoneOf(state, id, *now) : 0.0f, 0, kDefaultExpBarHeight, "", Align::Center,
                 std::nullopt, std::nullopt, kSkillBarSegments}; // 0 wide: the whole line
-            return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))},
+            return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Skill))},
                 {WidgetPart::SkillName, ListOf(Text(skill->name)), Align::Left, {}, true},
                 {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-")), Align::Right, {}, true},
                 {WidgetPart::SkillBar, ListOf(std::move(bar))}};
