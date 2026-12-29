@@ -47,7 +47,8 @@ namespace headsup
         AhtUrhganCrest,
     };
 
-    // An EXP bar among a line's text: width by height pixels, filled to done of its width, its text across it.
+    // An EXP bar among a line's text: width by height pixels, filled to done of its width, its text across it. With
+    // segments, that many boxes a gap apart, done filling whole ones in flat colors along the theme's gradient.
     struct InlineBar
     {
         float done = 0.0f;
@@ -55,6 +56,7 @@ namespace headsup
         std::string text;
         Align align = Align::Center; // its text's
         std::optional<uint32_t> back{}, fill{}; // ARGB; none for the theme's
+        int segments = 0;
         bool operator==(const InlineBar&) const = default;
     };
 
@@ -137,6 +139,7 @@ namespace headsup
         std::optional<Span> tint{}; // its icon, one of HeadsUp's own white ones, drawn in this span's color
         std::string press = {}; // a press on the cell tells the plugin this (ApplyPopupPress)
         std::optional<float> bar{}; // a bar after the text, filled this share
+        uint8_t barSegments = 0;    // its InlineBar::segments
         std::vector<std::vector<Span>> tip{}; // hovered, a box beside the pop-out shows these lines
         ButtonLook look = ButtonLook::Plain;  // a button's
         bool operator==(const PopupCell&) const = default;
