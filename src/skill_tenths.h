@@ -72,6 +72,10 @@ namespace headsup
         int m_Latest = kSkillNone;
     };
 
+    // Whether the character read now is not the one the tracker is kept for (kept 0: none yet), so it must be read
+    // again: the party list reads no one while a zone loads, which keeps it.
+    bool ReadsAnotherCharacter(uint32_t kept, uint32_t read);
+
     // config/headsup/craft_skills.txt: a line a character, its server id and then each skill's level, lowest and
     // highest tenths in slot order, a space apart.
     using SkillTenthsFile = std::map<uint32_t, SkillTenthsAll>;

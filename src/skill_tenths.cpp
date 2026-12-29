@@ -89,6 +89,8 @@ namespace headsup
         }
     }
 
+    bool ReadsAnotherCharacter(uint32_t kept, uint32_t read) { return read != 0 && read != kept; }
+
     std::string SkillTenthsFileText(const SkillTenthsFile& file)
     {
         std::string text;

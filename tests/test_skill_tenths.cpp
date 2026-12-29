@@ -222,6 +222,15 @@ TEST(the_latest_skill_is_the_last_to_rise)
     CHECK(t.Latest() == kSword);
 }
 
+TEST(a_zone_in_that_reads_no_character_keeps_the_tracker_and_another_character_does_not)
+{
+    constexpr uint32_t kYou = 2002, kOther = 2003;
+    CHECK(!ReadsAnotherCharacter(kYou, 0)); // the party list while a zone loads
+    CHECK(!ReadsAnotherCharacter(kYou, kYou));
+    CHECK(ReadsAnotherCharacter(kYou, kOther));
+    CHECK(ReadsAnotherCharacter(0, kYou)); // none read yet
+}
+
 TEST(a_line_with_only_crafts_still_reads_and_the_other_skills_are_unknown)
 {
     const std::string crafts = "2002 0 0 9 0 0 9 45 3 3 0 0 9 0 0 9 0 0 9 0 0 9 0 0 9 0 0 9\n";

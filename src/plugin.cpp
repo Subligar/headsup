@@ -1499,7 +1499,7 @@ public:
     {
         IPlayer* player          = m_AshitaCore->GetMemoryManager()->GetPlayer();
         const uint32_t character = m_AshitaCore->GetMemoryManager()->GetParty()->GetMemberServerId(0);
-        if (character != m_SkillTenthsOf) m_SkillTenthsOf = 0;
+        if (headsup::ReadsAnotherCharacter(m_SkillTenthsOf, character)) m_SkillTenthsOf = 0;
         if (character == 0 || m_GameState.Loading() || !m_GameState.SkillsSent() || player->GetIsZoning() != 0) return;
         const std::optional<headsup::SkillReading> skills = SkillsInMemory();
         if (!skills) return;
