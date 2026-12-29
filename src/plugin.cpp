@@ -1218,10 +1218,11 @@ public:
             return shown;
         };
         const auto menuLook = [&] { return headsup::MenuLookFor(MenuHostNow(), m_Settings); };
+        const char* you     = entities->GetName(m_SelfIndex);
         use(headsup::dev::Host{Now(), m_Zone, KnowsSpell, command, sound, read, write, std::move(party), item, bagSize,
             facts, spellLevels, distanceTo, entities->GetRace(m_SelfIndex), player->GetMainJob(), player->GetMainJobLevel(),
             std::move(jobLevels), gameWindows, menuLook, itemByLogName, g_PointerChose, m_Rml.PointerAt(), m_RmlMenu.open, m_RmlMenu.ExtraPageOpen(),
-            UnixMsOf(std::chrono::system_clock::now()), m_Settings.enabled && m_EventHides});
+            UnixMsOf(std::chrono::system_clock::now()), m_Settings.enabled && m_EventHides, you != nullptr ? you : ""});
     }
 #endif
 
