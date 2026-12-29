@@ -22,6 +22,9 @@ namespace headsup
     constexpr float kToggleWidth    = 2.0f * kTogglePeg + 2.0f * kToggleInset; // a yes or no in a table: room to slide
     constexpr float kCardToggleWidth = 7.0f; // a card title's: OFF clears its peg in the widest font
     constexpr float kControlWidth   = 15.0f; // sliders and dropdowns
+    constexpr float kKnob           = 0.35f; // a slider's knob: a bright bar as tall as its track
+    // The widest a character of a slider's number can be: Montserrat's W, the widest of the bundled faces.
+    constexpr float kWidestCharacter = 1.15f;
     constexpr float kFrame          = 1.6f;  // a control's height: a line of text and its padding above and below
     constexpr float kTallButton     = 2.0f;  // a page's own wide button, a little taller than a control
     constexpr float kControlGap     = 0.5f;  // between a row's controls

@@ -33,7 +33,6 @@ namespace headsup
         constexpr float kToggleKnob   = kToggleHeight - 2.0f * kToggleInset; // its peg's height
         constexpr float kArrow        = 0.35f; // half an arrow's base
         constexpr float kArrowDepth   = 0.45f; // from its base to its point
-        constexpr float kKnob         = 0.35f; // a slider's knob: a bright bar as tall as its track
         constexpr float kCrossLength  = 0.85f; // the close button's cross: each of its two bars
         constexpr float kCrossBar     = 0.12f;
         constexpr float kSegmentGap   = 0.25f; // between two joined choices

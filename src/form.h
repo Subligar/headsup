@@ -437,7 +437,8 @@ namespace headsup
         void TakeWhole(const std::string& slider, int& value, int lo, int hi, int step = 1);
         void Slider(const std::string& slider, const char* label, float value, float lo, float hi, float step,
             const std::string& shown, const char* tip);
-        void SliderAt(const std::string& slider, float value, float lo, float hi, float step, const std::string& shown);
+        void SliderAt(const std::string& slider, float value, float lo, float hi, float step, const std::string& shown,
+            float width);
         // A toggle, and its id: a row's is wide, one among other controls compact.
         // With words, the toggle says its state in its middle.
         std::string Check(const char* id, bool& on, const char* tip, const char* classes = kCompactCheck,

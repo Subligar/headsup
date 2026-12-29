@@ -316,17 +316,30 @@ namespace headsup
         const std::string& shown, const char* tip)
     {
         Row(label, tip);
-        SliderAt(slider, value, lo, hi, step, shown);
+        SliderAt(slider, value, lo, hi, step, shown, kControlWidth);
         EndRow();
     }
 
-    void Form::SliderAt(const std::string& slider, float value, float lo, float hi, float step, const std::string& shown)
+    void Form::SliderAt(const std::string& slider, float value, float lo, float hi, float step, const std::string& shown,
+        float width)
     {
         Out() += "<div class=\"slider\" id=\"" + slider + "-box\"><input type=\"range\" id=\"" + slider + "\" min=\"" +
                  RcssNumber(lo) + "\" max=\"" + RcssNumber(hi) + "\" step=\"" + RcssNumber(step) +
                  "\"/><div class=\"val\" id=\"" + slider + "-val\"></div></div>";
         Set(slider, FormValueKind::Value, {}, RcssNumber(value));
         Set(slider + "-val", FormValueKind::Text, {}, shown);
+        // The knob is the number's color, so the number moves to the wider side of it while it would cover the number.
+        const float travel = width - kKnob, knob = travel * (value - lo) / (hi - lo);
+        const float text   = kWidestCharacter * static_cast<float>(shown.size());
+        float left = 0.0f, wide = width;
+        if (knob < (width + text) / 2.0f && knob + kKnob > (width - text) / 2.0f)
+        {
+            const bool right = travel - knob >= knob;
+            left             = right ? knob + kKnob : 0.0f;
+            wide             = right ? travel - knob : knob;
+        }
+        Set(slider + "-val", FormValueKind::Property, "left", Em(left));
+        Set(slider + "-val", FormValueKind::Property, "width", Em(wide));
         Set(slider + "-box", FormValueKind::Class, kOffClass, {}, m_Off);
     }
 
@@ -369,7 +382,8 @@ namespace headsup
         TakeWhole(slider, value, lo, hi);
         Row(label, tip);
         Out() += "<div class=\"swatched\">";
-        SliderAt(slider, static_cast<float>(value), static_cast<float>(lo), static_cast<float>(hi), 1.0f, shown(value));
+        SliderAt(slider, static_cast<float>(value), static_cast<float>(lo), static_cast<float>(hi), 1.0f, shown(value),
+            kControlWidth - kFrame - kControlGap);
         Out() += "</div>";
         SwatchAt((std::string(label) + " swatch").c_str(), color);
         EndRow();
