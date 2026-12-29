@@ -1214,6 +1214,8 @@ public:
                 if (!w.hidden)
                     shown.push_back({headsup::ShortName(w.key), static_cast<float>(w.left) * acrossScale, static_cast<float>(w.top) * downScale,
                         static_cast<float>(w.right) * acrossScale, static_cast<float>(w.bottom) * downScale, w.keyboard, w.mcd});
+            if (const std::optional<headsup::BarRect> bar = g_BarOn ? m_RmlBar.HelpBarReach() : std::nullopt)
+                shown.push_back({headsup::dev::kHelpBarWindow, bar->x, bar->y, bar->x + bar->width, bar->y + bar->height});
             return shown;
         };
         const auto menuLook = [&] { return headsup::MenuLookFor(MenuHostNow(), m_Settings); };
