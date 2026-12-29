@@ -672,3 +672,12 @@ TEST(the_auction_cell_has_a_tip_whether_or_not_it_has_a_price)
     CHECK(carp.find("200") != std::string::npos && carp.find("450") != std::string::npos && carp.find("12/28 15:04") != std::string::npos);
     CHECK(!tipOf(kSardine).empty() && !tipOf(kCrayfish).empty());
 }
+
+TEST(a_price_whose_lowest_and_highest_sale_are_the_same_shows_it_once)
+{
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const std::vector<std::vector<std::string>> lines = Lines(skillUps);
+    const auto at = std::ranges::find(lines, CatchName(SomeNames, kBibikibo), [](const auto& l) { return l.front(); });
+    CHECK_EQ(Joined(CellOf(skillUps, static_cast<size_t>(at - lines.begin()), "AH").tip.at(0)), std::string("1,500 gil"));
+}

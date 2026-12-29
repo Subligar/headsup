@@ -134,7 +134,8 @@ namespace headsup
             const uint32_t color = price->perDay >= kAhOftenPerDay ? kStarColor : price->perDay >= kAhDailyPerDay ? kAhDailyColor : kAhRareColor;
             PopupCell cell     = Cell(Colored("~" + Grouped(price->median), color));
             const long tenths  = std::lround(price->perDay * kTenths);
-            cell.tip.push_back(ListOf(Text(Grouped(price->low) + " - " + Grouped(price->high) + " gil" + (price->fromStacks ? " each, sold in stacks" : ""))));
+            const std::string range = price->low == price->high ? Grouped(price->low) : Grouped(price->low) + " - " + Grouped(price->high);
+            cell.tip.push_back(ListOf(Text(range + " gil" +(price->fromStacks ? " each, sold in stacks" : ""))));
             cell.tip.push_back(ListOf(Text("Sells " + std::to_string(tenths / kTenths) + "." + std::to_string(tenths % kTenths) + " times a day")));
             cell.tip.push_back(ListOf(Text("Last checked: " + price->checked, Tone::Dim)));
             return cell;
