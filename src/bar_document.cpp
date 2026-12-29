@@ -177,7 +177,20 @@ namespace headsup
                 return "<img class=\"line-icon\" src=\"" + IconSource(icon) + "\"" + AdjustStyle(AdjustOf(icon)) + "/>";
             }
             if (span.item != 0) return "<img class=\"line-icon\" src=\"" + ItemSource(span.item) + "\"/>";
-            if (span.status) return "<span class=\"line-icon smark\">" + StatusPictures(*span.status, 0.0f, 0.0f, kPercentWhole, "%") + "</span>";
+            if (span.status)
+            {
+                float x = 0.0f, y = 0.0f, side = kPercentWhole;
+                if (span.status->back)
+                {
+                    // The background fills the line's square, the icon smaller inside it: reaching past it, it would
+                    // leave the pill and meet the next line's.
+                    const StatusBack back = StatusBackBox(span.status->id);
+                    side                  = kPercentWhole / back.side;
+                    x                     = -back.left * side;
+                    y                     = -back.top * side;
+                }
+                return "<span class=\"line-icon smark\">" + StatusPictures(*span.status, x, y, side, "%") + "</span>";
+            }
             if (span.bar) return BarRml(*span.bar, look, "");
             return {};
         }
