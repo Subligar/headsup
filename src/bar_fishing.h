@@ -13,7 +13,7 @@
 
 namespace headsup
 {
-    constexpr size_t kTopZones = 1, kFindZones = 5;
+    constexpr size_t kTopZones = 1;
     constexpr const char* kFishHereKey = "Fishing/Here", *kSkillUpsKey = "Fishing/SkillUps"; // what their scrolls are kept by
     constexpr const char* kFindFishKey = "Fishing/Find"; // what the search box's text is kept by
     // A column title's press: this, then the widget copy's slot, its FishCard and its FishColumn, a space apart.
@@ -28,6 +28,9 @@ namespace headsup
     // An item's name in the client, or "Item N" where it has none.
     std::string CatchName(const char* (*itemName)(uint16_t), uint16_t item);
     bool NameHolds(const char* (*itemName)(uint16_t), uint16_t item, std::string_view text);
+    // A rod's name without "Rod" and the game's "Fishing", "Fish." or "F." before it, a "+1" after it kept: the
+    // column's title says Rod.
+    std::string ShortRod(std::string_view name);
     // The Find a Fish card with its search box and, once something is typed, what it found; the Fish Here card where
     // there is fishing; and the Best Skill-Ups card. Each sorted by its sort (SortFish, by FishCard), its titles
     // pressed for the copy in slot. scrolled: the lines Fish Here and Best Skill-Ups are scrolled past.

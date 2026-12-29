@@ -1735,7 +1735,7 @@ namespace headsup
             const auto held = [&](uint16_t key) { return state.hasKeyItem != nullptr && state.hasKeyItem(key); };
             const FishFilter filter{o.fishingBait, o.fishingRod};
             return {FishHere(*state.angler, state.fishingCapped, state.legendaryRods, held, filter),
-                SkillUpFish(*state.angler, state.fishingCapped, held, filter)};
+                SkillUpFish(*state.angler, state.fishingCapped, state.legendaryRods, held, filter)};
         }
 
         std::string TypedIn(const BarState& state, const std::string& key)

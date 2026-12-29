@@ -633,8 +633,8 @@ namespace headsup
         return std::ranges::max(baits, {}, [](const FishBait& bait) { return (bait.lure ? kLureBonus : kBaitBonus)[bait.power]; }).item;
     }
 
-    std::vector<FishRow> SkillUpFish(const Angler& angler, bool capped, FunctionRef<bool(uint16_t)> hasKeyItem,
-        FishFilter filter)
+    std::vector<FishRow> SkillUpFish(const Angler& angler, bool capped, std::span<const uint16_t> ownedRods,
+        FunctionRef<bool(uint16_t)> hasKeyItem, FishFilter filter)
     {
         std::vector<FishRow> rows;
         for (const FishZones& where : Everywhere())
@@ -658,7 +658,11 @@ namespace headsup
         const int best = std::ranges::max(rows, {}, &FishRow::chance).chance;
         std::erase_if(rows, [&](const FishRow& row) { return row.chance < best - kSkillUpRange; });
         for (FishRow& row : rows)
-            row.others = FewestOthers(row.zones, row.item, row.baits.front().item);
+        {
+            row.others   = FewestOthers(row.zones, row.item, row.baits.front().item);
+            row.rods     = RodsFor(*FishById(row.item), angler.skill, capped, ownedRods, filter);
+            row.safeRods = SafeRods(*FishById(row.item), angler.skill, row.rods);
+        }
         ScoreSkillUps(rows);
         return rows;
     }

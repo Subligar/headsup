@@ -18,6 +18,8 @@ namespace headsup
         constexpr const char* kListGap = ", ";
         constexpr const char* kNone    = "-";
         constexpr double kPercent      = 100.0;
+        constexpr std::string_view kMoreMark = " +", kRodWord = " Rod", kRodGrade = " +"; // "+1" after a rod's name
+        constexpr std::string_view kFishingWords[] = {" Fishing", " Fish.", " F."}; // the client's forms of "Fishing" before "Rod"
 
         // A card's column: its title, the column a press on it sorts by, whether it and its cells are centered, and
         // what hovering the title says.
@@ -39,7 +41,7 @@ namespace headsup
         // The first most of names, then how many more there are.
         std::string More(size_t count)
         {
-            return " +" + std::to_string(count) + " more";
+            return std::string(kMoreMark) + std::to_string(count);
         }
 
         std::string FirstOf(std::span<const std::string> names, size_t most)
@@ -123,13 +125,14 @@ namespace headsup
         // it. An item, any rod, has none.
         PopupCell RodCell(const FishRow& row, const char* (*itemName)(uint16_t))
         {
-            if (row.rods.empty()) return Cell(Text("Any rod", Tone::Dim));
-            PopupCell cell = Cell(Text(CatchName(itemName, row.rods.front()), Tone::Dim));
+            if (row.rods.empty()) return Cell(Text("Any", Tone::Dim));
+            const auto name = [&](uint16_t rod) { return ShortRod(CatchName(itemName, rod)); };
+            PopupCell cell  = Cell(Text(name(row.rods.front()), Tone::Dim));
             if (row.rods.size() > 1) cell.text.push_back(Text(More(row.rods.size() - 1), Tone::Dim));
             for (const uint16_t rod : row.rods)
-                cell.tip.push_back(ListOf(Colored(CatchName(itemName, rod), kStarColor)));
+                cell.tip.push_back(ListOf(Colored(name(rod), kStarColor)));
             for (const uint16_t rod : row.safeRods)
-                if (std::ranges::find(row.rods, rod) == row.rods.end()) cell.tip.push_back(ListOf(Text(CatchName(itemName, rod), Tone::Dim)));
+                if (std::ranges::find(row.rods, rod) == row.rods.end()) cell.tip.push_back(ListOf(Text(name(rod), Tone::Dim)));
             if (row.safeRods.empty()) cell.tip.push_back(ListOf(Text("Every rod can snap or break on it", Tone::Dim)));
             return cell;
         }
@@ -202,6 +205,22 @@ namespace headsup
         return !std::ranges::search(name, text, {}, lower, lower).empty();
     }
 
+    std::string ShortRod(std::string_view name)
+    {
+        const size_t grade          = name.rfind(kRodGrade);
+        const std::string_view kept = grade == std::string_view::npos ? std::string_view{} : name.substr(grade);
+        std::string_view rod        = name.substr(0, name.size() - kept.size());
+        if (!rod.ends_with(kRodWord)) return std::string(name);
+        rod.remove_suffix(kRodWord.size());
+        for (const std::string_view word : kFishingWords)
+            if (rod.ends_with(word))
+            {
+                rod.remove_suffix(word.size());
+                break;
+            }
+        return std::string(rod) + std::string(kept);
+    }
+
     PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
         const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
         int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled)
@@ -218,7 +237,7 @@ namespace headsup
             find.rows.push_back(Headed(kFindHeadings, found, sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find),
                 [&](PopupRow& grid, const FishRow& row) {
                     AddFacts(grid, row, itemName);
-                    grid.cells.push_back(ZonesCell(row, kFindZones));
+                    grid.cells.push_back(ZonesCell(row, kTopZones));
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
                 }));
@@ -242,13 +261,15 @@ namespace headsup
             best.rows.push_back(LineOf("No fish can raise your skill right now.", Tone::Dim));
         else
         {
-            constexpr FishHeading kSkillUpHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kBait};
+            constexpr FishHeading kSkillUpHeadings[] = {kName, kLevel, kSkillUp, kVendor, kOthers, kWhere, kRod, kBait};
             PopupRow list = Headed(kSkillUpHeadings, skillUps, sorts[static_cast<size_t>(FishCard::SkillUps)],
                 SortPress(slot, FishCard::SkillUps), [&](PopupRow& grid, const FishRow& row) {
                     AddFacts(grid, row, itemName);
                     grid.cells.push_back(ZonesCell(row, kTopZones));
+                    grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
                 });
+            list.nested   = true;
             list.scrolled = scrolled[1];
             list.scroll   = kSkillUpsKey;
             best.rows.push_back(std::move(list));
