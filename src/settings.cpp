@@ -331,6 +331,8 @@ namespace headsup
         constexpr const char* kBarSecondBagKey = "barBag2";
         constexpr const char* kBarSkillKey       = "barSkill"; // the Skills widget's, by SkillKey
         constexpr const char* kSkillBarBottomKey = "barSkillBarBottom";
+        constexpr const char* kSkillOrderKey     = "barSkillOrder";
+        constexpr const char* kSkillsMagicKey    = "barSkillsMagic";
         constexpr const char* kWeatherIconsKey = "weatherIcons"; // the Forecast widget's, by kCustomIconsNames
         const char* const kCustomIconsNames[kCustomIconsCount] = {"never", "missing", "always"};
         constexpr const char* kWorldRouteKey    = "barWorldRoute";
@@ -412,6 +414,7 @@ namespace headsup
             return std::ranges::find(ids, id) != ids.end() ? static_cast<uint16_t>(id) : uint16_t{0};
         }
         const char* const kFishingBaitsNames[kFishBaitsCount] = {"all", "strongest", "top3"};
+        const char* const kSkillOrderNames[kSkillOrderCount]  = {"basic", "relevantFirst", "relevantOnly", "condensed"};
         // Each card's sort, by FishCard: its columns' names a space apart, in the order clicked, a flipped one marked.
         const char* const kFishingSortKeys[kFishCardCount]    = {"fishingSortFind", "fishingSortHere", "fishingSortSkillUps"};
         const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "ah", "others"};
@@ -1708,6 +1711,9 @@ namespace headsup
             case BarWidget::Skills:
                 if (const std::optional<int> skill = SkillNamed(text(kBarSkillKey))) o.skill = *skill;
                 o.skillBarBottom = flag(kSkillBarBottomKey, o.skillBarBottom);
+                o.skillOrder     = static_cast<SkillOrder>(
+                    NameIndex(kSkillOrderNames, kSkillOrderCount, text(kSkillOrderKey), static_cast<int>(o.skillOrder)));
+                o.skillsShowMagic = flag(kSkillsMagicKey, o.skillsShowMagic);
                 break;
             case BarWidget::Fishing:
                 o.fishingBaits = static_cast<FishBaits>(NameIndex(kFishingBaitsNames, kFishBaitsCount, text(kFishingBaitsKey),
@@ -1843,6 +1849,8 @@ namespace headsup
             case BarWidget::Skills:
                 text(kBarSkillKey, SkillKey(o.skill));
                 flag(kSkillBarBottomKey, o.skillBarBottom);
+                text(kSkillOrderKey, kSkillOrderNames[static_cast<int>(o.skillOrder)]);
+                flag(kSkillsMagicKey, o.skillsShowMagic);
                 break;
             case BarWidget::Fishing:
                 text(kFishingBaitsKey, kFishingBaitsNames[static_cast<int>(o.fishingBaits)]);

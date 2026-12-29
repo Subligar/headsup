@@ -185,6 +185,8 @@
                 {"key": "currency-2", "name": "Currency 2", "tip": "The currency the widget's Currency 2 buttons show. Default is Conquest Points, your nation's."},
                 {"key": "skill-shown", "name": "Skill Shown", "tip": "The skill the widget shows. Auto follows the last skill to rise, and your main weapon's until one does or when your jobs can't use it. Main Weapon follows the weapon in your main hand, and Hand-to-Hand when it is empty. Default is Auto."},
                 {"key": "bar-position", "name": "Bar Position", "tip": "Whether the bar is drawn over the skill's name and level or under them. Default is Top."},
+                {"key": "skill-order", "name": "Skill Order", "tip": "Determines which skills are shown in the pop-out and in what order. Default is {default}."},
+                {"key": "always-show-magic", "name": "Always Show Magic", "tip": "Shows the Magic Skills card in the pop-out even when your jobs can't use any magic. Only Basic and Relevant First list skills you can't use. Default is {default}."},
                 {"key": "custom-icons", "name": "Use Custom Icons", "tip": "When the widget and its pop-out show HeadsUp's own weather pictures in place of the game's element icons. Default is {default}."},
                 {"key": "ship", "name": "Tracked Ship", "tip": "The boat or airship whose next sailing the Ship button shows. Nearest follows the one closest to you on foot. Default is Nearest."},
                 {"key": "shop", "name": "Tracked Shop", "tip": "The guild shop whose hours the Guild Shop button shows."},
@@ -1742,6 +1744,15 @@
       "options": [
         {"name": "Top"},
         {"name": "Bottom"}
+      ]
+    },
+    {
+      "key": "skill-orders",
+      "options": [
+        {"name": "Basic", "tip": "Every skill, in the game's order."},
+        {"name": "Relevant First", "tip": "Every skill. In each card the ones your jobs can use come first, highest level first, then the rest."},
+        {"name": "Relevant Only", "tip": "Only the skills your jobs can use, and only the crafts you have skill in."},
+        {"name": "Condensed", "tip": "The same skills as Relevant Only, all in one card."}
       ]
     },
     {

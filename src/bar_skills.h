@@ -64,6 +64,8 @@ namespace headsup
     std::optional<uint16_t> SkillCapOf(int id, const JobSample& jobs);
     // Phoenix's ranks 1 to 12, rank 2 as players name it: its own table calls it "a".
     constexpr const char* kSkillRankNames[] = {"A+", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "E", "F", "G"};
+    // The rank and level of a skill your jobs can't use.
+    constexpr const char* kNoSkillMark = "\u2014";
     // The rank of the job whose cap SkillCapOf takes, from 1; nothing when neither job has the skill.
     std::optional<uint8_t> SkillRankOf(int id, const JobSample& jobs);
 

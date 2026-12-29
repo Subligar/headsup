@@ -3735,6 +3735,24 @@ TEST(a_new_skills_widget_hides_its_icon)
     CHECK(s.Widget(BarWidget::Zone).iconSide == IconSide::Left);
 }
 
+TEST(the_skills_widgets_order_and_magic_are_each_copys_own_and_kept_by_name)
+{
+    Settings s;
+    const PanelWidget copy = *CloneWidget(s, BarWidget::Skills);
+    CHECK(s.Widget(BarWidget::Skills).skillOrder == SkillOrder::Basic && s.Widget(BarWidget::Skills).skillsShowMagic);
+    s.Widget(copy).skillOrder      = SkillOrder::RelevantOnly;
+    s.Widget(copy).skillsShowMagic = false;
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["barSkillOrder_2"], "relevantOnly");
+    CHECK_EQ(store.values["barSkillsMagic_2"], "false");
+    const Settings read = LoadSettings(store);
+    CHECK(read.Widget(copy).skillOrder == SkillOrder::RelevantOnly && !read.Widget(copy).skillsShowMagic);
+    CHECK(read.Widget(BarWidget::Skills).skillOrder == SkillOrder::Basic && read.Widget(BarWidget::Skills).skillsShowMagic);
+    store.values["barSkillOrder"] = "sorted";
+    CHECK(LoadSettings(store).Widget(BarWidget::Skills).skillOrder == SkillOrder::Basic);
+}
+
 // Skill 2 and None went before the widget reached a release (HEADSUP-355).
 TEST(a_saved_none_or_second_skill_leaves_the_default)
 {

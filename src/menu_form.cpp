@@ -1293,6 +1293,13 @@ namespace headsup
                         form.Segments(label.c_str(), o.skillBarBottom, names.data(), static_cast<int>(names.size()), row.tip);
                     }
                     break;
+                case WidgetTabsRow::SkillOrder:
+                    if (kind == BarWidget::Skills)
+                        OptionsDropdown(form, label, o.skillOrder, c.layout.OptionsOf(WindowList::SkillOrders), ownDefault().c_str());
+                    break;
+                case WidgetTabsRow::AlwaysShowMagic:
+                    if (kind == BarWidget::Skills) form.Switch(label.c_str(), o.skillsShowMagic, ownDefault().c_str());
+                    break;
                 case WidgetTabsRow::CustomIcons:
                     if (kind == BarWidget::Weather)
                     {
@@ -3630,6 +3637,8 @@ namespace headsup
         case WidgetTabsRow::IncludePets: return onOff(o.dpsPets);
         case WidgetTabsRow::ShowDamage: return onOff(o.dpsDamage);
         case WidgetTabsRow::FishingBaits: return option(WindowList::FishingBaits, o.fishingBaits);
+        case WidgetTabsRow::SkillOrder: return option(WindowList::SkillOrders, o.skillOrder);
+        case WidgetTabsRow::AlwaysShowMagic: return onOff(o.skillsShowMagic);
         case WidgetTabsRow::FishingBait:
         case WidgetTabsRow::FishingRod: return layout.WordOf(WindowWord::Any).name;
         case WidgetTabsRow::UniformFont: return onOff(o.uniformFont);

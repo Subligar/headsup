@@ -4883,7 +4883,7 @@ TEST(a_skills_widget_shows_its_own_icon_when_turned_on)
     CHECK(DefaultMark(WidgetPart::SkillsIcon) == PartMark{Icon::Skill});
 }
 
-TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
+TEST(relevant_only_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
 {
     Settings settings;
     const PanelWidget skills{BarWidget::Skills};
@@ -4891,10 +4891,11 @@ TEST(the_skills_pop_out_leaves_out_what_your_jobs_lack_and_a_card_with_nothing)
     BarState state = SkillsState(kWarJob, kMnkJob);
     state.skills->combat[kNinjutsuSkill] = 0x8000 | 5; // a +5 from gear, with no NIN
     state.skills->combat[kSwordSkill]    = 0x8000 | 250;
+    settings.Widget(skills).skillOrder = SkillOrder::RelevantOnly;
     const PopupContent popup = BarPopupContent(skills, state, settings);
     CHECK(CardOf(popup, CardKind::SkillsMagic) == nullptr); // WAR/MNK has no magic
     const PopupSection* combat = CardOf(popup, CardKind::SkillsCombat);
-    CHECK(combat != nullptr && CardOf(popup, CardKind::SkillsCrafts) != nullptr);
+    CHECK(combat != nullptr && CardOf(popup, CardKind::SkillsCrafts) == nullptr); // no craft has a level yet
     const std::vector<std::string> lines = Lines(*combat);
     CHECK(std::ranges::none_of(lines, [](const std::string& l) { return l.find("Ninjutsu") != std::string::npos; }));
     // The capped Sword's level is in the capped color there too.
@@ -4920,7 +4921,7 @@ TEST(every_skills_row_has_a_rank_a_level_and_a_segmented_bar)
         for (size_t row = 0; row < cells.size(); row += 4)
         {
             CHECK(!Joined(cells[row + 1].text).empty());
-            CHECK(Joined(cells[row + 2].text).find(" / ") != std::string::npos);
+            CHECK(!Joined(cells[row + 2].text).empty());
             CHECK(cells[row + 3].bar.has_value() && cells[row + 3].barSegments == kSkillBarSegments);
         }
     }
@@ -4931,6 +4932,104 @@ TEST(every_skills_row_has_a_rank_a_level_and_a_segmented_bar)
     CHECK_EQ(Joined((club + 1)->text), "B+");
     CHECK_EQ(Joined((club + 2)->text), "200.4 / 256");
     CHECK(std::fabs(*(club + 3)->bar - 0.4f) < 0.001f);
+}
+
+namespace
+{
+    // A 75 WHM/BLM 37: Dagger and Scythe from BLM, Club, Staff, Throwing, Evasion and Shield; Divine to Dark Magic;
+    // Smithing at 45 and Cooking's first tenths. Ranks and skills from data/phoenix_skill_ranks.tsv.
+    BarState WhiteMage()
+    {
+        BarState state = SkillsState(kWhmJob, kBlmJob);
+        state.skills->combat[2]  = 100; // Dagger
+        state.skills->combat[11] = 100; // Club
+        state.skills->combat[12] = 150; // Staff
+        state.skills->combat[29] = 120; // Evasion
+        state.skills->crafts[2]  = (45 << 5) | 5; // Smithing
+        state.skillTenths[8]     = SkillTenths{0, 3, 3}; // Cooking
+        return state;
+    }
+
+    PopupContent SkillsPopOut(const BarState& state, SkillOrder order, bool showMagic = true)
+    {
+        Settings settings;
+        settings.Widget(BarWidget::Skills).skillOrder      = order;
+        settings.Widget(BarWidget::Skills).skillsShowMagic = showMagic;
+        return BarPopupContent(PanelWidget{BarWidget::Skills}, state, settings);
+    }
+
+    // Each row's name, in the card's order.
+    std::vector<std::string> SkillNames(const PopupContent& popup, CardKind card)
+    {
+        const PopupSection* section = CardOf(popup, card);
+        std::vector<std::string> names;
+        if (section == nullptr || section->rows.empty()) return names;
+        const std::vector<PopupCell>& cells = section->rows[0].cells;
+        for (size_t at = 0; at < cells.size(); at += 4)
+            names.push_back(Joined(cells[at].text));
+        return names;
+    }
+}
+
+TEST(basic_lists_every_skill_in_the_games_order_with_dashes_for_ones_you_cannot_use)
+{
+    const PopupContent popup = SkillsPopOut(WhiteMage(), SkillOrder::Basic);
+    CHECK((SkillNames(popup, CardKind::SkillsCombat) ==
+           std::vector<std::string>{"Hand-to-Hand", "Dagger", "Sword", "Great Sword", "Axe", "Great Axe", "Scythe", "Polearm",
+               "Katana", "Great Katana", "Club", "Staff", "Archery", "Marksmanship", "Throwing", "Guarding", "Evasion", "Shield",
+               "Parrying"}));
+    CHECK(SkillNames(popup, CardKind::SkillsMagic).size() == 14 && SkillNames(popup, CardKind::SkillsCrafts).size() == 9);
+    const std::vector<PopupCell>& combat = CardOf(popup, CardKind::SkillsCombat)->rows[0].cells;
+    // Great Axe, the sixth: a dash for its rank and level, no cap, an empty bar.
+    CHECK_EQ(Joined(combat[5 * 4 + 1].text), "\u2014");
+    CHECK_EQ(Joined(combat[5 * 4 + 2].text), "\u2014");
+    CHECK(combat[5 * 4 + 3].bar == 0.0f && combat[5 * 4 + 3].barSegments == kSkillBarSegments);
+    CHECK_EQ(Joined(combat[10 * 4 + 1].text), "B+"); // Club
+}
+
+TEST(relevant_first_sorts_by_level_and_keeps_ties_and_unusable_skills_in_the_games_order)
+{
+    // Dagger and Club tie at 100: Dagger first, as the game lists it, though Club's cap is higher.
+    CHECK((SkillNames(SkillsPopOut(WhiteMage(), SkillOrder::RelevantFirst), CardKind::SkillsCombat) ==
+           std::vector<std::string>{"Staff", "Evasion", "Dagger", "Club", "Scythe", "Throwing", "Shield", "Hand-to-Hand", "Sword",
+               "Great Sword", "Axe", "Great Axe", "Polearm", "Katana", "Great Katana", "Archery", "Marksmanship", "Guarding",
+               "Parrying"}));
+}
+
+TEST(relevant_only_leaves_out_unusable_skills_and_untouched_crafts)
+{
+    const PopupContent popup = SkillsPopOut(WhiteMage(), SkillOrder::RelevantOnly);
+    CHECK((SkillNames(popup, CardKind::SkillsCombat) ==
+           std::vector<std::string>{"Dagger", "Scythe", "Club", "Staff", "Throwing", "Evasion", "Shield"}));
+    CHECK((SkillNames(popup, CardKind::SkillsMagic) ==
+           std::vector<std::string>{"Divine Magic", "Healing Magic", "Enhancing Magic", "Enfeebling Magic", "Elemental Magic", "Dark Magic"}));
+    CHECK((SkillNames(popup, CardKind::SkillsCrafts) == std::vector<std::string>{"Smithing", "Cooking"}));
+}
+
+TEST(condensed_puts_them_in_one_section_where_the_first_skills_card_sits)
+{
+    const PopupContent popup = SkillsPopOut(WhiteMage(), SkillOrder::Condensed);
+    CHECK(popup.sections.size() == 1 && popup.sections[0].card == CardKind::SkillsCombat); // the first in its design
+    CHECK((SkillNames(popup, CardKind::SkillsCombat) ==
+           std::vector<std::string>{"Dagger", "Scythe", "Club", "Staff", "Throwing", "Evasion", "Shield", "Divine Magic",
+               "Healing Magic", "Enhancing Magic", "Enfeebling Magic", "Elemental Magic", "Dark Magic", "Smithing", "Cooking"}));
+    CHECK(popup.sections[0].rows[0].columns == 4);
+    Settings settings;
+    settings.Widget(BarWidget::Skills).skillOrder = SkillOrder::Condensed;
+    settings.Widget(BarWidget::Skills).popup      = PopupDesignFrom(BarWidget::Skills, "skills.crafts | skills.combat");
+    const PopupContent moved = BarPopupContent(PanelWidget{BarWidget::Skills}, WhiteMage(), settings);
+    CHECK(moved.sections.size() == 1 && moved.sections[0].card == CardKind::SkillsCrafts);
+}
+
+TEST(always_show_magic_off_hides_the_magic_card_from_a_warrior_monk)
+{
+    const BarState warrior = SkillsState(kWarJob, kMnkJob);
+    for (const SkillOrder order : {SkillOrder::Basic, SkillOrder::RelevantFirst})
+    {
+        CHECK(SkillNames(SkillsPopOut(warrior, order), CardKind::SkillsMagic).size() == 14);
+        CHECK(CardOf(SkillsPopOut(warrior, order, false), CardKind::SkillsMagic) == nullptr);
+        CHECK(SkillNames(SkillsPopOut(WhiteMage(), order, false), CardKind::SkillsMagic).size() == 14); // a WHM keeps it
+    }
 }
 
 TEST(the_skills_are_read_while_a_created_widget_borrows_a_skills_part)
