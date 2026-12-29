@@ -62,11 +62,12 @@ namespace headsup
         const std::optional<size_t> slot = TenthsSlot(message.skill);
         if (!slot) return;
         SkillTenths& skill = m_Tenths[*slot];
-        if (message.change != SkillChange::Drop) m_Latest = message.skill;
+        if (message.change == SkillChange::Gain) m_Latest = message.skill;
         if (message.change == SkillChange::Level)
         {
             const bool craft   = *slot < static_cast<size_t>(kCraftGuilds);
             const bool follows = m_Last && m_Last->skill == message.skill;
+            if (!follows || !m_Last->drop) m_Latest = message.skill;
             if (follows && (craft || m_Last->before.level + 1 == message.value))
                 skill = Changed(m_Last->before, m_Last->tenths, m_Last->drop, true);
             else if (!craft)

@@ -216,6 +216,10 @@ TEST(the_latest_skill_is_the_last_to_rise)
     Gain(t, 1, kSword);
     Drop(t, 1);
     CHECK(t.Latest() == kSword);
+    // A failed synth that drops Smithing below a whole level: the level message after the drop is no rise.
+    Drop(t, 4);
+    Level(t, 44);
+    CHECK(t.Latest() == kSword);
 }
 
 TEST(a_line_with_only_crafts_still_reads_and_the_other_skills_are_unknown)
