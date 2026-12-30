@@ -5245,6 +5245,22 @@ TEST(condensed_puts_them_in_one_section_where_the_first_skills_card_sits)
     CHECK(moved.sections.size() == 1 && moved.sections[0].card == CardKind::SkillsCrafts);
 }
 
+TEST(condenseds_card_has_no_heading_and_cannot_be_minimized)
+{
+    Settings settings;
+    const PanelWidget skills{BarWidget::Skills};
+    settings.Widget(skills).skillOrder = SkillOrder::Condensed;
+    settings.collapsedSections.push_back(CollapseKey(skills, "Skills")); // minimized while it had its heading
+    const PopupContent condensed = PanelPopupContent(skills, WhiteMage(), settings);
+    CHECK(condensed.sections.size() == 1);
+    CHECK(condensed.sections[0].heading.empty() && condensed.sections[0].collapsePress.empty() && !condensed.sections[0].collapsed);
+    settings.Widget(skills).skillOrder = SkillOrder::RelevantOnly;
+    const PopupContent cards = PanelPopupContent(skills, WhiteMage(), settings);
+    CHECK(cards.sections.size() == 3);
+    for (const PopupSection& section : cards.sections)
+        CHECK(!section.heading.empty() && !section.collapsePress.empty());
+}
+
 TEST(always_show_magic_off_hides_the_magic_card_from_a_warrior_monk)
 {
     const BarState warrior = SkillsState(kWarJob, kMnkJob);

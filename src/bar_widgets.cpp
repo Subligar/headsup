@@ -1411,7 +1411,7 @@ namespace headsup
                             if (WidgetOfCard(card) == BarWidget::Skills) return card;
                     return CardKind::SkillsCombat;
                 };
-                popup.sections.push_back(Section(first(), "Skills", ListOf(std::move(condensedGrid))));
+                popup.sections.push_back(Section(first(), "", ListOf(std::move(condensedGrid))));
             }
             return popup;
         }
