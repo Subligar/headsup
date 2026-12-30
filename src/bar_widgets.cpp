@@ -10,6 +10,7 @@
 #include "npcdata.h"
 #include "ph_timers.h"
 #include "titles.h"
+#include "treasure_hunter.h"
 #include "vanadiel.h"
 #include "world_info.h"
 #include "zones.h"
@@ -242,29 +243,51 @@ namespace headsup
         // "20:00"
         std::string Hour(int hour) { return Printed("%02d:00", hour); }
 
-        // Phoenix's Treasure Hunter tiers in per mille: a rate rolls as the highest at or below it (mobdata.h).
-        constexpr uint16_t kDropTiers[] = {1000, 240, 150, 100, 50, 10, 5, 1};
-        constexpr double kPerMillePerPercent = 10.0;
+        constexpr double kPerTenThousandPerPercent = 100.0;
+        constexpr int kChancePlaces = 2; // the table has 0.35% and 2.25%
 
-        uint16_t Tier(uint16_t rate)
+        // "24%", "0.5%", "3.33%".
+        std::string ChanceText(double perTenThousand)
         {
-            for (const uint16_t tier : kDropTiers)
-                if (rate >= tier) return tier;
-            return 0;
+            std::string text = Decimal(perTenThousand / kPerTenThousandPerPercent, kChancePlaces);
+            text.erase(text.find_last_not_of('0') + 1);
+            if (text.back() == '.') text.pop_back();
+            return text + "%";
         }
 
-        // "24%", "0.5%", "1.7%".
-        std::string ChanceText(double perMille)
+        // A drop's chance as the Drops card shows it: its own, with its chance at the Treasure Hunter known for the mob
+        // (or at each level) beside it or in its place, wherever that differs.
+        std::vector<Span> DropChance(const auto& at, int th, const Settings& settings)
         {
-            const double percent = perMille / kPerMillePerPercent;
-            return Decimal(percent, percent == std::floor(percent) ? 0 : 1) + "%";
+            const double own = at(0);
+            switch (settings.dropRatesTh)
+            {
+            case DropRatesTh::Beside:
+                if (at(th) == own) break;
+                return ListOf(Text(ChanceText(own)), Text(" (" + ChanceText(at(th)) + ")", Tone::Dim));
+            case DropRatesTh::Replace:
+                if (at(th) == own) break;
+                return ListOf(Text(ChanceText(at(th)), Tone::Weak), Text(" (TH" + std::to_string(th) + ")", Tone::Dim));
+            case DropRatesTh::AllLevels:
+            {
+                const int levels = kThLevelsListed[static_cast<int>(settings.thLevelsListed)];
+                if (at(levels) == own) break;
+                std::string listed;
+                for (int level = 1; level <= levels; ++level)
+                    listed += (level > 1 ? ", " : "") + ChanceText(at(level));
+                return ListOf(Text(ChanceText(own)), Text(" (" + listed + ")", Tone::Dim));
+            }
+            }
+            return ListOf(Text(ChanceText(own)));
         }
 
-        // What a mob drops at Treasure Hunter 0, and what can be stolen or despoiled from it: each by the game's
-        // name, without the entries a group picks for nothing.
-        std::vector<PopupSection> Loot(const MobRecord& mob, const BarState& state)
+        // What a mob drops at the Treasure Hunter known for it, and what can be stolen or despoiled from it: each by
+        // the game's name, without the entries a group picks for nothing.
+        std::vector<PopupSection> Loot(const MobRecord& mob, const BarState& state, const Settings& settings)
         {
-            PopupSection drops = Section(CardKind::TargetDrops, "Drops"), steal = Section(CardKind::TargetSteal, "Steal"),
+            const int th              = state.treasureHunter;
+            const std::string heading = th > 0 ? "Drops (TH " + std::to_string(th) + ")" : "Drops";
+            PopupSection drops = Section(CardKind::TargetDrops, heading), steal = Section(CardKind::TargetSteal, "Steal"),
                          despoil = Section(CardKind::TargetDespoil, "Despoil");
             for (const MobDrop& d : DropsOf(mob))
             {
@@ -274,13 +297,17 @@ namespace headsup
                 {
                 case DropKind::Drop:
                 {
-                    double chance = Tier(d.rate);
-                    if (d.group != 0)
-                    {
+                    const auto at = [&](int level) -> double {
+                        if (d.group == 0) return DropRateAt(d.rate, level);
                         const MobDropGroup& g = DropGroupOf(mob, d.group);
-                        chance = g.weight > 0 ? static_cast<double>(g.rate) * d.rate / g.weight : 0.0;
+                        return g.weight > 0 ? static_cast<double>(DropRateAt(g.rate, level)) * d.rate / g.weight : 0.0;
+                    };
+                    if (at(th) > 0.0)
+                    {
+                        PopupRow row = Labeled(name, Text(""));
+                        row.cells.back().text = DropChance(at, th, settings);
+                        drops.rows.push_back(std::move(row));
                     }
-                    if (chance > 0.0) drops.rows.push_back(Labeled(name, Text(ChanceText(chance))));
                     break;
                 }
                 case DropKind::Steal: steal.rows.push_back(LineOf(name)); break;
@@ -774,7 +801,7 @@ namespace headsup
             if (std::optional<PopupSection> list = NameList(CardKind::TargetSpells, "Spells", SpellsAt(mob, level, state)))
                 popup.sections.push_back(std::move(*list));
             popup.sections.push_back(Spawn(mob, state));
-            for (PopupSection& loot : Loot(mob, state))
+            for (PopupSection& loot : Loot(mob, state, settings))
                 popup.sections.push_back(std::move(loot));
             return popup;
         }

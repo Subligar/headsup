@@ -1231,6 +1231,21 @@ namespace headsup
                         form.Segments(label.c_str(), s.blueMagicLearned, names.data(), kBlueLearnedCount, row.tip);
                     }
                     break;
+                case WidgetTabsRow::DropRatesTh:
+                    if (kind == BarWidget::Target)
+                    {
+                        const std::vector<const char*> names = NamesOf(c.layout.OptionsOf(WindowList::DropRatesTh));
+                        form.Segments(label.c_str(), s.dropRatesTh, names.data(), kDropRatesThCount, row.tip);
+                    }
+                    break;
+                case WidgetTabsRow::ThLevelsListed:
+                    if (kind == BarWidget::Target)
+                    {
+                        form.Fade(off || s.dropRatesTh != DropRatesTh::AllLevels);
+                        const std::vector<const char*> names = NamesOf(c.layout.OptionsOf(WindowList::ThLevelsListed));
+                        form.Segments(label.c_str(), s.thLevelsListed, names.data(), kThLevelsListedCount, row.tip);
+                    }
+                    break;
                 case WidgetTabsRow::Currency1:
                 case WidgetTabsRow::Currency2:
                     if (kind == BarWidget::Currency)

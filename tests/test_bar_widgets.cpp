@@ -2768,6 +2768,87 @@ TEST(a_mobs_popup_lists_what_it_drops_at_its_treasure_hunter_0_chance_and_what_c
     CHECK(Section(BarPopupContent(BarWidget::Target, state, settings), "Drops") == nullptr);
 }
 
+TEST(a_mobs_drops_show_the_treasure_hunter_knowns_chance_beside_their_own_in_its_place_or_every_levels)
+{
+    // Very common (24% at TH0) per Phoenix's treasure_hunter.lua: 48, 56, 60, 64, 66.66, 68, 69 and 70.5% at TH1 to TH8.
+    Settings settings;
+    ActorInfo billy = Goblin();
+    billy.serverId  = 17191196; // Bigmouth Billy: iron and mythril ore very common
+    billy.mob       = MobById(billy.serverId);
+    BarState state;
+    state.target         = &billy;
+    state.itemName       = [](uint16_t item) -> const char* {
+        return item == 643 ? "Iron Ore" : item == 644 ? "Mythril Ore" : nullptr;
+    };
+    const auto drops = [&](const std::string& heading) {
+        const PopupContent popup = BarPopupContent(BarWidget::Target, state, settings);
+        const PopupSection* card = Section(popup, heading);
+        return card != nullptr ? *card : PopupSection{};
+    };
+    const auto chance = [](const PopupSection& card) { return card.rows.at(0).cells.at(1).text; };
+
+    CHECK(Lines(drops("Drops")) == (std::vector<std::string>{"Iron Ore 24%", "Mythril Ore 24%"}));
+    state.treasureHunter = 2;
+    CHECK(Section(BarPopupContent(BarWidget::Target, state, settings), "Drops") == nullptr);
+    CHECK(Lines(drops("Drops (TH 2)")) == (std::vector<std::string>{"Iron Ore 24% (56%)", "Mythril Ore 24% (56%)"}));
+    CHECK(chance(drops("Drops (TH 2)")) == (std::vector<Span>{{"24%"}, {" (56%)", Tone::Dim}}));
+
+    settings.dropRatesTh = DropRatesTh::Replace;
+    CHECK(chance(drops("Drops (TH 2)")) == (std::vector<Span>{{"56%", Tone::Weak}, {" (TH2)", Tone::Dim}}));
+    state.treasureHunter = 0;
+    CHECK(chance(drops("Drops")) == (std::vector<Span>{{"24%"}}));
+
+    settings.dropRatesTh = DropRatesTh::AllLevels;
+    CHECK(Lines(drops("Drops")) == (std::vector<std::string>{"Iron Ore 24% (48%, 56%, 60%, 64%)",
+                                       "Mythril Ore 24% (48%, 56%, 60%, 64%)"}));
+    settings.thLevelsListed = ThLevelsListed::Eight;
+    CHECK(Lines(drops("Drops")).at(0) == "Iron Ore 24% (48%, 56%, 60%, 64%, 66.66%, 68%, 69%, 70.5%)");
+}
+
+TEST(a_groups_members_share_the_groups_chance_at_the_treasure_hunter_known)
+{
+    // Dea (Bhaflau Thickets, data/zones/bhaflau_thickets/mobs.yaml): Dea's Horn always; Fire Grip and Dark Grip
+    // uncommon (100 per mille); one of Cletine, Enkidu's Subligar and Oracle's Pigaches always, and one of them
+    // uncommon. At TH0 uncommon is 10% and a third of it 3.33%; at TH2 15% and 5%; always stays 100% and 33.33%.
+    Settings settings;
+    ActorInfo dea = Goblin();
+    dea.serverId  = 16990507;
+    dea.mob       = MobById(dea.serverId);
+    BarState state;
+    state.target   = &dea;
+    state.itemName = [](uint16_t item) -> const char* {
+        switch (item)
+        {
+        case 2612: return "Dea's Horn";
+        case 19031: return "Fire Grip";
+        case 19038: return "Dark Grip";
+        case 18125: return "Cletine";
+        case 16343: return "Enkidu's Subligar";
+        case 11377: return "Oracle's Pigaches";
+        default: return nullptr;
+        }
+    };
+    const auto lines = [&](const std::string& heading) {
+        const PopupContent popup  = BarPopupContent(BarWidget::Target, state, settings);
+        const PopupSection* drops = Section(popup, heading);
+        std::vector<std::string> sorted = drops != nullptr ? Lines(*drops) : std::vector<std::string>{};
+        std::ranges::sort(sorted);
+        return sorted;
+    };
+    CHECK(lines("Drops") == (std::vector<std::string>{"Cletine 3.33%", "Cletine 33.33%", "Dark Grip 10%",
+                                "Dea's Horn 100%", "Enkidu's Subligar 3.33%", "Enkidu's Subligar 33.33%", "Fire Grip 10%",
+                                "Oracle's Pigaches 3.33%", "Oracle's Pigaches 33.33%"}));
+    state.treasureHunter = 2;
+    settings.dropRatesTh = DropRatesTh::Replace;
+    CHECK(lines("Drops (TH 2)") == (std::vector<std::string>{"Cletine 33.33%", "Cletine 5% (TH2)", "Dark Grip 15% (TH2)",
+                                       "Dea's Horn 100%", "Enkidu's Subligar 33.33%", "Enkidu's Subligar 5% (TH2)",
+                                       "Fire Grip 15% (TH2)", "Oracle's Pigaches 33.33%", "Oracle's Pigaches 5% (TH2)"}));
+    settings.dropRatesTh = DropRatesTh::Beside;
+    CHECK(lines("Drops (TH 2)") == (std::vector<std::string>{"Cletine 3.33% (5%)", "Cletine 33.33%", "Dark Grip 10% (15%)",
+                                       "Dea's Horn 100%", "Enkidu's Subligar 3.33% (5%)", "Enkidu's Subligar 33.33%",
+                                       "Fire Grip 10% (15%)", "Oracle's Pigaches 3.33% (5%)", "Oracle's Pigaches 33.33%"}));
+}
+
 namespace
 {
     ActorInfo NpcTarget(uint32_t serverId, const char* name)

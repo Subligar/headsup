@@ -169,7 +169,7 @@ namespace
     }
 
     // Every piece of equipment the magic hit rate reads: its magic accuracy, each element's and each elemental staff
-    // bonus, and an instrument's skill, as songs add a wind instrument's.
+    // bonus, and an instrument's skill, as songs add a wind instrument's; and every piece with Treasure Hunter.
     void WriteItems(FILE* out)
     {
         std::fputs("\"items\":[", out);
@@ -181,7 +181,8 @@ namespace
             const auto* weapon  = dynamic_cast<const CItemWeapon*>(item);
             const auto skill    = weapon != nullptr ? weapon->getSkillType() : xi::SkillType::None;
             const bool instrument = skill == xi::SkillType::WindInstrument || skill == xi::SkillType::StringInstrument;
-            bool any            = instrument || item->getModifier(xi::Mod::MACC) != 0;
+            bool any            = instrument || item->getModifier(xi::Mod::MACC) != 0 ||
+                       item->getModifier(xi::Mod::TREASURE_HUNTER) != 0;
             for (size_t i = 0; i < std::size(kElementMaccMods); ++i)
                 any = any || item->getModifier(kElementMaccMods[i]) != 0 || item->getModifier(kStaffBonusMods[i]) != 0;
             if (!any) continue;
@@ -193,7 +194,8 @@ namespace
             std::fputs("],\"staffBonus\":[", out);
             for (size_t i = 0; i < std::size(kStaffBonusMods); ++i)
                 std::fprintf(out, "%s%d", i ? "," : "", static_cast<int>(item->getModifier(kStaffBonusMods[i])));
-            std::fprintf(out, "],\"skill\":%d}", instrument ? static_cast<int>(skill) : 0);
+            std::fprintf(out, "],\"skill\":%d,\"treasureHunter\":%d}", instrument ? static_cast<int>(skill) : 0,
+                static_cast<int>(item->getModifier(xi::Mod::TREASURE_HUNTER)));
         }
         std::fputs("\n]", out);
     }

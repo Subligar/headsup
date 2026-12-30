@@ -1403,6 +1403,21 @@ TEST(the_help_bars_anchor_and_full_width_save_and_load_back_and_an_unknown_ancho
     CHECK(LoadSettings(saved).helpBarAnchor == HelpAnchor::Left);
 }
 
+TEST(the_drops_cards_th_display_and_levels_listed_save_and_load_back_and_an_unknown_name_keeps_the_default)
+{
+    Settings s;
+    s.dropRatesTh    = DropRatesTh::AllLevels;
+    s.thLevelsListed = ThLevelsListed::Twelve;
+    MapStore saved;
+    SaveSettings(s, saved);
+    CHECK(saved.values["dropRatesTh"] == "all" && saved.values["thLevelsListed"] == "12");
+    const Settings loaded = LoadSettings(saved);
+    CHECK(loaded.dropRatesTh == DropRatesTh::AllLevels && loaded.thLevelsListed == ThLevelsListed::Twelve);
+    saved.values["dropRatesTh"]    = "under";
+    saved.values["thLevelsListed"] = "14";
+    CHECK(LoadSettings(saved).dropRatesTh == DropRatesTh::Beside && LoadSettings(saved).thLevelsListed == ThLevelsListed::Four);
+}
+
 TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges)
 {
     const Settings d;

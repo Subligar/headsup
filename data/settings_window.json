@@ -175,6 +175,8 @@
                 {"key": "blue-magic", "name": "Blue Magic", "tip": "In the pop-out, a mob's TP moves that a blue mage can learn are shown in the Blue Magic Color. Default is on."},
                 {"key": "blue-magic-color", "name": "Blue Magic Color", "tip": "The color of TP moves a blue mage can learn. Default is blue."},
                 {"key": "blue-magic-learned", "name": "Learned Blue Magic", "tip": "How a TP move whose blue magic you already know is shown: still blue with a star after it, or as plain text. Default is Star."},
+                {"key": "drop-rates-th", "name": "Drop Rates With TH", "tip": "How the Drops card shows a drop's chance at the Treasure Hunter the mob is known to have: after the drop's own chance in brackets, in its place in color with the TH level after it, or every level's chance after it. Default is Beside."},
+                {"key": "th-levels-listed", "name": "TH Levels Listed", "tip": "With Drop Rates With TH on All Levels, how many levels' chances follow each drop, from TH1. Default is TH1 to TH4."},
                 {"key": "currency-1", "name": "Currency 1", "tip": "The currency the widget's Currency 1 buttons show. Default is Gil."},
                 {"key": "currency-2", "name": "Currency 2", "tip": "The currency the widget's Currency 2 buttons show. Default is Conquest Points, your nation's."},
                 {"key": "custom-icons", "name": "Use Custom Icons", "tip": "When the widget and its pop-out show HeadsUp's own weather pictures in place of the game's element icons. Default is {default}."},
@@ -1699,6 +1701,22 @@
         {"name": "Use of Spells", "tip": "Casting near it draws it."},
         {"name": "Use of Abilities", "tip": "Using an ability near it draws it."},
         {"name": "Low Player HP", "tip": "Low HP near it draws it."}
+      ]
+    },
+    {
+      "key": "drop-rates-th",
+      "options": [
+        {"name": "Beside", "tip": "The drop's own chance, then its chance at the mob's TH in brackets."},
+        {"name": "Replace", "tip": "Only its chance at the mob's TH, colored when TH raised it, with the TH level after it."},
+        {"name": "All Levels", "tip": "The drop's own chance, then its chance at each TH level in brackets."}
+      ]
+    },
+    {
+      "key": "th-levels-listed",
+      "options": [
+        {"name": "TH1 to TH4"},
+        {"name": "TH1 to TH8"},
+        {"name": "TH1 to TH12"}
       ]
     },
     {

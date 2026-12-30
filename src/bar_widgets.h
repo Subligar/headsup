@@ -69,6 +69,7 @@ namespace headsup
         std::optional<double> targetPhSeconds; // the target placeholder's countdown, when one runs
         std::optional<PlayerCheck> targetCheck; // the targeted player's last check, gathered with the target
         std::optional<Caster> caster;           // your magic accuracy, gathered with the target for its chances
+        int treasureHunter = 0; // the target mob's drops roll at: the higher of yours and the level a proc or !th gave
         std::optional<uint32_t> gil;           // nullopt while the inventory reports nothing
         CurrencyValues currencies{};           // the server's, as last sent; gil is the inventory's, above
         std::array<std::optional<BagCount>, kContainerCount> bags{}; // nullopt for a container without room

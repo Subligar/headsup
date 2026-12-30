@@ -42,9 +42,10 @@ MOBS = [dumped(m) for m in [
      'immunity': 0, 'sdt': [0] * 12, 'elementRanks': [0] * 8, 'statusRanks': [0] * 10,
      'elementMeva': [0] * 8, 'statusMeva': [0] * 10, 'statusResist': [0] * 10, 'stats': [[40, 41, 42, 43, 44, 45, 46, 90]]},
 ]]
-# As the dump module writes them: an Ice Staff and a wind instrument (skill 42).
-ITEMS = [{'id': 17547, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0, 1] + [0] * 6, 'skill': 0},
-         {'id': 17352, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 42}]
+# As the dump module writes them: an Ice Staff, a wind instrument (skill 42) and a Thief's Knife (Treasure Hunter 1).
+ITEMS = [{'id': 17547, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0, 1] + [0] * 6, 'skill': 0, 'treasureHunter': 0},
+         {'id': 17352, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 42, 'treasureHunter': 0},
+         {'id': 16480, 'macc': 0, 'elementMacc': [0] * 8, 'staffBonus': [0] * 8, 'skill': 0, 'treasureHunter': 1}]
 
 # As the dump module writes them: differences out past the table, which GetBaseExp clamps to, and cons as numbers.
 # As the dump module writes them: [DROP_TYPE, item, rate, fixed], 0 normal, 1 grouped, 2 steal, 4 despoil.
@@ -145,9 +146,10 @@ class Compact(unittest.TestCase):
         self.assertEqual(self.rows[1][17], '')  # a mob the dump never saw spawned has no stats
 
     def test_items_are_written_by_id(self):
-        self.assertEqual(run_compact.items, [['id', 'macc', 'elementMacc', 'staffBonus', 'skill'],
-                                             ['17352', '0', '0,0,0,0,0,0,0,0', '0,0,0,0,0,0,0,0', '42'],
-                                             ['17547', '0', '0,0,0,0,0,0,0,0', '0,1,0,0,0,0,0,0', '0']])
+        self.assertEqual(run_compact.items, [['id', 'macc', 'elementMacc', 'staffBonus', 'skill', 'treasureHunter'],
+                                             ['16480', '0', '0,0,0,0,0,0,0,0', '0,0,0,0,0,0,0,0', '0', '1'],
+                                             ['17352', '0', '0,0,0,0,0,0,0,0', '0,0,0,0,0,0,0,0', '42', '0'],
+                                             ['17547', '0', '0,0,0,0,0,0,0,0', '0,1,0,0,0,0,0,0', '0', '0']])
 
     def test_flags_respawn_detection_and_the_level_mod(self):
         self.assertEqual(self.rows[1][5:10], [str(1 | 2), '0', '2', '0', '0'])  # aggro + always aggro (fished ignored)
@@ -655,23 +657,28 @@ def entry(kind, item, rate, group=0, group_rate=0, list_number=1):
     return {'list': list_number, 'kind': kind, 'group': group, 'groupRate': group_rate, 'item': item, 'rate': rate}
 
 
-def item(item_id, macc=0, element_macc=(0,) * 8, staff_bonus=(0,) * 8, skill=0):
-    return {'id': item_id, 'macc': macc, 'elementMacc': list(element_macc), 'staffBonus': list(staff_bonus), 'skill': skill}
+def item(item_id, macc=0, element_macc=(0,) * 8, staff_bonus=(0,) * 8, skill=0, treasure_hunter=0):
+    return {'id': item_id, 'macc': macc, 'elementMacc': list(element_macc), 'staffBonus': list(staff_bonus), 'skill': skill,
+            'treasureHunter': treasure_hunter}
 
 
 class ValidateItems(unittest.TestCase):
     # Phoenix's sql/item_mods.sql and sql/item_weapon.sql.
     ICE_STAFF = item(validate.ICE_STAFF, staff_bonus=(0, 2, -2, 0, 0, 0, 0, 0))
     CORNETTE  = item(validate.CORNETTE, skill=42)
+    THIEFS_KNIFE = item(validate.THIEFS_KNIFE, treasure_hunter=1)
 
     def test_known_items_pass(self):
-        self.assertEqual(validate.check_items([self.CORNETTE, self.ICE_STAFF], min_items=2), [])
+        self.assertEqual(validate.check_items([self.CORNETTE, self.ICE_STAFF, self.THIEFS_KNIFE], min_items=3), [])
 
     def test_too_few_or_wrong_items_fail(self):
-        self.assertEqual(validate.check_items([self.CORNETTE, item(validate.ICE_STAFF)], min_items=3), [
-            'only 2 items with magic accuracy or an instrument (expected at least 3)',
+        self.assertEqual(validate.check_items([self.CORNETTE, item(validate.ICE_STAFF), self.THIEFS_KNIFE], min_items=4), [
+            'only 3 items with magic accuracy, an instrument or Treasure Hunter (expected at least 4)',
             f'item {validate.ICE_STAFF}: expected {self.ICE_STAFF}, got {item(validate.ICE_STAFF)}'])
-        self.assertEqual(validate.check_items([self.ICE_STAFF], min_items=1), [f'item {validate.CORNETTE}: missing'])
+        self.assertEqual(validate.check_items([self.ICE_STAFF, self.THIEFS_KNIFE], min_items=1),
+                         [f'item {validate.CORNETTE}: missing'])
+        self.assertEqual(validate.check_items([self.CORNETTE, self.ICE_STAFF, item(validate.THIEFS_KNIFE)], min_items=1),
+                         [f'item {validate.THIEFS_KNIFE}: expected {self.THIEFS_KNIFE}, got {item(validate.THIEFS_KNIFE)}'])
 
 
 class ValidateDrops(unittest.TestCase):

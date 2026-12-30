@@ -8,7 +8,7 @@
 # data/phoenix_spell_areas.tsv from the spell list the database holds once the era modules have changed it; data/ is only written when all of them pass. It clones Phoenix at PHOENIX_COMMIT with its patches and mesh
 # submodules (not the staff-only phoenix_ac), builds the map server with the headsup_dump module, loads Phoenix's
 # database into a private MariaDB, runs the server with live's settings (live_settings.lua) until the module has dumped
-# every loaded mob, every NPC live has, every item with magic accuracy and the /check and aggro rules
+# every loaded mob, every NPC live has, every item with magic accuracy or Treasure Hunter and the /check and aggro rules
 # HEADSUP_PHOENIX_DUMPS times, then merges every dump kept for this commit and validates it. npcs.py reads what the
 # NPCs' handlers do from the checkout's scripts; zones.py reads the zones, regions and weather calendars, titles.py
 # the title names, statuses.py the status effects' names, world.py the ships' and guild shops' hours and fishing.py the fishing tables, from the checkout's sources alone,

@@ -51,7 +51,8 @@ namespace headsup
     };
 
     // What a piece of equipment adds to magic accuracy: its own, each element's and each elemental staff bonus (ten
-    // magic accuracy a point), in Element order, and an instrument's skill (Phoenix's skill type, 0 for any other).
+    // magic accuracy a point), in Element order, and an instrument's skill (Phoenix's skill type, 0 for any other);
+    // and its Treasure Hunter.
     struct ItemMagic
     {
         uint16_t id;
@@ -59,12 +60,13 @@ namespace headsup
         int16_t elementMacc[kElementCount];
         int16_t staffBonus[kElementCount];
         uint8_t skill;
+        uint8_t treasureHunter;
     };
 
     // One entry of a mob's drop list, as the server loaded it. Rates are per mille (1000 is always) and are tiers, not
-    // chances: the server rolls each with Treasure Hunter's table, which gives the chance of the highest tier at or
-    // below the rate (very common is 24% without Treasure Hunter, and anything from 24% up to just under 100% rolls as
-    // very common), and then applies its drop rate multiplier.
+    // chances: the server rolls each with Treasure Hunter's table (DropRateAt), which gives the chance of the highest
+    // tier at or below the rate (very common is 24% without Treasure Hunter, and anything from 24% up to just under
+    // 100% rolls as very common), and then applies its drop rate multiplier.
     //   An ungrouped Drop (group 0) rolls on its own at its rate.
     //   A grouped Drop's rate is a weight: its group rolls once at the group's rate (DropGroupOf) and then picks one of
     //   its members, each with the chance rate / the group's weight. Item 0 is the share of picking nothing.
