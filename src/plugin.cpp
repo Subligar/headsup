@@ -675,7 +675,7 @@ class HeadsUp final : public IPlugin
     std::vector<std::string> m_HiddenWindows;  // the windows the hook was last told to hide
     std::vector<std::string> m_ExtraHidden;    // and those the extras asked to hide
     std::vector<headsup::WindowPlace> m_PlacedPins;
-    std::vector<headsup::WindowPlace> m_WindowPlaces; // for the settings window, while it is open
+    std::vector<headsup::WindowStand> m_WindowPlaces; // for the settings window, while it is open
     std::optional<std::string> m_WindowLog;   // /hu windowlog's file, while it runs
     std::vector<std::string> m_OpenWindows;   // the game's windows drawn in the last frame, by short name
     std::vector<std::string> m_LastOpen;      // the open windows it wrote last
@@ -1908,6 +1908,8 @@ public:
             .sitting          = m_Player.sitting,
             .windowsBand      = m_WindowHook.WindowsBand(),
             .barBand          = band.value_or(headsup::HelpBand{}).topBar,
+            .menuRight        = static_cast<int>(m_MenuWidth),
+            .menuBottom       = static_cast<int>(m_MenuHeight),
             .nation           = NationNow(),
             .screenWidth      = m_Rml.Overlay() != nullptr ? m_Rml.Overlay()->GetDimensions().x : 0,
             .screenHeight     = m_Rml.Overlay() != nullptr ? m_Rml.Overlay()->GetDimensions().y : 0,

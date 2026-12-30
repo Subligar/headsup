@@ -48,9 +48,6 @@ namespace headsup
         int left = 0, top = 0, right = 0;
         bool hidden = false;
     };
-    // Whether a window the game put at top hangs from the screen's top (above its middle), and so goes with its view;
-    // one lower is placed from the bottom, as the chat log and what sits on it.
-    bool HangsFromTop(int top, int screenBottom);
     // The view holding most of the frame's shown windows, the one with fewer windows on a tie; none holding any.
     std::optional<size_t> ViewOf(std::span<const WindowView> views, std::span<const FrameWindow> frame);
     // The game's top row, the strip's: a window it puts higher, as the map's 106 x 14 corner frame at 0, draws nothing.
@@ -64,8 +61,6 @@ namespace headsup
     // How far every window of the frame moves down (up when negative): the player's shift for its view, else what
     // brings its top to placedUnder, then down to clear band, and never up.
     int FrameShift(int frameTop, std::optional<int> chosen, int placedUnder, int band);
-    // The game anchors a window starting past the middle of its menu to the right: the command menus are there.
-    constexpr bool OnLeftSide(int windowLeft, int screenRight) { return windowLeft < screenRight / 2; }
     // Where a side's windows in the game's top row stand, from their leftmost left to their rightmost right.
     struct TopRow
     {

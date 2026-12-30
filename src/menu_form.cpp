@@ -465,15 +465,33 @@ namespace headsup
                     form.EndRow();
                     continue;
                 }
-                // The player's place for it, else where it stands now, muted: typing either number puts it there.
+                // The player's place for it, else where it stands now by Auto's point, muted: typing either number
+                // or picking an anchor puts it there.
                 const auto pin = std::ranges::find(s.pinnedWindows, window, &WindowPlace::name);
                 const bool pinned = pin != s.pinnedWindows.end();
-                WindowPlace at    = pinned ? *pin : WindowPlace{window};
-                if (const auto* now = c.readings.windowPlaces; !pinned && now != nullptr)
-                    if (const auto seen = std::ranges::find(*now, window, &WindowPlace::name); seen != now->end()) at = *seen;
+                const WindowStand* seen = nullptr;
+                if (const auto* now = c.readings.windowPlaces; now != nullptr)
+                    if (const auto found = std::ranges::find(*now, window, &WindowStand::name); found != now->end())
+                        seen = &*found;
+                // The anchor's point of the window where it stands.
+                const auto standing = [&](WindowPlace place) {
+                    const WindowSpot point = PointOf(place.anchor, WindowSpot{seen->left, seen->top}, seen->width,
+                        seen->height, c.readings.menuRight, c.readings.menuBottom);
+                    place.x = point.left;
+                    place.y = point.top;
+                    return place;
+                };
+                WindowPlace at = pinned ? *pin : WindowPlace{window, 0, 0, WindowAnchor::Auto};
+                if (!pinned && seen != nullptr) at = standing(at);
                 const WindowPlace was = at;
-                form.NumberAt("X", ("x " + window).c_str(), at.x, kMaxWindowOffset, !pinned);
-                form.NumberAt("Y", ("y " + window).c_str(), at.y, kMaxWindowOffset, !pinned);
+                form.NumberAt("X", ("x " + window).c_str(), at.x, kMaxWindowPlace, !pinned);
+                form.NumberAt("Y", ("y " + window).c_str(), at.y, kMaxWindowPlace, !pinned);
+                const auto anchors = c.layout.OptionsOf(WindowList::WindowAnchors);
+                int anchor         = static_cast<int>(at.anchor);
+                form.DropdownAt(("anchor " + window).c_str(), anchor, 0, kWindowAnchorCount - 1,
+                    [&](int a) { return Words(anchors[static_cast<size_t>(a)].name); }, kAnchorWidth, nullptr,
+                    [&](int a) { return Words(anchors[static_cast<size_t>(a)].tip); });
+                at.anchor        = static_cast<WindowAnchor>(anchor);
                 const bool unpin = form.ResetAt(("place " + window).c_str(), pinned);
                 form.EndRow();
                 if (unpin)
@@ -482,6 +500,7 @@ namespace headsup
                     form.changed = true;
                 }
                 if (unpin || at == was) continue;
+                if (at.anchor != was.anchor && seen != nullptr) at = standing(at);
                 at.x = std::max(at.x, 0);
                 at.y = std::max(at.y, 0);
                 if (pinned)

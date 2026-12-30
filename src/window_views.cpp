@@ -66,8 +66,6 @@ namespace headsup
         return count;
     }
 
-    bool HangsFromTop(int top, int screenBottom) { return top < screenBottom / 2; }
-
     std::optional<size_t> ViewOf(std::span<const WindowView> views, std::span<const FrameWindow> frame)
     {
         std::optional<size_t> best;
