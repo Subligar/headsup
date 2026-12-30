@@ -1930,8 +1930,8 @@ namespace
 {
     uint32_t ArgbOf(const Rml::Colourb& c) { return static_cast<uint32_t>(c.alpha) << 24 | c.red << 16 | c.green << 8 | c.blue; }
 
-    // A Job widget showing only a 100 by 6 bar of 10 segments filled that share, laid out.
-    Rml::ElementList SegmentsDrawn(test::RmlSession& rml, const BarLook& look, float done, Rml::ElementList& fills)
+    // A Job widget showing only a 100 by 6 bar of 10 segments filled that share, laid out; of 0, a plain bar.
+    Rml::ElementList SegmentsDrawn(test::RmlSession& rml, const BarLook& look, float done, Rml::ElementList& fills, int count = 10)
     {
         Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, {}), "bar");
         bar->Show();
@@ -1940,7 +1940,7 @@ namespace
         WidgetContent c;
         c.shown  = true;
         Span exp = Text("");
-        exp.bar  = InlineBar{done, 100, 6, "", Align::Center, std::nullopt, std::nullopt, 10};
+        exp.bar  = InlineBar{done, 100, 6, "", Align::Center, std::nullopt, std::nullopt, count};
         c.title  = {exp};
         widget->SetInnerRML(WidgetRml(c, look, {}));
         rml.context->Update();
@@ -2010,6 +2010,27 @@ TEST(a_segmented_bars_filled_colors_run_from_the_accent_to_its_end)
     }
     CHECK(ArgbOf(fills.front()->GetComputedValues().background_color()) != ArgbOf(fills.back()->GetComputedValues().background_color()));
     CHECK_EQ(ArgbOf(segments.back()->GetComputedValues().background_color()), ExpBarBack(palette));
+    CHECK_EQ(rml.Said(), "");
+}
+
+TEST(a_segmented_bars_filled_segments_are_steady_while_a_plain_bars_fill_pulses)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    test::RmlSession rml;
+    Rml::ElementList fills;
+    const auto later = [&] {
+        rml.complaints.seconds += 0.3; // into the pulse, short of its full light
+        rml.context->Update();
+    };
+    SegmentsDrawn(rml, look, 0.5f, fills);
+    later();
+    CHECK(fills.size() == 5);
+    for (Rml::Element* fill : fills)
+        CHECK_EQ(fill->GetComputedValues().opacity(), 1.0f);
+    SegmentsDrawn(rml, look, 0.5f, fills, 0);
+    later();
+    CHECK(fills.size() == 1 && fills.front()->GetComputedValues().opacity() < 1.0f);
     CHECK_EQ(rml.Said(), "");
 }
 

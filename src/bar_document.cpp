@@ -129,7 +129,7 @@ namespace headsup
                     const float middle = (static_cast<float>(i) + 0.5f) / static_cast<float>(bar.segments);
                     std::string style  = i > 0 ? "margin-left:" + Px(kBarSegmentGap) + ";" : "";
                     if (i < filled)
-                        style += "decorator:none;background-color:" +
+                        style += "background-color:" +
                                  RcssColor(bar.fill.value_or(MixedColor(look.palette.accent, look.palette.accentEnd, middle))) + ";";
                     else if (bar.back)
                         style += "background-color:" + RcssColor(*bar.back) + ";";
@@ -158,8 +158,8 @@ namespace headsup
             css += ".ibar .seg{flex:1 1 0px;height:100%;background-color:" + RcssColor(ExpBarBack(p)) + ";}";
             css += ".ibar .btext{position:absolute;left:0px;top:0px;width:100%;white-space:pre;box-sizing:border-box;padding:0px " +
                    Px(kBarTextInset) + ";}";
-            // Progress is a gradient that pulses.
-            css += ".fill{height:100%;decorator:horizontal-gradient(" + RcssColor(p.accent) + " " + RcssColor(p.accentEnd) +
+            // Progress is a gradient that pulses; a segment is steady.
+            css += ".track .fill{height:100%;decorator:horizontal-gradient(" + RcssColor(p.accent) + " " + RcssColor(p.accentEnd) +
                    ");animation:1.8s sine-in-out infinite alternate pulse;}";
             css += "@keyframes pulse{from{opacity:0.65;}to{opacity:1;}}";
             return css;
