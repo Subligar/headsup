@@ -50,6 +50,7 @@
 #include "item_picture.h"
 #include "web_get.h"
 #include "wave_out.h"
+#include "xiris_outline.h"
 #include "settings.h"
 #include "shot_watch.h"
 #include "status_track.h"
@@ -506,6 +507,8 @@ class HeadsUp final : public IPlugin
     headsup::Nation m_Nation = headsup::Nation::None; // NationNow's
     headsup::CharacterReadings m_Held; // the panel's readings of you, kept while you zone
     headsup::OutlineRenderer m_Outline;
+    using XIrisOutlinesFn = void(__cdecl*)(const char* source, const XIrisActorOutline* entries, uint32_t count);
+    XIrisOutlinesFn m_XIrisOutlines = nullptr; // null without XIris
     headsup::GameNames m_Names;
     headsup::NameplateRenderer m_Nameplates;
     headsup::BarInput m_BarInput;
@@ -840,6 +843,7 @@ public:
 
     void Release(void) override
     {
+        if (m_XIrisOutlines != nullptr) m_XIrisOutlines(kName, nullptr, 0);
         const headsup::CNumbers numbers;
         SavePending();
         SaveDedication();
@@ -914,6 +918,8 @@ public:
     {
         m_Device      = device;
         m_ReadTexture = !headsup::GetTextureLeaks();
+        m_XIrisOutlines = reinterpret_cast<XIrisOutlinesFn>(reinterpret_cast<void*>(
+            GetProcAddress(GetModuleHandleA(headsup::kDirect3DModule), headsup::kXIrisOutlinesExport)));
         HookPresent(device);
         HookReset(device);
         m_Outline.SetDevice(device);
@@ -1811,6 +1817,7 @@ public:
         LoadCursorFile();
         LightGamePearl();
         m_Shot.EndFrame();
+        SendXIrisOutlines();
         m_SceneCopied      = false;
         m_LoneCursorsDrawn = false;
         const std::optional<headsup::HelpBand> band = UpdateWindows(now, mapShown);
@@ -2361,9 +2368,20 @@ private:
     {
         if (!m_Settings.enabled) return;
         const bool was = m_Shot.Hiding();
-        if (m_Shot.Seen(m_Screenshot || m_AshitaCore->GetFontManager()->GetVisible()) && !was) m_NameHook.HideAll();
+        if (m_Shot.Seen(m_Screenshot || m_AshitaCore->GetFontManager()->GetVisible()) && !was)
+        {
+            m_NameHook.HideAll();
+            SendXIrisOutlines(); // the last Present sent this frame's
+        }
     }
     bool Unseen() const { return m_Screenshot || m_Shot.Hiding(); }
+
+    void SendXIrisOutlines()
+    {
+        if (m_XIrisOutlines == nullptr) return;
+        const auto list = Unseen() ? std::vector<XIrisActorOutline>{} : headsup::XIrisOutlines(m_Tracker, m_Settings);
+        m_XIrisOutlines(kName, list.data(), static_cast<uint32_t>(list.size()));
+    }
 
     // The game draws its interface, every window, the chat and its own pointer, into one image and lays that over
     // the scene's copy: the second draw of a frame to cover the back buffer, each a single quad. A screenshot that

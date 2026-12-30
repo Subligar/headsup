@@ -9,6 +9,8 @@
 
 namespace headsup
 {
+    constexpr const char* kDirect3DModule = "d3d8.dll";
+
     bool IsDeclarationHandle(DWORD vertexShader);
     bool BoundFvf(IDirect3DDevice8* device, DWORD& fvf);
     // atom0s's Direct3D 9 proxy, whose GetTexture never lets go of the reference it takes.
