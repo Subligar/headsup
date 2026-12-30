@@ -1252,6 +1252,27 @@ TEST(a_sent_actions_damage_leaves_out_counters_and_drains_of_mp)
     CHECK(sent && sent->damage == 0);
 }
 
+TEST(spikes_counters_and_retaliation_are_damage_the_target_dealt_back_to_the_actor)
+{
+    constexpr uint32_t kMob = 17000000, kBo = 65002;
+    for (const uint32_t message : {44u, 132u, 33u, 536u}) // spikes, draining spikes, a counter, retaliation
+    {
+        ActionPacket p;
+        p.Head(kMob, 1, 1).Target(kBo, 2).Spiked(30, 1, 12, message).Spiked(20, 1, 0, 0);
+        const std::optional<SentAction> sent = ParseSentAction(p.bytes.data(), p.Size());
+        CHECK(sent && sent->actor == kMob && sent->damage == 50);
+        CHECK(sent->returnedBy == kBo && sent->returned == 12);
+    }
+    // Spikes that heal the attacker, or a status from them, are no damage.
+    for (const uint32_t message : {383u, 374u})
+    {
+        ActionPacket p;
+        p.Head(kMob, 1, 1).Target(kBo, 1).Spiked(30, 1, 12, message);
+        const std::optional<SentAction> sent = ParseSentAction(p.bytes.data(), p.Size());
+        CHECK(sent && sent->damage == 30 && sent->returned == 0);
+    }
+}
+
 // Action packets the local test server sent the Headsup character (65001) fighting a Land Crab (17186819), as
 // Linkpearl recorded them from Ashita's header on. The chat log read "2 hit", "Stone", "48 Stone" and the crab's
 // "5 critical hit".

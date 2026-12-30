@@ -3116,22 +3116,18 @@ TEST(the_home_point_widgets_wrap_text_starts_on_and_is_kept)
     CHECK(LoadSettings(store).Widget(BarWidget::HomePoint).design == DefaultDesign(BarWidget::HomePoint));
 }
 
-TEST(the_dps_widgets_average_over_and_include_pets_are_each_copys_own_and_kept)
+TEST(the_dps_widgets_include_pets_and_show_damage_are_each_copys_own_and_kept)
 {
     Settings s;
     const PanelWidget first{BarWidget::Dps}, copy = *CloneWidget(s, BarWidget::Dps);
-    CHECK(s.Widget(first).dpsSeconds == kDefaultDpsSeconds && s.Widget(first).dpsPets);
-    s.Widget(first).dpsSeconds = 25;
-    s.Widget(copy).dpsPets     = false;
+    CHECK(s.Widget(first).dpsPets && !s.Widget(first).dpsDamage);
+    s.Widget(first).dpsDamage = true;
+    s.Widget(copy).dpsPets    = false;
     MapStore store;
     SaveSettings(s, store);
     const Settings read = LoadSettings(store);
-    CHECK(read.Widget(first).dpsSeconds == 25 && read.Widget(first).dpsPets);
-    CHECK(read.Widget(copy).dpsSeconds == kDefaultDpsSeconds && !read.Widget(copy).dpsPets);
-    store.values["dpsSeconds"] = "0";
-    CHECK_EQ(LoadSettings(store).Widget(first).dpsSeconds, kMinDpsSeconds);
-    store.values["dpsSeconds"] = "999";
-    CHECK_EQ(LoadSettings(store).Widget(first).dpsSeconds, kMaxDpsSeconds);
+    CHECK(read.Widget(first).dpsDamage && read.Widget(first).dpsPets);
+    CHECK(!read.Widget(copy).dpsDamage && !read.Widget(copy).dpsPets);
     // No Widget Designer: both lines stay on.
     CHECK(!HasDesigner(BarWidget::Dps) && !store.values.contains("barDpsDesign"));
 }

@@ -1572,7 +1572,7 @@ namespace headsup
 
         std::vector<DpsRow> DpsRowsOf(const BarState& state, const WidgetOptions& o)
         {
-            return state.damage != nullptr ? state.damage->Rows(state.damageNow, o.dpsSeconds, o.dpsPets) : std::vector<DpsRow>{};
+            return state.damage != nullptr ? state.damage->Rows(o.dpsPets) : std::vector<DpsRow>{};
         }
 
         // What each part of a widget shows now, base taking whether it shows at all, its popup and its figures.
@@ -1679,7 +1679,8 @@ namespace headsup
             case BarWidget::Settings: base.cog = true; return {};
             case BarWidget::PhTimers:
             case BarWidget::Update: return {};
-            case BarWidget::Dps: return DpsParts(DpsRowsOf(state, o), state.damage != nullptr && state.damage->InParty(), base);
+            case BarWidget::Dps:
+                return DpsParts(DpsRowsOf(state, o), state.damage != nullptr ? state.damage->Group() : DpsGroup::Alone, o.dpsDamage, base);
             case BarWidget::HomePoint:
                 base.wrap = o.wrapText;
                 return {{WidgetPart::HomePointIcon, ListOf(Mark(Icon::HomePoint))},

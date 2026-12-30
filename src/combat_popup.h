@@ -114,6 +114,9 @@ namespace headsup
         uint8_t records = 0;
         std::array<uint16_t, kMostSentRecords> messages{};
         uint32_t damage = 0; // the damage it deals, every target's and result's added up
+        // Spikes', counters' and retaliation's damage to the actor, and the target that dealt it. Only a melee round
+        // has them, and it has one target.
+        uint32_t returnedBy = 0, returned = 0;
     };
     std::optional<SentAction> ParseSentAction(const uint8_t* data, uint32_t size);
 

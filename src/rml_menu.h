@@ -63,6 +63,7 @@ namespace headsup
         // The plugin pops a sample of each kind over you, again and again, while this is so.
         bool CombatTextPageOpen() const;
         bool TakeNoticeTest();
+        bool TakeDpsReset();
         std::optional<FriendsIncluded> TakeIncludedAsked();
         std::optional<NoticeKind> TakeSoundPicked();
         // The Notifications page is open: its test notifications show and drag without Shift.

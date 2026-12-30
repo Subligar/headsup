@@ -383,7 +383,7 @@ namespace headsup
         constexpr const char* kZoneIdKey    = "zoneId";
         constexpr const char* kMemTextKey   = "memText";
         constexpr const char* kHomePointWrapKey = "homePointWrap";
-        constexpr const char* kDpsSecondsKey = "dpsSeconds", *kDpsPetsKey = "dpsPets";
+        constexpr const char* kDpsPetsKey = "dpsPets", *kDpsDamageKey = "dpsDamage";
         constexpr const char* kStatusDisplayKey = "statusDisplay";
         const char* const kStatusDisplayNames[kStatusDisplayCount] = {"name", "icon", "both"};
         constexpr const char* kTimerFormatKey = "statusTimerFormat";
@@ -1496,7 +1496,6 @@ namespace headsup
             w.linkPadding  = std::clamp(w.linkPadding, 0, kMaxWidgetSpacing);
             w.expBarWidth  = std::clamp(w.expBarWidth, kMinExpBarWidth, kMaxExpBarWidth);
             w.expBarHeight = std::clamp(w.expBarHeight, kMinExpBarHeight, kMaxExpBarHeight);
-            w.dpsSeconds   = std::clamp(w.dpsSeconds, kMinDpsSeconds, kMaxDpsSeconds);
             w.targetDetection &= kAllDetection;
             if (w.worldRoute < 0 || w.worldRoute >= static_cast<int>(TravelRoutes().size())) w.worldRoute = fresh.worldRoute;
             if (w.worldShop < 0 || w.worldShop >= static_cast<int>(GuildShops().size())) w.worldShop = fresh.worldShop;
@@ -1642,8 +1641,8 @@ namespace headsup
                 o.wrapText = flag(kHomePointWrapKey, o.wrapText);
                 break;
             case BarWidget::Dps:
-                o.dpsSeconds = number(kDpsSecondsKey, o.dpsSeconds);
-                o.dpsPets    = flag(kDpsPetsKey, o.dpsPets);
+                o.dpsPets   = flag(kDpsPetsKey, o.dpsPets);
+                o.dpsDamage = flag(kDpsDamageKey, o.dpsDamage);
                 break;
             case BarWidget::StatusTimers:
                 o.statusDisplay = static_cast<StatusDisplay>(NameIndex(kStatusDisplayNames, kStatusDisplayCount,
@@ -1764,8 +1763,8 @@ namespace headsup
                 flag(kHomePointWrapKey, o.wrapText);
                 break;
             case BarWidget::Dps:
-                StoreFloat(store, CopyKey(kDpsSecondsKey, w), static_cast<float>(o.dpsSeconds));
                 flag(kDpsPetsKey, o.dpsPets);
+                flag(kDpsDamageKey, o.dpsDamage);
                 break;
             case BarWidget::StatusTimers:
                 text(kStatusDisplayKey, kStatusDisplayNames[static_cast<int>(o.statusDisplay)]);
