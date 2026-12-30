@@ -15,6 +15,8 @@ namespace headsup
         const char* const kJobNames[] = {"", "WAR", "MNK", "WHM", "BLM", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG",
             "SAM", "NIN", "DRG", "SMN", "BLU", "COR", "PUP", "DNC", "SCH", "GEO", "RUN"};
         constexpr auto kHour = static_cast<double>(kSecondsPerHour);
+        constexpr double kRateTensBelow = 600.0, kRateFiftiesBelow = 1200.0;
+        constexpr double kRateTen = 10.0, kRateFifty = 50.0, kRateHundred = 100.0;
 
         uint32_t Rise(uint64_t before, uint64_t after) { return after > before ? static_cast<uint32_t>(after - before) : 0; }
 
@@ -26,7 +28,7 @@ namespace headsup
 
         Span PerHourText(const std::optional<double>& perHour, const std::string& unit = "")
         {
-            return perHour ? Text(Grouped(static_cast<uint32_t>(std::lround(*perHour))) + unit) : Text("-", Tone::Dim);
+            return perHour ? Text(Grouped(RoundedRate(*perHour)) + unit) : Text("-", Tone::Dim);
         }
 
         // "3 (1:20)", with a ~ before a time the mob's level did not set.
@@ -135,9 +137,13 @@ namespace headsup
         {
             m_Gains.clear();
             m_Since = now;
+            m_FirstGain.reset();
         }
         else if (const uint32_t points = Gained(*m_Last, sample); points > 0)
+        {
             m_Gains.push_back(Gain{now, points});
+            if (!m_FirstGain) m_FirstGain = now;
+        }
         m_Last   = sample;
         m_Who    = who;
         m_LastAt = now;
@@ -145,20 +151,42 @@ namespace headsup
             m_Gains.pop_front();
     }
 
-    std::optional<double> ExpTracker::PerHour(double now) const { return Rate(now, kExpWindow); }
-
-    std::optional<double> ExpTracker::HourAverage(double now) const { return Rate(now, kExpHourWindow); }
-
-    std::optional<double> ExpTracker::Rate(double now, double window) const
+    std::optional<double> ExpTracker::PerHour(double now) const
     {
         const double second = std::floor(now);
-        const double start  = std::max(m_Since, second - window);
+        const double start  = std::max(m_Since, second - kExpHourWindow);
         double total        = 0.0;
         for (const Gain& g : m_Gains)
             if (g.at >= start && g.at <= second) total += g.points;
         const double span = second - start;
         if (!m_Last || span < kExpLeastSpan || total <= 0.0) return std::nullopt;
         return total * kHour / span;
+    }
+
+    std::vector<PlotPoint> ExpTracker::Plot(double now) const
+    {
+        if (m_Gains.empty()) return {};
+        const double end   = std::max(std::floor(now / kPlotStepSeconds) * kPlotStepSeconds, m_Gains.back().at);
+        const double start = std::max(end - kExpHourWindow, m_FirstGain.value_or(end));
+        double total       = 0.0;
+        for (const Gain& g : m_Gains)
+            if (g.at >= start) total += g.points;
+        std::vector<PlotPoint> points;
+        double earned = 0.0;
+        for (const Gain& g : m_Gains)
+        {
+            if (g.at < start) continue;
+            earned += g.points;
+            points.push_back(PlotPoint{end > start ? static_cast<float>((g.at - start) / (end - start)) : 0.0f,
+                static_cast<float>(earned / total)});
+        }
+        return points;
+    }
+
+    uint32_t RoundedRate(double rate)
+    {
+        const double step = rate < kRateTensBelow ? kRateTen : rate < kRateFiftiesBelow ? kRateFifty : kRateHundred;
+        return static_cast<uint32_t>(std::floor(rate / step + 0.5) * step);
     }
 
     std::vector<PartContent> JobParts(const std::optional<JobReport>& job, const WidgetOptions& o, WidgetContent& base)
@@ -176,7 +204,6 @@ namespace headsup
             {WidgetPart::JobToNext, ListOf(Text(ExpSaid(s, ExpText::ToNext))), o.toNextAlign},
             {WidgetPart::JobPercent, ListOf(Text(ExpSaid(s, ExpText::Percent))), o.percentAlign},
             {WidgetPart::JobPerHour, ListOf(PerHourText(job->perHour, "/hr")), o.perHourAlign},
-            {WidgetPart::JobHourAverage, ListOf(PerHourText(job->hourAverage, "/hr avg")), o.hourAverageAlign},
             {WidgetPart::JobChain, job->chain ? ListOf(Text("Chain " + ChainText(*job->chain))) : std::vector<Span>{},
                 o.chainAlign},
             {WidgetPart::JobBar, {}}};
@@ -199,13 +226,19 @@ namespace headsup
         const JobSample& s = job->sample;
         popup.title = ListOf(Text("Job and EXP")); // the jobs and levels are on the bar, in the detail font
         PopupSection rows = Section(CardKind::JobExp, "");
+        PopupSection efficiency = Section(CardKind::JobEfficiency, "EXP Efficiency");
+        efficiency.rows.push_back(Labeled(AtCap(s) ? "Per Hour" : "EXP Per Hour", PerHourText(job->perHour)));
+        efficiency.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
+        if (!job->plot.empty())
+        {
+            PopupRow plot{RowKind::Plot, 0, {}};
+            plot.plot = job->plot;
+            efficiency.rows.push_back(std::move(plot));
+        }
         if (AtCap(s))
         {
             rows.rows.push_back(Labeled("Merits", Text(std::to_string(s.merits) + " / " + std::to_string(s.meritsMax))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));
-            rows.rows.push_back(Labeled("Per Hour (10 Min)", PerHourText(job->perHour)));
-            rows.rows.push_back(Labeled("Hour Average", PerHourText(job->hourAverage)));
-            rows.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
             if (job->perHour && s.limitMode && s.merits < s.meritsMax)
                 rows.rows.push_back(Labeled("Next Merit in",
                     Text(SpanText((kLimitPointsPerMerit - std::min(s.limitPoints, kLimitPointsPerMerit)) * kHour /
@@ -216,14 +249,11 @@ namespace headsup
         {
             rows.rows.push_back(Labeled("Earned EXP", Text(OutOf(s.exp, s.expNeeded))));
             rows.rows.push_back(Labeled("Til Next Level", Text(Grouped(ToNext(s)))));
-            rows.rows.push_back(Labeled("EXP Per Hour (10 Min)", PerHourText(job->perHour)));
-            rows.rows.push_back(Labeled("EXP Hour Average", PerHourText(job->hourAverage)));
-            rows.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
             if (job->perHour)
                 rows.rows.push_back(Labeled("Next Level in", Text(SpanText(ToNext(s) * kHour / *job->perHour))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));
         }
-        popup.sections = ListOf(std::move(rows));
+        popup.sections = ListOf(std::move(rows), std::move(efficiency));
         return popup;
     }
 }

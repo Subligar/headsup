@@ -2332,6 +2332,66 @@ TEST(a_scrolling_pop_outs_cards_are_drawn_in_place_and_cut_to_its_view)
     CHECK_EQ(rml.Said(), "");
 }
 
+TEST(the_exp_plots_dots_and_turned_lines_are_drawn_inside_their_card)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    PopupFaces faces;
+    for (PopupFace& face : faces)
+        face = PopupFace{look.detailFont, 14, 16, 0.0f, 9.0f};
+    const auto measure = [](const Span& s, PopupFont) {
+        return TextSize{7.0f * static_cast<float>(s.text.size()), 16.0f, 4.0f, 15.0f};
+    };
+    // A steep climb, a flat stretch and a last gain at the very end, from the first gain at the card's left.
+    JobSample sample;
+    sample.mainJob = 1, sample.mainLevel = 30, sample.exp = 12345, sample.expNeeded = 20000;
+    const JobReport job{sample, 1840.4, std::nullopt,
+        {PlotPoint{0.0f, 0.1f}, PlotPoint{0.05f, 0.8f}, PlotPoint{0.6f, 0.82f}, PlotPoint{1.0f, 1.0f}}};
+    const PopupLayout layout = LayoutPopup(JobPopup(job), look.metrics, false, measure);
+    test::RmlSession rml;
+    Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), "popups");
+    popups->Show();
+    Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    popup->SetInnerRML(PopupRml(layout, look, faces));
+    // RmlUi works out a transform as it draws.
+    rml.context->Update();
+    rml.context->Render();
+    Rml::ElementList cards, dots, segments;
+    popup->GetElementsByClassName(cards, "card");
+    popup->GetElementsByClassName(dots, kPlotDotClass);
+    popup->GetElementsByClassName(segments, kPlotLineClass);
+    CHECK(cards.size() == 2 && dots.size() == 4 && segments.size() == 3);
+    if (cards.size() != 2) return;
+    const Rml::Vector2f at = cards[1]->GetAbsoluteOffset(Rml::BoxArea::Border), size = cards[1]->GetBox().GetSize(Rml::BoxArea::Border);
+    const auto inside = [&](Rml::Vector2f p) {
+        return p.x >= at.x - 0.01f && p.x <= at.x + size.x + 0.01f && p.y >= at.y - 0.01f && p.y <= at.y + size.y + 0.01f;
+    };
+    for (Rml::Element* dot : dots)
+    {
+        const Rml::Vector2f from = dot->GetAbsoluteOffset(Rml::BoxArea::Border), across = dot->GetBox().GetSize(Rml::BoxArea::Border);
+        CHECK(across.x > 0.0f && inside(from) && inside(from + across));
+    }
+    for (Rml::Element* segment : segments)
+    {
+        // Turned about its middle: the turn is read back from where a point a pixel right of the middle on the screen
+        // falls in the box, and each corner turned by it.
+        const Rml::Vector2f from = segment->GetAbsoluteOffset(Rml::BoxArea::Border), across = segment->GetBox().GetSize(Rml::BoxArea::Border);
+        const Rml::Vector2f middle = from + across * 0.5f;
+        Rml::Vector2f probe = middle + Rml::Vector2f{1.0f, 0.0f};
+        CHECK(segment->Project(probe));
+        const float cosine = probe.x - middle.x, sine = middle.y - probe.y;
+        CHECK(std::fabs(cosine * cosine + sine * sine - 1.0f) < 0.01f && std::fabs(sine) > 0.01f);
+        for (const float sx : {-0.5f, 0.5f})
+            for (const float sy : {-0.5f, 0.5f})
+            {
+                const float dx = across.x * sx, dy = across.y * sy;
+                CHECK(inside(middle + Rml::Vector2f{dx * cosine - dy * sine, dx * sine + dy * cosine}));
+            }
+    }
+    CHECK_EQ(rml.Said(), "");
+}
+
 namespace
 {
     // Whether RmlUi hands the renderer a mask of its box's round corners to cut what an element draws to.

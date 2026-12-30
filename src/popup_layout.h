@@ -49,6 +49,8 @@ namespace headsup
             Sign,        // a collapse chip's minus or plus (its span's text), drawn as bars centered in the piece
             Status,      // a status's icon, which the plugin serves, as an icon is drawn
             Bar,         // a cell's bar, drawn as the panel's
+            Dot,         // a plot's point, round
+            Segment,     // a plot's line from one dot to the next: a thin box turned by angle about its middle
         };
         Kind kind = Kind::Text;
         float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f; // from the popup's top-left corner
@@ -64,6 +66,7 @@ namespace headsup
         StatusMark status{};                     // Status
         bool tinted = false; // Icon: one of HeadsUp's own white ones, drawn in its span's color
         InlineBar bar{};     // Bar, sized in pixels
+        float angle = 0.0f;  // Segment: degrees, clockwise on the screen
     };
 
     // Where a card's tab is, from the popup's top-left corner, to click: its key the card's heading. Or a pressable

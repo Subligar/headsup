@@ -19,7 +19,7 @@ namespace headsup
         constexpr P kBags[]   = {P::Bag1Count, P::Bag2Count, P::Bag1Name, P::Bag2Name};
         constexpr P kClock[]  = {P::ClockTime, P::ClockServer, P::ClockVana, P::ClockDate};
         constexpr P kJob[]    = {P::JobJobs, P::JobEarned, P::JobToNext, P::JobPercent, P::JobBar, P::JobPerHour,
-            P::JobHourAverage, P::JobChain};
+            P::JobChain};
         constexpr P kPerf[]   = {P::PerfFps, P::PerfSent, P::PerfReceived, P::PerfPercent, P::PerfMemory,
             P::PerfMessages};
         constexpr P kParty[]  = {P::PartyCount, P::PartyHealth};
@@ -35,7 +35,7 @@ namespace headsup
         constexpr const char* kFileNames[kWidgetPartCount] = {"name", "region", "crest", "nation", "coordinates", "icon", "weather",
             "date", "day", "time", "moon", "season", "aggro", "name", "distance", "detection", "level", "player", "weak", "exp",
             "coin", "name1", "name2", "amount1", "amount2", "icon1", "icon2", "count1", "count2", "name1", "name2", "icon", "time", "server", "vana", "icon", "date", "jobs", "earned", "tonext", "percent", "bar",
-            "perhour", "houravg", "chain",
+            "perhour", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
             "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "bar", "icon", "best", "here", "name"};
@@ -43,7 +43,7 @@ namespace headsup
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
             "name distance -detection | level player -weak -exp", "amount1 | icon2 amount2 -name1 -name2 -icon1", "count1 | name1", "time | -server -vana -date", "", "-fps sent received percent -memory messages |",
-            "jobs | tonext bar -earned -percent -perhour -houravg -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
+            "jobs | tonext bar -earned -percent -perhour -chain", "count | health", "pin1 pin3 pin5 | pin2 pin4 pin6",
             "ship | -shop -turnin1 -turnin2 -sandoria -bastok -windurst -beastmen -ores", "", "name |", "", "you | party", "", "bar | name1 level1", "best | -here", "name |"};
 
         constexpr char kOffMark = '-', kSpace = ' ', kWidgetMark = '.', kUnderMark = '/';
@@ -76,7 +76,7 @@ namespace headsup
             {W::EarthTime, "earthTime.server"}, {W::Performance, "performance.connection"},
             {W::Performance, "performance.session"}, {W::Performance, "performance.playOnline"},
             {W::Performance, "performance.memory"}, {W::Performance, "performance.processor"},
-            {W::Performance, "performance.linuxxi"}, {W::Performance, "performance.lua"}, {W::Job, "job.exp"},
+            {W::Performance, "performance.linuxxi"}, {W::Performance, "performance.lua"}, {W::Job, "job.exp"}, {W::Job, "job.efficiency"},
             {W::Party, "party.members"}, {W::Party, "party.controls"},
             {W::StatusTimers, "statusTimers.favorites"},
             {W::StatusTimers, "statusTimers.buffs"}, {W::StatusTimers, "statusTimers.debuffs"},
@@ -95,7 +95,7 @@ namespace headsup
             "gil.favorites | gil.all", "bags.list", "earthTime.server", "",
             "performance.connection performance.session | performance.memory performance.processor"
             " | performance.playOnline performance.linuxxi performance.lua",
-            "job.exp", "party.members | party.controls", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
+            "job.exp | job.efficiency", "party.members | party.controls", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
             "world.conquest world.travel/world.calendar | world.guilds", "", "", "", "dps.members", "",
             "skills.combat skills.magic | skills.crafts", "fishing.find | fishing.here | fishing.skillUp", ""};
         constexpr const char* kNoCards = "none"; // a pop-out design with no card, which "" would not be

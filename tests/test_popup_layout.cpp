@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <numbers>
 #include <set>
 #include <string>
 #include <tuple>
@@ -215,6 +216,46 @@ TEST(grid_columns_line_up_and_the_popup_wraps_its_contents)
     CHECK(texts[2]->y > texts[0]->y);
     for (const PopupPiece& p : l.pieces)
         CHECK(p.x + p.width <= l.width - m.popupPadding + 0.01f && p.y + p.height <= l.height + 0.01f);
+}
+
+TEST(a_plot_has_a_dot_per_pixel_column_across_its_card_and_a_line_from_each_dot_to_the_next)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Ornate);
+    PopupRow plot{RowKind::Plot, 0, {}};
+    // The last two a thousandth of the card apart, in one pixel column: the later is kept.
+    plot.plot = {PlotPoint{0.0f, 0.25f}, PlotPoint{0.5f, 0.5f}, PlotPoint{0.999f, 0.75f}, PlotPoint{1.0f, 1.0f}};
+    PopupContent c;
+    c.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(Labeled("EXP Per Hour", Text("1,800")), plot)));
+    const PopupLayout l = LayoutPopup(c, m, false, Fake);
+    const auto dots = Of(l, PopupPiece::Kind::Dot), segments = Of(l, PopupPiece::Kind::Segment);
+    CHECK_EQ(dots.size(), static_cast<size_t>(3));
+    CHECK_EQ(segments.size(), static_cast<size_t>(2));
+    const PopupPiece& card = *Of(l, PopupPiece::Kind::Card).front();
+    const auto middle = [](const PopupPiece* p) { return std::pair{p->x + p->width / 2.0f, p->y + p->height / 2.0f}; };
+    // Across the card's inside, under the rate's row; the middle dot halfway along, a third of the way up from the
+    // first to the last.
+    const PopupPiece* rate = Find(l, "1,800");
+    CHECK(dots[0]->x >= card.x && dots[2]->x + dots[2]->width <= card.x + card.width);
+    CHECK(dots[2]->y > rate->y + rate->height && dots[0]->y + dots[0]->height <= card.y + card.height);
+    CHECK(dots[2]->x - dots[0]->x > card.width / 2.0f);
+    const auto [x0, y0] = middle(dots[0]);
+    const auto [x2, y2] = middle(dots[2]);
+    CHECK(Near(middle(dots[1]).first, (x0 + x2) / 2.0f) && Near(y0 - middle(dots[1]).second, (y0 - y2) / 3.0f));
+    // Each line runs from one dot's middle to the next's: its middle halfway, as long as they are apart, turned to them.
+    for (size_t i = 0; i < segments.size(); ++i)
+    {
+        const auto [ax, ay] = middle(dots[i]);
+        const auto [bx, by] = middle(dots[i + 1]);
+        const PopupPiece* s = segments[i];
+        CHECK(Near(middle(s).first, (ax + bx) / 2.0f) && Near(middle(s).second, (ay + by) / 2.0f));
+        CHECK(Near(s->width, std::hypot(bx - ax, by - ay)));
+        CHECK(Near(s->angle, std::atan2(by - ay, bx - ax) * 180.0f / std::numbers::pi_v<float>));
+    }
+    // With no points there is no plot.
+    plot.plot.clear();
+    PopupContent empty;
+    empty.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(plot)));
+    CHECK(Of(LayoutPopup(empty, m, false, Fake), PopupPiece::Kind::Dot).empty());
 }
 
 TEST(each_heading_gets_a_card_holding_its_rows_and_goes_uppercase_as_pills)
