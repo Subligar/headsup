@@ -1510,11 +1510,8 @@ namespace headsup
         std::vector<PartContent> TargetParts(const BarState& state, const Settings& settings, const WidgetOptions& o,
             WidgetContent& base)
         {
-            if ((o.targetShows & TargetShowBit(TargetShowOf(state.target))) == 0)
-            {
-                base.shown = false;
-                return {};
-            }
+            // A kind its Visibility leaves out takes no room, but shows while its settings are open so it can be put back.
+            base.idle = (o.targetShows & TargetShowBit(TargetShowOf(state.target))) == 0;
             if (state.target == nullptr) return {{WidgetPart::TargetName, ListOf(Text("No Target", Tone::Dim))}};
             std::vector<PartContent> parts;
             if (TargetShowOf(state.target) != TargetShow::Mobs)
@@ -1700,7 +1697,9 @@ namespace headsup
                 for (const BarWidget kind : from)
                 {
                     WidgetContent theirs;
-                    for (PartContent& part : PartsNow(PanelWidget{kind}, state, settings, theirs))
+                    std::vector<PartContent> lent = PartsNow(PanelWidget{kind}, state, settings, theirs);
+                    if (theirs.idle) continue; // a Target its Visibility hides lends nothing
+                    for (PartContent& part : lent)
                         parts.push_back(std::move(part));
                     base.figures = base.figures || theirs.figures;
                 }
@@ -1719,7 +1718,6 @@ namespace headsup
             if (widget.kind == BarWidget::GameHelp) return WidgetContent{}; // its own bar, never a widget
             if (!base.shown) return base;
             std::vector<PartContent> parts = PartsNow(widget, state, settings, base);
-            if (!base.shown) return base;
             if (widget.kind == BarWidget::StatusTimers)
             {
                 std::array<std::vector<Span>, kDesignLines> lines;
@@ -1779,7 +1777,7 @@ namespace headsup
                 // nothing to show, take no room.
                 if (AnyPartOn(design))
                 {
-                    w.idle  = widget.kind == BarWidget::Performance || widget.kind == BarWidget::Custom;
+                    w.idle  = w.idle || widget.kind == BarWidget::Performance || widget.kind == BarWidget::Custom;
                     w.title = ListOf(Text("-"));
                 }
             }

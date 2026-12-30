@@ -312,9 +312,17 @@ TEST(visibility_hides_the_target_widget_for_each_kind_of_target_left_out)
         for (const auto& [kind, target] : kinds)
         {
             state.target = target;
-            CHECK_EQ(Content(BarWidget::Target, state, settings).shown, kind != left);
+            const WidgetContent w = Content(BarWidget::Target, state, settings);
+            CHECK_EQ(TakesRoom(w, BarWidget::Target, std::nullopt), kind != left);
+            // Hidden, it still shows while its settings are open, or No Target could never be checked again.
+            CHECK(TakesRoom(w, BarWidget::Target, BarWidget::Target) && !w.title.empty());
         }
     }
+    // The same with parts on that have nothing to say.
+    settings.Widget(BarWidget::Target).design      = DesignFrom(BarWidget::Target, "-name distance |");
+    settings.Widget(BarWidget::Target).targetShows = static_cast<uint8_t>(kAllTargetShows & ~TargetShowBit(TargetShow::NoTarget));
+    state.target                                   = nullptr;
+    CHECK(!TakesRoom(Content(BarWidget::Target, state, settings), BarWidget::Target, std::nullopt));
 }
 
 TEST(a_player_npc_or_pets_name_takes_its_entity_type_color)
