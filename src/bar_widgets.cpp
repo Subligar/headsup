@@ -2259,6 +2259,11 @@ namespace headsup
             }
             if (!skillsSent && held.skills) state.skills = held.skills;
             if (!skillsSent && !state.job) state.job = held.job; // the jobs read none with the skills, for Auto's check
+            // For about 3 s before a zone change, still loaded, the game reads your job's own level as 0: the last job
+            // read is kept.
+            if (state.job && held.job && state.job->sample.mainJob == held.job->sample.mainJob &&
+                (state.job->sample.mainLevel == 0 || state.job->sample.syncedMainLevel == 0))
+                state.job = held.job;
             const CharacterReadings was = std::exchange(held, {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses,
                 state.unixMs, state.homePoint, state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods});
             // From the zone-out, still loaded, the game reads no rod, bait or legendary rod: the last rod read is kept.
