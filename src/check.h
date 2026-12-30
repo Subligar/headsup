@@ -36,6 +36,7 @@ namespace headsup
     {
         uint32_t target = 0;
         uint32_t param  = 0;
+        uint32_t value  = 0;
         uint16_t message = 0;
     };
     std::optional<BasicMessage> ParseBasicMessage(const uint8_t* data, uint32_t size);

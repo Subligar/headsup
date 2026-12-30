@@ -176,6 +176,40 @@ TEST(the_craft_ranks_are_the_last_skills_packets_and_go_with_the_character)
     CHECK(!game.Crafts().has_value());
 }
 
+namespace
+{
+    // Phoenix's GP_SERV_COMMAND_BATTLE_MESSAGE as a craft's skill-up sends it, to and from you: the skill at 0x0C, the
+    // tenths or level at 0x10 and the message at 0x18.
+    Packet SkillMessage(uint32_t you, uint32_t skill, uint32_t number, uint16_t message)
+    {
+        return Blank(0x029, 0x1C).Put(0x04, you).Put(0x08, you).Put(0x0C, skill).Put(0x10, number).Put(0x18, message);
+    }
+}
+
+TEST(your_craft_skill_messages_are_left_for_the_plugin)
+{
+    GameState game;
+    Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
+    // Goldsmithing is skill 51, guild id 3.
+    CHECK(Feed(game, SkillMessage(1001, 51, 3, 38)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Gain, 3}));
+    CHECK(Feed(game, SkillMessage(1001, 51, 41, 53)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Level, 41}));
+    CHECK(Feed(game, SkillMessage(1001, 51, 2, 310)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Drop, 2}));
+    CHECK(!Feed(game, SkillMessage(2002, 51, 3, 38)).craftSkill); // another player's
+    CHECK(!Feed(game, SkillMessage(1001, 3, 3, 38)).craftSkill);  // Sword's
+}
+
+TEST(the_skills_in_memory_are_yours_until_a_zone_in_and_again_from_its_skills_packet)
+{
+    GameState game;
+    CHECK(game.SkillsSent()); // loaded mid-game
+    Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
+    CHECK(!game.SkillsSent());
+    Feed(game, WeatherChange(kRain));
+    CHECK(!game.SkillsSent());
+    Feed(game, Blank(0x062, 0x100));
+    CHECK(game.SkillsSent());
+}
+
 TEST(a_zone_in_without_a_weather_it_names_clears_the_last_zones)
 {
     GameState game;

@@ -17,8 +17,6 @@ namespace headsup
         // The site's names for the guilds, by id, and the shops' (Clothcraft is the site's weaving).
         constexpr const char* kPointsNames[kCraftGuilds] = {"guild_fishing", "guild_woodworking", "guild_smithing",
             "guild_goldsmithing", "guild_weaving", "guild_leathercraft", "guild_bonecraft", "guild_alchemy", "guild_cooking"};
-        constexpr const char* kGuildNames[kCraftGuilds] = {"Fishing", "Woodworking", "Smithing", "Goldsmithing",
-            "Clothcraft", "Leathercraft", "Bonecraft", "Alchemy", "Cooking"};
 
         std::optional<int> WholeNumber(const JsonValue* value)
         {
@@ -38,11 +36,11 @@ namespace headsup
     std::optional<int> CraftGuildNamed(std::string_view name)
     {
         for (int g = 0; g < kCraftGuilds; ++g)
-            if (name == kGuildNames[g]) return g;
+            if (name == kCraftGuildNames[g]) return g;
         return std::nullopt;
     }
 
-    const char* CraftGuildName(int guild) { return kGuildNames[guild]; }
+    const char* CraftGuildName(int guild) { return kCraftGuildNames[guild]; }
 
     int AutoGuild(const Crafts& crafts, int nth)
     {

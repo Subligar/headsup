@@ -7,6 +7,8 @@
 #include "bar_memory.h"
 #include "bar_dps.h"
 #include "bar_party.h"
+#include "bar_skills.h"
+#include "craft_tenths.h"
 #include "bar_statuses.h"
 #include "bar_types.h"
 #include "friend_list.h"
@@ -99,6 +101,9 @@ namespace headsup
         const std::vector<FriendEntry>* friends = nullptr; // the game's friend list, as last read
         const DamageMeter* damage = nullptr; // your party's and alliance's
         std::string update; // a newer HeadsUp release's version; empty for none
+        std::optional<SkillReading> skills; // yours, while the Skills widget shows; read with the job
+        int mainWeaponSkill = kSkillNone;   // the main hand's item's skill; none for an empty hand
+        CraftTenthsAll craftTenths{};       // as the skill messages narrowed them
     };
 
     // What the panel reads of your character, which the game empties or fills partway while you change zones.
@@ -112,6 +117,8 @@ namespace headsup
         std::vector<ActiveStatus> statuses;
         int64_t unixMs = 0; // when the statuses were read
         uint16_t homePoint = 0;
+        std::optional<SkillReading> skills;
+        int mainWeaponSkill = kSkillNone;
     };
     // Loaded, held takes state's readings; while loading, state shows held's instead, their status timers run down
     // since.
@@ -140,6 +147,7 @@ namespace headsup
         bool linuxxi    = false;
         bool conquest   = false; // your nation and supply runs, for World Info's conquest and Currency's points
         bool dps        = false; // the party's and alliance's fighters, for the meter
+        bool skills     = false; // with the job, whose levels cap them
         int containers = 0; // bags from 0 up to this
     };
     BarNeeds NeedsOf(const Settings& settings, const std::vector<PanelWidget>& showing); // showing: the popups shown

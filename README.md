@@ -73,6 +73,7 @@ Hover a widget for its popup, and click to keep it open.
 | Target | Your target's name, level, con and distance | A mob's stats, weaknesses, spells, drops and spawn; an NPC's shop, trades and quests |
 | Currency | Your gil or a currency | Your favorite currencies and every other one, by amount or by name |
 | Bags | Your inventory space | Every bag |
+| Skills | Two skills you pick, each with its level and cap, blue when capped | Your combat, magic and crafting skills |
 | Performance | Frames per second, bytes sent and received, your ping and the game's memory, as you pick | The last server data, your PlayOnline messages, the frames and LinuxXI's figures |
 | Clock | Your time, or a time zone you pick | The daily reset and the conquest tally |
 

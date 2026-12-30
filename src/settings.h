@@ -5,6 +5,7 @@
 #include "bar_dps.h"
 #include "bar_placement.h"
 #include "bar_server_time.h"
+#include "bar_skills.h"
 #include "bar_statuses.h"
 #include "bar_theme.h"
 #include "bar_types.h"
@@ -75,6 +76,8 @@ namespace headsup
         int secondCurrency = kYourConquestCurrency; // its Currency 2 buttons', the same way
         int bag         = 0;                        // Bags: the container of its Bag 1 buttons, by Ashita's number
         int secondBag   = kMogSatchel;              // its Bag 2 buttons', the same way
+        int skill       = kMainWeapon;              // Skills: its Skill 1 buttons', a skill ID, kMainWeapon or kSkillNone
+        int secondSkill = kSkillNone;               // its Skill 2 buttons', the same way
         CustomIcons weatherIcons = CustomIcons::Always; // Forecast: its weather pictures
         bool zoneId = true;                         // Zone: its number after its name in the pop-out's header
         bool memText = false;                       // Performance: "Mem" before its Memory button's figures

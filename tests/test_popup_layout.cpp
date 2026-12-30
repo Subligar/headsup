@@ -1824,3 +1824,24 @@ TEST(a_column_beside_another_scrolls_in_its_own_socket)
     CHECK(Near(scroll.grip.x + scroll.grip.width, shops.x + shops.width));
     CHECK(track.x > shops.x + shops.width - scroll.grip.width - 0.01f && track.x + track.width < shops.x + shops.width);
 }
+
+TEST(a_cells_bar_follows_its_text_and_the_next_cell_starts_past_it)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Ornate);
+    PopupCell level    = Word("45.3 / 60");
+    level.bar          = 0.3f;
+    PopupRow grid{RowKind::Grid, 4, {}};
+    grid.cells = {Word("Smithing"), Word("Artisan"), level, Word("next")};
+    const PopupLayout l = LayoutPopup(OneRow(grid), m, false, Fake);
+    const auto bars     = Of(l, PopupPiece::Kind::Bar);
+    CHECK(bars.size() == 1);
+    const PopupPiece& bar = *bars.front();
+    CHECK(Near(bar.bar.done, 0.3f) && Near(bar.width, m.popupText * kCellBar));
+    const PopupPiece* text = Find(l, "45.3 / 60");
+    CHECK(text != nullptr && bar.x >= text->x + text->width);
+    // On the text's line: its middle within the figures' ink.
+    const TextSize figures = Fake(Span{"0"}, PopupFont::Text);
+    const float middle     = bar.y + bar.height / 2.0f;
+    CHECK(middle > text->y + figures.inkTop && middle < text->y + figures.inkBottom);
+    CHECK(Find(l, "next")->x > bar.x + bar.width);
+}

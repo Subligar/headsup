@@ -50,6 +50,7 @@ namespace headsup
             m_CalledForHelp.clear();
             m_ConquestOwed   = true;
             m_Loading        = true;
+            m_SkillsSent     = false;
             m_Shares.reset();
             m_Weather    = ParseZoneInWeather(data, size);
             m_Zone       = ParseZoneInZone(data, size);
@@ -82,7 +83,11 @@ namespace headsup
                     next.caught = caught->item;
             break;
         case kSkillsPacket:
-            if (const auto crafts = ParseCrafts(data, size)) m_Crafts = *crafts;
+            if (const auto crafts = ParseCrafts(data, size))
+            {
+                m_Crafts     = *crafts;
+                m_SkillsSent = true;
+            }
             break;
         case kWeatherPacket:
             if (const auto weather = ParseWeather(data, size)) m_Weather = *weather;
@@ -156,6 +161,7 @@ namespace headsup
             next.check  = ParseCheckReply(data, size);
             next.answer = ParseCheckAnswer(data, size);
             next.mobDied = ParseMobDeath(data, size);
+            if (const auto craft = ParseCraftSkillMessage(data, size); craft && craft->target == m_Player) next.craftSkill = craft;
             break;
         case kInspectMessagePacket:
             m_CheckMessage = ParseInspectMessage(data, size);

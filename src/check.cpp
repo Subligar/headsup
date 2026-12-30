@@ -15,7 +15,7 @@ namespace headsup
         // Byte offsets, counting Ashita's 4-byte packet header.
         constexpr size_t kReplyServerId    = 0x08;
         constexpr size_t kReplyLevel       = 0x0C;
-        constexpr size_t kReplyCheckType   = 0x10;
+        constexpr size_t kReplySecondNumber = 0x10;
         constexpr size_t kReplyTargetIndex = 0x16;
         constexpr size_t kReplyMessage     = 0x18;
         constexpr size_t kReplyMinSize     = kReplyMessage + sizeof(uint16_t);
@@ -37,7 +37,7 @@ namespace headsup
         const std::optional<uint16_t> message = ReplyMessage(data, size);
         if (!message || !GivesLevel(*message)) return std::nullopt;
         const auto level = ReadAt<int32_t>(data, kReplyLevel);
-        const auto type  = ReadAt<uint32_t>(data, kReplyCheckType);
+        const auto type  = ReadAt<uint32_t>(data, kReplySecondNumber);
         if (level <= 0 || type < kCheckTypeBase || type >= kCheckTypeBase + kConCount) return std::nullopt;
         return CheckReply{ReadAt<uint32_t>(data, kReplyServerId), ReadAt<uint16_t>(data, kReplyTargetIndex),
             CheckResult{level, static_cast<Con>(type - kCheckTypeBase)}};
@@ -54,7 +54,8 @@ namespace headsup
     {
         const std::optional<uint16_t> message = ReplyMessage(data, size);
         if (!message) return std::nullopt;
-        return BasicMessage{ReadAt<uint32_t>(data, kReplyServerId), ReadAt<uint32_t>(data, kReplyLevel), *message};
+        return BasicMessage{ReadAt<uint32_t>(data, kReplyServerId), ReadAt<uint32_t>(data, kReplyLevel),
+            ReadAt<uint32_t>(data, kReplySecondNumber), *message};
     }
 
     std::optional<uint32_t> ParseMobDeath(const uint8_t* data, uint32_t size)

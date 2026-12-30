@@ -82,6 +82,8 @@ namespace headsup
     std::optional<CatchMessage> ParseCatchMessage(const uint8_t* data, uint32_t size);
     // Phoenix's s2c 0x057: WeatherNumber at 0x08.
     std::optional<Weather> ParseWeather(const uint8_t* data, uint32_t size);
+    // A craft's word as the server sends it and the game keeps it: its rank, level and cap flag.
+    CraftSkill CraftSkillOf(uint16_t word);
     // Your rank and level in each craft, from the skills packet.
     std::optional<Crafts> ParseCrafts(const uint8_t* data, uint32_t size);
     // The same from the crafts' craftskill_t words, Fishing first, as the packet and the game's memory both hold them.

@@ -31,6 +31,7 @@ namespace headsup
         WorldOres,
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
+        SkillsIcon, Skill1Name, Skill1Level, Skill2Name, Skill2Level,
         CustomName, // a created widget's Name
     };
     constexpr int kWidgetPartCount = static_cast<int>(WidgetPart::CustomName) + 1;

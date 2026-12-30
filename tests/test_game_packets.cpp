@@ -40,7 +40,7 @@ TEST(the_skills_packet_holds_each_crafts_rank_in_its_low_bits_and_its_level_abov
     const std::optional<Crafts> crafts = ParseCrafts(skills.data(), static_cast<uint32_t>(skills.size()));
     CHECK(crafts.has_value());
     CHECK((*crafts)[0] == (CraftSkill{3, 23}) && (*crafts)[8] == (CraftSkill{1, 5}));
-    CHECK((*crafts)[4] == (CraftSkill{10, 100})); // the cap flag is no part of the level
+    CHECK((*crafts)[4] == (CraftSkill{10, 100, true})); // the cap flag is no part of the level
     CHECK((*crafts)[1] == CraftSkill{});
     CHECK(!ParseCrafts(skills.data(), static_cast<uint32_t>(at(56) + 1)).has_value()); // too short for Cooking
 }
@@ -52,7 +52,7 @@ TEST(the_games_craft_words_read_as_the_skills_packets_do)
     words[0] = (34 << 5) | 3;
     words[8] = 0x8000 | (100 << 5) | 10;
     const Crafts crafts = CraftsOf(words);
-    CHECK(crafts[0] == (CraftSkill{3, 34}) && crafts[8] == (CraftSkill{10, 100}));
+    CHECK(crafts[0] == (CraftSkill{3, 34}) && crafts[8] == (CraftSkill{10, 100, true}));
     CHECK(crafts[1] == CraftSkill{});
 }
 

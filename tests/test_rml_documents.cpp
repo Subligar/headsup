@@ -1787,6 +1787,46 @@ TEST(an_exp_bar_draws_in_its_themes_colors_or_its_own)
     }
 }
 
+TEST(a_pop_out_cells_bar_is_the_panels_bar_filled_as_far_as_its_share)
+{
+    Settings settings;
+    const BarPalette& palette = PaletteOf(BarTheme::UmbraDark);
+    const BarLook look        = LookOf(palette, settings);
+    test::RmlSession rml;
+    PopupFaces faces;
+    for (PopupFace& face : faces)
+        face = PopupFace{look.detailFont, 14, 16, 0.0f};
+    PopupLayout layout;
+    layout.width  = 200.0f;
+    layout.height = 100.0f;
+    PopupPiece piece{PopupPiece::Kind::Bar, 10.0f, 20.0f, 60.0f, 6.0f, {}};
+    piece.bar     = InlineBar{0.3f, 60, 6, "", Align::Center, std::nullopt, std::nullopt};
+    layout.pieces = {piece};
+    Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), "popups");
+    popups->Show();
+    Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    popup->SetInnerRML(PopupRml(layout, look, faces));
+    rml.context->Update();
+    Rml::ElementList bars, tracks, fills;
+    popup->GetElementsByClassName(bars, "ibar");
+    popup->GetElementsByClassName(tracks, "track");
+    popup->GetElementsByClassName(fills, "fill");
+    CHECK(bars.size() == 1 && tracks.size() == 1 && fills.size() == 1);
+    const Rml::Vector2f track = tracks.front()->GetBox().GetSize(Rml::BoxArea::Border);
+    const Rml::Vector2f fill  = fills.front()->GetBox().GetSize(Rml::BoxArea::Border);
+    CHECK_EQ(track.x, 60.0f);
+    CHECK_EQ(track.y, 6.0f);
+    CHECK(std::abs(fill.x - 0.3f * track.x) < 1.0f && fill.y == track.y);
+    // Where the piece is, in the panel's bar colors and not the scrollbar's.
+    const Rml::Vector2f at = tracks.front()->GetAbsoluteOffset(Rml::BoxArea::Border) - popup->GetAbsoluteOffset(Rml::BoxArea::Border);
+    CHECK_EQ(at.x, 10.0f);
+    CHECK_EQ(at.y, 20.0f);
+    const Rml::Colourb back = tracks.front()->GetComputedValues().background_color();
+    CHECK_EQ(static_cast<uint32_t>(back.alpha) << 24 | back.red << 16 | back.green << 8 | back.blue, ExpBarBack(palette));
+    CHECK_EQ(rml.Said(), "");
+}
+
 TEST(a_widgets_icon_stands_on_the_middle_of_its_lone_lines_figures_as_a_clock_ticks)
 {
     // The user's profile when they saw the clock's icon off its time: a 45 px panel in the game's window art, icons at
