@@ -118,6 +118,21 @@ TEST(a_name_in_reach_grows_by_show_spell_reach_alone)
     CHECK_EQ(ReachGrowth(1.5f, 1.0f, false), 1.0f);
 }
 
+TEST(a_picked_enemy_grows_by_show_spell_reach_while_the_game_shows_it_in_range)
+{
+    CHECK_EQ(CandidateGrowth(1.5f, Mob(), true), 1.5f);
+    CHECK_EQ(CandidateGrowth(1.5f, Mob(), false), 1.0f);
+}
+
+TEST(a_picked_ally_or_pet_in_range_keeps_its_size)
+{
+    CHECK_EQ(CandidateGrowth(1.5f, PartyMember(), true), 1.0f);
+    CHECK_EQ(CandidateGrowth(1.5f, You(), true), 1.0f);
+    EntityState pet = Mob();
+    pet.pet         = true;
+    CHECK_EQ(CandidateGrowth(1.5f, pet, true), 1.0f);
+}
+
 TEST(with_no_spell_known_a_name_the_game_grew_is_in_reach)
 {
     CHECK_EQ(ReachGrowth(1.5f, 80.0f / 30.0f, std::nullopt), 1.5f);

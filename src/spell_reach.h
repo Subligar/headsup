@@ -27,4 +27,6 @@ namespace headsup
     // How much a plate grows while a pick is open: by scale in reach, else not at all. With no spell known (nullopt), a
     // name the game grew is in reach.
     float ReachGrowth(float scale, float gameGrown, std::optional<bool> inSpellReach);
+    // How much the candidate of a pick grows: by scale when it is an enemy the game's arrow shows in range.
+    float CandidateGrowth(float scale, const EntityState& candidate, bool inRange);
 }

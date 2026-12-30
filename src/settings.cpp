@@ -42,7 +42,7 @@ namespace headsup
             {"hideHelpBar", &Settings::hideHelpBar}, {"hideNetstat", &Settings::hideNetstat},
             {"hidePanelChatExpanded", &Settings::hidePanelChatExpanded},
             {"screenshotHidesGame", &Settings::screenshotHidesGame},
-            {"stackNames", &Settings::stackNames}, {"stackLine", &Settings::stackLine}, {"forceVanillaText", &Settings::forceVanillaText}, {"hideInEvent", &Settings::hideInEvent},
+            {"stackNames", &Settings::stackNames}, {"stackLine", &Settings::stackLine}, {"snapInRange", &Settings::snapInRange}, {"forceVanillaText", &Settings::forceVanillaText}, {"hideInEvent", &Settings::hideInEvent},
             {"setupDone", &Settings::setupDone},
             {"debugMode", &Settings::debugMode},
             {"logging", &Settings::logging},

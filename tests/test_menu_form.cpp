@@ -825,6 +825,19 @@ TEST(show_spell_reach_starts_at_a_quarter_more_and_its_slider_steps_by_a_twentie
     CHECK_EQ(w.settings.spellReachScale, 1.0f);
 }
 
+TEST(snap_when_in_range_sits_under_show_spell_reach_and_fades_while_that_is_off)
+{
+    Window w;
+    const char* row = "entities-nameplates-snap-in-range-label-row";
+    const Form shown = w.Pass();
+    CHECK(!ClassOn(shown, row, "off")); // Show Spell Reach starts on
+    CHECK(Has(Block(shown, "entities-nameplates")->rml, (std::string("class=\"row indent\" id=\"") + row + "\"").c_str()));
+    CHECK(w.Pass({{"entities-nameplates-snap-in-range", kClickEvent, ""}}).changed);
+    CHECK(w.settings.snapInRange);
+    w.Pass({{"entities-nameplates-show-spell-reach", kChangeEvent, "0"}});
+    CHECK(ClassOn(w.Pass(), row, "off"));
+}
+
 TEST(show_line_to_entity_shows_under_stack_names_only_while_that_is_on)
 {
     Window w;

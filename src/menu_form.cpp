@@ -2340,6 +2340,10 @@ namespace headsup
                 if (position != was) s.spellReachScale = at(position);
                 break;
             }
+            case SettingPiece::SnapInRange:
+                form.Fade(!plates || s.spellReachScale <= kMinSpellReachScale);
+                form.Switch(label.c_str(), s.snapInRange, tip);
+                break;
             case SettingPiece::VerticalOffset:
                 form.Fade(!plates);
                 form.SliderInt(label.c_str(), s.nameRaise, kMinNameRaise, kMaxNameRaise, Pixels, tip);

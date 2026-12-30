@@ -26,6 +26,7 @@
                 {"key": "off", "name": "OFF"}
               ]
             },
+            {"key": "snap-in-range", "name": "Snap When in Range", "indent": true, "tip": "The enemy you pick for a spell, ability or weapon skill grows and shrinks at once, the moment it goes in or out of range, instead of easing."},
             {"key": "auto-check", "name": "Auto-Check Mobs", "tip": "Automatically check all nearby enemies to get their exact level and difficulty."},
             {"key": "look-up-players", "name": "Look Up Players", "tip": "Asks the search server for the job and level of every player near you, as the friend list does; they are not told. Anonymous players stay hidden."},
             {"key": "stack-names", "name": "Stack Names", "tip": "If enabled, when nameplates would overlap, they instead stack on top of each other. NOTE: Your target's nameplate will be prioritized and stay in place."},

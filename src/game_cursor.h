@@ -13,6 +13,7 @@ namespace headsup
         uint16_t subTarget = 0;
         bool locked        = false;
         bool outOfRange    = false;
+        bool inRange       = false; // the candidate, as the game's arrow over it shows: unknown is neither
         // The target window's anchors on screen, known only once the menu's size is.
         bool anchored    = false;
         float anchorX    = 0.0f, anchorY = 0.0f;

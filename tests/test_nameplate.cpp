@@ -414,6 +414,20 @@ TEST(a_plate_eases_toward_the_games_stepped_name_size)
     CHECK(std::fabs(EaseScale(1.0f, 1.2f, 5.0) - 1.2f) < 1e-4f);
 }
 
+TEST(with_snap_when_in_range_the_candidates_growth_shows_at_once_and_as_the_pick_leaves_it)
+{
+    CHECK_EQ(ShownGrowth(1.0f, 1.5f, 0.016, true, true, false), 1.5f); // comes in range
+    CHECK_EQ(ShownGrowth(1.5f, 1.0f, 0.016, true, true, true), 1.0f);  // goes out of range
+    CHECK_EQ(ShownGrowth(1.5f, 1.0f, 0.016, false, true, true), 1.0f); // the pick moves to another
+}
+
+TEST(without_it_the_candidates_growth_eases_as_every_other_plates_does)
+{
+    CHECK_EQ(ShownGrowth(1.0f, 1.5f, 0.016, true, false, false), EaseScale(1.0f, 1.5f, 0.016));
+    CHECK(ShownGrowth(1.0f, 1.5f, 0.016, true, false, false) < 1.5f);
+    CHECK(ShownGrowth(1.0f, 1.5f, 0.016, false, true, false) < 1.5f);
+}
+
 TEST(a_frame_redraws_textures_until_its_budget_is_spent_but_always_draws_a_first_one)
 {
     CHECK(RedrawNow(true, 0.0));

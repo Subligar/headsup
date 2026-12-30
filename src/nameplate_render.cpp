@@ -498,15 +498,19 @@ namespace headsup
         const float sized = f.cameraBack && !self
                                 ? ScaleAtDistance(*f.cameraBack + Distance(info.feet, f.you->feet), f.minScale, f.maxScale)
                                 : NameScale(gameName.depth, gameName.box.Height(), scene.height, f.minScale, f.maxScale);
-        // The candidate is left to its cursor. With no spell known, the game's growth says who is in reach.
-        float grown = 1.0f;
-        if (targets.subTarget != 0 && info.index != targets.subTarget)
+        // With no spell known, the game's growth says who is in reach.
+        float grown          = 1.0f;
+        const bool candidate = targets.subTarget != 0 && info.index == targets.subTarget;
+        if (candidate)
+            grown = CandidateGrowth(settings.spellReachScale, info.state, targets.inRange);
+        else if (targets.subTarget != 0)
             grown = ReachGrowth(settings.spellReachScale, gameName.grown, f.pickedArea && f.candidate != nullptr
                                                     ? std::optional(InSpellReach(*f.pickedArea, f.candidate->feet,
                                                           info.feet, info.state))
                                                     : std::nullopt);
         p.scale                 = EaseScale(p.scale, sized, f.now - p.scaleTime);
-        p.grown                 = EaseScale(p.grown, grown, f.now - p.scaleTime);
+        p.grown                 = ShownGrowth(p.grown, grown, f.now - p.scaleTime, candidate, settings.snapInRange, p.snapped);
+        p.snapped               = candidate && settings.snapInRange;
         p.scaleTime             = f.now;
         const bool scales       = settings.scaleWithDistance || gamesNames;
         // Around the game's own name a plate is as big as the game draws that name, growth and all, at once. The

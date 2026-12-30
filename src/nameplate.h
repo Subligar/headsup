@@ -124,6 +124,9 @@ namespace headsup
     // The game steps its name size, by 5% at a time far away; a plate eases toward each step. A plate with no size yet
     // (0) takes the size at once.
     float EaseScale(float shown, float target, double seconds);
+    // The growth a plate shows this frame, from the shown one toward grown: at once for the candidate with Snap When in
+    // Range on, and on the frame after it snapped, so a pick leaving it shows too; else eased.
+    float ShownGrowth(float shown, float grown, double seconds, bool candidate, bool snapInRange, bool snapped);
     // A frame's time for redrawing textures whose look changed, at a size step or a menu change; the rest keep their old
     // texture a frame longer. One with nothing to show yet is always drawn.
     constexpr double kRedrawBudgetMs = 3.0;
