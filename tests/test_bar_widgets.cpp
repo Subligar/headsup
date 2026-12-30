@@ -3287,7 +3287,7 @@ TEST(a_quest_steps_acts_name_the_quest_its_step_and_what_it_needs)
     // Batallia Downs' qm_chocobotale: a click finds nothing; at step 4 of A Chocobo's Tale it calls Badshah's pack, and
     // once the NM is down it gives the Silver Comet's Collar (quests/jeuno/A_Chocobos_Tale.lua).
     Settings settings;
-    const ActorInfo qm = NpcTarget(17207852, "???");
+    const ActorInfo qm = NpcTarget(17207853, "???");
     BarState state;
     state.target = &qm;
     CHECK(SectionLines(BarPopupContent(BarWidget::Target, state, settings), "Click") ==
@@ -4575,7 +4575,7 @@ TEST(every_card_a_widget_builds_is_one_of_its_own_and_its_default_pop_out_shows_
     BarState state = full.state;
     state.itemName = NpcItemName;
     std::vector<ActorInfo> targets{full.target};
-    for (const uint32_t npc : {16785729u, 16912886u, 16798100u, 16793970u, 16785730u, 17207852u, 16785781u, 16982252u,
+    for (const uint32_t npc : {16785729u, 16912886u, 16798100u, 16793970u, 16785730u, 17207853u, 16785781u, 16982252u,
              17678362u, 17719350u, 17772597u, 16916828u, 16818249u, 16806290u, 16879936u, 17105705u, 16822535u})
         targets.push_back(NpcTarget(npc, "NPC"));
     std::set<CardKind> built;
