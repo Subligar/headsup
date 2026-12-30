@@ -95,14 +95,14 @@ namespace headsup
     Rse RseAt(int64_t unixMs, int weeksAhead = 0);
 
     const char* ElementName(Element element);
-    // A zone that can roll a weather of the element on a day: its weathers of that element, likeliest first, and their
-    // chances added up.
+    // A zone that gets a weather of the element on a day: each time one starts, the one carried over from the day
+    // before starting with the day, and how long they last that day in all.
     struct ZoneRoll
     {
-        uint16_t zone = 0;
-        int percent   = 0;
-        std::vector<WeatherChance> weathers{};
+        uint16_t zone   = 0;
+        int64_t lastsMs = 0;
+        std::vector<TimedWeather> weathers{};
     };
-    // Every zone that can roll the element on the day, likeliest first, then by zone id.
+    // Every zone that gets the element on the day, longest first, then by zone id.
     std::vector<ZoneRoll> ZonesRolling(Element element, uint32_t day);
 }

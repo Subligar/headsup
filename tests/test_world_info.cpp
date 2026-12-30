@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <utility>
+#include <vector>
 
 using namespace headsup;
 
@@ -90,36 +92,30 @@ TEST(seconds_to_a_day_count_to_its_start)
     CHECK_EQ(SecondsToDay(At(3, 100.0), 4), kVanaDay - 100.0);
 }
 
-TEST(the_zones_that_can_roll_an_element_come_likeliest_first_with_their_chance)
+TEST(the_zones_that_get_an_element_come_longest_first_with_when_each_of_its_weathers_starts)
 {
-    for (const uint32_t day : {0u, 777u})
+    for (const uint32_t day : {0u, 777u, 228000u})
     {
-        // Each zone's chance of Ice that day: its three weathers' shares added up.
-        std::map<uint16_t, int> expected;
+        // Each zone's Ice weathers that day, from midnight to midnight, and how long they last.
+        std::map<uint16_t, std::pair<std::vector<TimedWeather>, int64_t>> expected;
         for (uint16_t id = 1; const ZoneRecord* zone = ZoneById(id); ++id)
-            if (const std::optional<WeatherOdds> odds = WeatherOn(*zone, day))
-            {
-                const int percent = (WeatherElement(odds->normal) == Element::Ice ? kNormalChance : 0) +
-                                    (WeatherElement(odds->common) == Element::Ice ? kCommonChance : 0) +
-                                    (WeatherElement(odds->rare) == Element::Ice ? kRareChance : 0);
-                if (percent > 0) expected[id] = percent;
-            }
+        {
+            const std::vector<TimedWeather> all = WeatherBetween(*zone, At(day), At(day + 1));
+            for (size_t i = 0; i < all.size(); ++i)
+                if (WeatherElement(all[i].weather) == Element::Ice)
+                {
+                    expected[id].first.push_back(all[i]);
+                    expected[id].second += (i + 1 < all.size() ? all[i + 1].startMs : At(day + 1)) - all[i].startMs;
+                }
+        }
         const std::vector<ZoneRoll> rolls = ZonesRolling(Element::Ice, day);
         CHECK_EQ(rolls.size(), expected.size());
         for (size_t i = 0; i < rolls.size(); ++i)
         {
-            CHECK_EQ(rolls[i].percent, expected[rolls[i].zone]);
-            // Its weathers of the element, likeliest first, add up to it.
-            int sum = 0;
-            for (size_t w = 0; w < rolls[i].weathers.size(); ++w)
-            {
-                CHECK(WeatherElement(rolls[i].weathers[w].weather) == Element::Ice);
-                CHECK(w == 0 || rolls[i].weathers[w - 1].percent >= rolls[i].weathers[w].percent);
-                sum += rolls[i].weathers[w].percent;
-            }
-            CHECK_EQ(sum, rolls[i].percent);
-            if (i > 0) CHECK(rolls[i - 1].percent > rolls[i].percent ||
-                             (rolls[i - 1].percent == rolls[i].percent && rolls[i - 1].zone < rolls[i].zone));
+            CHECK(rolls[i].weathers == expected[rolls[i].zone].first);
+            CHECK_EQ(rolls[i].lastsMs, expected[rolls[i].zone].second);
+            if (i > 0) CHECK(rolls[i - 1].lastsMs > rolls[i].lastsMs ||
+                             (rolls[i - 1].lastsMs == rolls[i].lastsMs && rolls[i - 1].zone < rolls[i].zone));
         }
     }
     CHECK_EQ(std::strcmp(ElementName(Element::Lightning), "Lightning"), 0);

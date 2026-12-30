@@ -40,10 +40,4 @@ namespace headsup
     {
         return region < std::size(kRegionNames) ? kRegionNames[region] : std::string_view{};
     }
-
-    std::optional<uint16_t> PackedWeather(const ZoneRecord& zone, uint32_t vanaDay)
-    {
-        if (zone.calendar >= std::size(kWeatherCalendars)) return std::nullopt;
-        return kWeatherOdds[kWeatherCalendars[zone.calendar][vanaDay % static_cast<uint32_t>(kWeatherDays)]];
-    }
 }

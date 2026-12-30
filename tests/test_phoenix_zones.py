@@ -6,7 +6,6 @@ from tooling import load
 
 zones = load('tools/phoenix/zones.py')
 
-DAYS = '2104' * 2160
 SETTINGS = ("INSERT INTO `zone_settings` VALUES (100,'127.0.0.1',54230,'West_Ronfaure');\n"
             "INSERT INTO `zone_settings` VALUES (190,'127.0.0.1',54230,'King_Ranperres_Tomb');\n")
 ZONE_YAML = 'values:\n  west_ronfaure:                  100\n  king_ranperres_tomb:            190\n'
@@ -17,22 +16,51 @@ ZONEUTILS = ('auto GetCurrentRegion(const xi::ZoneId zoneId) -> xi::Region\n{\n 
              '        case xi::ZoneId::WestRonfaure:\n            return xi::Region::QufimIsland;\n'
              '        default:\n            return xi::Region::Unknown;\n'
              '    }\n}\n')
-KEPT_ZONES = 'id\tname\tregion\tcalendar\tfishing\tcity\n100\tWest Ronfaure\t10\t0\t7052\t0\n190\tx\t0\t0\t\t1\n'
-KEPT_WEATHER = 'calendar\tdays\n0\t' + DAYS + '\n'
+WEATHER_ENUM = 'values:\n  none:           0\n  sunshine:       1\n  clouds:         2\n  fog:            3\n'
+# Its weathers out of order: the server sorts them, and the order picks the weather.
+WEATHER_YAML = '''# yaml-language-server: $schema=schemas/weather.schema.json
+
+meta:
+  enum:
+    - cpp:
+        underlying: uint16_t
+
+weather:
+  # west_ronfaure, king_ranperres_tomb
+  base_01:
+    id:              1
+    rolls:           [0, 14656]
+    initial_weather: clouds
+    weathers:
+      clouds:
+        duration: {base: 120, span: 240}
+        fade:     {base: 6, span: 24}
+        after:    [sunshine, none]
+        weights:
+          0:   [57, 62]
+          180: [52, 58]
+      none:
+        duration: {base: 120, span: 180}
+        fade:     {base:   6, span:  24}
+        weights:
+          0:   [22, 30]
+          180: [24, 29]
+'''
 WEST_RONFAURE_IDS = ('zones[xi.zone.WEST_RONFAURE] =\n{\n    text =\n    {\n'
                      '        FISHING_MESSAGE_OFFSET        = 7052, -- You can\'t fish here.\n    },\n}\n')
 CITY_YAML = '# yaml-language-server: $schema=../../schemas/zone.schema.json\n\ntype: [city]\nmisc: [mog]\n'
-OUTDOORS_YAML = 'type: [outdoors]\nmisc: [mazurka]\n'
+OUTDOORS_YAML = 'type: [outdoors]\nmisc: [mazurka]\nweather: base_01\n'
 REAL = pathlib.Path.home() / '.cache' / 'headsup-phoenix' / 'server'
 
 
-def checkout(root: pathlib.Path, weather: str = KEPT_WEATHER, zoneutils: str = ZONEUTILS) -> pathlib.Path:
-    for relative, text in [('sql/zone_settings.sql', SETTINGS), ('kept/phoenix_zones.tsv', KEPT_ZONES),
-                           ('kept/phoenix_weather.tsv', weather),
+def checkout(root: pathlib.Path, weather: str = WEATHER_YAML, zoneutils: str = ZONEUTILS,
+             outdoors: str = OUTDOORS_YAML) -> pathlib.Path:
+    for relative, text in [('sql/zone_settings.sql', SETTINGS), ('data/weather.yaml', weather),
+                           ('data/enums/weather.yaml', WEATHER_ENUM),
                            ('data/enums/zone.yaml', ZONE_YAML), ('data/enums/region.yaml', REGION_YAML),
                            ('src/map/utils/zoneutils.cpp', zoneutils),
                            ('scripts/zones/West_Ronfaure/IDs.lua', WEST_RONFAURE_IDS),
-                           ('data/zones/west_ronfaure/zone.yaml', OUTDOORS_YAML),
+                           ('data/zones/west_ronfaure/zone.yaml', outdoors),
                            ('data/zones/king_ranperres_tomb/zone.yaml', CITY_YAML)]:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,65 +83,71 @@ class DisplayNames(unittest.TestCase):
             self.assertEqual(zones.display_name(script), shown)
 
 
-def build(root: pathlib.Path):
-    return zones.build(root, root / 'kept')
-
-
 class Build(unittest.TestCase):
-    def test_zones_get_names_regions_and_shared_calendars(self):
+    def test_zones_get_names_regions_and_their_weather_pools(self):
         with tempfile.TemporaryDirectory() as tmp:
-            rows, calendars = build(checkout(pathlib.Path(tmp)))
-        self.assertEqual(rows, [(100, 'West Ronfaure', 10, 0, 7052, 0), (190, "King Ranperre's Tomb", 0, 0, '', 1)])
-        self.assertEqual(calendars, [DAYS])
+            rows, pools = zones.build(checkout(pathlib.Path(tmp)))
+        self.assertEqual(rows, [(100, 'West Ronfaure', 10, 'base_01', 7052, 0),
+                                (190, "King Ranperre's Tomb", 0, '', '', 1)])
+        self.assertEqual(pools, {'base_01': {'first': 0, 'initial': 2, 'weathers': {
+            0: {'duration': [120, 180], 'after': [], 'weights': {0: [22, 30], 180: [24, 29]}},
+            2: {'duration': [120, 240], 'after': [0, 1], 'weights': {0: [57, 62], 180: [52, 58]}}}}})
 
     def test_a_region_case_naming_no_zone_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = checkout(pathlib.Path(tmp), zoneutils=ZONEUTILS.replace('WestRonfaure', 'WestRonfaur'))
             with self.assertRaises(zones.ZoneDataError) as raised:
-                build(root)
+                zones.build(root)
         self.assertIn('WestRonfaur', str(raised.exception))
 
     def test_a_call_before_the_definition_is_not_the_switch(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = checkout(pathlib.Path(tmp),
                             zoneutils='void Zone()\n{\n    return GetCurrentRegion(ZoneID);\n}\n' + ZONEUTILS)
-            rows, _ = build(root)
+            rows, _ = zones.build(root)
         self.assertEqual([region for _, _, region, _, _, _ in rows], [10, 0])
 
-    def test_a_short_calendar_is_an_error(self):
+    def test_a_pool_the_weather_file_lacks_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = checkout(pathlib.Path(tmp), weather=KEPT_WEATHER.replace(DAYS, DAYS[:-4]))
+            root = checkout(pathlib.Path(tmp), outdoors=OUTDOORS_YAML.replace('base_01', 'base_02'))
             with self.assertRaises(zones.ZoneDataError) as raised:
-                build(root)
-        self.assertIn('calendar 0', str(raised.exception))
+                zones.build(root)
+        self.assertIn('base_02', str(raised.exception))
 
-    def test_a_calendar_the_weather_file_lacks_is_an_error(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = checkout(pathlib.Path(tmp), weather='calendar\tdays\n')
-            with self.assertRaises(zones.ZoneDataError) as raised:
-                build(root)
-        self.assertIn('calendar 0', str(raised.exception))
+    def test_a_pool_the_plugin_cannot_roll_is_an_error(self):
+        for broken in [WEATHER_YAML.replace('[sunshine, none]', '[sunshine, mist]'),  # a weather of no number
+                       WEATHER_YAML.replace('180: [52, 58]', '170: [52, 58]'),  # days not spread over the year
+                       WEATHER_YAML.replace('        duration: {base: 120, span: 240}\n', ''),
+                       WEATHER_YAML.replace('    initial_weather: clouds\n', ''),
+                       'weather:\n']:
+            with tempfile.TemporaryDirectory() as tmp, self.subTest(broken=broken):
+                root = checkout(pathlib.Path(tmp), weather=broken)
+                with self.assertRaises(zones.ZoneDataError):
+                    zones.build(root)
 
     def test_a_region_switch_without_its_end_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = checkout(pathlib.Path(tmp), zoneutils=ZONEUTILS[:-len('    }\n}\n')])
             with self.assertRaises(zones.ZoneDataError) as raised:
-                build(root)
+                zones.build(root)
         self.assertIn('GetCurrentRegion', str(raised.exception))
 
     def test_writes_both_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / 'out'
-            zones.write(out, [(100, 'West Ronfaure', 0, 0, 7052, 0), (999, 'Nowhere', 255, '', '', 1)], [DAYS])
+            _, pools = zones.build(checkout(pathlib.Path(tmp)))
+            zones.write(out, [(100, 'West Ronfaure', 0, 'base_01', 7052, 0), (999, 'Nowhere', 255, '', '', 1)], pools)
             self.assertEqual((out / 'phoenix_zones.tsv').read_text(encoding='utf-8'),
-                             'id\tname\tregion\tcalendar\tfishing\tcity\n100\tWest Ronfaure\t0\t0\t7052\t0\n'
+                             'id\tname\tregion\tweather\tfishing\tcity\n100\tWest Ronfaure\t0\tbase_01\t7052\t0\n'
                              '999\tNowhere\t255\t\t\t1\n')
             self.assertEqual((out / 'phoenix_weather.tsv').read_text(encoding='utf-8'),
-                             'calendar\tdays\n0\t' + DAYS + '\n')
+                             'pool\tfirst_roll\tinitial\tweather\tduration\tspan\tafter\tweights\n'
+                             'base_01\t0\t2\t0\t120\t180\t\t22,30/24,29\n'
+                             'base_01\t0\t2\t2\t120\t240\t0,1\t57,62/52,58\n')
 
     @unittest.skipUnless((REAL / 'sql' / 'zone_settings.sql').is_file(), 'no Phoenix checkout')
     def test_the_real_checkout(self):
-        rows, calendars = zones.build(REAL, pathlib.Path(__file__).resolve().parent.parent / 'data')
+        rows, pools = zones.build(REAL)
         by_id = {zone: (name, region) for zone, name, region, _, _, _ in rows}
         fishing = {zone: messages for zone, _, _, _, messages, _ in rows}
         city = {zone: kind for zone, _, _, _, _, kind in rows}
@@ -123,6 +157,16 @@ class Build(unittest.TestCase):
         self.assertEqual(fishing[103], 7254)  # Valkurm Dunes': "You can't fish here." is its first
         self.assertEqual(fishing[190], '')  # no water
         self.assertEqual(len(rows), 300)
-        self.assertEqual(len(calendars), 60)
+        # Phoenix's weather_dataset_tests.cpp: 76 pools, 13 of them of one weather; Ronfaure's.
+        self.assertEqual(len(pools), 76)
+        self.assertEqual(sum(len(pool['weathers']) == 1 for pool in pools.values()), 13)
+        ronfaure = pools['base_01']
+        self.assertEqual((ronfaure['first'], ronfaure['initial'], len(ronfaure['weathers'])), (0, 2, 4))
+        self.assertEqual(ronfaure['weathers'][2]['duration'], [120, 240])
+        self.assertEqual(ronfaure['weathers'][2]['after'], [1])
+        self.assertEqual(len(ronfaure['weathers'][2]['weights']), 12)
+        self.assertEqual(len(pools['base_07']['weathers'][0]['weights']), 72)
+        self.assertEqual({zone: pool for zone, _, _, pool, _, _ in rows}[100], 'base_01')
+        self.assertEqual(sum(pool != '' for _, _, _, pool, _, _ in rows), 298)  # all but two have a zone.yaml
         self.assertEqual(by_id[103], ('Valkurm Dunes', 1))
         self.assertEqual(by_id[190], ("King Ranperre's Tomb", 0))

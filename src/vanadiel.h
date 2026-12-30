@@ -13,6 +13,8 @@ namespace headsup
     constexpr int kVanaDaysPerWeek     = 8;
     constexpr int64_t kVanaSpeed       = 25;
     constexpr int kVanaHoursPerDay     = 24;
+    constexpr int kVanaMinutesPerDay   = 1440;
+    constexpr int kVanaDaysPerYear     = 360;
     constexpr double kEarthSecondsPerVanaDay = 86400.0 / kVanaSpeed;
     constexpr double kMsPerEarthSecond       = 1000.0;
 
@@ -68,4 +70,6 @@ namespace headsup
     double SecondsToNextSeason(int64_t unixMs);
     // Earth seconds until the Vana'diel day starts, less than 0 once it has.
     double SecondsToDay(int64_t unixMs, uint32_t day);
+    // The Unix time the Vana'diel day starts.
+    int64_t DayStartMs(uint32_t day);
 }

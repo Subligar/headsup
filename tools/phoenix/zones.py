@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Read zone names, regions, weather calendars and fishing messages from a Phoenix checkout into data/.
+"""Read zone names, regions, weather pools and fishing messages from a Phoenix checkout into data/.
 
-Usage: zones.py SERVER_DIR DATA_DIR OUT_DIR. Phoenix keeps no display names, only script folder names, and no region
-column: regions come from the switch in zoneutils.cpp's GetCurrentRegion, matched to zone numbers through
-data/enums/zone.yaml. Phoenix dropped its weather calendars (zone_weather.sql) for rolled weather on 2026-12-21, so
-each zone keeps the calendar DATA_DIR's phoenix_zones.tsv and phoenix_weather.tsv give it, each distinct one once. A zone's fishing messages start at its
-FISHING_MESSAGE_OFFSET in scripts/zones/<folder>/IDs.lua, blank where it has none. A zone is a city (1) when its
-data/zones/<name>/zone.yaml has city among its types, as the server's fishing skill-up reads it.
+Usage: zones.py SERVER_DIR OUT_DIR. Phoenix keeps no display names, only script folder names, and no region column:
+regions come from the switch in zoneutils.cpp's GetCurrentRegion, matched to zone numbers through data/enums/zone.yaml.
+A zone's data/zones/<name>/zone.yaml names its weather pool, and data/weather.yaml holds the pools: phoenix_weather.tsv
+has a row for each weather of each pool, the weathers by data/enums/weather.yaml's numbers. A zone's fishing messages
+start at its FISHING_MESSAGE_OFFSET in scripts/zones/<folder>/IDs.lua, blank where it has none. A zone is a city (1)
+when its zone.yaml has city among its types, as the server's fishing skill-up reads it.
 """
 import pathlib
 import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from gen_zones import UNKNOWN_REGION, WEATHER_DAYS  # noqa: E402
+from gen_zones import DAYS_PER_YEAR, POOLS_HEADER, UNKNOWN_REGION, ZONES_HEADER  # noqa: E402
 
 # Script folders that lost an apostrophe, a hash or a spaced dash, and the ships with pirates aboard, which the client
 # names as it does the same ships without (220, 221); the rest only trade underscores for spaces, and "dOria" and
@@ -95,19 +95,60 @@ def parse_regions(text: str, zone_ids: dict, region_ids: dict) -> dict:
     return regions
 
 
-def kept_weather(zones_text: str, weather_text: str) -> dict:
-    """Each zone's calendar as the data has it, by zone."""
-    days = dict(line.split('\t') for line in weather_text.splitlines()[1:] if line)
-    calendars = {}
-    for line in zones_text.splitlines()[1:]:
-        fields = line.split('\t')
-        if len(fields) > 3 and fields[3]:
-            if fields[3] not in days or len(days[fields[3]]) != WEATHER_DAYS * 4:
-                raise ZoneDataError(f'phoenix_weather.tsv has no calendar {fields[3]} of {WEATHER_DAYS} days')
-            calendars[int(fields[0])] = days[fields[3]]
-    if not calendars:
-        raise ZoneDataError('phoenix_zones.tsv gives no zone a calendar')
-    return calendars
+def parse_pools(text: str, weather_ids: dict) -> dict:
+    """Each pool by name: its first roll, its first weather, and each of its weathers' duration, the weathers it can
+    follow and its weights, a row for each day it gives."""
+    def weather(name: str) -> int:
+        if name not in weather_ids:
+            raise ZoneDataError(f'weather.yaml names weather {name}, which weather.yaml\'s enum does not list')
+        return weather_ids[name]
+
+    def numbers(value: str) -> list:
+        return [int(n) for n in re.findall(r'\d+', value)]
+
+    pools, pool, kind, inside = {}, None, None, False
+    for line in text.splitlines():
+        line = line.split('#', 1)[0].rstrip()
+        if not line:
+            continue
+        indent = len(line) - len(line.lstrip())
+        key, _, value = line.strip().partition(':')
+        value = value.strip()
+        if indent == 0:
+            inside = key == 'weather'
+        elif not inside:
+            continue
+        elif indent == 2:
+            pool = pools[key] = {'weathers': {}}
+        elif indent == 4 and key == 'rolls':
+            pool['first'] = numbers(value)[0]
+        elif indent == 4 and key == 'initial_weather':
+            pool['initial'] = weather(value)
+        elif indent == 6:
+            kind = pool['weathers'][weather(key)] = {'after': [], 'weights': {}}
+        elif indent == 8 and key == 'duration':
+            kind['duration'] = numbers(value)
+        elif indent == 8 and key == 'after':
+            kind['after'] = sorted(weather(name.strip()) for name in value.strip('[]').split(','))
+        elif indent == 10:
+            kind['weights'][int(key)] = numbers(value)
+    if not pools:
+        raise ZoneDataError('weather.yaml lists no weather pools')
+    for name, pool in pools.items():
+        if 'first' not in pool or 'initial' not in pool or not pool['weathers']:
+            raise ZoneDataError(f'weather.yaml gives pool {name} no rolls, first weather or weathers')
+        for kind in pool['weathers'].values():
+            days = sorted(kind['weights'])
+            if ('duration' not in kind or len(kind['duration']) != 2 or not days
+                    or days != [day * (DAYS_PER_YEAR // len(days)) for day in range(len(days))]):
+                raise ZoneDataError(f'weather.yaml gives pool {name} a weather without its duration, or weights on '
+                                    'days not evenly spread over the year')
+    return pools
+
+
+def parse_pool(text: str) -> str:
+    found = re.search(r'^weather:\s*(\w+)', text, re.MULTILINE)
+    return found.group(1) if found else ''
 
 
 def parse_fishing(text: str):
@@ -120,7 +161,7 @@ def parse_city(text: str) -> int:
     return int(found is not None and 'city' in (kind.strip() for kind in found.group(1).split(',')))
 
 
-def build(server: pathlib.Path, data: pathlib.Path):
+def build(server: pathlib.Path):
     def read(relative: str) -> str:
         return (server / relative).read_text(encoding='utf-8')
 
@@ -129,45 +170,47 @@ def build(server: pathlib.Path, data: pathlib.Path):
     folders = {zone: name for name, zone in zone_ids.items()}
     regions = parse_regions(read('src/map/utils/zoneutils.cpp'), zone_ids,
                             {pascal(name): value for name, value in parse_zone_ids(read('data/enums/region.yaml')).items()})
-    weather = kept_weather((data / 'phoenix_zones.tsv').read_text(encoding='utf-8'),
-                           (data / 'phoenix_weather.tsv').read_text(encoding='utf-8'))
-    calendars, index, rows = [], {}, []
+    pools = parse_pools(read('data/weather.yaml'), parse_zone_ids(read('data/enums/weather.yaml')))
+    rows = []
     for zone in sorted(names):
-        days = weather.get(zone)
-        calendar = ''
-        if days is not None:
-            if days not in index:
-                index[days] = len(calendars)
-                calendars.append(days)
-            calendar = index[days]
         ids = server / 'scripts' / 'zones' / names[zone] / 'IDs.lua'
         fishing = parse_fishing(ids.read_text(encoding='utf-8')) if ids.is_file() else ''
         kind = server / 'data' / 'zones' / folders.get(zone, '') / 'zone.yaml'
-        city = parse_city(kind.read_text(encoding='utf-8')) if zone in folders and kind.is_file() else 0
-        rows.append((zone, display_name(names[zone]), regions.get(zone, UNKNOWN_REGION), calendar, fishing, city))
-    return rows, calendars
+        settings = kind.read_text(encoding='utf-8') if zone in folders and kind.is_file() else ''
+        pool = parse_pool(settings)
+        if pool and pool not in pools:
+            raise ZoneDataError(f'zone {zone} names weather pool {pool}, which weather.yaml does not have')
+        rows.append((zone, display_name(names[zone]), regions.get(zone, UNKNOWN_REGION), pool, fishing,
+                     parse_city(settings)))
+    return rows, pools
 
 
-def write(out: pathlib.Path, rows, calendars) -> None:
+def write(out: pathlib.Path, rows, pools) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    zones = ['id\tname\tregion\tcalendar\tfishing\tcity']
-    zones += ['\t'.join(map(str, row)) for row in rows]
+    zones = [ZONES_HEADER] + ['\t'.join(map(str, row)) for row in rows]
     (out / 'phoenix_zones.tsv').write_text('\n'.join(zones) + '\n', encoding='utf-8')
-    weather = ['calendar\tdays'] + [f'{i}\t{days}' for i, days in enumerate(calendars)]
+    weather = [POOLS_HEADER]
+    for name in sorted(pools):
+        pool = pools[name]
+        for kind in sorted(pool['weathers']):
+            spec = pool['weathers'][kind]
+            weights = '/'.join(','.join(map(str, spec['weights'][day])) for day in sorted(spec['weights']))
+            weather.append('\t'.join(map(str, [name, pool['first'], pool['initial'], kind, *spec['duration'],
+                                                 ','.join(map(str, spec['after'])), weights])))
     (out / 'phoenix_weather.tsv').write_text('\n'.join(weather) + '\n', encoding='utf-8')
 
 
 def main(argv) -> int:
-    if len(argv) != 4:
-        print('usage: zones.py SERVER_DIR DATA_DIR OUT_DIR', file=sys.stderr)
+    if len(argv) != 3:
+        print('usage: zones.py SERVER_DIR OUT_DIR', file=sys.stderr)
         return 2
     try:
-        rows, calendars = build(pathlib.Path(argv[1]), pathlib.Path(argv[2]))
+        rows, pools = build(pathlib.Path(argv[1]))
     except (OSError, ZoneDataError) as error:
         print(f'zones: {error}', file=sys.stderr)
         return 1
-    write(pathlib.Path(argv[3]), rows, calendars)
-    print(f'zones: {len(rows)} zones, {len(calendars)} weather calendars -> {argv[3]}')
+    write(pathlib.Path(argv[2]), rows, pools)
+    print(f'zones: {len(rows)} zones, {len(pools)} weather pools -> {argv[2]}')
     return 0
 
 
