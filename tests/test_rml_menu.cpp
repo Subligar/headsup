@@ -1564,6 +1564,62 @@ TEST(a_toggles_word_says_its_state_in_capitals_inside_its_track_clear_of_the_peg
             }
 }
 
+TEST(no_sliders_number_and_knob_overlap_at_any_step)
+{
+    auto edges = [](Rml::Element* element) {
+        const float x = element->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        return std::pair{x, x + element->GetBox().GetSize(Rml::BoxArea::Border).x};
+    };
+    auto knobOf = [](Rml::Element* input) -> Rml::Element* {
+        for (int i = 0; i < input->GetNumChildren(true); ++i)
+            if (input->GetChild(i)->GetTagName() == "sliderbar") return input->GetChild(i);
+        return nullptr;
+    };
+    // Marcellus SC has the widest digits of the faces the tests load.
+    for (const char* font : {kMarcellusSC, kBarlowCondensed})
+    {
+        Window window(BarTheme::PhoenixGold, font);
+        window.settings.combatPopupMode = PopupMode::HeadsUp;
+        struct Slider
+        {
+            const char* page;
+            int& value;
+            int lo, hi;
+            bool swatched;
+        };
+        const Slider sliders[] = {{"entities", window.settings.nameRaise, kMinNameRaise, kMaxNameRaise, false},
+            {"combattext", window.settings.combatPopupOutline, kMinCombatPopupOutline, kMaxCombatPopupOutline, true}};
+        for (const Slider& slider : sliders)
+        {
+            window.Page(slider.page);
+            std::string id = "entities-nameplates-vertical-offset";
+            if (slider.swatched)
+            {
+                const std::vector<Rml::Element*> swatched = window.OfClass("swatched");
+                CHECK(!swatched.empty());
+                id = swatched.front()->GetChild(0)->GetId();
+                id.resize(id.size() - std::string_view("-box").size());
+            }
+            for (int value = slider.lo; value <= slider.hi; ++value)
+            {
+                slider.value = value;
+                window.Frames(2);
+                Rml::Element* number = window.Find(id + "-val");
+                Rml::Element* knob   = knobOf(window.Find(id));
+                CHECK(number != nullptr && knob != nullptr);
+                const auto [boxLeft, boxRight]   = edges(number);
+                const auto [knobLeft, knobRight] = edges(knob);
+                const float half = static_cast<float>(Rml::ElementUtilities::GetStringWidth(number, number->GetInnerRML())) / 2.0f;
+                const float left = (boxLeft + boxRight) / 2.0f - half, right = (boxLeft + boxRight) / 2.0f + half;
+                if (right > knobLeft && left < knobRight)
+                    throw test::Failure{id + " in " + font + " at " + std::to_string(value) + ": its number " + std::to_string(left) +
+                                        " to " + std::to_string(right) + " under its knob " + std::to_string(knobLeft) + " to " +
+                                        std::to_string(knobRight)};
+            }
+        }
+    }
+}
+
 TEST(the_debug_report_button_on_the_headsup_config_page_asks_for_one_report)
 {
     Window window;

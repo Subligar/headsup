@@ -3,6 +3,8 @@
 #include "test.h"
 
 #include <algorithm>
+#include <cmath>
+#include <initializer_list>
 #include <optional>
 #include <set>
 #include <string>
@@ -254,6 +256,58 @@ TEST(a_percent_slider_steps_by_five_whatever_value_it_is_given)
     CHECK_EQ(TextOf(moved, "page-mouse-pointer-opacity-val"), "90%");
     Pass({{"page-mouse-pointer-opacity", kChangeEvent, "12"}}, state, b);
     CHECK_EQ(b.opacity, 10);
+}
+
+namespace
+{
+    // Where a slider's number sits, in ems from the track's left, at each value: its box's left and width.
+    struct NumberBox
+    {
+        int value;
+        float left, width;
+    };
+    float EmOf(const Form& form, const char* id, const char* property)
+    {
+        const FormValue* v = ValueOf(form, id, FormValueKind::Property, property);
+        return v != nullptr && v->text.ends_with("em") ? std::stof(v->text) : -1.0f;
+    }
+    void CheckNumberBoxes(bool swatched, std::initializer_list<NumberBox> boxes)
+    {
+        for (const NumberBox& box : boxes)
+        {
+            FormState state;
+            int value   = box.value;
+            Color color = ColorFromRgb(0);
+            Form form({}, state);
+            form.pageKey = "p";
+            form.BeginCard("C");
+            const auto shown = [](int px) { return std::to_string(px) + " px"; };
+            if (swatched)
+                form.SliderSwatch("Size", value, 0, 100, shown, color, nullptr);
+            else
+                form.SliderInt("Size", value, 0, 100, shown, nullptr);
+            form.EndCard();
+            const float left = EmOf(form, "p-c-size-val", "left"), width = EmOf(form, "p-c-size-val", "width");
+            if (std::abs(left - box.left) > 0.006f || std::abs(width - box.width) > 0.006f)
+                throw test::Failure{"at " + std::to_string(box.value) + " the number's box is " + std::to_string(left) + "em, " +
+                                    std::to_string(width) + "em wide"};
+        }
+    }
+}
+
+TEST(a_sliders_number_moves_to_the_wider_side_while_its_knob_would_cover_it)
+{
+    // A 15em track and a 0.35em knob, which travels 14.65em. "50 px" is five characters of at most 1.15em: 5.75em,
+    // centered from 4.625em to 10.375em. At 50 the knob is 7.325em to 7.675em, with as much room on each side: the
+    // number goes right. At 60 it is 8.79em to 9.14em: left. At either end the knob is clear and the number has it all.
+    CheckNumberBoxes(false, {{50, 7.675f, 7.325f}, {60, 0.0f, 8.79f}, {0, 0.0f, 15.0f}, {100, 0.0f, 15.0f}});
+}
+
+TEST(a_swatched_sliders_number_moves_to_the_wider_side_of_its_shorter_track)
+{
+    // The swatch and its gap leave 15 - 1.6 - 0.5 = 12.9em, and the knob travels 12.55em. "50 px" spans 3.575em to
+    // 9.325em. At 50 the knob is 6.275em to 6.625em; at 60, 7.53em to 7.88em.
+    CheckNumberBoxes(true, {{50, 6.625f, 6.275f}, {60, 0.0f, 7.53f}, {0, 0.0f, 12.9f}, {100, 0.0f, 12.9f}});
 }
 
 TEST(a_dropdown_opens_a_popup_of_its_rows_and_takes_the_one_clicked)
