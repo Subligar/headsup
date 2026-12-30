@@ -10,7 +10,7 @@ namespace headsup
     namespace
     {
         constexpr uint16_t kFirstGuardEvent = 32758, kLastGuardEvent = 32763; // Windurst, Bastok, San d'Oria: two each
-        constexpr uint32_t kNumbersAt = 0x08, kEventAt = 0x2C;
+        constexpr uint32_t kNumbersAt = 0x08, kZoneAt = 0x2A, kEventAt = 0x2C;
         constexpr size_t kMaskNumber  = 4;
         constexpr int kFirstRunBit    = 5;
         // The cities' regions: an overseer there tells every run (Jeuno's, the next, does not).
@@ -26,16 +26,21 @@ namespace headsup
 
     bool HasSupplyRun(uint8_t region) { return region < kConquestRegionCount && region != kTuLiaRegion && region != kMovalpolosRegion; }
 
-    std::optional<GuardEvent> ParseGuardEvent(const uint8_t* data, uint32_t size)
+    std::optional<EventNumbers> ParseEventNumbers(const uint8_t* data, uint32_t size)
     {
         if (data == nullptr || size < kEventAt + sizeof(uint16_t)) return std::nullopt;
-        const auto event = ReadAt<uint16_t>(data, kEventAt);
-        if (event < kFirstGuardEvent || event > kLastGuardEvent) return std::nullopt;
-        constexpr Nation kByPair[] = {Nation::Windurst, Nation::Bastok, Nation::SanDoria};
-        GuardEvent e{kByPair[(event - kFirstGuardEvent) / 2], {}};
+        EventNumbers e{ReadAt<uint16_t>(data, kZoneAt), ReadAt<uint16_t>(data, kEventAt), {}};
         for (size_t i = 0; i < e.numbers.size(); ++i)
             e.numbers[i] = ReadAt<int32_t>(data, kNumbersAt + 4 * i);
         return e;
+    }
+
+    std::optional<GuardEvent> ParseGuardEvent(const uint8_t* data, uint32_t size)
+    {
+        const std::optional<EventNumbers> e = ParseEventNumbers(data, size);
+        if (!e || e->event < kFirstGuardEvent || e->event > kLastGuardEvent) return std::nullopt;
+        constexpr Nation kByPair[] = {Nation::Windurst, Nation::Bastok, Nation::SanDoria};
+        return GuardEvent{kByPair[(e->event - kFirstGuardEvent) / 2], e->numbers};
     }
 
     bool OutpostRuns::Heard(const GuardEvent& event, uint8_t region)

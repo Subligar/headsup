@@ -13,6 +13,15 @@ namespace headsup
 {
     constexpr uint16_t kEventNumPacket = 0x034; // server to client: an event begins, with numbers for it
 
+    // Any event's numbers, with the zone and the event that tell which it is: Phoenix's s2c 0x034, the eight numbers
+    // at 0x08, the zone at 0x2A and the event at 0x2C.
+    struct EventNumbers
+    {
+        uint16_t zone = 0, event = 0;
+        std::array<int32_t, 8> numbers{};
+    };
+    std::optional<EventNumbers> ParseEventNumbers(const uint8_t* data, uint32_t size);
+
     // A conquest overseer's event: every overseer starts one of six, two a nation (conquest.lua's guardEvent), with
     // its eight numbers.
     struct GuardEvent
@@ -21,7 +30,7 @@ namespace headsup
         std::array<int32_t, 8> numbers{};
         bool operator==(const GuardEvent&) const = default;
     };
-    // Phoenix's s2c 0x034: the eight numbers at 0x08, the event at 0x2C. Nothing for any other event.
+    // Nothing for any other event.
     std::optional<GuardEvent> ParseGuardEvent(const uint8_t* data, uint32_t size);
 
     // Whether an overseer takes supplies in this region: Tu'Lia and Movalpolos have no run (conquest.lua).

@@ -17,6 +17,8 @@ namespace headsup
         constexpr uint8_t kAllBagsSent    = 1;
         constexpr uint32_t kTalkWho = 0x04, kTalkNumMessage = 0x0A, kTalkNumWorkMessage = 0x1A;
         constexpr uint16_t kTalkNameBit = 0x8000;
+        constexpr uint32_t kTalkNumWorkNumber = 0x08;
+        constexpr uint32_t kUnitySparks = 0x04, kUnityDeeds = 0x08, kSparksBits = 0xFFFFFF;
         constexpr uint32_t kFirstOwner = 0x1D, kRegionStride = 4;
         constexpr uint32_t kSanDoriaShare = 0x86, kBastokShare = 0x87, kWindurstShare = 0x88, kBeastmenShare = 0x94;
         constexpr uint32_t kOwnConquestPoints = 0x90, kImperialStanding = 0xB0;
@@ -65,7 +67,14 @@ namespace headsup
     {
         const uint32_t at = id == kTalkNumPacket ? kTalkNumMessage : kTalkNumWorkMessage;
         if (data == nullptr || size < at + sizeof(uint16_t)) return std::nullopt;
-        return TalkMessage{ReadAt<uint32_t>(data, kTalkWho), static_cast<uint16_t>(ReadAt<uint16_t>(data, at) & ~kTalkNameBit)};
+        return TalkMessage{ReadAt<uint32_t>(data, kTalkWho), static_cast<uint16_t>(ReadAt<uint16_t>(data, at) & ~kTalkNameBit),
+            id == kTalkNumPacket ? 0 : ReadAt<int32_t>(data, kTalkNumWorkNumber)};
+    }
+
+    std::optional<Unity> ParseUnity(const uint8_t* data, uint32_t size)
+    {
+        if (data == nullptr || size < kUnityDeeds + sizeof(uint16_t)) return std::nullopt;
+        return Unity{ReadAt<uint32_t>(data, kUnitySparks) & kSparksBits, ReadAt<uint16_t>(data, kUnityDeeds)};
     }
 
     std::optional<CatchMessage> ParseCatchMessage(const uint8_t* data, uint32_t size)

@@ -1443,6 +1443,13 @@ namespace headsup
             PopupSection all = Section(CardKind::CurrencyAll, "All Currencies");
             if (std::ranges::none_of(state.currencies, [](const std::optional<uint32_t>& a) { return a.has_value(); }))
                 all.rows.push_back(LineOf("Their amounts show once the server sends them.", Tone::Dim));
+            else
+                for (const char* line : {"Gil, conquest points, Imperial Standing and Sparks stay current.",
+                         "Deeds update when your Sparks do.", "Seals, beastcoins and guild points update at their NPC.",
+                         "What you take out or spend shows when you next talk to the NPC.",
+                         "Assault points update as you enter and finish an assault.",
+                         "The rest are from when you logged in."})
+                    all.rows.push_back(LineOf(line, Tone::Dim));
             std::vector<int> order(kCurrencyCount);
             for (int c = 0; c < kCurrencyCount; ++c)
                 order[static_cast<size_t>(c)] = c;
