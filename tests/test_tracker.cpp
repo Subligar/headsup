@@ -585,8 +585,7 @@ TEST(the_tracker_fills_claims_rows_placeholders_checks_and_dead_mobs)
 {
     ActorInput friendly = Player(0x1000);
     friendly.isFriend   = true;
-    ActorInput shared   = Player(0x1100);
-    shared.linkshell    = true;
+    ActorInput stranger = Player(0x1100);
     ActorInput trader   = Player(0x1200);
     trader.status       = PlayerStatus{};
     trader.status->bazaar = true;
@@ -604,9 +603,9 @@ TEST(the_tracker_fills_claims_rows_placeholders_checks_and_dead_mobs)
     pet.pet               = true;
     pet.ownerName         = "Zinnia";
     Tracker t;
-    t.Update({friendly, shared, trader, others, checkedMob, worm, dead, pet}, kLevel20, Settings{}, CursorTargets{});
+    t.Update({friendly, stranger, trader, others, checkedMob, worm, dead, pet}, kLevel20, Settings{}, CursorTargets{});
     CHECK(t.Find(0x1000)->state.playerRow == PlayerRow::Friend);
-    CHECK(t.Find(0x1100)->state.playerRow == PlayerRow::LinkshellMember);
+    CHECK(t.Find(0x1100)->state.playerRow == PlayerRow::Player);
     CHECK(t.Find(0x1200)->status && t.Find(0x1200)->status->bazaar);
     CHECK(t.Find(0x2000)->state.claim == ClaimState::Others);
     CHECK(t.Find(0x2000)->state.row == Category::OtherClaim);

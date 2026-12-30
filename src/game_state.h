@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -49,8 +48,6 @@ namespace headsup
         bool sameJob  = false; // the level is from a level up or down, so of the job they had
     };
 
-    // Whether the last check of a player names a linkshell you wear. No name is no linkshell.
-    bool SharesLinkshell(const PlayerCheck* check, std::span<const std::string> yours);
 
     constexpr double kConquestAskGap   = 5.0;  // seconds between two conquest requests, at least
     constexpr double kPopupRefresh    = 60.0; // seconds between two requests for what an open popup shows

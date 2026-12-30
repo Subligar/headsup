@@ -94,7 +94,7 @@ def rows(*keys, kinds=None):
 
 VISIBILITY_ROWS = {**rows('aggressive', 'passive', 'nm-aggressive', 'nm-passive', 'nm-placeholder', 'claimed-yours',
                           'claimed-others', 'dead', 'no-data', kinds=('mobs',)),
-                   **rows('players', 'party-members', 'friends', 'linkshell-members', kinds=('players',)),
+                   **rows('players', 'party-members', 'friends', kinds=('players',)),
                    'self': ('self',), 'npcs': ('npcs',),
                    **rows('your-pets', 'party-pets', 'friend-pets', 'others-pets', kinds=('pets',))}
 
@@ -146,7 +146,7 @@ PIECES = Pieces(
         'targeting-colors': Setting(unnamed=True, rows=rows(
             'not-targeted', 'targeted', 'locked-on', 'sub-target', 'out-of-range')),
         'entity-type-colors': Setting(unnamed=True, rows=rows(
-            'mob', 'player', 'friend', 'party-member', 'linkshell-member', 'npc-or-object', 'pet')),
+            'mob', 'player', 'friend', 'party-member', 'npc-or-object', 'pet')),
         # The entity pages
         'visibility': Setting(entity=True, unnamed=True, rows=VISIBILITY_ROWS,
                               words={'nameplates': True, 'outlines': True}),

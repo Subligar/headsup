@@ -1749,7 +1749,6 @@ namespace headsup
             case VisibilityRow::Players: return static_cast<int>(PlayerRow::Player);
             case VisibilityRow::PartyMembers: return static_cast<int>(PlayerRow::PartyMember);
             case VisibilityRow::Friends: return static_cast<int>(PlayerRow::Friend);
-            case VisibilityRow::LinkshellMembers: return static_cast<int>(PlayerRow::LinkshellMember);
             case VisibilityRow::Self:
             case VisibilityRow::Npcs: return 0;
             case VisibilityRow::YourPets: return static_cast<int>(PetRow::Yours);

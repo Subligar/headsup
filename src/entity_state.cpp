@@ -48,11 +48,10 @@ namespace headsup
         return Category::Unknown;
     }
 
-    PlayerRow PlayerRowOf(bool party, bool isFriend, bool linkshell)
+    PlayerRow PlayerRowOf(bool party, bool isFriend)
     {
         if (party) return PlayerRow::PartyMember;
-        if (isFriend) return PlayerRow::Friend;
-        return linkshell ? PlayerRow::LinkshellMember : PlayerRow::Player;
+        return isFriend ? PlayerRow::Friend : PlayerRow::Player;
     }
 
     PetRow PetRowOf(bool ownerIsYou, bool ownerInParty, bool ownerIsFriend)
@@ -95,7 +94,6 @@ namespace headsup
         {
         case PlayerRow::PartyMember: return TargetType::PartyMember;
         case PlayerRow::Friend: return TargetType::Friend;
-        case PlayerRow::LinkshellMember: return TargetType::LinkshellMember;
         case PlayerRow::Player: break;
         }
         return TargetType::Player;
@@ -206,7 +204,7 @@ namespace headsup
             case ShowCondition::Passive: return s.kind == EntityKind::Mob && !attacks;
             case ShowCondition::PartyMember: return player && s.playerRow == PlayerRow::PartyMember;
             case ShowCondition::Friend: return player && s.playerRow == PlayerRow::Friend;
-            case ShowCondition::LinkshellMember: return player && s.playerRow == PlayerRow::LinkshellMember;
+            case ShowCondition::Unused: return false;
             case ShowCondition::OwnerIsYou: return s.pet && s.petRow == PetRow::Yours;
             case ShowCondition::Generally:
                 return std::ranges::none_of(ConditionsFor(PlateKindOf(s)), [&](ShowCondition c) { return IsSpecialState(c) && Holds(c, s, inCombat); });

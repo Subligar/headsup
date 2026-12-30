@@ -41,7 +41,7 @@ namespace headsup
 
     Nature NatureOf(Category classified, bool placeholder); // Classify's answer, with the placeholder flag
     Category MobRowOf(Nature nature, bool claimedByParty, bool claimed, bool alive);
-    PlayerRow PlayerRowOf(bool party, bool isFriend, bool linkshell);
+    PlayerRow PlayerRowOf(bool party, bool isFriend);
     // A pet's row by its owner: you, a member of your party, a friend, or anyone else.
     PetRow PetRowOf(bool ownerIsYou, bool ownerInParty, bool ownerIsFriend);
     PlateKind PlateKindOf(const EntityState& state);

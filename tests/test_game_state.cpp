@@ -455,21 +455,6 @@ TEST(another_character_forgets_the_last_ones_conquest_update_and_keeps_who_holds
     CHECK(state.Owners().has_value()); // who holds each region is the same for everyone
 }
 
-TEST(a_checked_player_shares_your_linkshell_when_their_check_names_one_you_wear)
-{
-    PlayerCheck check;
-    check.general.linkshell = "Phoenix";
-    const std::vector<std::string> yours{"Vanguard", "Phoenix"}, others{"Vanguard"};
-    CHECK(SharesLinkshell(&check, yours));
-    CHECK(!SharesLinkshell(&check, others));
-    CHECK(!SharesLinkshell(&check, {}));     // you wear none
-    CHECK(!SharesLinkshell(nullptr, yours)); // never checked, so not known
-    // No name is no linkshell: theirs when they wear none, yours when the item's name does not unpack.
-    const std::vector<std::string> unread{""};
-    check.general.linkshell.clear();
-    CHECK(!SharesLinkshell(&check, unread));
-}
-
 namespace
 {
     // GP_SERV_CHAR_NPC (0x00E): the index at 0x08, what it carries at 0x0A, the entity's flags at 0x21, where 0x800

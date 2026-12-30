@@ -1579,6 +1579,21 @@ TEST(show_line_to_entity_starts_on_and_keeps_what_was_saved)
     CHECK(!LoadSettings(saved).stackLine);
 }
 
+TEST(a_lines_saved_when_keeps_each_conditions_bit_and_drops_linkshell_members)
+{
+    // Owner Is You is bit 11 and Generally bit 12 in every file saved so far; bit 10 was Linkshell Member's.
+    Settings s;
+    s.Kind(PlateKind::Pets).lines[1].show = LineShow{false, ConditionBit(ShowCondition::OwnerIsYou) | ConditionBit(ShowCondition::Generally)};
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values.at("petsLine2When"), "1800");
+    MapStore file = ReleaseFile({{"petsLine2Always", "false"}, {"petsLine2When", "1800"}, {"playersLine2Always", "false"},
+        {"playersLine2When", "1600"}});
+    const Settings loaded = LoadSettings(file);
+    CHECK(loaded.Kind(PlateKind::Pets).lines[1].show == (LineShow{false, 0x1800}));
+    CHECK(loaded.Kind(PlateKind::Players).lines[1].show == (LineShow{false, 0x1200})); // Generally and Friend
+}
+
 TEST(an_entity_types_color_is_saved_under_its_own_name)
 {
     // The menu lists the types in another order than their keys: a saved file's keys are by name.
@@ -1586,14 +1601,12 @@ TEST(an_entity_types_color_is_saved_under_its_own_name)
     SaveSettings(Settings{}, file);
     file.values["paletteTypePetR"]         = "0.1250";
     file.values["paletteTypeNpcG"]         = "0.2500";
-    file.values["paletteTypeLinkshellB"]   = "0.3750";
     file.values["paletteTypePartyMemberR"] = "0.5000";
     file.values["paletteTypeFriendG"]      = "0.6250";
     file.values["paletteTypePlayerB"]      = "0.7500";
     const Palette p = LoadSettings(file).palette;
     CHECK_EQ(p.type[static_cast<int>(TargetType::Pet)].v[0], 0.125f);
     CHECK_EQ(p.type[static_cast<int>(TargetType::Npc)].v[1], 0.25f);
-    CHECK_EQ(p.type[static_cast<int>(TargetType::LinkshellMember)].v[2], 0.375f);
     CHECK_EQ(p.type[static_cast<int>(TargetType::PartyMember)].v[0], 0.5f);
     CHECK_EQ(p.type[static_cast<int>(TargetType::Friend)].v[1], 0.625f);
     CHECK_EQ(p.type[static_cast<int>(TargetType::Player)].v[2], 0.75f);

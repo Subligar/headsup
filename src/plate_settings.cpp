@@ -9,7 +9,7 @@ namespace headsup
     namespace
     {
         const char* const kMobRowKeys[kCategoryCount]   = {"aggressive", "passive", "noData", "aggressiveNm", "passiveNm", "placeholder", "partyClaim", "othersClaim", "dead"};
-        const char* const kPlayerRowKeys[kPlayerRowCount]   = {"player", "partyMember", "friend", "linkshell"};
+        const char* const kPlayerRowKeys[kPlayerRowCount]   = {"player", "partyMember", "friend"};
         const char* const kPetRowKeys[kPetRowCount]   = {"yourPet", "partyPet", "friendPet", "othersPet"};
         const char* const kOneRowKeys[kPlateKindCount]   = {"", "", "self", "npc", ""};
         const char* const kKindKeys[kPlateKindCount]     = {"mobs", "players", "self", "npcs", "pets"};
@@ -35,7 +35,7 @@ namespace headsup
         const Color target[kTargetStateCount] = {{{1.00f, 1.00f, 1.00f}}, ColorFromRgb(kPhoenixRed), {{0.65f, 0.40f, 1.00f}},
             {{0.99f, 0.82f, 0.09f}}, {{1.00f, 0.25f, 0.25f}}};
         const Color type[kTargetTypeCount] = {{{1.00f, 1.00f, 1.00f}}, {{1.00f, 1.00f, 1.00f}}, {{1.00f, 0.90f, 0.55f}},
-            {{0.55f, 0.80f, 1.00f}}, {{0.70f, 1.00f, 0.70f}}, {{1.00f, 1.00f, 1.00f}}, {{0.70f, 0.95f, 0.80f}}};
+            {{0.55f, 0.80f, 1.00f}}, {{1.00f, 1.00f, 1.00f}}, {{0.70f, 0.95f, 0.80f}}};
         std::ranges::copy(aggression, p.aggression);
         std::ranges::copy(toughness, p.toughness);
         std::ranges::copy(claim, p.claim);
@@ -124,7 +124,7 @@ namespace headsup
             ShowCondition::YourClaim, ShowCondition::OthersClaim, ShowCondition::Engaged, ShowCondition::TooWeak,
             ShowCondition::Aggressive, ShowCondition::Passive};
         static constexpr ShowCondition kPlayers[] = {ShowCondition::Generally, ShowCondition::Targeted,
-            ShowCondition::PartyMember, ShowCondition::Friend, ShowCondition::LinkshellMember};
+            ShowCondition::PartyMember, ShowCondition::Friend};
         static constexpr ShowCondition kSelf[] = {ShowCondition::Generally, ShowCondition::Targeted, ShowCondition::Engaged};
         static constexpr ShowCondition kPets[] = {ShowCondition::Generally, ShowCondition::Targeted, ShowCondition::OwnerIsYou};
         static constexpr ShowCondition kOthers[] = {ShowCondition::Generally, ShowCondition::Targeted};

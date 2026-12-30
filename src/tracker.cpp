@@ -98,7 +98,7 @@ namespace headsup
                            : a.claimedByParty ? ClaimState::Yours
                            : a.claimed        ? ClaimState::Others
                                               : ClaimState::Unclaimed;
-            st.playerRow = PlayerRowOf(a.party, a.isFriend, a.linkshell);
+            st.playerRow = PlayerRowOf(a.party, a.isFriend);
             st.petRow    = a.petRow;
             if (a.kind == EntityKind::Mob)
             {
