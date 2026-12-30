@@ -274,7 +274,7 @@
         {
           "key": "screenshot-mode",
           "name": "Screenshot Mode",
-          "description": "Every name, the top panel and every addon window go, as with /hu screenshot. Ashita's /screenshot hide turns it on by itself for its picture.",
+          "description": "Every name, every outline, the top panel and every addon window go, as with /hu screenshot. Ashita's /screenshot hide turns it on by itself for its picture.",
           "settings": [
             {"key": "key", "name": "Key", "tip": "Turns screenshot mode on and off. The game sees the key too, so pick one it does not use."},
             {"key": "hide-game-windows", "name": "Hide Game Windows", "tip": "The game's own windows and chat go too."}
