@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate src/generated/spell_durations.inc from data/phoenix_spell_durations.tsv (tools/phoenix/durations.lua) and
-src/generated/spell_areas.inc from data/phoenix_spell_areas.tsv (Phoenix's spell_list, refresh.sh), in spell order for
+src/generated/spell_areas.inc from data/phoenix_spell_areas.tsv (Phoenix's spells.yaml, refresh.sh), in spell order for
 the plugin's binary search. With --check DIR, check DIR's files by the same rules and write nothing: refresh.sh does,
 before it copies a refresh into data/."""
 import pathlib

@@ -171,7 +171,7 @@ TEST(a_checks_message_carries_the_name_and_title)
 {
     std::vector<uint8_t> p(0x94, 0);
     std::memcpy(p.data() + 0x80, "Tanyrus", 7);
-    const uint32_t title = 206; // NEW_ADVENTURER in Phoenix's title.lua
+    const uint32_t title = 206; // new_adventurer in Phoenix's title.yaml
     std::memcpy(p.data() + 0x90, &title, sizeof(title));
     CHECK(ParseInspectMessage(p.data(), 0x94) == (InspectMessage{"Tanyrus", 206}));
     std::memset(p.data() + 0x80, 'x', 16); // a 16-letter name fills its field with no NUL

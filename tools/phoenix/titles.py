@@ -1,42 +1,43 @@
 #!/usr/bin/env python3
 """Read title names from a Phoenix checkout into data/.
 
-Usage: titles.py SERVER_DIR OUT_DIR. Phoenix keeps titles only as identifiers in scripts/enum/title.lua, so each name
-is its identifier in words; the identifiers drop apostrophes ("BEHEMOTHS_BANE" for the game's "Behemoth's Bane").
+Usage: titles.py SERVER_DIR OUT_DIR. Phoenix keeps each title under data/enums/title.yaml's values as
+`identifier: number # name`, the comment holding the game's own name, apostrophes and stars included.
 """
 import pathlib
 import re
 import sys
 
-SMALL_WORDS = {'of', 'the', 'and', 'in', 'to', 'a', 'an', 'for', 'on', 'at', 'by', 'with', 'from'}
+NO_TITLE = 0  # "N/A": no title
 
 
 class TitleDataError(ValueError):
     pass
 
 
-def display_name(identifier: str) -> str:
-    words = identifier.lower().split('_')
-    return ' '.join(word if i > 0 and word in SMALL_WORDS else word.capitalize() for i, word in enumerate(words))
-
-
 def parse_titles(text: str) -> list:
     rows, seen = [], set()
-    for identifier, value in re.findall(r'^\s+([A-Za-z0-9_]+)\s*=\s*([^,\s]+)\s*,', text, re.M):
+    values = re.split(r'^values:\s*$', text, maxsplit=1, flags=re.M)
+    for identifier, value, name in re.findall(r'^\s+([A-Za-z0-9_]+):\s*([^\s#]+)[ \t]*(?:#[ \t]*(.*?))?[ \t]*$',
+                                              values[-1] if len(values) > 1 else '', re.M):
         if not value.isdigit():
-            raise TitleDataError(f'title.lua gives {identifier} {value}, not a number')
+            raise TitleDataError(f'title.yaml gives {identifier} {value}, not a number')
+        if not name:
+            raise TitleDataError(f'title.yaml gives {identifier} no name')
         title = int(value)
+        if title == NO_TITLE:
+            continue
         if title in seen:
-            raise TitleDataError(f'title.lua gives title {title} again, to {identifier}')
+            raise TitleDataError(f'title.yaml gives title {title} again, to {identifier}')
         seen.add(title)
-        rows.append((title, display_name(identifier)))
+        rows.append((title, name))
     if not rows:
-        raise TitleDataError('title.lua lists no titles')
+        raise TitleDataError('title.yaml lists no titles')
     return sorted(rows)
 
 
 def build(server: pathlib.Path) -> list:
-    return parse_titles((server / 'scripts' / 'enum' / 'title.lua').read_text(encoding='utf-8'))
+    return parse_titles((server / 'data' / 'enums' / 'title.yaml').read_text(encoding='utf-8'))
 
 
 def write(out: pathlib.Path, rows) -> None:
