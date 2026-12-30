@@ -2901,6 +2901,10 @@ namespace headsup
                 form.Fade(!BarOn(s));
                 form.Switch(label.c_str(), s.hideNetstat, tip);
                 break;
+            case SettingPiece::HideChatExpanded:
+                form.Fade(!BarOn(s));
+                form.Switch(label.c_str(), s.hidePanelChatExpanded, tip);
+                break;
             case SettingPiece::ShiftVanillaUi:
                 form.Fade(!BarOn(s));
                 form.Switch(label.c_str(), s.shiftVanillaUi, tip);

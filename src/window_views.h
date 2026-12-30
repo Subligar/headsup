@@ -89,6 +89,9 @@ namespace headsup
     // Whether the game's full map is among the windows open, by short name: it starts at the screen's top, under the
     // panel, and is too tall to move down.
     bool MapShown(const std::vector<std::string>& open);
+    // Whether the game's chat log is expanded: its full-screen log is among the windows open, by short name. The normal
+    // log at its most lines in Config is still logwindo and stays in the screen's bottom third.
+    bool ChatExpanded(const std::vector<std::string>& open);
     // Where a button node holds its place in the window: four int16 edges from the window's corner.
     constexpr uint32_t kNodePlace = 0x32;
     // A button of a window: where the game draws it in the menu's pixels, and its place in the window.

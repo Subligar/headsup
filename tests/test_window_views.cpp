@@ -350,6 +350,16 @@ TEST(the_full_map_covers_the_panel_and_other_windows_do_not)
     CHECK(!MapShown({}));
 }
 
+TEST(the_chat_log_is_expanded_only_while_the_full_log_is_open)
+{
+    // The windows the test client drew in Southern San d'Oria (/hu windowlog): the full-screen log, the normal log
+    // (the same at its most lines), and the normal log with a chat line being typed.
+    CHECK(ChatExpanded({"buff", "fulllog", "partywin"}));
+    CHECK(!ChatExpanded({"buff", "logwindo", "partywin"}));
+    CHECK(!ChatExpanded({"buff", "inline", "logwindo", "partywin"}));
+    CHECK(!ChatExpanded({}));
+}
+
 TEST(a_windows_buttons_are_read_with_their_places)
 {
     // Unity Information (quest00) as the test client held it at the game's place: its record's list at +0x14, links

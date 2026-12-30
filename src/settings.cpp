@@ -39,6 +39,7 @@ namespace headsup
             {"scaleWithDistance", &Settings::scaleWithDistance},
             {"fixPointer", &Settings::fixPointer}, {"lockCursor", &Settings::lockCursor}, {"countYourAccuracy", &Settings::countAccuracy}, {"showBar", &Settings::showBar},
             {"hideHelpBar", &Settings::hideHelpBar}, {"hideNetstat", &Settings::hideNetstat},
+            {"hidePanelChatExpanded", &Settings::hidePanelChatExpanded},
             {"screenshotHidesGame", &Settings::screenshotHidesGame},
             {"stackNames", &Settings::stackNames}, {"stackLine", &Settings::stackLine}, {"hideInEvent", &Settings::hideInEvent},
             {"setupDone", &Settings::setupDone},

@@ -1376,6 +1376,14 @@ TEST(a_typed_x_puts_a_window_where_it_stands_but_for_that_and_its_arrow_lets_it_
     CHECK(w.settings.pinnedWindows.empty());
 }
 
+TEST(hide_when_chat_expanded_is_a_top_panel_switch_on_by_default)
+{
+    Window w;
+    w.state.page = Page::TopPanel;
+    CHECK(w.Pass({{"toppanel-top-panel-hide-chat-expanded", kClickEvent, ""}}).changed);
+    CHECK(!w.settings.hidePanelChatExpanded);
+}
+
 TEST(shift_vanilla_ui_is_the_top_panels_one_switch_and_off_leaves_auto_adjust_nothing_to_do)
 {
     Window w;

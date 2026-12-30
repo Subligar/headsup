@@ -53,6 +53,7 @@ helpBarWidth=100.0000
 hideHelpBar=true
 hideInEvent=true
 hideNetstat=true
+hidePanelChatExpanded=true
 menuFontSize=16.0000
 menuHeight=630.0000
 menuWidth=927.0000
