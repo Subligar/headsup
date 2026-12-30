@@ -60,6 +60,8 @@ namespace headsup
     // The mode of the row that decides this entity's outline: its own, or for a mob the first row down the chain from a
     // claim to the Placeholder row to its aggression's row that is not ByNature (Disabled if the chain ends on one).
     OutlineMode OutlineModeOf(const EntityState& state, const Settings& settings);
+    // That row, into KindSettings::rows: for a chain that ends on ByNature, the aggression's row it ends on.
+    int OutlineRowOf(const EntityState& state, const Settings& settings);
     // The color that row's outline pick gives, whether or not the outline is drawn. Once the chain has fallen through to
     // the row the mob's aggression gives, an Aggression pick takes that row's nature.
     uint32_t RowColor(const EntityState& state, const Settings& settings);

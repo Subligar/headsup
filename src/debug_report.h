@@ -8,6 +8,7 @@
 #include "nameplate_render.h"
 #include "native_hook.h"
 #include "native_locate.h"
+#include "outline_report.h"
 #include "pointer_swap.h"
 #include "settings.h"
 #include "tracker.h"
@@ -43,9 +44,10 @@ namespace headsup
         const char* version;
     };
 
-    // What every outline and nameplate shows, after the connection's counters (net), the last conquest packet, your
-    // Signet's timer, your party and the target cursor.
-    void WriteDebugReport(const DebugSources& sources, const std::optional<NetCounters>& net, std::FILE* out);
+    // What every outline and nameplate shows, after the outlines' state, the connection's counters (net), the last
+    // conquest packet, your Signet's timer, your party and the target cursor.
+    void WriteDebugReport(const DebugSources& sources, const std::optional<NetCounters>& net, const OutlineFacts& outline,
+        std::FILE* out);
 
     // The frame capture that follows a report: its heading, and one frame's line, frameMs after the frame before.
     extern const char* const kCaptureHeading;

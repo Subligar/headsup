@@ -29,6 +29,7 @@ namespace headsup
 
         uint32_t MeshesLastFrame() const { return m_MeshesLast; }
         bool StencilAvailable() const { return m_StencilAvailable; }
+        bool StencilTried() const { return m_StencilTried; }
         bool TakeStencilWarning();
 
     private:
@@ -40,6 +41,7 @@ namespace headsup
         bool m_ClearedThisFrame      = false;
         bool m_StencilWarned         = false;
         bool m_StencilAvailable      = true;
+        bool m_StencilTried          = false;
         bool m_StencilWarningPending = false;
         uint32_t m_Meshes            = 0;
         uint32_t m_MeshesLast        = 0;

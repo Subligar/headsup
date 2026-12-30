@@ -176,6 +176,12 @@ namespace headsup
         return d ? d->row->outline : OutlineMode::Disabled;
     }
 
+    int OutlineRowOf(const EntityState& s, const Settings& settings)
+    {
+        const std::optional<Deciding> d = Decide(s, settings);
+        return d ? static_cast<int>(d->row - settings.Kind(PlateKindOf(s)).rows) : CategoryIndex(s.classified);
+    }
+
     uint32_t RowColor(const EntityState& s, const Settings& settings)
     {
         const std::optional<Deciding> d = Decide(s, settings);

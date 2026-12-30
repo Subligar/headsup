@@ -1269,6 +1269,8 @@ namespace headsup
         return s.enabled && (s.nameplates || s.cursorStyle != CursorStyle::Vanilla || s.phTimers);
     }
 
+    const char* OutlineModeKey(OutlineMode mode) { return kOutlineModeNames[static_cast<int>(mode)]; }
+
     void UseHeadsUpWindowDefaults(Settings& s)
     {
         const Settings d;

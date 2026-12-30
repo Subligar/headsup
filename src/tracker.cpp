@@ -116,12 +116,19 @@ namespace headsup
                 st.tooWeak    = info.level.shade == LabelShade::TooWeak;
             }
             const OutlineMode mode = OutlineModeOf(st, settings);
-            const bool wanted = mode == OutlineMode::Shown || (mode == OutlineMode::WhenTargeted && Targeted(st.target));
+            info.outlineRow        = OutlineRowOf(st, settings);
             // A dead mob's row decides for it; nothing else dead is outlined, and a pet goes by the pets' rows. Nothing
             // the player cannot target is outlined, as a Chigoe until it engages.
-            const bool outlinable = (a.alive || PlateKindOf(st) == PlateKind::Mobs) && !a.untargetable;
-            if (settings.enabled && settings.outlines && wanted && outlinable && a.distance <= settings.maxDistance &&
-                !HiddenInEvent(settings, player))
+            info.noOutline = !settings.enabled || !settings.outlines                ? NoOutline::OutlinesOff
+                             : HiddenInEvent(settings, player)                      ? NoOutline::HiddenInEvent
+                             : !a.alive && PlateKindOf(st) != PlateKind::Mobs       ? NoOutline::Dead
+                             : a.untargetable                                       ? NoOutline::Untargetable
+                             : !(a.distance <= settings.maxDistance)                ? NoOutline::TooFar
+                             : mode == OutlineMode::Shown                           ? NoOutline::None
+                             : mode != OutlineMode::WhenTargeted                    ? NoOutline::RowOff
+                             : Targeted(st.target)                                  ? NoOutline::None
+                                                                                    : NoOutline::NotTargeted;
+            if (info.noOutline == NoOutline::None)
             {
                 info.outline    = true;
                 info.stencilRef = static_cast<uint8_t>(m_Outlined % kMaxStencilRef + 1);
