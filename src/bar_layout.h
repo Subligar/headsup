@@ -217,7 +217,7 @@ namespace headsup
         // A left press on a pinned popup's title row drags the popup, which ends where the button goes up.
         bool Dragging() const { return m_Drag.has_value() || m_PopupDrag.has_value(); }
         void DragTo(float x, float y);
-        void EndDrag();
+        void EndDrag(); // the left button is up: a pressed cell is let go too
         // Where this pill's popup is being dragged now; nothing while it is not.
         std::optional<BarRect> DraggedPopup(PanelWidget pill) const;
         // The pill whose popup a drag left somewhere since the last call, and where.
@@ -242,6 +242,9 @@ namespace headsup
         bool Over(float x, float y) const;
         // The cell with a tip under the pointer in the popup in front there, and its popup's pill; none during a drag.
         std::optional<std::pair<PanelWidget, const BarTip*>> Tip() const;
+        // The pressable cell under the pointer in this pill's popup, when it is the one in front there, by what its
+        // press tells, and whether the left press on it still lasts; none during a drag.
+        std::optional<std::pair<std::string, bool>> PressUnder(PanelWidget pill) const;
         // Inside a shown popup, which is drawn over Ashita's windows.
         bool InPopup(float x, float y) const { return PlaceAt(x, y) != nullptr; }
         // Pins this widget's popup beside any pinned already, as a press on it would, or with none unpins them all; a
@@ -287,6 +290,7 @@ namespace headsup
         std::map<std::string, std::string> m_Tabs;
         std::set<std::string> m_Fleeting; // the cards in m_Tabs whose picks go when no popup shows
         std::vector<std::string> m_Presses;
+        std::string m_Held; // the pressable cell the left button went down on, until it goes up
         struct PopupDrag
         {
             PanelWidget pill;

@@ -408,6 +408,40 @@ TEST(a_pop_out_texts_spaces_before_its_figures_are_drawn)
     CHECK(Has(rml, ";\">&nbsp;<span class=\"fig\" style=\"width:9px;\">1</span>"));
 }
 
+TEST(a_hovered_button_is_filled_with_the_highlight_and_a_held_one_looks_like_a_picked_tab)
+{
+    Settings settings;
+    const BarLook look = LookOf(BarTheme::UmbraDark, settings);
+    PopupLayout layout;
+    layout.width = layout.height = 100.0f;
+    for (const ButtonLook each : {ButtonLook::Plain, ButtonLook::Hovered, ButtonLook::Held})
+    {
+        PopupPiece tag;
+        tag.kind = PopupPiece::Kind::Tag, tag.width = 40.0f, tag.height = 18.0f;
+        tag.y    = 20.0f * static_cast<float>(layout.pieces.size());
+        tag.look = each;
+        layout.pieces.push_back(tag);
+    }
+    const std::string rml = PopupRml(layout, look, PopupFaces{});
+    // Each tag's classes, as the document names them.
+    std::vector<std::string> classes;
+    const std::string_view opens = "<div class=\"";
+    for (size_t at = rml.find(opens); at != std::string::npos; at = rml.find(opens, at + 1))
+    {
+        const size_t from = at + opens.size();
+        classes.push_back(rml.substr(from, rml.find('"', from) - from));
+    }
+    CHECK(classes.size() >= 3);
+    classes.erase(classes.begin(), classes.end() - 3); // the tags are drawn last
+    const std::string& plain = classes[0];
+    CHECK(classes[1].starts_with(plain + " ") && classes[2].starts_with(plain + " ") && classes[1] != classes[2]);
+    const std::string hovered = classes[1].substr(plain.size() + 1), held = classes[2].substr(plain.size() + 1);
+    const std::string css = PopupStyle(look, PopupFaces{});
+    CHECK(Has(css, ".tag." + hovered + "{background-color:" + RcssColor(look.palette.highlight) + ";}"));
+    CHECK(Has(css, ".tab." + held + ",.tag." + held + "{border-color:" + RcssColor(look.palette.accent) + ";"));
+    CHECK(look.palette.highlight != look.palette.accent);
+}
+
 TEST(a_widgets_gap_between_two_icon_parts_is_drawn_between_their_icons)
 {
     Settings settings;
@@ -491,7 +525,7 @@ TEST(the_popup_document_styles_its_faces_and_boxes_from_the_look)
     CHECK(!Has(rml, "letter-spacing"));
     // A tab's rows sit sunk into the card: darker, its upper edges dark and its lower ones lit.
     CHECK(Has(rml, ".socket{box-sizing:border-box;border:1px;border-color:#00000059 #ffffff14 #ffffff14 #00000059;"));
-    CHECK(Has(rml, ".tab{") && Has(rml, ".tab.lit{"));
+    CHECK(Has(rml, ".tab{") && Has(rml, ".tab.lit,"));
     CHECK(Has(rml, ".track{") && Has(rml, ".thumb{"));
     // The panel: one fill top to bottom, the theme's faint edge, square by default; its sections 10 px round.
     CHECK(Has(rml, "#panel{position:absolute;left:0px;top:0px;box-sizing:border-box;border:1px #3a3a42ff;"

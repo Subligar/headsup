@@ -44,9 +44,10 @@ namespace headsup
     uint32_t PoolMax(uint32_t now, uint8_t percent, uint32_t known);
     // "Party 3" or "Solo", and the lowest HP and MP of the members here; base takes its popup.
     std::vector<PartContent> PartyParts(const Party& party, WidgetContent& base);
-    // The members, then the controls you may use: Invite Target solo, Leave Party in a party, and as its leader also
-    // Set Target as Leader and Disband Party. The control pressed once of those that ask (armed) asks "Are you sure?".
-    PopupContent PartyPopup(const Party& party, bool leads, std::string_view armed);
+    // The members, then a card of the controls you may use, if any: Invite Target solo, Leave Party in a party, and
+    // as its leader also Set Target as Leader and Disband Party. Those for your target show only with one (targeted).
+    // The control pressed once of those that ask (armed) reads "Click to Confirm".
+    PopupContent PartyPopup(const Party& party, bool leads, bool targeted, std::string_view armed);
 
     // A control that asks first, pressed once, and when.
     struct PartyArm
@@ -60,4 +61,6 @@ namespace headsup
     std::string_view Armed(const PartyArm& arm, double now);
     // The command to run for a control's press: Invite's at once, another's on its second press in time.
     const char* TakePartyPress(PartyArm& arm, std::string_view press, double now);
+    // The control waiting is forgotten once no pop-out shows the controls.
+    void KeepArm(PartyArm& arm, bool shown);
 }

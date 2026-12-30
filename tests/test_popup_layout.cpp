@@ -1297,6 +1297,95 @@ TEST(a_pressable_cell_is_a_chip_over_it_that_tells_its_press_and_its_tinted_icon
     CHECK(chip->x + chip->width < Find(l, "Gil")->x + 0.01f); // the star's cell alone
 }
 
+namespace
+{
+    // A card of a long line, then rows of buttons: the line makes the card wider than its buttons need.
+    PopupLayout Buttons(std::vector<std::vector<PopupCell>> rows, const BarMetrics& m)
+    {
+        PopupContent c;
+        c.title = {{"Mob", Tone::Normal}};
+        PopupSection section{"", {PopupRow{RowKind::Line, 0, {Word("A line much longer than any of the buttons under it")}}}};
+        for (std::vector<PopupCell>& cells : rows)
+        {
+            PopupRow row{RowKind::Tags, 0, std::move(cells)};
+            row.buttons = true;
+            section.rows.push_back(std::move(row));
+        }
+        c.sections.push_back(std::move(section));
+        return LayoutPopup(c, m, false, Fake);
+    }
+
+    PopupCell Button(const char* text)
+    {
+        PopupCell cell = Word(text);
+        cell.press     = text;
+        return cell;
+    }
+
+    const PopupTabChip* PressOf(const PopupLayout& l, const std::string& tells)
+    {
+        for (const PopupTabChip& chip : l.chips)
+            if (chip.press && chip.tab == tells) return &chip;
+        return nullptr;
+    }
+}
+
+TEST(a_rows_buttons_share_the_cards_inside_evenly_with_their_text_centered_and_press_all_over)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = Buttons({{Button("Go"), Button("Disband Party")}, {Button("Leave")}}, m);
+    const PopupPiece& card = *Of(l, PopupPiece::Kind::Card)[0];
+    const PopupPiece& line = *Find(l, "A line much longer than any of the buttons under it");
+    const float left = line.x, right = card.x + card.width - (line.x - card.x);
+    const std::vector<const PopupPiece*> tags = Of(l, PopupPiece::Kind::Tag);
+    CHECK(tags.size() == 3);
+    // Two a row: equally wide, from the inside's left to its right, as far apart as two ordinary tags.
+    CHECK(Near(tags[0]->x, left) && Near(tags[1]->x + tags[1]->width, right) && Near(tags[0]->width, tags[1]->width));
+    const PopupLayout plain = LayoutPopup(OneRow(PopupRow{RowKind::Tags, 0, {Word("Go"), Word("Disband Party")}}), m, false, Fake);
+    const std::vector<const PopupPiece*> usual = Of(plain, PopupPiece::Kind::Tag);
+    CHECK(Near(tags[1]->x - tags[0]->x - tags[0]->width, usual[1]->x - usual[0]->x - usual[0]->width));
+    CHECK(tags[0]->width > usual[1]->width + 1.0f); // wider than its longest label needs
+    // One alone fills the inside.
+    CHECK(Near(tags[2]->x, left) && Near(tags[2]->x + tags[2]->width, right));
+    const char* labels[] = {"Go", "Disband Party", "Leave"};
+    for (size_t i = 0; i < 3; ++i)
+    {
+        const PopupPiece& text = *Find(l, labels[i]);
+        CHECK(Near(text.x + text.width / 2.0f, tags[i]->x + tags[i]->width / 2.0f));
+        CHECK(text.y > tags[i]->y && text.y + text.height < tags[i]->y + tags[i]->height + 2.0f);
+        const PopupTabChip* chip = PressOf(l, labels[i]);
+        CHECK(chip != nullptr && Near(chip->x, tags[i]->x) && Near(chip->y, tags[i]->y) &&
+              Near(chip->width, tags[i]->width) && Near(chip->height, tags[i]->height));
+    }
+    CHECK(std::ranges::count_if(l.chips, [](const PopupTabChip& c) { return c.press; }) == 3);
+}
+
+TEST(a_buttons_look_goes_onto_its_tag)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    PopupCell lit = Button("Leave");
+    lit.look      = ButtonLook::Hovered;
+    const PopupLayout l = Buttons({{Button("Go"), lit}}, m);
+    const std::vector<const PopupPiece*> tags = Of(l, PopupPiece::Kind::Tag);
+    CHECK(tags.size() == 2 && tags[0]->look == ButtonLook::Plain && tags[1]->look == ButtonLook::Hovered);
+}
+
+TEST(a_row_of_buttons_keeps_room_for_the_text_it_names_so_a_longer_label_does_not_widen_the_card)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    // Labels long enough that the pop-out's least width plays no part.
+    const char *label = "Disband the Whole Party", *longer = "A text much longer than either of the labels";
+    const auto laid = [&](const char* second, bool room) {
+        PopupRow row{RowKind::Tags, 0, {Button("Set Target as Leader"), Button(second)}};
+        row.buttons = true;
+        if (room) row.roomFor = longer;
+        return LayoutPopup(OneRow(row), m, false, Fake);
+    };
+    const float measured = Fake(Span{longer}, PopupFont::Text).width - Fake(Span{label}, PopupFont::Text).width;
+    CHECK(Near(laid(label, true).width - laid(label, false).width, 2.0f * measured));
+    CHECK(Near(laid(label, true).width, laid(longer, true).width));
+}
+
 TEST(a_tabs_icon_goes_before_its_name_inside_its_chip)
 {
     const BarMetrics m = MetricsFor(36, BarShape::Pills);

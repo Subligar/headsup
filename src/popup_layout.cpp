@@ -114,6 +114,7 @@ namespace headsup
                 float left = 0.0f, width = 0.0f; // from the card's left, once spread
                 size_t parts = 1;                // the pieces after its frame: its icon, if it has one, and its name
                 bool fleeting = false;           // its card's tab is picked anew each time the popup opens
+                bool press    = false;           // a button: its tab is what a press on it tells
             };
             std::vector<Chip> chips;
             struct Press
@@ -401,6 +402,16 @@ namespace headsup
                     const TextSize s = cells.emplace_back(CellSize(row.cells[i], unit, measure));
                     if (!grid) rowWidth += (tags ? Framed(s, unit) : s).width + (i > 0 ? gap : 0.0f);
                 }
+                const bool buttons = tags && row.buttons;
+                if (buttons)
+                {
+                    // As wide as its widest label, or the text it keeps room for, needs of each.
+                    float widest = row.roomFor.empty() ? 0.0f : measure(Span{row.roomFor}, PopupFont::Text).width;
+                    for (const TextSize& s : cells)
+                        widest = std::max(widest, s.width);
+                    const float count = static_cast<float>(cells.size());
+                    rowWidth = count * (widest + 2.0f * TagPadX(unit)) + (count - 1.0f) * gap;
+                }
                 const float columnGap = unit * (row.roomy ? kRoomyColumnGap : kColumnGap);
                 // Two columns of nothing but icons and pictures (a currency's star, then its coin, crest or none) sit as
                 // close as an icon to its text.
@@ -484,6 +495,15 @@ namespace headsup
                         // The cell's ink centered in its frame: the text's line box can reach past it.
                         const TextSize framed = Framed(size, unit);
                         b.pieces.push_back(PopupPiece{PopupPiece::Kind::Tag, x, y, framed.width, framed.height, {}});
+                        b.pieces.back().look = cell.look;
+                        // A button is spread as a tab is, which adds where its content starts.
+                        if (buttons)
+                        {
+                            b.chips.push_back(Block::Chip{{}, cell.press, first, i, row.cells.size(), row.cells.size(), y,
+                                framed.height, size.width, gap});
+                            b.chips.back().press = true;
+                            cx = -TagPadX(unit);
+                        }
                         cx += TagPadX(unit);
                         cy += framed.inkTop - size.inkTop;
                         size = framed;
@@ -554,7 +574,8 @@ namespace headsup
                         cx += w;
                     }
                     const float across = grid ? columns[i % columns.size()] : cells[i].width;
-                    if (!cell.press.empty()) b.presses.push_back(Block::Press{cell.press, x, y, across, cells[i].height});
+                    if (buttons) b.chips.back().parts = b.pieces.size() - first - 1;
+                    else if (!cell.press.empty()) b.presses.push_back(Block::Press{cell.press, x, y, across, cells[i].height});
                     if (!cell.tip.empty()) b.tips.push_back(PopupTip{x, y, across, cells[i].height, 0, cell.tip});
                     const bool spread = grid && row.spread && cell.align != Align::Left;
                     if ((pair && i == 1) || (spread && cell.align == Align::Right))
@@ -630,7 +651,7 @@ namespace headsup
             }
             for (Block::Chip& chip : b.chips)
                 l.chips.push_back(PopupTabChip{std::move(chip.key), x + chip.left, y + chip.y, chip.width, chip.height, line,
-                    std::move(chip.tab), false, chip.fleeting});
+                    std::move(chip.tab), chip.press, chip.fleeting});
             for (Block::Press& press : b.presses)
                 if (press.fromRight > 0.0f) press.x = width - press.fromRight;
             for (Block::Press& press : b.presses)

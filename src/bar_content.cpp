@@ -194,4 +194,11 @@ namespace headsup
         span.room = {HourMinute(0, 0)};
         return span;
     }
+    void LightButton(PopupContent& content, std::string_view press, bool held)
+    {
+        for (PopupSection& section : content.sections)
+            for (PopupRow& row : section.rows)
+                for (PopupCell& cell : row.cells)
+                    if (row.buttons && cell.press == press) cell.look = held ? ButtonLook::Held : ButtonLook::Hovered;
+    }
 }

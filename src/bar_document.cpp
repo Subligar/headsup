@@ -821,8 +821,9 @@ namespace headsup
         css += ".track{background-color:" + RcssColor(kScrollTrack) + ";}";
         css += ".thumb{background-color:" + RcssColor(kScrollThumb) + ";}";
         css += BarRules(look.palette); // its .ibar .track over the scrollbar's .track
-        css += ".tab.lit{border-color:" + RcssColor(look.palette.accent) + ";background-color:" +
-               RcssColor(Faded(look.palette.accent, kLitTab)) + ";}";
+        css += std::string(".tag.") + kHoverClass + "{background-color:" + RcssColor(look.palette.highlight) + ";}";
+        css += std::string(".tab.") + kLitClass + ",.tag." + kLitClass + "{border-color:" + RcssColor(look.palette.accent) +
+               ";background-color:" + RcssColor(Faded(look.palette.accent, kLitTab)) + ";}";
         css += ".socket{" + SocketRules(PopupCard(look).radius / 2.0f) + "}";
         css += ".rule{height:1px;decorator:horizontal-gradient(" + RcssColor(look.palette.divider) + " " +
                RcssColor(look.palette.divider & ~kAlphaMask) + ");}";
@@ -1015,7 +1016,9 @@ namespace headsup
                 rml += "<div class=\"p socket\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) + "\"></div>";
                 break;
             case PopupPiece::Kind::Tag:
-                rml += "<div class=\"p tag\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
+                rml += std::string("<div class=\"p tag") +
+                       (piece.look == ButtonLook::Plain ? "" : std::string(" ") + (piece.look == ButtonLook::Held ? kLitClass : kHoverClass)) +
+                       "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
                        "border-radius:" + Px(PopupTag(look, piece.height).radius) + ";\"></div>";
                 break;
             }

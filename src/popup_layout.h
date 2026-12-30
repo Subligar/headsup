@@ -57,6 +57,7 @@ namespace headsup
         Icon icon      = Icon::AggroNQ; // Icon
         size_t line    = 0;             // in the layout's lines
         bool open      = false;         // Tab: picked
+        ButtonLook look = ButtonLook::Plain; // Tag: its button's
         bool right     = false;         // Text: drawn against its box's right, as a pair's value is
         uint16_t item  = 0;             // Item
         GamePicture picture = GamePicture::None; // Picture

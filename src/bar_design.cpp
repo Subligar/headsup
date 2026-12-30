@@ -77,7 +77,8 @@ namespace headsup
             {W::Performance, "performance.session"}, {W::Performance, "performance.playOnline"},
             {W::Performance, "performance.memory"}, {W::Performance, "performance.processor"},
             {W::Performance, "performance.linuxxi"}, {W::Performance, "performance.lua"}, {W::Job, "job.exp"},
-            {W::Party, "party.members"}, {W::StatusTimers, "statusTimers.favorites"},
+            {W::Party, "party.members"}, {W::Party, "party.controls"},
+            {W::StatusTimers, "statusTimers.favorites"},
             {W::StatusTimers, "statusTimers.buffs"}, {W::StatusTimers, "statusTimers.debuffs"},
             {W::World, "world.conquest"}, {W::World, "world.travel"}, {W::World, "world.calendar"},
             {W::World, "world.guilds"}, {W::Dps, "dps.members"}, {W::Skills, "skills.combat"},
@@ -94,7 +95,7 @@ namespace headsup
             "gil.favorites | gil.all", "bags.list", "earthTime.server", "",
             "performance.connection performance.session | performance.memory performance.processor"
             " | performance.playOnline performance.linuxxi performance.lua",
-            "job.exp", "party.members", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
+            "job.exp", "party.members | party.controls", "statusTimers.favorites | statusTimers.buffs | statusTimers.debuffs",
             "world.conquest world.travel/world.calendar | world.guilds", "", "", "", "dps.members", "",
             "skills.combat skills.magic | skills.crafts", "fishing.find | fishing.here | fishing.skillUp", ""};
         constexpr const char* kNoCards = "none"; // a pop-out design with no card, which "" would not be
