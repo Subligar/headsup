@@ -118,6 +118,7 @@ TEST(the_fishing_pop_out_lists_the_fish_here_and_the_best_skill_ups_by_score)
     CHECK_EQ(Joined(popup.title), "Fishing");
     CHECK(popup.sections.size() == 3 && popup.sections[0].card == CardKind::FishingFind &&
           popup.sections[1].card == CardKind::FishingHere && popup.sections[2].card == CardKind::FishingSkillUp);
+    CHECK_EQ(popup.sections[1].heading, "Fish in Current Zone");
     CHECK(CardOf(popup, CardKind::FishingSkillUp)->rows.at(0).header);
     // The catch, its level, chance, price, bait then lure, and its best rod.
     const PopupRow& here = CardOf(popup, CardKind::FishingHere)->rows.at(0);
@@ -323,7 +324,7 @@ TEST(clicking_a_cards_column_titles_sorts_it_by_them_in_the_order_clicked)
     CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kLevel).text), std::string("Level 1") + kSortedUp);
     // The other cards keep their own order.
     CHECK(FishOf(f.Popup(), CardKind::FishingHere) == here);
-    // Their own clicks sort them: Fish Here by its highest chance, Find a Fish too.
+    // Their own clicks sort them: Fish in Current Zone by its highest chance, Find a Fish too.
     CHECK(PressTitle(f, CardKind::FishingHere, kChance));
     CHECK_EQ(FishOf(f.Popup(), CardKind::FishingHere).front(), "Moat Carp");
     f.Search("i");
@@ -500,25 +501,90 @@ TEST(a_rods_name_drops_rod_and_the_games_short_forms_of_it)
     CHECK(rod.tip == (std::vector<std::vector<Span>>{{Colored("Halcyon", kStarColor)}, {Text("Ebisu", Tone::Dim)}, {Text("Comp.", Tone::Dim)}}));
 }
 
-TEST(best_skill_ups_shows_ten_fish_and_scrolls_the_rest)
+namespace
 {
-    constexpr uint16_t kFirst = 4400;
-    std::vector<FishRow> rows;
-    for (uint16_t i = 0; i < 14; ++i)
-        rows.push_back(FishRow{static_cast<uint16_t>(kFirst + i), 11, true, 42, 10, {kWestRonfaure}, {{16998, 3}}, {}, 0, {1.0}, {}});
-    const PopupContent popup = FishingPopup({}, std::move(rows), {}, "", FishBaits::Strongest, {}, 0, nullptr, {});
-    const BarMetrics m = MetricsFor(45, BarShape::Pills);
-    const auto measure = [](const Span& span, PopupFont font) {
-        const float height = font == PopupFont::Title ? 24.0f : 18.0f;
-        return TextSize{8.0f * static_cast<float>(span.text.size()), height, 0.3f * height, height - 1.0f};
-    };
-    const PopupLayout l = LayoutPopup(popup, m, false, measure, 1000.0f);
-    const auto shows = [&](const std::string& text) {
-        return std::ranges::any_of(l.pieces, [&](const PopupPiece& p) { return p.span.text == text; });
-    };
-    // The heads stay over the first ten fish; the last four wait under the scroll.
-    CHECK(shows("Name") && shows("Item 4400") && shows("Item 4409") && !shows("Item 4410") && !shows("Item 4413"));
-    CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == kSkillUpsKey);
+    // Fish numbered from 4400 up, which no test names, so each shows as "Item N".
+    constexpr uint16_t kFirstFish = 4400;
+    std::vector<FishRow> ManyFish(uint16_t count)
+    {
+        std::vector<FishRow> rows;
+        for (uint16_t i = 0; i < count; ++i)
+            rows.push_back(FishRow{static_cast<uint16_t>(kFirstFish + i), 11, true, 42, 10, {kWestRonfaure}, {{16998, 3}}, {}, 0, {1.0}, {}});
+        return rows;
+    }
+    PopupLayout LaidOut(const PopupContent& popup, float room)
+    {
+        const auto measure = [](const Span& span, PopupFont font) {
+            const float height = font == PopupFont::Title ? 24.0f : 18.0f;
+            return TextSize{8.0f * static_cast<float>(span.text.size()), height, 0.3f * height, height - 1.0f};
+        };
+        return LayoutPopup(popup, MetricsFor(45, BarShape::Pills), false, measure, room);
+    }
+    // How many times the text is drawn.
+    size_t Shown(const PopupLayout& l, const std::string& text)
+    {
+        return static_cast<size_t>(std::ranges::count_if(l.pieces, [&](const PopupPiece& p) { return p.span.text == text; }));
+    }
+    constexpr float kTallRoom = 1000.0f, kShortRoom = 500.0f; // the short one too low for a card of 20 lines
+    std::array<size_t, kFishCardCount> ScrolledPast(FishCard card, size_t lines)
+    {
+        std::array<size_t, kFishCardCount> scrolled{};
+        scrolled[static_cast<size_t>(card)] = lines;
+        return scrolled;
+    }
+}
+
+TEST(best_skill_ups_shows_eight_fish_and_scrolls_the_rest)
+{
+    const PopupLayout l = LaidOut(FishingPopup({}, ManyFish(14), {}, "", FishBaits::Strongest, {}, 0, nullptr, {}), kTallRoom);
+    // The heads stay over the first eight fish; the last six wait under the scroll.
+    CHECK(Shown(l, "Name") == 1 && Shown(l, "Item 4400") == 1 && Shown(l, "Item 4407") == 1 && Shown(l, "Item 4408") == 0 &&
+          Shown(l, "Item 4413") == 0);
+    CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == kSkillUpsKey && l.scrolls.front().most == 6);
+}
+
+TEST(fish_here_shows_eight_and_scrolls_the_rest)
+{
+    // No skill-ups, so the only scroll is the catches'.
+    const PopupLayout l = LaidOut(FishingPopup(ManyFish(12), {}, {}, "", FishBaits::Strongest, {}, 0, nullptr, {}), kTallRoom);
+    CHECK(Shown(l, "Item 4400") == 1 && Shown(l, "Item 4407") == 1 && Shown(l, "Item 4408") == 0);
+    CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == kFishHereKey && l.scrolls.front().most == 4);
+    const PopupLayout down = LaidOut(
+        FishingPopup(ManyFish(12), {}, {}, "", FishBaits::Strongest, {}, 0, nullptr, ScrolledPast(FishCard::Here, 2)), kTallRoom);
+    CHECK(Shown(down, "Item 4401") == 0 && Shown(down, "Item 4402") == 1 && Shown(down, "Item 4409") == 1 && Shown(down, "Item 4410") == 0);
+}
+
+TEST(find_a_fish_scrolls_one_fish_a_row)
+{
+    // Too short a room for 20 lines: without the scroll they would be set side by side, a heading over each group.
+    const PopupLayout l = LaidOut(FishingPopup({}, {}, ManyFish(20), "item", FishBaits::Strongest, {}, 0, nullptr, {}), kShortRoom);
+    CHECK(Shown(l, "Name") == 1 && Shown(l, "Item 4400") == 1 && Shown(l, "Item 4407") == 1 && Shown(l, "Item 4408") == 0);
+    CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == FoundFishKey("item") && l.scrolls.front().most == 12);
+    const PopupLayout down = LaidOut(
+        FishingPopup({}, {}, ManyFish(20), "item", FishBaits::Strongest, {}, 0, nullptr, ScrolledPast(FishCard::Find, 3)), kShortRoom);
+    CHECK(Shown(down, "Item 4402") == 0 && Shown(down, "Item 4403") == 1 && Shown(down, "Item 4410") == 1 && Shown(down, "Item 4411") == 0);
+}
+
+TEST(fishing_lists_of_eight_show_whole_without_a_scroll)
+{
+    const PopupLayout l =
+        LaidOut(FishingPopup(ManyFish(8), ManyFish(8), ManyFish(8), "item", FishBaits::Strongest, {}, 0, nullptr, {}), kTallRoom);
+    CHECK(Shown(l, "Item 4400") == 3 && Shown(l, "Item 4407") == 3 && l.scrolls.empty());
+}
+
+TEST(each_fishing_list_is_scrolled_by_its_own_key)
+{
+    Fishing f;
+    const std::map<std::string, size_t> scrolled{{FoundFishKey("i"), 1}, {kFishHereKey, 2}, {kSkillUpsKey, 3}};
+    f.state.scrolled         = &scrolled;
+    const PopupContent popup = f.Search("i");
+    const PopupRow& found = CardOf(popup, CardKind::FishingFind)->rows.at(1), &here = CardOf(popup, CardKind::FishingHere)->rows.at(0),
+                   &best = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    CHECK(found.scroll == FoundFishKey("i") && found.scrolled == 1);
+    CHECK(here.scroll == kFishHereKey && here.scrolled == 2);
+    CHECK(best.scroll == kSkillUpsKey && best.scrolled == 3);
+    // Another search is scrolled by itself: one not scrolled yet starts at the top.
+    CHECK(CardOf(f.Search("o"), CardKind::FishingFind)->rows.at(1).scrolled == 0);
 }
 
 namespace

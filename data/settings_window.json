@@ -1905,7 +1905,7 @@
         {"name": "Combat Skills", "tip": "Your combat skills, each with its rank for your job, level and cap, and a bar of the tenths it has risen."},
         {"name": "Magic Skills", "tip": "Your magic skills, each with its rank for your job, level and cap, and a bar of the tenths it has risen."},
         {"name": "Crafting", "tip": "Your crafts and fishing, each with its rank, level and cap, and a bar of the tenths it has risen."},
-        {"name": "Fish Here", "tip": "What you can catch where you stand: each fish's level, your chance to raise your skill on it, what NPCs pay for it, how many other fish its bait hooks here, its baits, then its lures in the heading color, and the best rod for it. A fish too far above your skill to bite is dimmed."},
+        {"name": "Fish in Current Zone", "tip": "What you can catch where you stand: each fish's level, your chance to raise your skill on it, what NPCs pay for it, how many other fish its bait hooks here, its baits, then its lures in the heading color, and the best rod for it. A fish too far above your skill to bite is dimmed."},
         {"name": "Best Skill-Ups", "tip": "The fish from every zone with your best chance to raise your fishing skill: each one's level and chance, what NPCs pay for it, how many other fish its bait hooks where it has the fewest, where to catch it and its baits and lures."},
         {"name": "Find a Fish", "tip": "Type part of a fish's name to look it up: its level, your best chance to raise your skill on it, what NPCs pay for it, how many other fish its bait hooks where it has the fewest, its baits and lures, the best rod for it and every zone it bites in."}
       ]

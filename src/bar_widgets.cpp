@@ -2748,7 +2748,8 @@ namespace headsup
                 found = FindFish(*state.angler, state.fishingCapped, state.legendaryRods,
                     [&](uint16_t item) { return NameHolds(state.itemName, item, search); }, FishFilter{o.fishingBait, o.fishingRod});
             return FishingPopup(lists.here, lists.skillUps, std::move(found), search, o.fishingBaits, o.fishingSorts,
-                SlotOf(widget), state.itemName, {ScrolledBy(state, kFishHereKey), ScrolledBy(state, kSkillUpsKey)}, state.ahPrice);
+                SlotOf(widget), state.itemName,
+                {ScrolledBy(state, FoundFishKey(search)), ScrolledBy(state, kFishHereKey), ScrolledBy(state, kSkillUpsKey)}, state.ahPrice);
         }
         case BarWidget::Dps: return DpsPopup(DpsRowsOf(state, o));
         case BarWidget::Skills: return SkillsPopup(state, o);
