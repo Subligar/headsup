@@ -3203,6 +3203,25 @@ TEST(the_status_timers_timer_format_starts_simple_and_is_kept_by_each_copy)
     CHECK(LoadSettings(store).Widget(BarWidget::StatusTimers).timerFormat == TimerFormat::Simple);
 }
 
+TEST(the_status_timers_active_statuses_only_starts_off_and_is_kept_by_each_copy)
+{
+    Settings s;
+    CHECK(!s.Widget(BarWidget::StatusTimers).statusActiveOnly);
+    CHECK(!DefaultSettings().Widget(BarWidget::StatusTimers).statusActiveOnly);
+    const std::optional<PanelWidget> copy = CloneWidget(s, BarWidget::StatusTimers);
+    CHECK(copy.has_value());
+    s.Widget(*copy).statusActiveOnly = true;
+    MapStore store;
+    SaveSettings(s, store);
+    const Settings loaded = LoadSettings(store);
+    CHECK(!loaded.Widget(BarWidget::StatusTimers).statusActiveOnly && loaded.Widget(*copy).statusActiveOnly);
+    s.Widget(BarWidget::StatusTimers).statusActiveOnly = true;
+    s.Widget(*copy).statusActiveOnly                   = false;
+    SaveSettings(s, store);
+    const Settings swapped = LoadSettings(store);
+    CHECK(swapped.Widget(BarWidget::StatusTimers).statusActiveOnly && !swapped.Widget(*copy).statusActiveOnly);
+}
+
 TEST(the_bags_widgets_two_bags_are_kept_and_one_past_the_last_reads_as_its_default)
 {
     Settings s;

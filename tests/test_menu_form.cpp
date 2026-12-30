@@ -2066,6 +2066,7 @@ TEST(the_status_timers_designer_has_a_button_named_after_each_pinned_status_whic
     w.readings.settingsOf = {timers};
     w.settings.statusPins = {40, 33};
     w.settings.Widget(timers).pinDesign = {std::vector<uint16_t>{40, 41}, {33}};
+    w.settings.Widget(timers).statusActiveOnly = true; // a pin you do not have keeps its button
     const std::string base = "toppanel-widgets-pin-" + std::to_string(SlotOf(timers)) + "-";
     const auto chip   = [&](uint16_t status) { return base + std::to_string(status); };
     const auto rml    = [](const Form& f) { return Block(f, "toppanel-widgets")->rml; };
@@ -2294,6 +2295,24 @@ TEST(display_shows_on_the_status_timers_widget_alone_and_picks_how_its_pins_show
     w.Pass({{list, kClickEvent, ""}});
     CHECK(w.Pass({{list + "-o-1", kClickEvent, ""}}).changed);
     CHECK(w.settings.Widget(statuses).statusDisplay == StatusDisplay::Icon);
+}
+
+TEST(active_statuses_only_shows_on_the_status_timers_widget_alone_and_switches_that_copy)
+{
+    Window w;
+    const PanelWidget statuses{BarWidget::StatusTimers}, clock{BarWidget::EarthTime};
+    w.settings.Widget(statuses).on = w.settings.Widget(clock).on = true;
+    const std::optional<PanelWidget> copy = CloneWidget(w.settings, BarWidget::StatusTimers);
+    const auto rows = [&] {
+        const Form form = w.Pass();
+        return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
+    };
+    w.readings.settingsOf = {clock};
+    CHECK(!Has(rows(), "active-only"));
+    w.readings.settingsOf = {statuses};
+    CHECK(Has(rows(), "active-only"));
+    w.Pass({{"toppanel-widgets-active-only-statustimers", kClickEvent, ""}});
+    CHECK(w.settings.Widget(statuses).statusActiveOnly && !w.settings.Widget(*copy).statusActiveOnly);
 }
 
 TEST(timer_format_shows_on_the_status_timers_widget_alone_and_picks_how_its_times_read)

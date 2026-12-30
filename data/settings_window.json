@@ -183,6 +183,7 @@
                 {"key": "mem-text", "name": "Show Mem Text", "tip": "Puts \"Mem\" before the Memory button's figures. Off, the figures alone. Default is {default}."},
                 {"key": "status-display", "name": "Display", "tip": "What shows for each pinned status: its name, its icon, or both with the icon first. Default is {default}."},
                 {"key": "timer-format", "name": "Timer Format", "tip": "How each pinned status's time left reads on the widget. The pop-out keeps its own. Default is {default}."},
+                {"key": "active-only", "name": "Active Statuses Only", "tip": "Shows a pinned status on the widget only while you have it. The pop-out and the Widget Designer still list it. Default is {default}."},
                 {"key": "earned-align", "name": "Earned EXP Alignment", "tip": "Puts the Earned EXP text at the left or right of the widget, or in its middle. Texts on one line with the same alignment go together, two spaces apart. Default is {default}."},
                 {"key": "tnl-align", "name": "EXP TNL Alignment", "tip": "Puts the EXP Til Next Level text at the left or right of the widget, or in its middle. Texts on one line with the same alignment go together, two spaces apart. Default is {default}."},
                 {"key": "percent-align", "name": "EXP Percentage Alignment", "tip": "Puts the EXP Percentage text at the left or right of the widget, or in its middle. Texts on one line with the same alignment go together, two spaces apart. Default is {default}."},

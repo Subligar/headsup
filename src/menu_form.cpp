@@ -1533,6 +1533,9 @@ namespace headsup
                         o.timerFormat = static_cast<TimerFormat>(format);
                     }
                     break;
+                case WidgetTabsRow::ActiveOnly:
+                    if (kind == BarWidget::StatusTimers) form.Switch(label.c_str(), o.statusActiveOnly, ownDefault().c_str());
+                    break;
                 }
             };
             // In sections, as a pop-out's cards: its designer, the rest, then the overrides, which fold. A created widget's
@@ -3502,6 +3505,7 @@ namespace headsup
         case WidgetTabsRow::UniformFont: return onOff(o.uniformFont);
         case WidgetTabsRow::StatusDisplay: return option(WindowList::StatusDisplay, o.statusDisplay);
         case WidgetTabsRow::TimerFormat: return option(WindowList::TimerFormat, o.timerFormat);
+        case WidgetTabsRow::ActiveOnly: return onOff(o.statusActiveOnly);
         case WidgetTabsRow::CustomIcons: return option(WindowList::CustomIcons, o.weatherIcons);
         case WidgetTabsRow::Bag1: return ContainerName(o.bag);
         case WidgetTabsRow::Bag2: return ContainerName(o.secondBag);
