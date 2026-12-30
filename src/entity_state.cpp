@@ -241,16 +241,12 @@ namespace headsup
     }
 
     std::optional<PlayerJobs> KnownJobs(const PlayerJobs* own, const PlayerJobs* member, const PlayerJobs* reported,
-        uint8_t seenLevel, bool seenHeld, bool seenSameJob)
+        uint8_t seenLevel)
     {
         for (const PlayerJobs* jobs : {own, member})
             if (jobs != nullptr && jobs->mainJob != 0) return *jobs;
         if (reported != nullptr && reported->mainJob != 0)
-        {
-            // A job changes only in a Mog House, which their next sync packet follows with that job's level.
-            if (seenLevel != 0 && !seenHeld && !seenSameJob && seenLevel != reported->mainLevel) return PlayerJobs{0, seenLevel, 0, 0};
             return PlayerJobs{reported->mainJob, seenLevel != 0 ? seenLevel : reported->mainLevel, reported->subJob, reported->subLevel};
-        }
         if (seenLevel != 0) return PlayerJobs{0, seenLevel, 0, 0};
         return std::nullopt;
     }

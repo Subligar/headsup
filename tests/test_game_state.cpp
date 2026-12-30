@@ -56,10 +56,9 @@ namespace
     // GP_SERV_SERVERSTATUS (0x037) up to its fourth flags word: the first at 0x28.
     Packet OwnStatus(uint32_t flags0) { return Blank(0x037, 0x3C).Put(0x28, flags0); }
     // GP_SERV_ENTITY_SET (0x067): the kind at 0x04 (2 a character, 3 a named entity), the index at 0x06, flags at 0x10.
-    // The main job's level at 0x25, the party's cap while synced at 0x26.
-    Packet CharSync(uint8_t kind, uint16_t index, uint8_t flags, uint8_t level = 0, uint8_t cap = 0)
+    Packet CharSync(uint8_t kind, uint16_t index, uint8_t flags)
     {
-        return Blank(0x067, 0x28).Put(0x04, kind).Put(0x06, index).Put(0x10, flags).Put(0x25, level).Put(0x26, cap);
+        return Blank(0x067, 0x28).Put(0x04, kind).Put(0x06, index).Put(0x10, flags);
     }
     // Message Basic (0x029) for a check of the goblin: level 22 at 0x0C, check type 0x43 (Decent Challenge) at 0x10.
     Packet CheckReplyWith(uint16_t message)
@@ -185,7 +184,7 @@ TEST(a_short_or_unknown_packet_changes_nothing_and_leaves_nothing_to_do)
         Cut(Conquest({{0, kBastok}, {18, kWindurst}}), 0x65),
         Cut(OtherPlayer(kOther, kDespawn, 0), 0x2B),
         Cut(OwnStatus(0), 0x3B),
-        Cut(CharSync(kCharacter, kOther, 0), 0x26),
+        Cut(CharSync(kCharacter, kOther, 0), 0x10),
         Cut(CheckReplyWith(kCon), 0x19),
         Packet{0x00B, ZoneIn(kRain).bytes},
     };
@@ -241,42 +240,6 @@ TEST(a_players_despawn_forgets_their_status_and_sync_and_no_one_elses)
     CHECK(game.PlayerStatusOf(kOther, kSelf) == nullptr && !game.SyncOf(kOther).synced);
     const PlayerStatus* second = game.PlayerStatusOf(kSecond, kSelf);
     CHECK(second != nullptr && second->seekingParty && game.SyncOf(kSecond).synced);
-}
-
-TEST(a_players_level_is_kept_from_their_sync_until_they_leave_or_you_zone)
-{
-    GameState game;
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 0);
-    Feed(game, CharSync(kCharacter, kOther, 0, 75));
-    Feed(game, CharSync(kCharacter, kSecond, 0, 40));
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 75);
-    Feed(game, CharSync(kNamed, kOther, 0, 12)); // a named entity's packet is not a character's
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 75);
-    Feed(game, OtherPlayer(kOther, kDespawn, 0));
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 0);
-    CHECK_EQ(int{game.SyncOf(kSecond).level}, 40);
-    Feed(game, ZoneIn(kRain));
-    CHECK_EQ(int{game.SyncOf(kSecond).level}, 0);
-}
-
-TEST(a_check_of_a_player_replaces_the_level_of_their_last_sync_until_the_next_one)
-{
-    GameState game;
-    Feed(game, CharSync(kCharacter, kOther, 0, 75));
-    Feed(game, CharSync(kCharacter, kSecond, 0, 40));
-    Packet general = Blank(0x0C9, 0x54).Put<uint32_t>(0x04, 0x01006A2B).Put<uint16_t>(0x08, kOther)
-        .Put<uint8_t>(0x0A, 0x01).Put<uint8_t>(0x22, 1).Put<uint8_t>(0x23, 13).Put<uint8_t>(0x24, 74)
-        .Put<uint8_t>(0x25, 37);
-    Feed(game, general);
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 0);
-    CHECK_EQ(int{game.SyncOf(kSecond).level}, 40);
-    Feed(game, CharSync(kCharacter, kOther, 0, 30));
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 30);
-    CHECK(!game.SyncOf(kOther).held);
-    // Synced, the check takes the level and leaves the sync: its icon stays and the level is still a held one.
-    Feed(game, CharSync(kCharacter, kSecond, kLevelSync, 40, 30));
-    Feed(game, general.Put<uint16_t>(0x08, kSecond));
-    CHECK(game.SyncOf(kSecond).synced && game.SyncOf(kSecond).held && game.SyncOf(kSecond).level == 0);
 }
 
 TEST(a_characters_sync_marks_and_clears_their_level_sync)
@@ -527,15 +490,41 @@ TEST(a_level_up_or_down_seen_in_range_is_their_level_with_their_job_kept)
 {
     GameState game;
     Feed(game, LevelMessage(kOther, 21, kLevelUp));
-    CHECK(game.SyncOf(kOther).level == 21 && game.SyncOf(kOther).sameJob);
+    CHECK_EQ(int{game.SyncOf(kOther).level}, 21);
     Feed(game, LevelMessage(kOther, 20, kLevelDown));
     CHECK_EQ(int{game.SyncOf(kOther).level}, 20);
     Feed(game, LevelMessage(kSecond, 30, kOtherMessage));
     CHECK_EQ(int{game.SyncOf(kSecond).level}, 0);
-    // Their next sync packet may follow a job change: its level says nothing of the job.
-    Feed(game, CharSync(kCharacter, kOther, 0, 37));
-    CHECK(game.SyncOf(kOther).level == 37 && !game.SyncOf(kOther).sameJob);
-    CHECK(!Feed(game, Cut(LevelMessage(kOther, 50, kLevelUp), 0x18)).zonedIn && game.SyncOf(kOther).level == 37);
+    Feed(game, CharSync(kCharacter, kOther, 0)); // their sync carries no level, and leaves the one seen
+    CHECK_EQ(int{game.SyncOf(kOther).level}, 20);
+    CHECK(!Feed(game, Cut(LevelMessage(kOther, 50, kLevelUp), 0x18)).zonedIn && game.SyncOf(kOther).level == 20);
+}
+
+TEST(a_characters_sync_gives_no_level_as_phoenix_sends_it_only_to_its_own_player)
+{
+    GameState game;
+    Feed(game, CharSync(kCharacter, kOther, 0).Put<uint8_t>(0x25, 75));
+    Feed(game, CharSync(kCharacter, kSecond, kLevelSync).Put<uint8_t>(0x25, 75).Put<uint8_t>(0x26, 30));
+    CHECK_EQ(int{game.SyncOf(kOther).level}, 0);
+    CHECK(game.SyncOf(kSecond).synced && game.SyncOf(kSecond).level == 0);
+}
+
+TEST(a_level_seen_is_kept_until_they_leave_you_zone_or_a_check_of_them)
+{
+    GameState game;
+    Feed(game, LevelMessage(kOther, 75, kLevelUp));
+    Feed(game, LevelMessage(kSecond, 40, kLevelUp));
+    Feed(game, OtherPlayer(kOther, kDespawn, 0));
+    CHECK_EQ(int{game.SyncOf(kOther).level}, 0);
+    CHECK_EQ(int{game.SyncOf(kSecond).level}, 40);
+    Feed(game, ZoneIn(kRain));
+    CHECK_EQ(int{game.SyncOf(kSecond).level}, 0);
+    // Synced, a check takes the level and leaves the sync icon.
+    Feed(game, CharSync(kCharacter, kSecond, kLevelSync));
+    Feed(game, LevelMessage(kSecond, 41, kLevelUp));
+    Feed(game, Blank(0x0C9, 0x54).Put<uint32_t>(0x04, kOtherId).Put<uint16_t>(0x08, kSecond).Put<uint8_t>(0x0A, 0x01)
+        .Put<uint8_t>(0x22, 1).Put<uint8_t>(0x23, 13).Put<uint8_t>(0x24, 74).Put<uint8_t>(0x25, 37));
+    CHECK(game.SyncOf(kSecond).synced && game.SyncOf(kSecond).level == 0);
 }
 
 TEST(your_exp_gain_is_handed_on_and_a_level_up_is_not)
@@ -572,10 +561,10 @@ TEST(the_newer_of_a_check_and_a_lookup_reports_a_players_jobs)
 {
     GameState game;
     CHECK(!game.ReportedJobs(kOtherId).has_value());
-    Feed(game, CharSync(kCharacter, kOther, 0, 75));
+    Feed(game, LevelMessage(kOther, 75, kLevelUp));
     game.LookedUp(kOtherId, kOther, SearchedPlayer{kOtherId & kSearchIdMask, "Other", 1, 13, 75, 37});
     CHECK(game.ReportedJobs(kOtherId) == (PlayerJobs{1, 75, 13, 37}));
-    CHECK_EQ(int{game.SyncOf(kOther).level}, 0); // the answer is newer than their last sync
+    CHECK_EQ(int{game.SyncOf(kOther).level}, 0); // the answer is newer than the level they were seen to gain
     Packet general = Blank(0x0C9, 0x54).Put<uint32_t>(0x04, kOtherId).Put<uint16_t>(0x08, kOther)
         .Put<uint8_t>(0x0A, 0x01).Put<uint8_t>(0x22, 5).Put<uint8_t>(0x23, 4).Put<uint8_t>(0x24, 52).Put<uint8_t>(0x25, 26);
     Feed(game, general);
