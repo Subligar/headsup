@@ -205,6 +205,24 @@ TEST(a_popup_unpinned_from_its_widget_hides_until_the_pointer_leaves_the_widget_
     CHECK(input.Press(960.0f, 18.0f, true) && input.Open() == BarWidget::Target && input.Pinned() == BarWidget::Target);
 }
 
+TEST(a_tab_picked_is_told_once_and_a_pressed_cell_is_no_pick)
+{
+    const BarLayout l = Layout(1920.0f, kPills, BarShape::Pills, Widths(100, 0, 120, 200, 90, 60, 50), 0.0f);
+    std::array<bool, kPanelSlots> popups{};
+    popups[SlotOf(BarWidget::Target)] = true;
+    BarInput input;
+    input.Frame(l, popups);
+    input.Move(960.0f, 18.0f);
+    const BarRect star{770.0f, 100.0f, 60.0f, 20.0f}, boats{770.0f, 200.0f, 60.0f, 20.0f};
+    SetPopup(input, BarRect{760.0f, 44.0f, 400.0f, 300.0f},
+        {BarTabChip{"", star, "favorite gil", true}, BarTabChip{"Travel", boats, "Boats"}});
+    input.Move(780.0f, 110.0f);
+    CHECK(input.Press(780.0f, 110.0f, true) && !input.TakePicked());
+    CHECK(input.Press(780.0f, 210.0f, true));
+    CHECK((input.TakePicked() == std::pair<std::string, std::string>{"Travel", "Boats"}));
+    CHECK(!input.TakePicked());
+}
+
 TEST(a_fleeting_cards_pick_is_forgotten_once_the_popup_closes_and_another_cards_is_kept)
 {
     const BarLayout l = Layout(1920.0f, kPills, BarShape::Pills, Widths(100, 0, 120, 200, 90, 60, 50), 0.0f);

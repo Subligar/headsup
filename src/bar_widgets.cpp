@@ -1093,14 +1093,19 @@ namespace headsup
             first.scroll        = std::move(key);
         }
 
-        // The tab the player picked last in the card, or its first.
-        size_t Picked(const BarState& state, const PopupSection& section, size_t fallback = 0)
+        // The card's tab of this name, or its first.
+        size_t TabNamed(const PopupSection& section, std::string_view name)
         {
-            if (state.pickedTabs == nullptr) return fallback;
+            const auto tab = std::ranges::find(section.tabs, name, [](const PopupTab& t) { return std::string_view(t.name.text); });
+            return tab == section.tabs.end() ? 0 : static_cast<size_t>(tab - section.tabs.begin());
+        }
+
+        // The tab the player picked last in the card, or its first.
+        size_t Picked(const BarState& state, const PopupSection& section)
+        {
+            if (state.pickedTabs == nullptr) return 0;
             const auto picked = state.pickedTabs->find(std::string(CardKey(section.heading)));
-            if (picked == state.pickedTabs->end()) return fallback;
-            const auto tab = std::ranges::find(section.tabs, picked->second, [](const PopupTab& t) { return t.name.text; });
-            return tab == section.tabs.end() ? fallback : static_cast<size_t>(tab - section.tabs.begin());
+            return picked == state.pickedTabs->end() ? 0 : TabNamed(section, picked->second);
         }
 
         // "Rain (50%)".
@@ -1512,7 +1517,7 @@ namespace headsup
         Span ShopPlace(const GuildShop& shop) { return Text(std::string(shop.shops) + ", " + shop.zone, Tone::Dim); }
 
         // The Conquest card, Travel and the Calendar in a column beside it, and Guilds under them all.
-        PopupContent WorldPopup(const BarState& state)
+        PopupContent WorldPopup(const BarState& state, std::string_view guildTab)
         {
             PopupContent popup;
             popup.title = ListOf(Text("World Info"));
@@ -1571,7 +1576,7 @@ namespace headsup
                 // A tab for each guild, its shops together in the data: each shop on two lines, who and where over
                 // open or closed and when that changes, in a list as tall as the turn-ins beside it; then a craft's
                 // turn-ins.
-                PopupSection guilds = Section(CardKind::WorldGuilds, "Guilds");
+                PopupSection guilds = Section(CardKind::WorldGuilds, kGuildsCard);
                 const std::span<const GuildShop> shops = GuildShops();
                 for (size_t first = 0, last = 0; first < shops.size(); first = last)
                 {
@@ -1599,7 +1604,7 @@ namespace headsup
                             guild.rows.push_back(std::move(row));
                     guilds.tabs.push_back(std::move(guild));
                 }
-                guilds.tab = Picked(state, guilds);
+                guilds.tab = TabNamed(guilds, guildTab);
                 popup.sections.push_back(std::move(guilds));
             }
             return popup;
@@ -2604,7 +2609,7 @@ namespace headsup
             return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, OwnPalette(settings),
                 ScrolledBy(state, kBuffsKey), ScrolledBy(state, kDebuffsKey));
         case BarWidget::World:
-            return WorldPopup(state);
+            return WorldPopup(state, settings.guildTab);
         case BarWidget::Settings:
         case BarWidget::PhTimers:
         case BarWidget::Update: break;

@@ -984,6 +984,15 @@ TEST(the_game_menus_places_save_and_load_back_and_a_broken_or_repeated_one_goes)
     CHECK((LoadSettings(file).menuPlaces == std::vector<WindowPlace>{{"bag", 1, 2}}));
 }
 
+TEST(the_guild_picked_in_world_infos_guilds_card_saves_and_loads_back)
+{
+    Settings s;
+    s.guildTab = "Bonecraft";
+    MapStore file;
+    SaveSettings(s, file);
+    CHECK_EQ(LoadSettings(file).guildTab, s.guildTab);
+}
+
 TEST(the_custom_theme_saves_and_loads_back_every_part_and_a_file_without_it_has_phoenix_gold)
 {
     Settings s;

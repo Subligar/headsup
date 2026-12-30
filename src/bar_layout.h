@@ -237,6 +237,8 @@ namespace headsup
         bool Press(float x, float y, bool left);
         // The tab picked last in each card since loading, by the card's heading.
         const std::map<std::string, std::string>& PickedTabs() const { return m_Tabs; }
+        // The card and tab picked last since the last call, if any.
+        std::optional<std::pair<std::string, std::string>> TakePicked() { return std::exchange(m_Picked, std::nullopt); }
         // What the presses on pressable cells since the last call told, oldest first.
         std::vector<std::string> TakePresses() { return std::exchange(m_Presses, {}); }
         bool Over(float x, float y) const;
@@ -289,6 +291,7 @@ namespace headsup
         std::vector<PopupPlace> m_Popups;
         std::map<std::string, std::string> m_Tabs;
         std::set<std::string> m_Fleeting; // the cards in m_Tabs whose picks go when no popup shows
+        std::optional<std::pair<std::string, std::string>> m_Picked;
         std::vector<std::string> m_Presses;
         std::string m_Held; // the pressable cell the left button went down on, until it goes up
         struct PopupDrag
