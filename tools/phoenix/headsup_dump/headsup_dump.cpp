@@ -749,7 +749,8 @@ class HeadsUpDumpModule : public CPPModule
                     static_cast<int>(PMob->getMod(xi::Mod::EXP_LVL_MOD)),
                     static_cast<int>(PMob->getMobMod(xi::MobMod::ExpBonus)), follows ? "true" : "false",
                     nmOf.contains(PMob->id) ? nmOf.at(PMob->id) : 0u);
-                std::fprintf(out, ",\"immunity\":%u", static_cast<unsigned>(PMob->m_Immunity));
+                std::fprintf(out, ",\"immunity\":%u,\"family\":%u,\"sublink\":%d", static_cast<unsigned>(PMob->m_Immunity),
+                    static_cast<unsigned>(PMob->m_Family), static_cast<int>(PMob->getMobMod(xi::MobMod::Sublink)));
                 // The list the server rolls at death and reads for Steal: the template's, else the numbered SQL list a
                 // script gave it (an empty one when none did).
                 const DropList_t* drops = PMob->dropList();

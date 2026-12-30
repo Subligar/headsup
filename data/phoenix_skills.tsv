@@ -101,13 +101,13 @@ list	skill	name
 21	506	Palsynyxis
 21	507	Painful Whip
 21	508	Suctorial Tentacle
-22	449	Intimidate
-22	450	Aqua Ball
-22	451	Splash Breath
-22	453	Water Wall
-22	454	Water Shield
-22	641	Recoil Dive
-23	505	Venom Shell
+22	505	Venom Shell
+23	449	Intimidate
+23	450	Aqua Ball
+23	451	Splash Breath
+23	453	Water Wall
+23	454	Water Shield
+23	641	Recoil Dive
 24	288	Vicious Claw
 24	289	Stone Throw
 24	290	Spinning Claw
@@ -998,9 +998,9 @@ list	skill	name
 200	1061	Battle Dance
 200	1062	Howl Dynamis
 200	1064	Jump
-201	852	Megalith Throw
-201	853	Earthen Ward
-201	855	Mountain Buster
+201	878	Frost Armor
+201	880	Double Slap
+201	882	Rush
 202	1116	Seismostomp
 202	1117	Lead Breath
 203	1075	Ore Toss
@@ -1008,9 +1008,9 @@ list	skill	name
 203	1077	Shell Bash
 203	1078	Shell Guard Dynamis
 203	1079	Howl Dynamis
-204	860	Tail Whip
-204	861	Spring Water
-204	864	Spinning Dive
+204	852	Megalith Throw
+204	853	Earthen Ward
+204	855	Mountain Buster
 205	1112	Seismostomp
 205	1113	Tormentful Glare
 206	1068	Feather Storm
@@ -1018,17 +1018,17 @@ list	skill	name
 206	1070	Parry Dynamis
 206	1071	Sweep
 206	1072	Howl Dynamis
-207	878	Frost Armor
-207	880	Double Slap
-207	882	Rush
-208	1114	Seismostomp
-208	1115	Torpid Glare
-209	1088	Goblin Rush
-209	1089	Bomb Toss
-209	1092	Frypan
-209	1093	Smokebomb
-209	1095	Crispy Candle
-209	1097	Paralysis Shower
+207	1114	Seismostomp
+207	1115	Torpid Glare
+208	1088	Goblin Rush
+208	1089	Bomb Toss
+208	1092	Frypan
+208	1093	Smokebomb
+208	1095	Crispy Candle
+208	1097	Paralysis Shower
+209	888	Thunderspark
+209	889	Lightning Armor
+209	891	Chaotic Strike
 210	321	Needleshot
 210	322	1000 Needles
 210	324	Photosynthesis Sabotender
@@ -1037,75 +1037,75 @@ list	skill	name
 211	314	Silence Gas
 211	315	Dark Spore
 211	1621	Frogkick
-212	869	Whispering Wind
-212	871	Aerial Armor
-212	873	Predator Claws
-213	888	Thunderspark
-213	889	Lightning Armor
-213	891	Chaotic Strike
-214	843	Double Punch
-214	844	Crimson Howl
-214	846	Flaming Crush
-215	1099	Dice Heal
-215	1100	Dice Gravity
-215	1101	Dice Damage
-215	1102	Dice Stun
-215	1103	Dice Poison
-215	1104	Dice Disease
-215	1105	Dice Sleep
-215	1106	Dice Slow
-215	1107	Dice TP Loss
-215	1108	Dice Dispel
-215	1109	Dice Reset
-216	909	Glittering Ruby
-216	910	Meteorite
-216	911	Healing Ruby II
+212	843	Double Punch
+212	844	Crimson Howl
+212	846	Flaming Crush
+213	860	Tail Whip
+213	861	Spring Water
+213	864	Spinning Dive
+214	1099	Dice Heal
+214	1100	Dice Gravity
+214	1101	Dice Damage
+214	1102	Dice Stun
+214	1103	Dice Poison
+214	1104	Dice Disease
+214	1105	Dice Sleep
+214	1106	Dice Slow
+214	1107	Dice TP Loss
+214	1108	Dice Dispel
+214	1109	Dice Reset
+215	869	Whispering Wind
+215	871	Aerial Armor
+215	873	Predator Claws
+216	1057	Aerial Wheel
+216	1058	Shoulder Attack
+216	1059	Slam Dunk
+216	1060	Arm Block Dynamis
+216	1061	Battle Dance
+216	1062	Howl Dynamis
+216	1066	Fanatic Dance
 217	1057	Aerial Wheel
 217	1058	Shoulder Attack
 217	1059	Slam Dunk
 217	1060	Arm Block Dynamis
 217	1061	Battle Dance
 217	1062	Howl Dynamis
+217	1064	Jump
 217	1066	Fanatic Dance
-218	1057	Aerial Wheel
-218	1058	Shoulder Attack
-218	1059	Slam Dunk
-218	1060	Arm Block Dynamis
-218	1061	Battle Dance
-218	1062	Howl Dynamis
-218	1064	Jump
-218	1066	Fanatic Dance
-219	1075	Ore Toss
-219	1076	Head Butt Quadav
-219	1077	Shell Bash
-219	1078	Shell Guard Dynamis
-219	1079	Howl Dynamis
-219	1080	The Wrath of Gudha
-220	1067	Doom
-220	1068	Feather Storm
-220	1069	Double Kick
-220	1070	Parry Dynamis
-220	1071	Sweep
-220	1072	Howl Dynamis
-221	642	Flame Breath
-221	643	Poison Breath Dragon 1
-221	644	Wind Breath
-222	649	Voidsong
-222	650	Thornsong
-222	651	Lodesong
-223	645	Body Slam
-223	646	Heavy Stomp
-224	647	Chaos Blade
-224	648	Petro Eyes
-225	1571	Gas Shell Dynamis
-225	1573	Palsynyxis
-225	1574	Painful Whip
-225	1575	Suctorial Tentacle
-226	406	Hammer Beak
-226	407	Poison Pick
-226	408	Sound Vacuum Cockatrice
-226	410	Sound Blast
-226	411	Baleful Gaze Cockatrice
+218	1075	Ore Toss
+218	1076	Head Butt Quadav
+218	1077	Shell Bash
+218	1078	Shell Guard Dynamis
+218	1079	Howl Dynamis
+218	1080	The Wrath of Gudha
+219	1067	Doom
+219	1068	Feather Storm
+219	1069	Double Kick
+219	1070	Parry Dynamis
+219	1071	Sweep
+219	1072	Howl Dynamis
+220	642	Flame Breath
+220	643	Poison Breath Dragon 1
+220	644	Wind Breath
+221	649	Voidsong
+221	650	Thornsong
+221	651	Lodesong
+222	645	Body Slam
+222	646	Heavy Stomp
+223	647	Chaos Blade
+223	648	Petro Eyes
+224	1571	Gas Shell Dynamis
+224	1573	Palsynyxis
+224	1574	Painful Whip
+224	1575	Suctorial Tentacle
+225	406	Hammer Beak
+225	407	Poison Pick
+225	408	Sound Vacuum Cockatrice
+225	410	Sound Blast
+225	411	Baleful Gaze Cockatrice
+226	909	Glittering Ruby
+226	910	Meteorite
+226	911	Healing Ruby II
 227	393	Sonic Boom
 227	395	Jet Stream
 228	374	Ripper Fang
@@ -1546,1099 +1546,1100 @@ list	skill	name
 323	1753	Hysteric Barrage
 323	1758	Tail Slap
 324	2178	Sudden Lunge
-324	2179	Noisome Powder
-324	2180	Nepenthean Hum
-324	2181	Spiral Spin
-325	2198	Winter Breeze
-326	1699	Pecking Flurry
-326	1701	Feather Tickle
-327	2216	Nocturnal Combustion
-327	2217	Berserk
-327	2218	Penumbral Impact
-327	2219	Dark Wave
-328	2178	Sudden Lunge
-328	2179	Noisome Powder
-328	2180	Nepenthean Hum
-328	2181	Spiral Spin
-328	2182	Spiral Burst
-329	2193	Zephyr Arrow
-329	2194	Lethe Arrows
-329	2195	Spring Breeze
-329	2196	Summer Breeze
-329	2197	Autumn Breeze
-329	2198	Winter Breeze
-329	2199	Cyclonic Turmoil
-329	2200	Cyclonic Torrent
-330	2187	Dustvoid
-330	2188	Slaverous Gale
-330	2189	Aeolian Void
-331	2333	Di Glow
-331	2337	Damsel Memento
-332	2519	Dexter Wing
-332	2520	Sinister Wing
-332	2521	Chaos Blast
-332	2522	Abyssic Buster
-332	2523	Dancing Tail
-332	2524	Dancing Tailv2
-332	2525	Chilling Roar
-332	2526	Chilling Roarv2
-332	2527	Soul Douse
-332	2528	Soul Dousev2
-332	2529	Dark Star
-332	2530	Dark Starv2
-333	442	Bubble Shower
-333	443	Bubble Curtain
-333	445	Scissor Guard
-333	448	Metallic Body
-333	2512	Venom Shower
-333	2513	Mega Scissors
-334	378	Thunderbolt Raptor
-335	2170	Fevered Pitch
-335	2171	Call of the Moon Up
-335	2172	Call of the Moon Down
-335	2173	Plenilune Embrace Up
-335	2174	Plenilune Embrace Down
-335	2175	Nox Blast
-335	2176	Asuran Claws
-336	770	Jumping Thrust
-337	2329	Di Horn Attack
-337	2330	Di Bite Attack
-337	2331	Di Kick Attack
-338	383	Tusk
-338	385	Bone Crunch
-339	2218	Penumbral Impact
-340	591	Bomb Toss
-341	968	Red Lotus Blade
-341	969	Flat Blade
-341	970	Savage Blade
-341	971	Royal Bash
-341	972	Royal Savior
-342	733	Jump
-343	663	Ice Roar
-343	664	Impact Roar
-343	665	Grand Slam
-343	667	Power Attack Armed
-344	624	Vulture 1
-344	625	Vulture 2
-344	626	Vulture 3
-344	627	Vulture 4
-345	1028	Tackle
-345	1033	Dragon Kick
-345	1034	Asuran Fists
-346	431	Fluid Spread
-346	433	Digest
-346	1317	Mucus Spread
-346	1319	Epoxy Spread
-346	2514	Cytokinesis
-347	2152	Aqua Fortis
-347	2153	Regurgitation
-347	2154	Delta Thrust
-347	2155	Torpefying Charge
-347	2156	Grim Glower
-348	813	Dispelling Wind
-348	814	Deadly Drive
-348	815	Wind Wall
-348	816	Fang Rush
-348	817	Dread Shriek
-348	818	Tail Crush
-348	819	Blizzard Breath
-348	820	Thunder Breath
-348	821	Radiant Breath
-348	822	Chaos Breath
-349	367	Fireball
-350	2725	Rending Talons
-350	2726	Shrieking Gale
-350	2727	Wings of Woe
-350	2728	Wings of Agony
-350	2729	Typhoean Rage
-350	2730	Ravenous Wail
-351	2427	Tail Lash
-351	2428	Bloody Beak
-351	2429	Feral Peck
-351	2431	Reaving Wind
-351	2432	Storm Wing
-351	2433	Calamitous Wind
-352	330	Shuffle
-352	333	Double Down
-352	683	Bludgeon
-352	684	Deal Out
-353	483	Charged Whisker
-353	652	Blaster
-353	653	Chaotic Eye
-354	2163	Seedspray
-354	2164	Viscid Emission
-354	2165	Rotten Stench
-354	2166	Floral Bouquet
-355	659	Cursed Sphere
-356	368	Blockhead
-357	2684	Dark Flare
-357	2685	Dark Freeze
-357	2686	Dark Tornado
-357	2687	Dark Quake
-357	2688	Dark Burst
-357	2689	Dark Flood
-357	2690	Dark Moon
-357	2691	Dark Sun
-357	2714	Yaksha Stance
-357	2715	Yaksha Damnation
-357	2716	Yaksha Bliss
-357	2717	Yaksha Oblivion
-357	2718	Raksha Stance
-357	2719	Raksha Judgement
-357	2720	Raksha Illusion
-357	2721	Raksha Vengeance
-358	480	Petrifactive Breath
-359	2162	Emetic Discharge
-360	374	Ripper Fang
-360	378	Thunderbolt Raptor
-360	379	Chomp Rush
-360	380	Scythe Tail
-361	499	Back Swish
-361	501	Frightful Roar
-362	452	Screwdriver
-362	453	Water Wall
-363	255	Dimensional Death
-364	2784	Diluvial Wakes
-364	2785	Kurugi Collapse
-364	2786	Searing Halitus
-364	2787	Divesting Gale
-364	2788	Bolt of Perdition
-364	2789	Crippling Rime
-364	2790	Oblivions Mantle
-365	402	Feather Barrier
-365	922	Blind Vortex
-365	923	Giga Scream
-365	924	Dread Dive
-365	926	Stormwind
-366	644	Wind Breath
-366	646	Heavy Stomp
-366	648	Petro Eyes
-366	650	Thornsong
-367	321	Needleshot
-367	322	1000 Needles
-367	324	Photosynthesis Sabotender
-367	1120	10000 Needles
-368	2423	Triumphant Roar
-368	2424	Terror Eye
-368	2425	Bloody Claw
-369	770	Jumping Thrust
-369	771	Hydro Ball
-369	774	Bubble Armor
-369	777	Hydro Shot
-369	780	Spinning Fin
-370	3511	Lunatic Voice
-370	3512	Sonic Buffet
-370	3513	Entice
-370	3514	Hysteric Assault
-370	3515	Clarsach Call
-371	354	Wild Rage
-371	722	Venom Storm
-371	723	Earthbreaker
-372	2410	Demonic Flower
-373	2922	Soulshattering Roar
-373	2923	Calcifying Claw
-373	2924	Divesting Stampede
-373	2925	Bonebreaking Barrage
-373	3506	Hellfire Arrow
-373	3507	Incensed Pummel
-374	2566	Diabolic Claw
-374	2567	Stygian Cyclone
-374	2568	Deathly Diminuendo
-374	2569	Hellish Crescendo
-374	2570	Afflicting Gaze
-374	2571	Stygian Sphere
-374	2572	Malign Invocation
-374	2573	Shadow Wreck
-374	2634	Interference
-374	2635	Dark Arrivisme
-374	2637	Besiegers Bane
-374	2692	Royal Decree
-375	536	Panzerfaust
-376	805	Head Butt Turtle
-376	806	Tortoise Stomp
-376	807	Harden Shell
-376	808	Earth Breath
-376	809	Aqua Breath
-377	262	Sheep Charge
-377	265	Rage
-377	1837	Feeble Bleat
-378	266	Ram Charge
-379	270	Roar
-380	664	Impact Roar
-380	665	Grand Slam
-380	666	Power Attack Unarmed
-381	663	Ice Roar
-382	658	Catapult
-382	662	Lightning Roar
-382	1636	Trebuchet Dynamis
-383	2193	Zephyr Arrow
-383	2194	Lethe Arrows
-384	1720	Wind Shear
-384	1721	Obfuscate
-384	1722	Zephyr Mantle
-384	1723	Ill Wind
-385	1957	Frog Song
-385	1959	Water Bomb
-386	308	Frogkick
-386	310	Queasyshroom
-386	311	Numbshroom
-387	2170	Fevered Pitch
-387	2171	Call of the Moon Up
-388	664	Impact Roar
-388	665	Grand Slam
-388	667	Power Attack Armed
-388	1636	Trebuchet Dynamis
-388	2576	Mercurial Strike
-388	2577	Mercurial Strike
-388	2578	Colossal Slam
-389	628	Wild Horn
-389	629	Thunderbolt Behemoth
-389	632	Flame Armor
-389	633	Howl
-389	2391	Amnesic Blast
-389	2586	Ecliptic Meteor
-390	257	Foot Kick
-390	259	Whirl Claws
-390	323	Wild Carrot
-391	424	Full-Force Blow
-392	335	Pollen
-393	1445	Damnation Dive
-394	290	Spinning Claw
-394	291	Claw Storm
-394	295	Magic Fruit
-395	1370	Vitriolic Barrage
-395	1371	Primal Drill
-395	1372	Concussive Oscillation
-395	1373	Ion Shower
-395	1375	Asthenic Fog
-396	907	Poison Nails
-396	908	Shining Ruby
-396	909	Glittering Ruby
-396	910	Meteorite
-397	1136	Blindeye
-397	1137	Eyes on Me
-397	1138	Hypnosis
-397	1139	Mind Break
-397	1140	Binding Wave
-397	1141	Airy Shield
-397	1143	Magic Barrier
-397	1144	Level 5 Petrify
-398	642	Flame Breath
-398	645	Body Slam
-398	646	Heavy Stomp
-398	647	Chaos Blade
-399	643	Poison Breath Dragon 1
+325	2178	Sudden Lunge
+325	2179	Noisome Powder
+325	2180	Nepenthean Hum
+325	2181	Spiral Spin
+326	2198	Winter Breeze
+327	1699	Pecking Flurry
+327	1701	Feather Tickle
+328	2216	Nocturnal Combustion
+328	2217	Berserk
+328	2218	Penumbral Impact
+328	2219	Dark Wave
+329	2178	Sudden Lunge
+329	2179	Noisome Powder
+329	2180	Nepenthean Hum
+329	2181	Spiral Spin
+329	2182	Spiral Burst
+330	2193	Zephyr Arrow
+330	2194	Lethe Arrows
+330	2195	Spring Breeze
+330	2196	Summer Breeze
+330	2197	Autumn Breeze
+330	2198	Winter Breeze
+330	2199	Cyclonic Turmoil
+330	2200	Cyclonic Torrent
+331	2187	Dustvoid
+331	2188	Slaverous Gale
+331	2189	Aeolian Void
+332	2333	Di Glow
+332	2337	Damsel Memento
+333	2519	Dexter Wing
+333	2520	Sinister Wing
+333	2521	Chaos Blast
+333	2522	Abyssic Buster
+333	2523	Dancing Tail
+333	2524	Dancing Tailv2
+333	2525	Chilling Roar
+333	2526	Chilling Roarv2
+333	2527	Soul Douse
+333	2528	Soul Dousev2
+333	2529	Dark Star
+333	2530	Dark Starv2
+334	442	Bubble Shower
+334	443	Bubble Curtain
+334	445	Scissor Guard
+334	448	Metallic Body
+334	2512	Venom Shower
+334	2513	Mega Scissors
+335	378	Thunderbolt Raptor
+336	2170	Fevered Pitch
+336	2171	Call of the Moon Up
+336	2172	Call of the Moon Down
+336	2173	Plenilune Embrace Up
+336	2174	Plenilune Embrace Down
+336	2175	Nox Blast
+336	2176	Asuran Claws
+337	770	Jumping Thrust
+338	2329	Di Horn Attack
+338	2330	Di Bite Attack
+338	2331	Di Kick Attack
+339	383	Tusk
+339	385	Bone Crunch
+340	2218	Penumbral Impact
+341	591	Bomb Toss
+342	968	Red Lotus Blade
+342	969	Flat Blade
+342	970	Savage Blade
+342	971	Royal Bash
+342	972	Royal Savior
+343	733	Jump
+344	663	Ice Roar
+344	664	Impact Roar
+344	665	Grand Slam
+344	667	Power Attack Armed
+345	624	Vulture 1
+345	625	Vulture 2
+345	626	Vulture 3
+345	627	Vulture 4
+346	1028	Tackle
+346	1033	Dragon Kick
+346	1034	Asuran Fists
+347	431	Fluid Spread
+347	433	Digest
+347	1317	Mucus Spread
+347	1319	Epoxy Spread
+347	2514	Cytokinesis
+348	2152	Aqua Fortis
+348	2153	Regurgitation
+348	2154	Delta Thrust
+348	2155	Torpefying Charge
+348	2156	Grim Glower
+349	813	Dispelling Wind
+349	814	Deadly Drive
+349	815	Wind Wall
+349	816	Fang Rush
+349	817	Dread Shriek
+349	818	Tail Crush
+349	819	Blizzard Breath
+349	820	Thunder Breath
+349	821	Radiant Breath
+349	822	Chaos Breath
+350	367	Fireball
+351	2725	Rending Talons
+351	2726	Shrieking Gale
+351	2727	Wings of Woe
+351	2728	Wings of Agony
+351	2729	Typhoean Rage
+351	2730	Ravenous Wail
+352	2427	Tail Lash
+352	2428	Bloody Beak
+352	2429	Feral Peck
+352	2431	Reaving Wind
+352	2432	Storm Wing
+352	2433	Calamitous Wind
+353	330	Shuffle
+353	333	Double Down
+353	683	Bludgeon
+353	684	Deal Out
+354	483	Charged Whisker
+354	652	Blaster
+354	653	Chaotic Eye
+355	2163	Seedspray
+355	2164	Viscid Emission
+355	2165	Rotten Stench
+355	2166	Floral Bouquet
+356	659	Cursed Sphere
+357	368	Blockhead
+358	2684	Dark Flare
+358	2685	Dark Freeze
+358	2686	Dark Tornado
+358	2687	Dark Quake
+358	2688	Dark Burst
+358	2689	Dark Flood
+358	2690	Dark Moon
+358	2691	Dark Sun
+358	2714	Yaksha Stance
+358	2715	Yaksha Damnation
+358	2716	Yaksha Bliss
+358	2717	Yaksha Oblivion
+358	2718	Raksha Stance
+358	2719	Raksha Judgement
+358	2720	Raksha Illusion
+358	2721	Raksha Vengeance
+359	480	Petrifactive Breath
+360	2162	Emetic Discharge
+361	374	Ripper Fang
+361	378	Thunderbolt Raptor
+361	379	Chomp Rush
+361	380	Scythe Tail
+362	499	Back Swish
+362	501	Frightful Roar
+363	452	Screwdriver
+363	453	Water Wall
+364	255	Dimensional Death
+365	2784	Diluvial Wakes
+365	2785	Kurugi Collapse
+365	2786	Searing Halitus
+365	2787	Divesting Gale
+365	2788	Bolt of Perdition
+365	2789	Crippling Rime
+365	2790	Oblivions Mantle
+366	402	Feather Barrier
+366	922	Blind Vortex
+366	923	Giga Scream
+366	924	Dread Dive
+366	926	Stormwind
+367	644	Wind Breath
+367	646	Heavy Stomp
+367	648	Petro Eyes
+367	650	Thornsong
+368	321	Needleshot
+368	322	1000 Needles
+368	324	Photosynthesis Sabotender
+368	1120	10000 Needles
+369	2423	Triumphant Roar
+369	2424	Terror Eye
+369	2425	Bloody Claw
+370	770	Jumping Thrust
+370	771	Hydro Ball
+370	774	Bubble Armor
+370	777	Hydro Shot
+370	780	Spinning Fin
+371	3511	Lunatic Voice
+371	3512	Sonic Buffet
+371	3513	Entice
+371	3514	Hysteric Assault
+371	3515	Clarsach Call
+372	354	Wild Rage
+372	722	Venom Storm
+372	723	Earthbreaker
+373	2410	Demonic Flower
+374	2922	Soulshattering Roar
+374	2923	Calcifying Claw
+374	2924	Divesting Stampede
+374	2925	Bonebreaking Barrage
+374	3506	Hellfire Arrow
+374	3507	Incensed Pummel
+375	2566	Diabolic Claw
+375	2567	Stygian Cyclone
+375	2568	Deathly Diminuendo
+375	2569	Hellish Crescendo
+375	2570	Afflicting Gaze
+375	2571	Stygian Sphere
+375	2572	Malign Invocation
+375	2573	Shadow Wreck
+375	2634	Interference
+375	2635	Dark Arrivisme
+375	2637	Besiegers Bane
+375	2692	Royal Decree
+376	536	Panzerfaust
+377	805	Head Butt Turtle
+377	806	Tortoise Stomp
+377	807	Harden Shell
+377	808	Earth Breath
+377	809	Aqua Breath
+378	262	Sheep Charge
+378	265	Rage
+378	1837	Feeble Bleat
+379	266	Ram Charge
+380	270	Roar
+381	664	Impact Roar
+381	665	Grand Slam
+381	666	Power Attack Unarmed
+382	663	Ice Roar
+383	658	Catapult
+383	662	Lightning Roar
+383	1636	Trebuchet Dynamis
+384	2193	Zephyr Arrow
+384	2194	Lethe Arrows
+385	1720	Wind Shear
+385	1721	Obfuscate
+385	1722	Zephyr Mantle
+385	1723	Ill Wind
+386	1957	Frog Song
+386	1959	Water Bomb
+387	308	Frogkick
+387	310	Queasyshroom
+387	311	Numbshroom
+388	2170	Fevered Pitch
+388	2171	Call of the Moon Up
+389	664	Impact Roar
+389	665	Grand Slam
+389	667	Power Attack Armed
+389	1636	Trebuchet Dynamis
+389	2576	Mercurial Strike
+389	2577	Mercurial Strike
+389	2578	Colossal Slam
+390	628	Wild Horn
+390	629	Thunderbolt Behemoth
+390	632	Flame Armor
+390	633	Howl
+390	2391	Amnesic Blast
+390	2586	Ecliptic Meteor
+391	257	Foot Kick
+391	259	Whirl Claws
+391	323	Wild Carrot
+392	424	Full-Force Blow
+393	335	Pollen
+394	1445	Damnation Dive
+395	290	Spinning Claw
+395	291	Claw Storm
+395	295	Magic Fruit
+396	1370	Vitriolic Barrage
+396	1371	Primal Drill
+396	1372	Concussive Oscillation
+396	1373	Ion Shower
+396	1375	Asthenic Fog
+397	907	Poison Nails
+397	908	Shining Ruby
+397	909	Glittering Ruby
+397	910	Meteorite
+398	1136	Blindeye
+398	1137	Eyes on Me
+398	1138	Hypnosis
+398	1139	Mind Break
+398	1140	Binding Wave
+398	1141	Airy Shield
+398	1143	Magic Barrier
+398	1144	Level 5 Petrify
+399	642	Flame Breath
 399	645	Body Slam
 399	646	Heavy Stomp
 399	647	Chaos Blade
-400	644	Wind Breath
+400	643	Poison Breath Dragon 1
 400	645	Body Slam
 400	646	Heavy Stomp
 400	647	Chaos Blade
-401	648	Petro Eyes
-401	649	Voidsong
-401	650	Thornsong
-401	651	Lodesong
-402	1145	Soul Drain
-402	1146	Hecatomb Wave
-402	1147	Demonic Howl
-402	1148	Condemnation
-402	1150	Quadrastrike
-403	1188	Final Heaven
-404	1189	Mercy Stroke
-405	1190	Knights of Round
-406	1191	Scourge
-407	1192	Onslaught
-408	1193	Metatron Torment
-409	1195	Geirskogul
-410	1194	Catastrophe
-411	1196	Blade Metsu
-412	1197	Tachi Kaiten
-413	1198	Randgrith
-414	1199	Gate of Tartarus
-415	1200	Namas Arrow
-416	1201	Coronach
-417	645	Body Slam
-417	646	Heavy Stomp
-417	647	Chaos Blade
-417	648	Petro Eyes
+401	644	Wind Breath
+401	645	Body Slam
+401	646	Heavy Stomp
+401	647	Chaos Blade
+402	648	Petro Eyes
+402	649	Voidsong
+402	650	Thornsong
+402	651	Lodesong
+403	1145	Soul Drain
+403	1146	Hecatomb Wave
+403	1147	Demonic Howl
+403	1148	Condemnation
+403	1150	Quadrastrike
+404	1188	Final Heaven
+405	1189	Mercy Stroke
+406	1190	Knights of Round
+407	1191	Scourge
+408	1192	Onslaught
+409	1193	Metatron Torment
+410	1195	Geirskogul
+411	1194	Catastrophe
+412	1196	Blade Metsu
+413	1197	Tachi Kaiten
+414	1198	Randgrith
+415	1199	Gate of Tartarus
+416	1200	Namas Arrow
+417	1201	Coronach
+418	645	Body Slam
 418	646	Heavy Stomp
+418	647	Chaos Blade
 418	648	Petro Eyes
-418	649	Voidsong
-418	650	Thornsong
-418	651	Lodesong
-419	642	Flame Breath
-419	643	Poison Breath Dragon 1
-419	644	Wind Breath
-419	645	Body Slam
-419	647	Chaos Blade
-420	1127	Dynamic Implosion
-420	1128	Transfusion
-420	1129	Mana Storm
-420	1130	Dynamic Assault
-420	1131	Violent Rupture
-420	1132	Oblivion Smash
-420	1133	Oblivion Smash 2
-420	1134	Tera Slash
-420	1135	Tera Slash 2
-421	2435	Severing Fang
-421	2436	Sub-Zero Smash
-421	2437	Aqua Blast
-421	2438	Frozen Mist
-421	2439	Hydro Wave
-422	2106	Bloodrake
-422	2107	Decollation
-422	2108	Nosferatus Kiss
-422	2109	Heliovoid
-422	2110	Wings of Gehenna
-422	2111	Eternal Damnation
-422	2388	Dirty Breath
-422	2534	Minax Glare
-423	642	Flame Breath
-423	649	Voidsong
-423	1792	Nullsong
+419	646	Heavy Stomp
+419	648	Petro Eyes
+419	649	Voidsong
+419	650	Thornsong
+419	651	Lodesong
+420	642	Flame Breath
+420	643	Poison Breath Dragon 1
+420	644	Wind Breath
+420	645	Body Slam
+420	647	Chaos Blade
+421	1127	Dynamic Implosion
+421	1128	Transfusion
+421	1129	Mana Storm
+421	1130	Dynamic Assault
+421	1131	Violent Rupture
+421	1132	Oblivion Smash
+421	1133	Oblivion Smash 2
+421	1134	Tera Slash
+421	1135	Tera Slash 2
+422	2435	Severing Fang
+422	2436	Sub-Zero Smash
+422	2437	Aqua Blast
+422	2438	Frozen Mist
+422	2439	Hydro Wave
+423	2106	Bloodrake
+423	2107	Decollation
+423	2108	Nosferatus Kiss
+423	2109	Heliovoid
+423	2110	Wings of Gehenna
+423	2111	Eternal Damnation
+423	2388	Dirty Breath
+423	2534	Minax Glare
 424	642	Flame Breath
-424	645	Body Slam
-424	650	Thornsong
+424	649	Voidsong
 424	1792	Nullsong
-425	313	Counterspore
-426	660	Venom
-427	260	Lamb Chop
-427	261	Rage
-427	264	Sheep Song
-428	270	Roar
-428	271	Razor Fang
-428	273	Claw Cyclone
-428	1322	Gerjis Grip
-429	316	Impale Bind
-429	317	Vampiric Lash
-429	320	Sweet Breath
-430	7	Howling Fist
-430	9	Asuran Fists
-430	10	Final Heaven
-430	11	Ascetics Fury
-430	14	Victory Smite
-431	588	Death Trap
-431	654	Double Whammy
-431	656	Gilded Torpor
-432	813	Dispelling Wind
-432	814	Deadly Drive
-432	815	Wind Wall
-432	816	Fang Rush
-432	817	Dread Shriek
-432	818	Tail Crush
-432	822	Chaos Breath
-433	308	Frogkick
-433	310	Queasyshroom
-433	311	Numbshroom
-433	312	Shakeshroom
-434	309	Spore
+425	642	Flame Breath
+425	645	Body Slam
+425	650	Thornsong
+425	1792	Nullsong
+426	313	Counterspore
+427	660	Venom
+428	260	Lamb Chop
+428	261	Rage
+428	264	Sheep Song
+429	270	Roar
+429	271	Razor Fang
+429	273	Claw Cyclone
+429	1322	Gerjis Grip
+430	316	Impale Bind
+430	317	Vampiric Lash
+430	320	Sweet Breath
+431	7	Howling Fist
+431	9	Asuran Fists
+431	10	Final Heaven
+431	11	Ascetics Fury
+431	14	Victory Smite
+432	588	Death Trap
+432	654	Double Whammy
+432	656	Gilded Torpor
+433	813	Dispelling Wind
+433	814	Deadly Drive
+433	815	Wind Wall
+433	816	Fang Rush
+433	817	Dread Shriek
+433	818	Tail Crush
+433	822	Chaos Breath
+434	308	Frogkick
 434	310	Queasyshroom
 434	311	Numbshroom
 434	312	Shakeshroom
+435	309	Spore
 435	310	Queasyshroom
 435	311	Numbshroom
 435	312	Shakeshroom
-435	314	Silence Gas
 436	310	Queasyshroom
 436	311	Numbshroom
 436	312	Shakeshroom
-436	315	Dark Spore
-437	581	Blow
-437	583	Beatdown
-437	584	Uppercut
-437	586	Blank Gaze
-438	354	Wild Rage
-438	355	Earth Pounder
-439	402	Feather Barrier
-439	403	Stormwind
-439	922	Blind Vortex
-439	923	Giga Scream
-439	924	Dread Dive
-440	643	Poison Breath Dragon 1
-440	645	Body Slam
-440	647	Chaos Blade
-440	651	Lodesong
-441	325	Random Kiss
-442	326	Absorbing Kiss
-443	327	Deep Kiss
-444	480	Petrifactive Breath
-444	483	Charged Whisker
-445	725	Impale
-445	726	Drain Whip
-445	727	Bad Breath
-445	728	Sweet Breath
-446	957	Absolute Terror
-446	1039	Hurricane Wing
-446	1040	Spike Flail
-446	1041	Dragon Breath
-446	1046	Horrid Roar 2
-447	973	Red Lotus Blade
-447	974	Spirits Within
-447	975	Vorpal Blade
-447	976	Berserk Volker
-448	979	Power Slash
-448	980	Freeze Bite
-448	981	Ground Strike
-448	982	Abyssal Drain
-448	983	Abyssal Strike
-448	987	Shockwave
-449	783	Words of Bane
-449	784	Sigh
-449	785	Light of Penance
-449	786	Lateral Slash
-449	787	Vertical Slash
-449	788	Throat Stab
-449	920	Everyones Grudge
-450	668	Kick Back
-450	671	Umbra Smash
-450	672	Giga Slash
-450	673	Dark Nova
-451	813	Dispelling Wind
-451	814	Deadly Drive
-451	815	Wind Wall
-451	816	Fang Rush
-451	817	Dread Shriek
-451	818	Tail Crush
-451	819	Blizzard Breath
+436	314	Silence Gas
+437	310	Queasyshroom
+437	311	Numbshroom
+437	312	Shakeshroom
+437	315	Dark Spore
+438	581	Blow
+438	583	Beatdown
+438	584	Uppercut
+438	586	Blank Gaze
+439	354	Wild Rage
+439	355	Earth Pounder
+440	402	Feather Barrier
+440	403	Stormwind
+440	922	Blind Vortex
+440	923	Giga Scream
+440	924	Dread Dive
+441	643	Poison Breath Dragon 1
+441	645	Body Slam
+441	647	Chaos Blade
+441	651	Lodesong
+442	325	Random Kiss
+443	326	Absorbing Kiss
+444	327	Deep Kiss
+445	480	Petrifactive Breath
+445	483	Charged Whisker
+446	725	Impale
+446	726	Drain Whip
+446	727	Bad Breath
+446	728	Sweet Breath
+447	957	Absolute Terror
+447	1039	Hurricane Wing
+447	1040	Spike Flail
+447	1041	Dragon Breath
+447	1046	Horrid Roar 2
+448	973	Red Lotus Blade
+448	974	Spirits Within
+448	975	Vorpal Blade
+448	976	Berserk Volker
+449	979	Power Slash
+449	980	Freeze Bite
+449	981	Ground Strike
+449	982	Abyssal Drain
+449	983	Abyssal Strike
+449	987	Shockwave
+450	783	Words of Bane
+450	784	Sigh
+450	785	Light of Penance
+450	786	Lateral Slash
+450	787	Vertical Slash
+450	788	Throat Stab
+450	920	Everyones Grudge
+451	668	Kick Back
+451	671	Umbra Smash
+451	672	Giga Slash
+451	673	Dark Nova
 452	813	Dispelling Wind
 452	814	Deadly Drive
 452	815	Wind Wall
 452	816	Fang Rush
 452	817	Dread Shriek
 452	818	Tail Crush
-452	820	Thunder Breath
-453	831	Moonlit Charge
-453	832	Crescent Fang
-453	833	Lunar Cry
-453	834	Ecliptic Growl
-453	835	Lunar Roar
-453	836	Eclipse Bite
-453	837	Ecliptic Howl
-453	838	Howling Moon
-454	907	Poison Nails
-454	908	Shining Ruby
-454	909	Glittering Ruby
-454	910	Meteorite
-454	911	Healing Ruby II
-455	843	Double Punch
-455	844	Crimson Howl
-455	845	Fire IV
-455	846	Flaming Crush
-455	847	Meteor Strike
-456	878	Frost Armor
-456	879	Sleepga
-456	881	Blizzard IV
-456	882	Rush
-456	883	Heavenly Strike
-457	869	Whispering Wind
-457	870	Hastega
-457	871	Aerial Armor
-457	872	Aero IV
-457	874	Wind Blade
-458	852	Megalith Throw
-458	853	Earthen Ward
-458	854	Stone IV
-458	855	Mountain Buster
-458	856	Geocrush
-459	888	Thunderspark
-459	889	Lightning Armor
-459	890	Thunder IV
-459	891	Chaotic Strike
-459	892	Thunderstorm
-460	861	Spring Water
-460	862	Slowga
-460	863	Water IV
-460	864	Spinning Dive
-460	865	Grand Fall
-461	539	Typhoon
-462	1035	Heavy Strike Ulli
-463	797	Deadly Hold
-463	798	Tail Swing
-463	799	Tail Smash
-463	800	Heat Breath
-463	802	Great Sandstorm
-463	803	Great Whirlwind
-464	814	Deadly Drive
-464	815	Wind Wall
-464	816	Fang Rush
-464	817	Dread Shriek
-464	818	Tail Crush
-464	821	Radiant Breath
-465	3491	Grapeshot
-465	3492	Pirate Pummel
-465	3493	Powder Keg
-465	3494	Walk the Plank
-466	931	Cross Reaver
-466	938	Circle Blade
-466	939	Swift Blade
-467	932	Havoc Spiral
-467	940	Rampage
-467	941	Calamity
-468	933	Dominion Slash
-468	942	Spirits Within
-468	943	Vorpal Blade
-469	935	Amon Drive
-469	944	Spinning Scythe
-469	945	Guillotine
-470	937	Dragonfall
-470	946	Tachi Yukikaze
-470	947	Tachi Gekko
-470	948	Tachi Kasha
-471	990	Gaea Stream Eta
-471	991	Uranos Cascade Eta
-471	992	Cronos Sling Eta
-472	2619	Turbine Cyclone
-472	2620	Seismic Impact
-472	2621	Incinerator
-472	2622	Arm Cannon
-472	2623	Ballistic Kick
-472	2624	Scapula Beam
-472	2625	Eradicator
-472	2626	Auger Smash
-472	2627	Area Bombardment
-473	2675	Dark Thorn
-473	2676	Petaline Tempest
-473	2677	Durance Whip
-473	2678	Subjugating Slash
-473	2679	Fatal Allure
-473	2680	Moonlight Veil
-474	2448	Regal Scratch
-474	2449	Mewing Lullaby
-474	2450	Eerie Eye
-474	2451	Divine Favor
-474	2452	Level-1-Holy
-474	2453	Level-2-Holy
-474	2454	Level-3-Holy
-474	2455	Level-4-Holy
-474	2456	Level-5-Holy
-474	2457	Level-6-Holy
-475	683	Bludgeon
-475	684	Deal Out
-476	717	Venom Breath
-476	719	Critical Bite
-476	720	Venom Sting
-476	721	Stasis
-476	722	Venom Storm
-476	723	Earthbreaker
-476	724	Evasion
-477	867	Claw
-477	868	Aero II
-478	885	Shock Strike
-478	886	Thunder II
-478	888	Thunderspark
-479	879	Sleepga
-479	880	Double Slap
-479	881	Blizzard IV
-479	882	Rush
-479	883	Heavenly Strike
-480	876	Axe Kick
-480	877	Blizzard II
-481	642	Flame Breath
-481	645	Body Slam
-481	648	Petro Eyes
-481	649	Voidsong
-482	396	Smite of Fury
-482	397	Flurry of Rage
-482	398	Whispers of Ire
-482	513	Smite of Rage
-482	514	Whirl of Rage
-483	246	Shackled Fists
-483	247	Foxfire
-483	248	Grim Halo
-483	249	Netherspikes
-483	250	Carnal Nightmare
-483	251	Aegis Schism
-483	252	Dancing Chains
-483	253	Barbed Crescent
-483	255	Dimensional Death
-484	486	Whip Tongue
-484	488	Acid Breath
-484	489	Stinking Gas
-484	491	Call of the Grave
-484	492	Abyss Blast
-484	1338	Infernal Pestilence
-485	472	Grave Reel
-485	473	Ectosmash
-485	474	Fear Touch
-485	475	Terror Touch
-485	477	Dark Sphere
-485	1339	Bane
-486	959	Sickle Slash
-486	960	Acid Spray
-486	961	Spider Web
-487	334	Sharp Sting
-487	335	Pollen
-488	605	Aerial Wheel
-488	606	Shoulder Attack
-488	607	Slam Dunk
-488	608	Arm Block
-488	609	Battle Dance
-488	766	Howl
-488	2411	Phantasmal Dance
-489	611	Ore Toss
-489	612	Head Butt Quadav
-489	613	Shell Bash
-489	614	Shell Guard
-489	762	Howl
-489	2412	Thunderous Yowl
-490	617	Feather Storm
-490	618	Double Kick
-490	619	Parry
-490	620	Sweep
-490	764	Howl
-490	2413	Feather Maelstrom
-491	590	Goblin Rush
-491	591	Bomb Toss
-491	2414	Saucepan
-492	842	Burning Strike
-492	844	Crimson Howl
-492	845	Fire IV
-492	846	Flaming Crush
-492	847	Meteor Strike
-493	840	Punch
-493	841	Fire II
-494	849	Rock Throw
-494	850	Stone II
-495	858	Barracuda Dive
-495	859	Water II
-496	2631	Osmosis
-496	2632	Vacuole Discharge
-497	2629	Benthic Typhoon
-498	1816	Vitriolic Spray
-498	1817	Thermal Pulse
-498	1818	Cannonball
-498	1819	Heat Barrier
-499	426	Sandspin
-499	427	Tremors
-500	490	Undead Mold
-500	492	Abyss Blast
-501	484	Black Cloud
-501	485	Blood Saber
-502	472	Grave Reel
-503	646	Heavy Stomp
-503	648	Petro Eyes
-503	649	Voidsong
-504	353	Death Scissors
-505	2185	Corrosive Ooze
-506	480	Petrifactive Breath
-506	483	Charged Whisker
-506	652	Blaster
-506	653	Chaotic Eye
-507	406	Hammer Beak
-507	410	Sound Blast
-507	411	Baleful Gaze Cockatrice
-508	331	Leafstorm
-508	332	Entangle
-509	1279	Tebbad Wing
-509	1280	Spike Flail
-509	1281	Fiery Breath
-509	1285	Absolute Terror
-509	1286	Horrid Roar 3
-510	530	Memento Mori
-510	531	Silence Seal
-510	533	Danse Macabre
-510	1326	Final Retribution
-510	1329	Gala Macabre
-511	2187	Dustvoid
-511	2188	Slaverous Gale
-511	2189	Aeolian Void
-511	2191	Desiccation
-512	1951	Magma Fan
-512	1952	Erratic Flutter
-512	1953	Proboscis
-512	1955	Exuviation
-512	1956	Fire Break
-513	440	Catharsis
-514	2158	Insipid Nip
-514	2160	Bombilation
-514	2161	Cimicine Discharge
-515	275	Sand Blast
-515	277	Venom Spray
-515	279	Mandibular Bite
-516	516	Geist Wall
-516	517	Numbing Noise
-516	519	Cyclotail
-517	2567	Stygian Cyclone
-517	2568	Deathly Diminuendo
-517	2569	Hellish Crescendo
-517	2571	Stygian Sphere
-517	2572	Malign Invocation
-517	2634	Interference
-517	2635	Dark Arrivisme
-517	2637	Besiegers Bane
-518	2619	Turbine Cyclone
-518	2620	Seismic Impact
-519	2038	Artificial Gravity
-519	2039	Antigravity
-519	2040	Rail Cannon
-519	2041	Restoral
-520	2054	Diffusion Ray
-520	2055	Inertia Stream
-520	2056	Discharge
-521	383	Tusk
-521	387	Heavy Bellow
-522	367	Fireball
-522	621	Snowball
-523	1713	Yawn
-523	1714	Wing Slap
-523	1715	Beak Lunge
-523	1717	Wing Whirl
-524	622	Helldive
-524	1580	Damnation Dive Nm
-525	1695	Hypnic Lamp
-525	1696	Seismic Tail
-525	1698	Leeching Current
-526	2626	Auger Smash
-526	2627	Area Bombardment
-527	376	Foul Breath
-527	377	Frost Breath
-527	378	Thunderbolt Raptor
-528	300	Head Butt
-528	301	Dream Flower
-528	306	Scream
-529	258	Dust Cloud
-530	2431	Reaving Wind
-530	2432	Storm Wing
-530	2433	Calamitous Wind
-530	2642	Vermilion Wind
-531	386	Awful Eye
-531	387	Heavy Bellow
-532	2152	Aqua Fortis
-532	2153	Regurgitation
-532	2154	Delta Thrust
-532	2156	Grim Glower
-533	1959	Water Bomb
-533	1960	Frog Cheer
-533	1961	Providence
-534	2566	Diabolic Claw
-534	2570	Afflicting Gaze
-534	2571	Stygian Sphere
-534	2572	Malign Invocation
-534	2634	Interference
-535	2623	Ballistic Kick
-535	2624	Scapula Beam
-536	2421	Dark Orb
-536	2422	Dark Mist
-537	500	Mow
-537	1360	Apocalyptic Ray
-538	2424	Terror Eye
-538	2425	Bloody Claw
-539	462	Maelstrom
-540	2114	Hellclap
-540	2115	Cackle
-540	2118	Bilgestorm
-541	1963	Mind Blast
-542	1720	Wind Shear
-542	1721	Obfuscate
-542	1723	Ill Wind
-543	2219	Dark Wave
-544	1360	Apocalyptic Ray
-545	2437	Aqua Blast
-545	2439	Hydro Wave
-546	2113	Hellsnap
-546	2114	Hellclap
-546	2115	Cackle
-546	2116	Necrobane
-546	2117	Necropurge
-546	2118	Bilgestorm
-547	2335	Lightning Spear
-547	2337	Damsel Memento
-547	2338	Rampant Stance
-548	2107	Decollation
-548	2109	Heliovoid
-548	2110	Wings of Gehenna
-549	450	Aqua Ball
-549	641	Recoil Dive
-550	2003	Grating Tantara
-550	2004	Stifling Tantara
-551	1703	Barrier Tusk
-551	1704	Onrush
-551	1707	Voracious Trunk
-552	2566	Diabolic Claw
-552	2567	Stygian Cyclone
-552	2570	Afflicting Gaze
-552	2571	Stygian Sphere
-552	2572	Malign Invocation
-552	2634	Interference
-553	1299	Typhoon Wing
-553	1301	Geotic Breath
-553	1305	Absolute Terror
-553	1306	Horrid Roar 3
-554	399	Blind Vortex
-554	400	Giga Scream
-554	401	Dread Dive
-554	402	Feather Barrier
-554	922	Blind Vortex
-554	923	Giga Scream
-555	353	Death Scissors
-555	354	Wild Rage
-555	356	Sharp Strike
-555	717	Venom Breath
-556	304	Photosynthesis Mandragora
-557	2619	Turbine Cyclone
-557	2620	Seismic Impact
-557	2622	Arm Cannon
-557	2623	Ballistic Kick
-557	2624	Scapula Beam
-558	2055	Inertia Stream
-558	2056	Discharge
-558	2058	Homing Missile
-559	645	Body Slam
-559	646	Heavy Stomp
-559	647	Chaos Blade
-559	649	Voidsong
-559	650	Thornsong
-560	322	1000 Needles
-560	1625	2000 Needles
-560	1626	4000 Needles
-561	539	Typhoon
-561	541	Gravity Field
-562	2054	Diffusion Ray
-562	2055	Inertia Stream
-563	797	Deadly Hold
-563	798	Tail Swing
-563	799	Tail Smash
-563	802	Great Sandstorm
-563	803	Great Whirlwind
-564	1720	Wind Shear
-564	1723	Ill Wind
-564	1724	White Wind
-565	406	Hammer Beak
-565	407	Poison Pick
-565	408	Sound Vacuum Cockatrice
-565	411	Baleful Gaze Cockatrice
-566	2182	Spiral Burst
-567	2515	Phason Beam
-567	2839	Prismatic Breath
-567	2840	Acicular Brand
-567	2841	Orogenesis
-567	2842	Phason Beam
-567	2843	Diffractive Break
-567	2844	Euhedral Swat
-567	2852	Prismatic Breath
-567	2853	Acicular Brand
-567	2854	Orogenesis
-567	2856	Diffractive Break
-567	2857	Euhedral Swat
-567	2858	Crystallite Shower
-567	2859	Graviton Crux
-567	2860	Crystal Bolide
-567	2861	Fragor Maximus
-568	1525	Guided Missile II
-568	1527	Laser Shower
-568	1529	Hyper Pulse
-568	1530	Stun Cannon
-568	1533	Pile Pitch
-568	1534	Guided Missile
-569	2022	Tenebrous Mist
-569	2023	Thunderstrike
-569	2025	Dreadstorm
-569	2026	Fossilizing Breath
-569	2027	Plague Swipe
-570	1289	Gregale Wing
-570	1290	Spike Flail
-570	1291	Glacial Breath
-570	1295	Absolute Terror
-570	1296	Horrid Roar 3
-571	362	Double Claw
-571	365	Spinning Top
-572	2337	Damsel Memento
-572	2338	Rampant Stance
-572	2369	Scintillant Lance
-573	642	Flame Breath
-573	643	Poison Breath Dragon 1
-573	644	Wind Breath
-573	645	Body Slam
-573	646	Heavy Stomp
-573	647	Chaos Blade
-573	649	Voidsong
-573	650	Thornsong
-573	651	Lodesong
-574	2071	Dire Straight
-574	2073	Sinker Drill
-575	1645	Freeze Rush Dynamis
-575	1646	Cold Wave Dynamis
-576	813	Dispelling Wind
-576	814	Deadly Drive
-576	815	Wind Wall
-576	816	Fang Rush
-576	817	Dread Shriek
-577	1709	Abrasive Tantara
-577	1710	Deafening Tantara
-578	2619	Turbine Cyclone
-578	2620	Seismic Impact
-578	2621	Incinerator
-578	2622	Arm Cannon
-578	2624	Scapula Beam
-579	1829	Pyric Bulwark
-579	1831	Polar Bulwark
-579	1832	Barofield
-579	1834	Trembling
-579	1835	Serpentine Tail
-580	2197	Autumn Breeze
-581	2193	Zephyr Arrow
-581	2194	Lethe Arrows
-581	2200	Cyclonic Torrent
-582	2567	Stygian Cyclone
-582	2571	Stygian Sphere
-582	2572	Malign Invocation
-582	2692	Royal Decree
-583	1828	Pyric Blast
-583	1830	Polar Blast
-583	1835	Serpentine Tail
-583	1836	Nerve Gas
-584	1309	Cyclone Wing
-584	1310	Spike Flail
-584	1311	Sable Breath
-585	1081	Frypan
-585	1082	Smokebomb
-585	1084	Crispy Candle
-585	1086	Paralysis Shower
-585	1088	Goblin Rush
-586	2055	Inertia Stream
-586	2056	Discharge
-586	2059	Discoid
-587	382	Tail Roll
-587	384	Scutum
-587	386	Awful Eye
-588	1572	Venom Shell Dynamis
-589	1718	Crosswind
-589	1720	Wind Shear
-589	1722	Zephyr Mantle
-589	1723	Ill Wind
-590	2650	Shinryu Attack Right
-590	2651	Shinryu Attack Left
-590	2652	Shinryu Attack Right 2
-590	2653	Shinryu Attack Left 2
-590	2654	Shinryu Attack Tail 1
-590	2655	Shinryu Attack Tail 2
-590	2656	Shinryu Attack Tail Stun
-590	2657	Shinryu Attack Right
-590	2658	Shinryu Attack Left
-590	2659	Shinryu Attack Right 2
-590	2660	Shinryu Attack Left 2
-590	2661	Shinryu Attack Tail 1
-590	2662	Shinryu Attack Tail 2
-590	2663	Shinryu Attack Tail Stun
-590	2664	Cosmic Breath
-590	2665	Cataclysmic Vortex
-590	2666	Gyre Charge
-590	2667	Mighty Guard
-590	2668	Atomic Ray
-590	2669	Darkmatter
-590	2670	Protostar
-590	2671	Supernova
-590	2708	Cosmic Breath
-590	2709	Cataclysmic Vortex
-591	2945	Natures Meditation
-591	2946	Sensilla Blades
-591	2947	Tegmina Buffet
-591	2948	Sanguinary Slash
-591	2949	Orthopterror
-592	2950	Tempestuous Upheaval
-592	2951	Slice N Dice
-592	2952	Blackout
-593	2983	Ancestral Banishment
-593	2984	Heartfelt Aura
-593	2985	Impairing Glister
-593	2986	Crippling Gleam
-594	2978	Consecration
-594	2979	Sacred Caper
-594	2980	Phototrophic Blessing
-594	2981	Phototrophic Wrath
-594	2982	Deific Gambol
-595	2988	Glutinous Dart
-595	2989	Death Spin
-595	2990	Velkkan Pygmachia
-595	2991	Saurian Slide
-595	2992	Jungle Wallop
-596	3002	Mandibular Lashing
-596	3003	Vespine Hurricane
-596	3004	Stinger Volley
-596	3005	Droning Whirlwind
-596	3006	Incisive Denouement
-596	3007	Incisive Apotheosis
-597	2950	Tempestuous Upheaval
-597	2952	Blackout
-598	353	Death Scissors
-598	354	Wild Rage
-598	356	Sharp Strike
-599	2158	Insipid Nip
-599	2160	Bombilation
-599	2161	Cimicine Discharge
-599	2162	Emetic Discharge
-599	2770	Booming Bombination
-600	2957	Impenetrable Carapace
-600	2958	Rending Deluge
-600	2959	Sundering Snip
-600	2960	Viscid Spindrift
-600	2961	Riptide Eupnea
-601	2970	Paralyzing Triad
-601	2971	Crepuscular Grasp
-601	2972	Necrotic Brume
-602	3020	Blistering Roar
-602	3021	Searing Serration
-602	3022	Volcanic Stasis
-602	3023	Tyrannical Blow
-602	3024	Batholithic Shell
-602	3025	Pyroclastic Surge
-602	3026	Incinerating Lahar
-603	3097	Tickling Tendrils
-603	3098	Stink Bomb
-603	3099	Nectarous Deluge
-603	3101	Infaunal Flop
-604	3057	Root of the Problem
-604	3058	Potted Plant
-604	3059	Uproot
-604	3060	Canopierce
-604	3061	Firefly Fandango
-604	3062	Tiiimbeeer
-605	3256	Hane Fubuki
-606	3063	Molting Plumage
-606	3064	Pentapeck
-606	3065	Swooping Frenzy
-606	3066	From the Skies
-607	3073	Reverberating Cry
-607	3074	Brownout
-607	3075	Reverse Current
-607	3076	Sparkstorm
-607	3077	Static Prison
-608	3148	Noname
-608	3149	Dazing Discord
-608	3150	Steaming Rage
-608	3151	Noname
-609	2922	Soulshattering Roar
-609	2923	Calcifying Claw
-609	2924	Divesting Stampede
-609	2925	Bonebreaking Barrage
-609	2926	Beastruction
-610	3137	Polar Roar
-610	3138	Brain Freeze
-610	3139	Biting Abrogation
-610	3140	Permafrost Requiem
-610	3141	Glacial Tomb
-610	3142	Glassy Nova
-611	2974	Foul Waters
-611	2975	Pestilent Plume
-611	2976	Deadening Haze
-612	3218	Villainous Rebuke
-612	3219	Stygian Release
-612	3220	Infernal Bulwark
-612	3221	Atramentous Libations
-613	3152	Shining Salvo
-613	3153	Palling Salvo
-613	3154	Cathartic Caper
-613	3155	Bewailing Wake
-613	3156	Flight of the Fluttyries
-614	2106	Bloodrake
-614	2107	Decollation
-614	2108	Nosferatus Kiss
-614	2109	Heliovoid
-614	2110	Wings of Gehenna
-614	2111	Eternal Damnation
-615	2141	Radiant Sacrament
-615	2142	Mega Holy
-615	2144	Divine Spear
-615	2145	Gospel of the Lost
-615	2146	Void of Repentance
+452	819	Blizzard Breath
+453	813	Dispelling Wind
+453	814	Deadly Drive
+453	815	Wind Wall
+453	816	Fang Rush
+453	817	Dread Shriek
+453	818	Tail Crush
+453	820	Thunder Breath
+454	831	Moonlit Charge
+454	832	Crescent Fang
+454	833	Lunar Cry
+454	834	Ecliptic Growl
+454	835	Lunar Roar
+454	836	Eclipse Bite
+454	837	Ecliptic Howl
+454	838	Howling Moon
+455	907	Poison Nails
+455	908	Shining Ruby
+455	909	Glittering Ruby
+455	910	Meteorite
+455	911	Healing Ruby II
+456	843	Double Punch
+456	844	Crimson Howl
+456	845	Fire IV
+456	846	Flaming Crush
+456	847	Meteor Strike
+457	878	Frost Armor
+457	879	Sleepga
+457	881	Blizzard IV
+457	882	Rush
+457	883	Heavenly Strike
+458	869	Whispering Wind
+458	870	Hastega
+458	871	Aerial Armor
+458	872	Aero IV
+458	874	Wind Blade
+459	852	Megalith Throw
+459	853	Earthen Ward
+459	854	Stone IV
+459	855	Mountain Buster
+459	856	Geocrush
+460	888	Thunderspark
+460	889	Lightning Armor
+460	890	Thunder IV
+460	891	Chaotic Strike
+460	892	Thunderstorm
+461	861	Spring Water
+461	862	Slowga
+461	863	Water IV
+461	864	Spinning Dive
+461	865	Grand Fall
+462	539	Typhoon
+463	1035	Heavy Strike Ulli
+464	797	Deadly Hold
+464	798	Tail Swing
+464	799	Tail Smash
+464	800	Heat Breath
+464	802	Great Sandstorm
+464	803	Great Whirlwind
+465	814	Deadly Drive
+465	815	Wind Wall
+465	816	Fang Rush
+465	817	Dread Shriek
+465	818	Tail Crush
+465	821	Radiant Breath
+466	3491	Grapeshot
+466	3492	Pirate Pummel
+466	3493	Powder Keg
+466	3494	Walk the Plank
+467	931	Cross Reaver
+467	938	Circle Blade
+467	939	Swift Blade
+468	932	Havoc Spiral
+468	940	Rampage
+468	941	Calamity
+469	933	Dominion Slash
+469	942	Spirits Within
+469	943	Vorpal Blade
+470	935	Amon Drive
+470	944	Spinning Scythe
+470	945	Guillotine
+471	937	Dragonfall
+471	946	Tachi Yukikaze
+471	947	Tachi Gekko
+471	948	Tachi Kasha
+472	990	Gaea Stream Eta
+472	991	Uranos Cascade Eta
+472	992	Cronos Sling Eta
+473	2619	Turbine Cyclone
+473	2620	Seismic Impact
+473	2621	Incinerator
+473	2622	Arm Cannon
+473	2623	Ballistic Kick
+473	2624	Scapula Beam
+473	2625	Eradicator
+473	2626	Auger Smash
+473	2627	Area Bombardment
+474	2675	Dark Thorn
+474	2676	Petaline Tempest
+474	2677	Durance Whip
+474	2678	Subjugating Slash
+474	2679	Fatal Allure
+474	2680	Moonlight Veil
+475	2448	Regal Scratch
+475	2449	Mewing Lullaby
+475	2450	Eerie Eye
+475	2451	Divine Favor
+475	2452	Level-1-Holy
+475	2453	Level-2-Holy
+475	2454	Level-3-Holy
+475	2455	Level-4-Holy
+475	2456	Level-5-Holy
+475	2457	Level-6-Holy
+476	683	Bludgeon
+476	684	Deal Out
+477	717	Venom Breath
+477	719	Critical Bite
+477	720	Venom Sting
+477	721	Stasis
+477	722	Venom Storm
+477	723	Earthbreaker
+477	724	Evasion
+478	867	Claw
+478	868	Aero II
+479	885	Shock Strike
+479	886	Thunder II
+479	888	Thunderspark
+480	879	Sleepga
+480	880	Double Slap
+480	881	Blizzard IV
+480	882	Rush
+480	883	Heavenly Strike
+481	876	Axe Kick
+481	877	Blizzard II
+482	642	Flame Breath
+482	645	Body Slam
+482	648	Petro Eyes
+482	649	Voidsong
+483	396	Smite of Fury
+483	397	Flurry of Rage
+483	398	Whispers of Ire
+483	513	Smite of Rage
+483	514	Whirl of Rage
+484	246	Shackled Fists
+484	247	Foxfire
+484	248	Grim Halo
+484	249	Netherspikes
+484	250	Carnal Nightmare
+484	251	Aegis Schism
+484	252	Dancing Chains
+484	253	Barbed Crescent
+484	255	Dimensional Death
+485	486	Whip Tongue
+485	488	Acid Breath
+485	489	Stinking Gas
+485	491	Call of the Grave
+485	492	Abyss Blast
+485	1338	Infernal Pestilence
+486	472	Grave Reel
+486	473	Ectosmash
+486	474	Fear Touch
+486	475	Terror Touch
+486	477	Dark Sphere
+486	1339	Bane
+487	959	Sickle Slash
+487	960	Acid Spray
+487	961	Spider Web
+488	334	Sharp Sting
+488	335	Pollen
+489	605	Aerial Wheel
+489	606	Shoulder Attack
+489	607	Slam Dunk
+489	608	Arm Block
+489	609	Battle Dance
+489	766	Howl
+489	2411	Phantasmal Dance
+490	611	Ore Toss
+490	612	Head Butt Quadav
+490	613	Shell Bash
+490	614	Shell Guard
+490	762	Howl
+490	2412	Thunderous Yowl
+491	617	Feather Storm
+491	618	Double Kick
+491	619	Parry
+491	620	Sweep
+491	764	Howl
+491	2413	Feather Maelstrom
+492	590	Goblin Rush
+492	591	Bomb Toss
+492	2414	Saucepan
+493	842	Burning Strike
+493	844	Crimson Howl
+493	845	Fire IV
+493	846	Flaming Crush
+493	847	Meteor Strike
+494	840	Punch
+494	841	Fire II
+495	849	Rock Throw
+495	850	Stone II
+496	858	Barracuda Dive
+496	859	Water II
+497	2631	Osmosis
+497	2632	Vacuole Discharge
+498	2629	Benthic Typhoon
+499	1816	Vitriolic Spray
+499	1817	Thermal Pulse
+499	1818	Cannonball
+499	1819	Heat Barrier
+500	426	Sandspin
+500	427	Tremors
+501	490	Undead Mold
+501	492	Abyss Blast
+502	484	Black Cloud
+502	485	Blood Saber
+503	472	Grave Reel
+504	646	Heavy Stomp
+504	648	Petro Eyes
+504	649	Voidsong
+505	353	Death Scissors
+506	2185	Corrosive Ooze
+507	480	Petrifactive Breath
+507	483	Charged Whisker
+507	652	Blaster
+507	653	Chaotic Eye
+508	406	Hammer Beak
+508	410	Sound Blast
+508	411	Baleful Gaze Cockatrice
+509	331	Leafstorm
+509	332	Entangle
+510	1279	Tebbad Wing
+510	1280	Spike Flail
+510	1281	Fiery Breath
+510	1285	Absolute Terror
+510	1286	Horrid Roar 3
+511	530	Memento Mori
+511	531	Silence Seal
+511	533	Danse Macabre
+511	1326	Final Retribution
+511	1329	Gala Macabre
+512	2187	Dustvoid
+512	2188	Slaverous Gale
+512	2189	Aeolian Void
+512	2191	Desiccation
+513	1951	Magma Fan
+513	1952	Erratic Flutter
+513	1953	Proboscis
+513	1955	Exuviation
+513	1956	Fire Break
+514	440	Catharsis
+515	2158	Insipid Nip
+515	2160	Bombilation
+515	2161	Cimicine Discharge
+516	275	Sand Blast
+516	277	Venom Spray
+516	279	Mandibular Bite
+517	516	Geist Wall
+517	517	Numbing Noise
+517	519	Cyclotail
+518	2567	Stygian Cyclone
+518	2568	Deathly Diminuendo
+518	2569	Hellish Crescendo
+518	2571	Stygian Sphere
+518	2572	Malign Invocation
+518	2634	Interference
+518	2635	Dark Arrivisme
+518	2637	Besiegers Bane
+519	2619	Turbine Cyclone
+519	2620	Seismic Impact
+520	2038	Artificial Gravity
+520	2039	Antigravity
+520	2040	Rail Cannon
+520	2041	Restoral
+521	2054	Diffusion Ray
+521	2055	Inertia Stream
+521	2056	Discharge
+522	383	Tusk
+522	387	Heavy Bellow
+523	367	Fireball
+523	621	Snowball
+524	1713	Yawn
+524	1714	Wing Slap
+524	1715	Beak Lunge
+524	1717	Wing Whirl
+525	622	Helldive
+525	1580	Damnation Dive Nm
+526	1695	Hypnic Lamp
+526	1696	Seismic Tail
+526	1698	Leeching Current
+527	2626	Auger Smash
+527	2627	Area Bombardment
+528	376	Foul Breath
+528	377	Frost Breath
+528	378	Thunderbolt Raptor
+529	300	Head Butt
+529	301	Dream Flower
+529	306	Scream
+530	258	Dust Cloud
+531	2431	Reaving Wind
+531	2432	Storm Wing
+531	2433	Calamitous Wind
+531	2642	Vermilion Wind
+532	386	Awful Eye
+532	387	Heavy Bellow
+533	2152	Aqua Fortis
+533	2153	Regurgitation
+533	2154	Delta Thrust
+533	2156	Grim Glower
+534	1959	Water Bomb
+534	1960	Frog Cheer
+534	1961	Providence
+535	2566	Diabolic Claw
+535	2570	Afflicting Gaze
+535	2571	Stygian Sphere
+535	2572	Malign Invocation
+535	2634	Interference
+536	2623	Ballistic Kick
+536	2624	Scapula Beam
+537	2421	Dark Orb
+537	2422	Dark Mist
+538	500	Mow
+538	1360	Apocalyptic Ray
+539	2424	Terror Eye
+539	2425	Bloody Claw
+540	462	Maelstrom
+541	2114	Hellclap
+541	2115	Cackle
+541	2118	Bilgestorm
+542	1963	Mind Blast
+543	1720	Wind Shear
+543	1721	Obfuscate
+543	1723	Ill Wind
+544	2219	Dark Wave
+545	1360	Apocalyptic Ray
+546	2437	Aqua Blast
+546	2439	Hydro Wave
+547	2113	Hellsnap
+547	2114	Hellclap
+547	2115	Cackle
+547	2116	Necrobane
+547	2117	Necropurge
+547	2118	Bilgestorm
+548	2335	Lightning Spear
+548	2337	Damsel Memento
+548	2338	Rampant Stance
+549	2107	Decollation
+549	2109	Heliovoid
+549	2110	Wings of Gehenna
+550	450	Aqua Ball
+550	641	Recoil Dive
+551	2003	Grating Tantara
+551	2004	Stifling Tantara
+552	1703	Barrier Tusk
+552	1704	Onrush
+552	1707	Voracious Trunk
+553	2566	Diabolic Claw
+553	2567	Stygian Cyclone
+553	2570	Afflicting Gaze
+553	2571	Stygian Sphere
+553	2572	Malign Invocation
+553	2634	Interference
+554	1299	Typhoon Wing
+554	1301	Geotic Breath
+554	1305	Absolute Terror
+554	1306	Horrid Roar 3
+555	399	Blind Vortex
+555	400	Giga Scream
+555	401	Dread Dive
+555	402	Feather Barrier
+555	922	Blind Vortex
+555	923	Giga Scream
+556	353	Death Scissors
+556	354	Wild Rage
+556	356	Sharp Strike
+556	717	Venom Breath
+557	304	Photosynthesis Mandragora
+558	2619	Turbine Cyclone
+558	2620	Seismic Impact
+558	2622	Arm Cannon
+558	2623	Ballistic Kick
+558	2624	Scapula Beam
+559	2055	Inertia Stream
+559	2056	Discharge
+559	2058	Homing Missile
+560	645	Body Slam
+560	646	Heavy Stomp
+560	647	Chaos Blade
+560	649	Voidsong
+560	650	Thornsong
+561	322	1000 Needles
+561	1625	2000 Needles
+561	1626	4000 Needles
+562	539	Typhoon
+562	541	Gravity Field
+563	2054	Diffusion Ray
+563	2055	Inertia Stream
+564	797	Deadly Hold
+564	798	Tail Swing
+564	799	Tail Smash
+564	802	Great Sandstorm
+564	803	Great Whirlwind
+565	1720	Wind Shear
+565	1723	Ill Wind
+565	1724	White Wind
+566	406	Hammer Beak
+566	407	Poison Pick
+566	408	Sound Vacuum Cockatrice
+566	411	Baleful Gaze Cockatrice
+567	2182	Spiral Burst
+568	2515	Phason Beam
+568	2839	Prismatic Breath
+568	2840	Acicular Brand
+568	2841	Orogenesis
+568	2842	Phason Beam
+568	2843	Diffractive Break
+568	2844	Euhedral Swat
+568	2852	Prismatic Breath
+568	2853	Acicular Brand
+568	2854	Orogenesis
+568	2856	Diffractive Break
+568	2857	Euhedral Swat
+568	2858	Crystallite Shower
+568	2859	Graviton Crux
+568	2860	Crystal Bolide
+568	2861	Fragor Maximus
+569	1525	Guided Missile II
+569	1527	Laser Shower
+569	1529	Hyper Pulse
+569	1530	Stun Cannon
+569	1533	Pile Pitch
+569	1534	Guided Missile
+570	2022	Tenebrous Mist
+570	2023	Thunderstrike
+570	2025	Dreadstorm
+570	2026	Fossilizing Breath
+570	2027	Plague Swipe
+571	1289	Gregale Wing
+571	1290	Spike Flail
+571	1291	Glacial Breath
+571	1295	Absolute Terror
+571	1296	Horrid Roar 3
+572	362	Double Claw
+572	365	Spinning Top
+573	2337	Damsel Memento
+573	2338	Rampant Stance
+573	2369	Scintillant Lance
+574	642	Flame Breath
+574	643	Poison Breath Dragon 1
+574	644	Wind Breath
+574	645	Body Slam
+574	646	Heavy Stomp
+574	647	Chaos Blade
+574	649	Voidsong
+574	650	Thornsong
+574	651	Lodesong
+575	2071	Dire Straight
+575	2073	Sinker Drill
+576	1645	Freeze Rush Dynamis
+576	1646	Cold Wave Dynamis
+577	813	Dispelling Wind
+577	814	Deadly Drive
+577	815	Wind Wall
+577	816	Fang Rush
+577	817	Dread Shriek
+578	1709	Abrasive Tantara
+578	1710	Deafening Tantara
+579	2619	Turbine Cyclone
+579	2620	Seismic Impact
+579	2621	Incinerator
+579	2622	Arm Cannon
+579	2624	Scapula Beam
+580	1829	Pyric Bulwark
+580	1831	Polar Bulwark
+580	1832	Barofield
+580	1834	Trembling
+580	1835	Serpentine Tail
+581	2197	Autumn Breeze
+582	2193	Zephyr Arrow
+582	2194	Lethe Arrows
+582	2200	Cyclonic Torrent
+583	2567	Stygian Cyclone
+583	2571	Stygian Sphere
+583	2572	Malign Invocation
+583	2692	Royal Decree
+584	1828	Pyric Blast
+584	1830	Polar Blast
+584	1835	Serpentine Tail
+584	1836	Nerve Gas
+585	1309	Cyclone Wing
+585	1310	Spike Flail
+585	1311	Sable Breath
+586	1081	Frypan
+586	1082	Smokebomb
+586	1084	Crispy Candle
+586	1086	Paralysis Shower
+586	1088	Goblin Rush
+587	2055	Inertia Stream
+587	2056	Discharge
+587	2059	Discoid
+588	382	Tail Roll
+588	384	Scutum
+588	386	Awful Eye
+589	1572	Venom Shell Dynamis
+590	1718	Crosswind
+590	1720	Wind Shear
+590	1722	Zephyr Mantle
+590	1723	Ill Wind
+591	2650	Shinryu Attack Right
+591	2651	Shinryu Attack Left
+591	2652	Shinryu Attack Right 2
+591	2653	Shinryu Attack Left 2
+591	2654	Shinryu Attack Tail 1
+591	2655	Shinryu Attack Tail 2
+591	2656	Shinryu Attack Tail Stun
+591	2657	Shinryu Attack Right
+591	2658	Shinryu Attack Left
+591	2659	Shinryu Attack Right 2
+591	2660	Shinryu Attack Left 2
+591	2661	Shinryu Attack Tail 1
+591	2662	Shinryu Attack Tail 2
+591	2663	Shinryu Attack Tail Stun
+591	2664	Cosmic Breath
+591	2665	Cataclysmic Vortex
+591	2666	Gyre Charge
+591	2667	Mighty Guard
+591	2668	Atomic Ray
+591	2669	Darkmatter
+591	2670	Protostar
+591	2671	Supernova
+591	2708	Cosmic Breath
+591	2709	Cataclysmic Vortex
+592	2945	Natures Meditation
+592	2946	Sensilla Blades
+592	2947	Tegmina Buffet
+592	2948	Sanguinary Slash
+592	2949	Orthopterror
+593	2950	Tempestuous Upheaval
+593	2951	Slice N Dice
+593	2952	Blackout
+594	2983	Ancestral Banishment
+594	2984	Heartfelt Aura
+594	2985	Impairing Glister
+594	2986	Crippling Gleam
+595	2978	Consecration
+595	2979	Sacred Caper
+595	2980	Phototrophic Blessing
+595	2981	Phototrophic Wrath
+595	2982	Deific Gambol
+596	2988	Glutinous Dart
+596	2989	Death Spin
+596	2990	Velkkan Pygmachia
+596	2991	Saurian Slide
+596	2992	Jungle Wallop
+597	3002	Mandibular Lashing
+597	3003	Vespine Hurricane
+597	3004	Stinger Volley
+597	3005	Droning Whirlwind
+597	3006	Incisive Denouement
+597	3007	Incisive Apotheosis
+598	2950	Tempestuous Upheaval
+598	2952	Blackout
+599	353	Death Scissors
+599	354	Wild Rage
+599	356	Sharp Strike
+600	2158	Insipid Nip
+600	2160	Bombilation
+600	2161	Cimicine Discharge
+600	2162	Emetic Discharge
+600	2770	Booming Bombination
+601	2957	Impenetrable Carapace
+601	2958	Rending Deluge
+601	2959	Sundering Snip
+601	2960	Viscid Spindrift
+601	2961	Riptide Eupnea
+602	2970	Paralyzing Triad
+602	2971	Crepuscular Grasp
+602	2972	Necrotic Brume
+603	3020	Blistering Roar
+603	3021	Searing Serration
+603	3022	Volcanic Stasis
+603	3023	Tyrannical Blow
+603	3024	Batholithic Shell
+603	3025	Pyroclastic Surge
+603	3026	Incinerating Lahar
+604	3097	Tickling Tendrils
+604	3098	Stink Bomb
+604	3099	Nectarous Deluge
+604	3101	Infaunal Flop
+605	3057	Root of the Problem
+605	3058	Potted Plant
+605	3059	Uproot
+605	3060	Canopierce
+605	3061	Firefly Fandango
+605	3062	Tiiimbeeer
+606	3256	Hane Fubuki
+607	3063	Molting Plumage
+607	3064	Pentapeck
+607	3065	Swooping Frenzy
+607	3066	From the Skies
+608	3073	Reverberating Cry
+608	3074	Brownout
+608	3075	Reverse Current
+608	3076	Sparkstorm
+608	3077	Static Prison
+609	3148	Noname
+609	3149	Dazing Discord
+609	3150	Steaming Rage
+609	3151	Noname
+610	2922	Soulshattering Roar
+610	2923	Calcifying Claw
+610	2924	Divesting Stampede
+610	2925	Bonebreaking Barrage
+610	2926	Beastruction
+611	3137	Polar Roar
+611	3138	Brain Freeze
+611	3139	Biting Abrogation
+611	3140	Permafrost Requiem
+611	3141	Glacial Tomb
+611	3142	Glassy Nova
+612	2974	Foul Waters
+612	2975	Pestilent Plume
+612	2976	Deadening Haze
+613	3218	Villainous Rebuke
+613	3219	Stygian Release
+613	3220	Infernal Bulwark
+613	3221	Atramentous Libations
+614	3152	Shining Salvo
+614	3153	Palling Salvo
+614	3154	Cathartic Caper
+614	3155	Bewailing Wake
+614	3156	Flight of the Fluttyries
+615	2106	Bloodrake
+615	2107	Decollation
+615	2108	Nosferatus Kiss
+615	2109	Heliovoid
+615	2110	Wings of Gehenna
+615	2111	Eternal Damnation
+616	2141	Radiant Sacrament
+616	2142	Mega Holy
+616	2144	Divine Spear
+616	2145	Gospel of the Lost
+616	2146	Void of Repentance

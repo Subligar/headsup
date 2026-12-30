@@ -14,7 +14,8 @@ validate = load('tools/phoenix/validate.py')
 # effect, TP move list, the damage taken mods (headsup_dump.cpp's kDamageMods), its absorbs and its trait mods
 # (kTraitMods). Each level of its stats ends with COMBAT, its HP, MP, attack, defense, evasion and accuracy.
 PLAIN = {'script': 'Ice_Elemental', 'zoneName': 'Garlaige_Citadel', 'jobs': [4, 4], 'charmable': 0, 'senses': [15, 8],
-         'addEffect': 0, 'skillList': 0, 'damageMods': [0] * 10, 'absorb': [0] * 8, 'traits': [0] * 8}
+         'addEffect': 0, 'skillList': 0, 'damageMods': [0] * 10, 'absorb': [0] * 8, 'traits': [0] * 8,
+         'family': 0, 'sublink': 0}
 COMBAT = [100, 50, 30, 31, 32, 33]
 
 
@@ -166,6 +167,17 @@ class Compact(unittest.TestCase):
         # The crab, first by ID, has the dump's list 0 and the goblin its list 1; the treant has none.
         self.assertEqual([row[-2] for row in self.rows[1:]], ['1', '2', '0'])
         self.assertEqual(self.drops, DROPS_ROWS)
+
+    def test_a_sublink_shared_with_another_family_in_the_zone_links(self):
+        # Lower Delkfutt's Tower: Ancient Bat (family 46) and Seeker Bats (family 47) share sublink 3 and neither has
+        # the link flag; a bat alone in another zone, and two of one family, do not link.
+        bats = [mob(id=17530894, zone=184, family=46, sublink=3), mob(id=17530892, zone=184, family=47, sublink=3),
+                mob(id=17272844, zone=121, family=46, sublink=3), mob(id=17293319, zone=126, family=47, sublink=3),
+                mob(id=17293320, zone=126, family=47, sublink=3), mob(id=17530900, zone=184, family=48, sublink=0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            rows, _, _, _ = run_compact(tmp, dump(bats))
+        linked = {row[0] for row in rows[1:] if int(row[5]) & 32}
+        self.assertEqual(linked, {'17530892', '17530894'})
 
     def test_equal_lists_are_written_once(self):
         with tempfile.TemporaryDirectory() as tmp:
