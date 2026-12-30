@@ -1266,50 +1266,52 @@ namespace headsup
             return parts;
         }
 
-        // A skill's level over its cap, a craft's with its tenths, in the game's blue while capped.
+        // A skill's level with its tenths over its cap, in the game's blue while capped.
         Span SkillLevelSpan(const BarState& state, int id, const SkillNow& skill)
         {
-            std::string text = std::to_string(skill.level) + kOfCap + std::to_string(skill.cap);
-            if (const SkillInfo* info = SkillInfoOf(id); info != nullptr && info->group == SkillGroup::Crafting)
-            {
-                const auto craft = static_cast<size_t>(id - kFirstCraftSkill);
-                text = CraftLevelText(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
-            }
+            const size_t slot = *TenthsSlot(id);
+            std::string text  = SkillInfoOf(id)->group == SkillGroup::Crafting
+                                    ? CraftLevelText(CraftSkillOf(state.skills->crafts[slot]), state.skillTenths[slot])
+                                    : SkillLevelText(skill, state.skillTenths[slot]);
             return skill.capped ? Colored(std::move(text), kSkillCappedColor) : Text(std::move(text));
         }
 
         JobSample JobsOf(const BarState& state) { return state.job ? state.job->sample : JobSample{}; }
 
-        // The icon, then each pick's name and level over its cap: Main Weapon is the main hand's skill, Hand-to-Hand
-        // with nothing there, and None shows nothing.
+        float SkillBarDoneOf(const BarState& state, int id, const SkillNow& skill)
+        {
+            const size_t slot = *TenthsSlot(id);
+            return SkillInfoOf(id)->group == SkillGroup::Crafting
+                       ? CraftBarDone(CraftSkillOf(state.skills->crafts[slot]), state.skillTenths[slot])
+                       : SkillBarDone(skill, state.skillTenths[slot]);
+        }
+
+        // The icon, then the pick's name and level over its cap: Main Weapon is the main hand's skill, Hand-to-Hand
+        // with nothing there, and Auto the last skill to rise while your jobs have it, else Main Weapon's.
         std::vector<PartContent> SkillParts(const BarState& state, const WidgetOptions& o, WidgetContent& base)
         {
             base.hasPopup = state.skills.has_value();
-            std::vector<PartContent> parts{{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Slashing))}};
-            const WidgetPart names[] = {WidgetPart::Skill1Name, WidgetPart::Skill2Name},
-                             levels[] = {WidgetPart::Skill1Level, WidgetPart::Skill2Level};
-            const int picked[] = {o.skill, o.secondSkill};
-            for (size_t i = 0; i < std::size(picked); ++i)
-            {
-                const int weapon = state.mainWeaponSkill != kSkillNone ? state.mainWeaponSkill : kEmptyHandSkill;
-                const int id     = picked[i] == kMainWeapon ? weapon : picked[i];
-                const SkillInfo* skill = SkillInfoOf(id);
-                if (skill == nullptr)
-                {
-                    parts.push_back({names[i], {}});
-                    parts.push_back({levels[i], {}});
-                    continue;
-                }
-                const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
-                parts.push_back({names[i], ListOf(Text(skill->name))});
-                parts.push_back({levels[i], ListOf(now ? SkillLevelSpan(state, id, *now) : Text("-"))});
-            }
-            return parts;
+            const int weapon = state.mainWeaponSkill != kSkillNone ? state.mainWeaponSkill : kEmptyHandSkill;
+            const SkillInfo* latest = SkillInfoOf(state.latestSkill);
+            const bool usable = latest != nullptr && (latest->group == SkillGroup::Crafting || SkillCapOf(latest->id, JobsOf(state)));
+            const int id = o.skill == kSkillAuto ? (usable ? latest->id : weapon) : o.skill == kMainWeapon ? weapon : o.skill;
+            const SkillInfo* skill = SkillInfoOf(id);
+            if (skill == nullptr)
+                return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Skill))}, {WidgetPart::SkillName, {}}, {WidgetPart::SkillLevel, {}},
+                    {WidgetPart::SkillBar, {}}};
+            const std::optional<SkillNow> now = state.skills ? SkillOf(*state.skills, id, JobsOf(state)) : std::nullopt;
+            Span bar = Text("");
+            bar.bar  = InlineBar{now ? SkillBarDoneOf(state, id, *now) : 0.0f, 0, kDefaultExpBarHeight, "", Align::Center,
+                std::nullopt, std::nullopt, kSkillBarSegments}; // 0 wide: the whole line
+            return {{WidgetPart::SkillsIcon, ListOf(Mark(Icon::Skill))},
+                {WidgetPart::SkillName, ListOf(Text(skill->name)), Align::Left, {}, true},
+                {WidgetPart::SkillLevel, ListOf(now ? SkillLevelSpan(state, id, *now) : Text(kNoSkillMark)), Align::Right, {}, true},
+                {WidgetPart::SkillBar, ListOf(std::move(bar))}};
         }
 
-        // A card each for combat, magic and crafting: each skill your jobs have, a craft with its rank, and no card with
-        // none of them.
-        PopupContent SkillsPopup(const BarState& state)
+        // A card each for combat, magic and crafting, or one card when condensed: each skill with its rank, level and bar
+        // as the copy's order picks and sorts them, and no card with none of them.
+        PopupContent SkillsPopup(const BarState& state, const WidgetOptions& o)
         {
             PopupContent popup;
             popup.title = ListOf(Text("Skills"));
@@ -1320,35 +1322,69 @@ namespace headsup
                 CardKind card;
                 const char* heading;
             };
-            constexpr int kSkillColumns = 2, kCraftColumns = 4; // the name, a craft's rank, the level over the cap, its bar
+            constexpr int kSkillColumns = 4; // the name, its rank, the level over the cap, its bar
             constexpr SkillCard kSkillCards[] = {{SkillGroup::Combat, CardKind::SkillsCombat, "Combat Skills"},
                 {SkillGroup::Magic, CardKind::SkillsMagic, "Magic Skills"}, {SkillGroup::Crafting, CardKind::SkillsCrafts, "Crafting"}};
-            const JobSample jobs = JobsOf(state);
+            const JobSample jobs   = JobsOf(state);
+            const bool condensed   = o.skillOrder == SkillOrder::Condensed;
+            const bool usableOnly  = condensed || o.skillOrder == SkillOrder::RelevantOnly;
+            PopupRow condensedGrid = Grid(kSkillColumns, 0);
             for (const SkillCard& card : kSkillCards)
             {
                 const bool crafts = card.group == SkillGroup::Crafting;
-                PopupRow grid     = Grid(crafts ? kCraftColumns : kSkillColumns, 0);
+                std::vector<std::pair<const SkillInfo*, std::optional<SkillNow>>> listed;
                 for (const SkillInfo& skill : Skills())
                 {
                     if (skill.group != card.group) continue;
                     const std::optional<SkillNow> now = SkillOf(*state.skills, skill.id, jobs);
-                    if (!now) continue;
-                    grid.cells.push_back(Cell(Text(skill.name)));
-                    if (crafts) grid.cells.push_back(Cell(Text(kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)], Tone::Dim)));
-                    PopupCell level = Cell(SkillLevelSpan(state, skill.id, *now));
+                    const bool touched = now && (!crafts || now->level > 0 || state.skillTenths[*TenthsSlot(skill.id)].lowest > 0);
+                    if (usableOnly && !touched) continue;
+                    listed.emplace_back(&skill, now);
+                }
+                if (card.group == SkillGroup::Magic && !o.skillsShowMagic && std::ranges::none_of(listed, [](const auto& s) { return s.second.has_value(); }))
+                    continue;
+                // Usable first, highest level first; ties keep the game's order.
+                if (o.skillOrder == SkillOrder::RelevantFirst)
+                    std::ranges::stable_sort(listed, std::greater{}, [](const auto& s) { return s.second ? s.second->level + 1 : 0; });
+                PopupRow own   = Grid(kSkillColumns, 0);
+                PopupRow& grid = condensed ? condensedGrid : own;
+                for (const auto& [skill, now] : listed)
+                {
+                    grid.cells.push_back(Cell(Text(skill->name)));
+                    PopupCell bar;
+                    bar.barSegments = kSkillBarSegments;
+                    if (!now)
+                    {
+                        grid.cells.push_back(Cell(Text(kNoSkillMark, Tone::Dim)));
+                        PopupCell level = Cell(Text(kNoSkillMark, Tone::Dim));
+                        level.align     = Align::Right;
+                        grid.cells.push_back(std::move(level));
+                        bar.bar = 0.0f;
+                        grid.cells.push_back(std::move(bar));
+                        continue;
+                    }
+                    const char* rank = crafts ? kCraftRankNames[std::min<uint8_t>(now->rank, kExpert)]
+                                              : kSkillRankNames[*SkillRankOf(skill->id, jobs) - 1];
+                    grid.cells.push_back(Cell(Text(rank, Tone::Dim)));
+                    PopupCell level = Cell(SkillLevelSpan(state, skill->id, *now));
                     level.align     = Align::Right;
                     grid.cells.push_back(std::move(level));
-                    if (crafts)
-                    {
-                        const auto craft = static_cast<size_t>(skill.id - kFirstCraftSkill);
-                        PopupCell bar;
-                        bar.bar = CraftBarDone(CraftSkillOf(state.skills->crafts[craft]), state.craftTenths[craft]);
-                        grid.cells.push_back(std::move(bar));
-                    }
+                    bar.bar = SkillBarDoneOf(state, skill->id, *now);
+                    grid.cells.push_back(std::move(bar));
                 }
-                if (grid.cells.empty()) continue;
-                grid.spread = !crafts; // a craft's bar after its level keeps the level in its column
-                popup.sections.push_back(Section(card.card, card.heading, ListOf(std::move(grid))));
+                if (condensed || own.cells.empty()) continue;
+                popup.sections.push_back(Section(card.card, card.heading, ListOf(std::move(own))));
+            }
+            if (!condensedGrid.cells.empty())
+            {
+                // Where the first skills card in the copy's design sits.
+                const auto first = [&] {
+                    for (const std::vector<CardKind>& row : o.popup.rows)
+                        for (const CardKind card : row)
+                            if (WidgetOfCard(card) == BarWidget::Skills) return card;
+                    return CardKind::SkillsCombat;
+                };
+                popup.sections.push_back(Section(first(), "Skills", ListOf(std::move(condensedGrid))));
             }
             return popup;
         }
@@ -1948,6 +1984,7 @@ namespace headsup
                 for (DesignChip& chip : line)
                     chip.on = ChipOn(chip);
             WidgetContent w = ComposeContent(design, std::move(parts), std::move(base));
+            if (widget.kind == BarWidget::Skills && o.skillBarBottom) std::swap(w.title, w.subtitle);
             if (w.title.empty() && w.icons.empty() && !w.cog && w.picture == GamePicture::None)
             {
                 // With every part off it is an empty box; Performance with no messages waiting, and Fishing and a created
@@ -2171,6 +2208,8 @@ namespace headsup
                 state.angler->skill = held.angler->skill;
                 state.fishingCapped = held.fishingCapped;
             }
+            if (!skillsSent && held.skills) state.skills = held.skills;
+            if (!skillsSent && !state.job) state.job = held.job; // the jobs read none with the skills, for Auto's check
             const CharacterReadings was = std::exchange(held, {state.zone, state.weather, state.job, state.gil, state.bags, state.statuses,
                 state.unixMs, state.homePoint, state.skills, state.mainWeaponSkill, state.angler, state.fishingCapped, state.legendaryRods});
             // From the zone-out, still loaded, the game reads no rod, bait or legendary rod: the last rod read is kept.
@@ -2648,7 +2687,7 @@ namespace headsup
                 SlotOf(widget), state.itemName, {ScrolledBy(state, kFishHereKey), ScrolledBy(state, kSkillUpsKey)}, state.ahPrice);
         }
         case BarWidget::Dps: return DpsPopup(DpsRowsOf(state, o));
-        case BarWidget::Skills: return SkillsPopup(state);
+        case BarWidget::Skills: return SkillsPopup(state, o);
         case BarWidget::HomePoint:
             popup.title = ListOf(Text("Home Point")); // its settings pop-out's
             break;

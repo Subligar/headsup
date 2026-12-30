@@ -575,7 +575,7 @@ namespace headsup
                         const TextSize figure = measure(Span{kFigure}, PopupFont::Text);
                         const float by = cy + drop.value_or(0.0f) + (figure.inkTop + figure.inkBottom - h) / 2.0f;
                         PopupPiece bar{PopupPiece::Kind::Bar, cx, by, w, h, {}};
-                        bar.bar = InlineBar{*cell.bar, WholePixels(w), WholePixels(h), "", Align::Center, std::nullopt, std::nullopt};
+                        bar.bar = InlineBar{*cell.bar, WholePixels(w), WholePixels(h), "", Align::Center, std::nullopt, std::nullopt, cell.barSegments};
                         b.pieces.push_back(std::move(bar));
                         cx += w;
                     }

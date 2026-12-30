@@ -148,6 +148,9 @@ namespace headsup
     // Which of a fish's baits the Fishing widget lists: every one, those tied at the strongest, or the first few.
     enum class FishBaits : uint8_t { All, Strongest, Top3 };
     constexpr int kFishBaitsCount = static_cast<int>(FishBaits::Top3) + 1;
+    // Which skills the Skills widget's pop-out lists and in what order.
+    enum class SkillOrder : uint8_t { Basic, RelevantFirst, RelevantOnly, Condensed };
+    constexpr int kSkillOrderCount = static_cast<int>(SkillOrder::Condensed) + 1;
     // Its pop-out's cards, each sorted by its own clicks on its column titles.
     enum class FishCard : uint8_t { Find, Here, SkillUps };
     constexpr int kFishCardCount = static_cast<int>(FishCard::SkillUps) + 1;

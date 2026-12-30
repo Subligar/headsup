@@ -330,7 +330,9 @@ namespace headsup
         constexpr const char* kBarBagKey      = "barBag";
         constexpr const char* kBarSecondBagKey = "barBag2";
         constexpr const char* kBarSkillKey       = "barSkill"; // the Skills widget's, by SkillKey
-        constexpr const char* kBarSecondSkillKey = "barSkill2";
+        constexpr const char* kSkillBarBottomKey = "barSkillBarBottom";
+        constexpr const char* kSkillOrderKey     = "barSkillOrder";
+        constexpr const char* kSkillsMagicKey    = "barSkillsMagic";
         constexpr const char* kWeatherIconsKey = "weatherIcons"; // the Forecast widget's, by kCustomIconsNames
         const char* const kCustomIconsNames[kCustomIconsCount] = {"never", "missing", "always"};
         constexpr const char* kWorldRouteKey    = "barWorldRoute";
@@ -412,6 +414,7 @@ namespace headsup
             return std::ranges::find(ids, id) != ids.end() ? static_cast<uint16_t>(id) : uint16_t{0};
         }
         const char* const kFishingBaitsNames[kFishBaitsCount] = {"all", "strongest", "top3"};
+        const char* const kSkillOrderNames[kSkillOrderCount]  = {"basic", "relevantFirst", "relevantOnly", "condensed"};
         // Each card's sort, by FishCard: its columns' names a space apart, in the order clicked, a flipped one marked.
         const char* const kFishingSortKeys[kFishCardCount]    = {"fishingSortFind", "fishingSortHere", "fishingSortSkillUps"};
         const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "ah", "others"};
@@ -1547,8 +1550,7 @@ namespace headsup
                 if (w.*which < kYourConquestCurrency || w.*which >= kCurrencyCount) w.*which = fresh.*which;
             for (int WidgetOptions::* const which : {&WidgetOptions::bag, &WidgetOptions::secondBag})
                 if (w.*which < 0 || w.*which >= kContainerCount) w.*which = fresh.*which;
-            for (int WidgetOptions::* const which : {&WidgetOptions::skill, &WidgetOptions::secondSkill})
-                if (SkillKey(w.*which) == nullptr) w.*which = fresh.*which;
+            if (SkillKey(w.skill) == nullptr) w.skill = fresh.skill;
             if (w.clockZone && static_cast<int>(*w.clockZone) >= kClockZoneCount) w.clockZone = fresh.clockZone;
             if (static_cast<int>(w.weatherIcons) >= kCustomIconsCount) w.weatherIcons = fresh.weatherIcons;
             if (static_cast<int>(w.iconSide) >= kIconSideCount) w.iconSide = fresh.iconSide;
@@ -1707,9 +1709,11 @@ namespace headsup
                 o.dpsDamage = flag(kDpsDamageKey, o.dpsDamage);
                 break;
             case BarWidget::Skills:
-                for (const auto& [key, which] : {std::pair{kBarSkillKey, &WidgetOptions::skill},
-                         std::pair{kBarSecondSkillKey, &WidgetOptions::secondSkill}})
-                    if (const std::optional<int> skill = SkillNamed(text(key))) o.*which = *skill;
+                if (const std::optional<int> skill = SkillNamed(text(kBarSkillKey))) o.skill = *skill;
+                o.skillBarBottom = flag(kSkillBarBottomKey, o.skillBarBottom);
+                o.skillOrder     = static_cast<SkillOrder>(
+                    NameIndex(kSkillOrderNames, kSkillOrderCount, text(kSkillOrderKey), static_cast<int>(o.skillOrder)));
+                o.skillsShowMagic = flag(kSkillsMagicKey, o.skillsShowMagic);
                 break;
             case BarWidget::Fishing:
                 o.fishingBaits = static_cast<FishBaits>(NameIndex(kFishingBaitsNames, kFishBaitsCount, text(kFishingBaitsKey),
@@ -1844,7 +1848,9 @@ namespace headsup
                 break;
             case BarWidget::Skills:
                 text(kBarSkillKey, SkillKey(o.skill));
-                text(kBarSecondSkillKey, SkillKey(o.secondSkill));
+                flag(kSkillBarBottomKey, o.skillBarBottom);
+                text(kSkillOrderKey, kSkillOrderNames[static_cast<int>(o.skillOrder)]);
+                flag(kSkillsMagicKey, o.skillsShowMagic);
                 break;
             case BarWidget::Fishing:
                 text(kFishingBaitsKey, kFishingBaitsNames[static_cast<int>(o.fishingBaits)]);
@@ -1894,7 +1900,7 @@ namespace headsup
         o.design     = DefaultDesign(widget.kind);
         if (widget.kind == BarWidget::Custom) o.name = CreatedWidgetName(widget);
         o.popup      = DefaultPopupDesign(widget.kind);
-        if (widget.kind == BarWidget::EarthTime) o.iconSide = IconSide::Hide;
+        if (widget.kind == BarWidget::EarthTime || widget.kind == BarWidget::Skills) o.iconSide = IconSide::Hide;
         o.uniformFont = widget.kind == BarWidget::HomePoint || widget.kind == BarWidget::StatusTimers || widget.kind == BarWidget::PhTimers;
         return o;
     }

@@ -2,6 +2,7 @@
 
 #include "bar_job.h"
 #include "game_packets.h"
+#include "skill_tenths.h"
 
 #include <algorithm>
 #include <iterator>
@@ -62,13 +63,28 @@ namespace headsup
             {56, kCraftGuildNames[8], "cooking", SkillGroup::Crafting},
         };
 
-        // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
-        std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
+        static_assert(std::size(kSkills) == kSkillCount);
+
+        std::string TenthsText(uint16_t level, uint16_t cap, const SkillTenths& tenths)
+        {
+            return (tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(level) + "." +
+                   std::to_string(tenths.lowest) + kOfCap + std::to_string(cap);
+        }
+
+        std::optional<uint8_t> RankOf(int skill, uint8_t job)
         {
             const auto byJob = [](const SkillRankRecord& r) { return std::pair<int, int>{r.skill, r.job}; };
             const auto* it   = std::ranges::lower_bound(kSkillRanks, std::pair<int, int>{skill, job}, {}, byJob);
-            if (it == std::end(kSkillRanks) || it->skill != skill || it->job != job || level == 0) return std::nullopt;
-            return kSkillCaps[std::min<size_t>(level, std::size(kSkillCaps)) - 1][it->rank - 1];
+            if (it == std::end(kSkillRanks) || it->skill != skill || it->job != job) return std::nullopt;
+            return it->rank;
+        }
+
+        // battleutils::GetMaxSkill: the job's rank's cap at the level, levels past the table's capped at its last.
+        std::optional<uint16_t> CapOf(int skill, uint8_t job, uint8_t level)
+        {
+            const std::optional<uint8_t> rank = RankOf(skill, job);
+            if (!rank || level == 0) return std::nullopt;
+            return kSkillCaps[std::min<size_t>(level, std::size(kSkillCaps)) - 1][*rank - 1];
         }
     }
 
@@ -82,7 +98,7 @@ namespace headsup
 
     const char* SkillKey(int pick)
     {
-        if (pick == kSkillNone) return kSkillNoneKey;
+        if (pick == kSkillAuto) return kSkillAutoKey;
         if (pick == kMainWeapon) return kMainWeaponKey;
         const SkillInfo* skill = SkillInfoOf(pick);
         return skill != nullptr ? skill->key : nullptr;
@@ -90,7 +106,7 @@ namespace headsup
 
     std::optional<int> SkillNamed(std::string_view key)
     {
-        if (key == kSkillNoneKey) return kSkillNone;
+        if (key == kSkillAutoKey) return kSkillAuto;
         if (key == kMainWeaponKey) return kMainWeapon;
         const auto* it = std::ranges::find(kSkills, key, &SkillInfo::key);
         return it != std::end(kSkills) ? std::optional<int>(it->id) : std::nullopt;
@@ -100,6 +116,13 @@ namespace headsup
     {
         if (const std::optional<uint16_t> main = CapOf(id, jobs.mainJob, jobs.syncedMainLevel)) return main;
         return CapOf(id, jobs.subJob, SubLevelUnder(jobs.syncedMainLevel, jobs.syncedSubLevel));
+    }
+
+    std::optional<uint8_t> SkillRankOf(int id, const JobSample& jobs)
+    {
+        if (CapOf(id, jobs.mainJob, jobs.syncedMainLevel)) return RankOf(id, jobs.mainJob);
+        if (CapOf(id, jobs.subJob, SubLevelUnder(jobs.syncedMainLevel, jobs.syncedSubLevel))) return RankOf(id, jobs.subJob);
+        return std::nullopt;
     }
 
     std::optional<SkillNow> SkillOf(const SkillReading& reading, int id, const JobSample& jobs)
@@ -121,14 +144,22 @@ namespace headsup
 
     bool CraftAtCap(const CraftSkill& craft) { return craft.capped && craft.level == CraftCap(craft.rank); }
 
-    std::string CraftLevelText(const CraftSkill& craft, const CraftTenths& tenths)
+    std::string CraftLevelText(const CraftSkill& craft, const SkillTenths& tenths)
     {
-        const bool known = tenths.level == craft.level;
-        return (known && tenths.lowest == tenths.highest ? "" : kRoughMark) + std::to_string(craft.level) + "." +
-               std::to_string(known ? tenths.lowest : 0) + kOfCap + std::to_string(CraftCap(craft.rank));
+        return TenthsText(craft.level, CraftCap(craft.rank), tenths.level == craft.level ? tenths : SkillTenths{});
     }
 
-    float CraftBarDone(const CraftSkill& craft, const CraftTenths& tenths)
+    std::string SkillLevelText(const SkillNow& skill, const SkillTenths& tenths)
+    {
+        return TenthsText(skill.level, skill.cap, skill.capped ? SkillTenths{skill.level, 0, 0} : tenths);
+    }
+
+    float SkillBarDone(const SkillNow& skill, const SkillTenths& tenths)
+    {
+        return skill.capped ? 1.0f : static_cast<float>(tenths.lowest) / kTenthsPerLevel;
+    }
+
+    float CraftBarDone(const CraftSkill& craft, const SkillTenths& tenths)
     {
         if (CraftAtCap(craft)) return 1.0f;
         return tenths.level == craft.level ? static_cast<float>(tenths.lowest) / kTenthsPerLevel : 0.0f;

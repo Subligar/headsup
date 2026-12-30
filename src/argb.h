@@ -29,6 +29,18 @@ namespace headsup
         return (argb & ~kAlphaMask) | (scaled << kAlphaShift);
     }
 
+    // Each channel t of the way from from to to.
+    inline uint32_t MixedColor(uint32_t from, uint32_t to, float t)
+    {
+        uint32_t color = 0;
+        for (int shift = 0; shift < 32; shift += 8)
+        {
+            const float a = static_cast<float>((from >> shift) & 0xFF), b = static_cast<float>((to >> shift) & 0xFF);
+            color |= static_cast<uint32_t>(std::lround(a + (b - a) * t)) << shift;
+        }
+        return color;
+    }
+
     // WCAG's relative luminance of an sRGB color, its red, green and blue from 0 to 1.
     inline float Luminance(float r, float g, float b)
     {

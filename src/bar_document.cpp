@@ -62,6 +62,7 @@ namespace headsup
         constexpr float kContentLift   = 1.0f;
         const char* const kTextAligns[kAlignCount] = {"left", "center", "right"}; // by Align
         constexpr float kBarTextInset = 2.0f; // an EXP bar's text from its ends, in pixels
+        constexpr float kBarSegmentGap = 1.0f; // between a segmented bar's boxes, in pixels
 
         std::string Hex(uint32_t value)
         {
@@ -110,16 +111,36 @@ namespace headsup
     namespace
     {
         // An EXP bar taking no room of its line: its track trackPlace from the middle the panel's text rules give it.
-        std::string BarRml(const InlineBar& bar, const BarLook& look, const std::string& trackPlace)
+        // stretch: a 0-wide bar alone on its line, a block as wide as the line; anywhere else it is drawn at its least.
+        std::string BarRml(const InlineBar& bar, const BarLook& look, const std::string& trackPlace, bool stretch = false)
         {
-            const auto height = static_cast<float>(bar.height);
-            std::string rml = "<span class=\"ibar\" style=\"width:" + Px(static_cast<float>(bar.width)) +
-                              ";\"><span class=\"track\" style=\"height:" + Px(height) + ";margin-top:" +
-                              Px(-height / 2.0f) + ";" + trackPlace + (bar.back ? "background-color:" + RcssColor(*bar.back) + ";" : "") +
-                              "\"><span class=\"fill\" style=\"width: " +
-                              RcssNumber(std::clamp(bar.done, 0.0f, 1.0f) * kPercentWhole) + "%;" +
-                              (bar.fill ? "decorator:none;background-color:" + RcssColor(*bar.fill) + ";" : "") +
-                              "\"></span></span>";
+            const auto height       = static_cast<float>(bar.height);
+            const float done        = std::clamp(bar.done, 0.0f, 1.0f);
+            const std::string place = "height:" + Px(height) + ";margin-top:" + Px(-height / 2.0f) + ";" + trackPlace;
+            const std::string width = bar.width == 0 && stretch ? "auto;display:block;min-width:" + Px(static_cast<float>(bar.Least()))
+                                                                : Px(static_cast<float>(bar.Least()));
+            std::string rml = "<span class=\"ibar\" style=\"width:" + width + ";\">";
+            if (bar.segments > 0)
+            {
+                const int filled = static_cast<int>(done * static_cast<float>(bar.segments));
+                rml += "<span class=\"segs\" style=\"" + place + "\">";
+                for (int i = 0; i < bar.segments; ++i)
+                {
+                    const float middle = (static_cast<float>(i) + 0.5f) / static_cast<float>(bar.segments);
+                    std::string style  = i > 0 ? "margin-left:" + Px(kBarSegmentGap) + ";" : "";
+                    if (i < filled)
+                        style += "decorator:none;background-color:" +
+                                 RcssColor(bar.fill.value_or(MixedColor(look.palette.accent, look.palette.accentEnd, middle))) + ";";
+                    else if (bar.back)
+                        style += "background-color:" + RcssColor(*bar.back) + ";";
+                    rml += std::string("<span class=\"seg") + (i < filled ? " fill" : "") + "\" style=\"" + style + "\"></span>";
+                }
+                rml += "</span>";
+            }
+            else
+                rml += "<span class=\"track\" style=\"" + place + (bar.back ? "background-color:" + RcssColor(*bar.back) + ";" : "") +
+                       "\"><span class=\"fill\" style=\"width: " + RcssNumber(done * kPercentWhole) + "%;" +
+                       (bar.fill ? "decorator:none;background-color:" + RcssColor(*bar.fill) + ";" : "") + "\"></span></span>";
             if (!bar.text.empty())
                 rml += "<span class=\"btext\" style=\"text-align:" + std::string(kTextAligns[static_cast<int>(bar.align)]) +
                        ";color:" + RcssColor(look.BarColor(Span{bar.text})) + ";\">" + EscapedRml(bar.text) + "</span>";
@@ -133,6 +154,8 @@ namespace headsup
             std::string css = ".ibar{display:inline-block;vertical-align:top;position:relative;height:0px;}";
             css += ".ibar .track{position:absolute;left:0px;width:100%;background-color:" + RcssColor(ExpBarBack(p)) + ";}";
             css += ".ibar .fill{display:block;}";
+            css += ".ibar .segs{position:absolute;left:0px;width:100%;display:flex;}";
+            css += ".ibar .seg{flex:1 1 0px;height:100%;background-color:" + RcssColor(ExpBarBack(p)) + ";}";
             css += ".ibar .btext{position:absolute;left:0px;top:0px;width:100%;white-space:pre;box-sizing:border-box;padding:0px " +
                    Px(kBarTextInset) + ";}";
             // Progress is a gradient that pulses.
@@ -233,6 +256,11 @@ namespace headsup
         std::string Line(const char* classes, const std::vector<Span>& spans, const BarLook& look,
             const std::vector<float>& columns = {})
         {
+            // A bar alone that spans its line: a block as wide as the widget's other line. It takes no height, so the
+            // space after it keeps the line's.
+            if (spans.size() == 1 && spans[0].bar && spans[0].bar->width == 0)
+                return std::string("<div class=\"") + classes + "\"><span class=\"t whole\">" + BarRml(*spans[0].bar, look, "", true) +
+                       "&nbsp;</span></div>";
             if (!columns.empty() || std::ranges::none_of(spans, [](const Span& s) { return s.align.has_value(); }))
                 return std::string("<div class=\"") + classes + "\"><span class=\"t\">" +
                        (columns.empty() ? Spans(spans, look) : Cells(spans, look, columns)) + "</span></div>";
@@ -574,7 +602,7 @@ namespace headsup
             for (const auto& [line, at] : {std::pair{".title", &place.title}, std::pair{".title.alone", &place.alone},
                      std::pair{".title.figures", &place.figures}, std::pair{".title.figures.alone", &place.figuresAlone},
                      std::pair{".detail", &place.detail}})
-                css += scope + line + " .track{top:" + Px(at->capsMiddle) + ";}";
+                css += scope + line + " .track," + scope + line + " .segs{top:" + Px(at->capsMiddle) + ";}";
             return css;
         }
     }
@@ -671,6 +699,7 @@ namespace headsup
         // With no text, the room it kept from the text is split either side, so the icons sit in the middle.
         css += ".bare .icon{margin-left:" + Px(m.gap / 2.0f) + ";margin-right:" + Px(m.gap / 2.0f) + ";}";
         css += ".icon.cog{margin-right:0px;}";
+        css += ".t.whole{display:block;}";
         css += ".t{white-space:pre;}";
         css += ".cell{display:inline-block;white-space:pre;}";
         // Only a figure in its steady box: the second line of figures is a .fig too, and must stay a block as wide as

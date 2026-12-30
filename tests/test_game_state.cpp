@@ -190,12 +190,29 @@ TEST(your_craft_skill_messages_are_left_for_the_plugin)
 {
     GameState game;
     Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
-    // Goldsmithing is skill 51, guild id 3.
-    CHECK(Feed(game, SkillMessage(1001, 51, 3, 38)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Gain, 3}));
-    CHECK(Feed(game, SkillMessage(1001, 51, 41, 53)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Level, 41}));
-    CHECK(Feed(game, SkillMessage(1001, 51, 2, 310)).craftSkill == (CraftSkillMessage{1001, 3, CraftChange::Drop, 2}));
-    CHECK(!Feed(game, SkillMessage(2002, 51, 3, 38)).craftSkill); // another player's
-    CHECK(!Feed(game, SkillMessage(1001, 3, 3, 38)).craftSkill);  // Sword's
+    // Goldsmithing is skill 51.
+    CHECK(Feed(game, SkillMessage(1001, 51, 3, 38)).skillChange == (SkillChangeMessage{1001, 51, SkillChange::Gain, 3}));
+    CHECK(Feed(game, SkillMessage(1001, 51, 41, 53)).skillChange == (SkillChangeMessage{1001, 51, SkillChange::Level, 41}));
+    CHECK(Feed(game, SkillMessage(1001, 51, 2, 310)).skillChange == (SkillChangeMessage{1001, 51, SkillChange::Drop, 2}));
+    CHECK(!Feed(game, SkillMessage(2002, 51, 3, 38)).skillChange); // another player's
+}
+
+TEST(a_combat_skills_gain_is_read_with_its_tenths)
+{
+    GameState game;
+    Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
+    // Sword is skill 3; its level message carries the new level (charutils::TrySkillUP).
+    CHECK(Feed(game, SkillMessage(1001, 3, 4, 38)).skillChange == (SkillChangeMessage{1001, 3, SkillChange::Gain, 4}));
+    CHECK(Feed(game, SkillMessage(1001, 3, 251, 53)).skillChange == (SkillChangeMessage{1001, 3, SkillChange::Level, 251}));
+    CHECK(!Feed(game, SkillMessage(1001, 3, 10, 38)).skillChange); // a gain is 1 to 9 tenths
+}
+
+TEST(a_skill_the_widget_never_shows_is_not_read)
+{
+    GameState game;
+    Feed(game, ZoneIn(kRain).Put<uint32_t>(0x04, 1001));
+    CHECK(!Feed(game, SkillMessage(1001, 22, 3, 38)).skillChange); // Automaton Melee
+    CHECK(!Feed(game, SkillMessage(1001, 57, 3, 38)).skillChange); // Synergy
 }
 
 TEST(the_skills_in_memory_are_yours_until_a_zone_in_and_again_from_its_skills_packet)

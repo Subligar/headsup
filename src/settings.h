@@ -82,8 +82,10 @@ namespace headsup
         int secondCurrency = kYourConquestCurrency; // its Currency 2 buttons', the same way
         int bag         = 0;                        // Bags: the container of its Bag 1 buttons, by Ashita's number
         int secondBag   = kMogSatchel;              // its Bag 2 buttons', the same way
-        int skill       = kMainWeapon;              // Skills: its Skill 1 buttons', a skill ID, kMainWeapon or kSkillNone
-        int secondSkill = kSkillNone;               // its Skill 2 buttons', the same way
+        int skill       = kSkillAuto;               // Skills: Skill Shown, a skill ID, kSkillAuto or kMainWeapon
+        bool skillBarBottom = false;                // its bar under its name and level
+        SkillOrder skillOrder = SkillOrder::Basic;  // its pop-out's
+        bool skillsShowMagic = true;                // its pop-out's Magic card while your jobs have no magic
         CustomIcons weatherIcons = CustomIcons::Always; // Forecast: its weather pictures
         bool zoneId = true;                         // Zone: its number after its name in the pop-out's header
         bool memText = false;                       // Performance: "Mem" before its Memory button's figures

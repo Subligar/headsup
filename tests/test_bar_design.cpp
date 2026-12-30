@@ -49,8 +49,8 @@ TEST(a_widgets_icon_is_a_setting_of_its_own_and_no_part_of_its_design)
     CHECK_EQ(DesignText(BarWidget::HomePoint, DefaultDesign(BarWidget::HomePoint)), "name |");
     CHECK_EQ(DesignText(BarWidget::Dps, DefaultDesign(BarWidget::Dps)), "you | party");
     CHECK(IconPartOf(BarWidget::Skills) == std::optional(WidgetPart::SkillsIcon));
-    CHECK_EQ(DesignText(BarWidget::Skills, DefaultDesign(BarWidget::Skills)), "name1 level1 | name2 level2");
-    CHECK(DesignFrom(BarWidget::Custom, "name skills.level1 |").lines[0].back().part == WidgetPart::Skill1Level);
+    CHECK_EQ(DesignText(BarWidget::Skills, DefaultDesign(BarWidget::Skills)), "bar | name1 level1");
+    CHECK(DesignFrom(BarWidget::Custom, "name skills.level1 |").lines[0].back().part == WidgetPart::SkillLevel);
     CHECK(!IconPartOf(BarWidget::Performance) && !IconPartOf(BarWidget::GameHelp) && !IconPartOf(BarWidget::Dps));
     for (int k = 0; k < kBarWidgetCount; ++k)
     {
@@ -489,4 +489,10 @@ TEST(a_status_moves_before_another_or_to_a_lines_end_and_nowhere_else)
     CHECK(!MoveStatus(d, 41, 0, 40));           // one the design lacks
     CHECK(!MoveStatus(d, 40, kDesignLines, std::nullopt));
     CHECK((d == StatusDesign{std::vector<uint16_t>{253, 40}, {33}}));
+}
+
+TEST(the_skills_widget_has_no_designer)
+{
+    CHECK(!HasDesigner(BarWidget::Skills) && HasDesigner(BarWidget::Fishing));
+    CHECK(DesignFrom(BarWidget::Custom, "name skills.name2 skills.level2 |").lines[0].size() == 1); // gone with Skill 2
 }

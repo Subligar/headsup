@@ -9,7 +9,7 @@
 #include "fish_pool.h"
 #include "bar_party.h"
 #include "bar_skills.h"
-#include "craft_tenths.h"
+#include "skill_tenths.h"
 #include "bar_statuses.h"
 #include "bar_types.h"
 #include "friend_list.h"
@@ -106,7 +106,8 @@ namespace headsup
         std::string update; // a newer HeadsUp release's version; empty for none
         std::optional<SkillReading> skills; // yours, while the Skills widget shows; read with the job
         int mainWeaponSkill = kSkillNone;   // the main hand's item's skill; none for an empty hand
-        CraftTenthsAll craftTenths{};       // as the skill messages narrowed them
+        SkillTenthsAll skillTenths{};       // as the skill messages narrowed them
+        int latestSkill = kSkillNone;       // the last to rise since HeadsUp loaded
         std::optional<Angler> angler; // where and with what you fish
         bool fishingCapped = false;   // your fishing skill can rise no more
         bool (*hasKeyItem)(uint16_t key) = nullptr; // whether you hold a key item, for the fish behind one
@@ -132,7 +133,7 @@ namespace headsup
     };
     // Loaded, held takes state's readings, but for a rod read as none, which keeps the last rod, bait and legendary rods;
     // while loading, state shows held's instead, their status timers run down since. Until skillsSent, state shows
-    // held's fishing skill and fishingCapped even when loaded.
+    // held's skills, fishing skill and fishingCapped even when loaded, and held's jobs while none are read.
     void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded, bool skillsSent);
 
     // The parts of BarState that the shown widgets and the open popup read, for the plugin to gather only those; it

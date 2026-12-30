@@ -161,7 +161,7 @@ namespace headsup
             next.check  = ParseCheckReply(data, size);
             next.answer = ParseCheckAnswer(data, size);
             next.mobDied = ParseMobDeath(data, size);
-            if (const auto craft = ParseCraftSkillMessage(data, size); craft && craft->target == m_Player) next.craftSkill = craft;
+            if (const auto change = ParseSkillMessage(data, size); change && change->target == m_Player) next.skillChange = change;
             break;
         case kInspectMessagePacket:
             m_CheckMessage = ParseInspectMessage(data, size);
