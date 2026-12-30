@@ -14,6 +14,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <climits>
 #include <cstdio>
 #include <array>
@@ -468,6 +469,7 @@ namespace headsup
         // Written at Present and read by OnName, both on the render thread, so never at once.
         IDirect3DDevice8* g_Device = nullptr;
         std::vector<NameOwner> g_Owners; // by actor
+        NameAdvances g_NameAdvances{};   // all 0 until the game's font is read
         bool g_HideNames = false;        // every name goes, whatever its owner's action: a clean screenshot's frame
         NameFrame g_Drawn[kMaxEntities];
         uint32_t g_DrawnFrame[kMaxEntities] = {};
@@ -757,6 +759,8 @@ namespace headsup
     }
 
     void NameHook::HideAll() { g_HideNames = true; }
+
+    void NameHook::SetNameAdvances(const NameAdvances& advances) { g_NameAdvances = advances; }
 
     const NameFrame* NameHook::Drawn(uint16_t index) const
     {
@@ -1982,7 +1986,7 @@ extern "C" void HeadsUpAfterCombatText() { headsup::g_CombatPopups.End(); }
 extern "C" uint32_t HeadsUpOnName(uint32_t frame)
 {
     using namespace headsup;
-    const auto* bytes          = reinterpret_cast<const uint8_t*>(frame);
+    auto* bytes                = reinterpret_cast<uint8_t*>(frame);
     NameFrame name             = ReadNameFrame(bytes);
     const bool fromRoutine = FromNameRoutine(name, g_CallerReturns);
     const auto* text       = fromRoutine ? reinterpret_cast<const uint8_t*>(name.text) : nullptr;
@@ -1995,6 +1999,10 @@ extern "C" uint32_t HeadsUpOnName(uint32_t frame)
     const NameOwner* owner = FindOwner(name.actor);
     if (owner == nullptr) return 0;
     NoteScene();
+    const bool kept = owner->action == HookAction::Keep && !g_HideNames;
+    name.units      = NameUnits(text, name.length, g_NameAdvances);
+    // A kept name is the game's to draw, where HeadsUp's plate around it needs it.
+    if (kept && owner->moveY != 0.0f && std::isfinite(owner->moveY)) name.moved = TakeName(bytes, owner->moveY).moved;
     g_Drawn[owner->index]      = name;
     g_DrawnFrame[owner->index] = g_Frame;
     ++g_Stats.names;
@@ -2003,7 +2011,7 @@ extern "C" uint32_t HeadsUpOnName(uint32_t frame)
         ++g_Stats.hidden;
         return 1;
     }
-    if (owner->action == HookAction::Keep) return 0;
+    if (kept) return 0;
     if (owner->action == HookAction::Hide) ++g_Stats.hidden;
     else ++g_Stats.replaced;
     return 1;

@@ -1235,6 +1235,91 @@ TEST(a_player_timing_out_shows_only_the_link_dead_icon_wherever_the_design_puts_
         row.plate = PlateMode::Hidden;
     CHECK((IconsOn(Compose(PlayerWith(dropping), s)) == std::vector<Icon>{Icon::LinkDead}));
     CHECK(HookActionFor(PlayerWith(dropping), s, kPlayer, false, false) == HookAction::Replace);
+    ActorInfo targeted    = PlayerWith(dropping);
+    targeted.state.target = TargetState::Targeted;
+    for (RowSettings& row : players.rows)
+        row.plate = PlateMode::WhenTargeted;
+    CHECK((IconsOn(Compose(targeted, s)) == std::vector<Icon>{Icon::LinkDead}));
+    CHECK(HookActionFor(targeted, s, kPlayer, false, false) == HookAction::Replace);
+    // But a Vanilla row keeps the game's name, which draws its own R0.
+    for (RowSettings& row : players.rows)
+        row.plate = PlateMode::Vanilla;
+    CHECK(Compose(PlayerWith(dropping), s).lines.empty());
+    CHECK(HookActionFor(PlayerWith(dropping), s, kPlayer, false, false) == HookAction::Keep);
+}
+
+// "Force Vanilla Text": the game draws each name itself, and HeadsUp's other lines stand around it.
+TEST(with_force_vanilla_text_the_hook_keeps_every_name_headsup_would_have_drawn)
+{
+    Settings s;
+    s.forceVanillaText = true;
+    PlayerState talking = kPlayer;
+    talking.inEvent     = true;
+    const ActorInfo mob = AggressiveMob();
+    ActorInfo targeted    = mob;
+    targeted.state.target = TargetState::Targeted;
+    PlateMode& row        = s.Kind(PlateKind::Mobs).rows[CategoryIndex(Category::WillAttack)].plate;
+    CHECK(HookActionFor(mob, s, kPlayer, false, false) == HookAction::Keep);
+    CHECK(HookActionFor(mob, s, kPlayer, true, false) == HookAction::Hide); // screenshot mode
+    row = PlateMode::WhenTargeted;
+    CHECK(HookActionFor(mob, s, kPlayer, false, false) == HookAction::Hide);
+    CHECK(HookActionFor(targeted, s, kPlayer, false, false) == HookAction::Keep);
+    row = PlateMode::Hidden;
+    CHECK(HookActionFor(mob, s, kPlayer, false, false) == HookAction::Hide);
+    row           = PlateMode::Shown;
+    s.hideInEvent = true;
+    CHECK(HookActionFor(mob, s, talking, false, false) == HookAction::Hide);
+}
+
+TEST(with_force_vanilla_text_the_name_line_is_the_games_name_alone_and_the_other_lines_are_as_designed)
+{
+    Settings s;
+    KindSettings& mobs = s.Kind(PlateKind::Mobs);
+    mobs.lines[0].text = "$detect";
+    mobs.lines[1].text = "Lv. $level";
+    mobs.lines[2].text = "$detect $name";
+    const ComposedPlate designed = ComposePlate(AggressiveMob(), kPlayer, s, kGame);
+    s.forceVanillaText           = true;
+    const auto isGameName        = [](const ComposedLine& line) {
+        return line.source == kBottomLine && line.items.size() == 1 && line.items[0].kind == ItemKind::GameName;
+    };
+    const ComposedPlate plate = ComposePlate(AggressiveMob(), kPlayer, s, kGame);
+    CHECK_EQ(plate.lines.size(), size_t{3});
+    CHECK(isGameName(plate.lines.back()));
+    CHECK_EQ(plate.lines.back().look.color, kGame); // the game's own color, which the stack's line takes
+    CHECK(plate.lines[0].items == designed.lines[0].items && plate.lines[1].items == designed.lines[1].items);
+    // The game draws the name whatever the design's name line holds or shows, and for a dead mob too.
+    mobs.lines[2].text.clear();
+    CHECK(isGameName(ComposePlate(AggressiveMob(), kPlayer, s, kGame).lines.back()));
+    mobs.lines[2].text = "$name";
+    mobs.lines[2].show = LineShow{.always = false, .when = 0}; // a name line that never shows
+    CHECK(isGameName(ComposePlate(AggressiveMob(), kPlayer, s, kGame).lines.back()));
+    ActorInfo dead   = AggressiveMob();
+    dead.state.alive = false;
+    const ComposedPlate gone = ComposePlate(dead, kPlayer, s, kGame);
+    CHECK(gone.lines.size() == 1 && isGameName(gone.lines.back()));
+    // The game's name is not the design's to nudge sideways.
+    mobs.lines[2].offset = 25;
+    CHECK_EQ(ComposePlate(AggressiveMob(), kPlayer, s, kGame).lines.back().look.offset, 0.0f);
+    // Icons that could not be loaded leave the plate; the game's name keeps its line under the others.
+    mobs.lines[2].show     = LineShow{};
+    ComposedPlate iconless = ComposePlate(AggressiveMob(), kPlayer, s, kGame);
+    DropIcons(iconless);
+    CHECK(iconless.lines.size() == 2 && isGameName(iconless.lines.back()));
+}
+
+TEST(with_force_vanilla_text_a_player_timing_out_keeps_the_games_name_and_its_own_r0)
+{
+    Settings s;
+    s.forceVanillaText = true;
+    KindSettings& players = s.Kind(PlateKind::Players);
+    PlayerStatus dropping;
+    dropping.linkDead = true;
+    CHECK(IconsOn(Compose(PlayerWith(dropping), s)).empty());
+    for (RowSettings& row : players.rows)
+        row.plate = PlateMode::Hidden;
+    CHECK(IconsOn(Compose(PlayerWith(dropping), s)).empty());
+    CHECK(HookActionFor(PlayerWith(dropping), s, kPlayer, false, false) == HookAction::Keep);
 }
 
 TEST(a_gm_has_a_plate_whatever_their_row_is_set_to)
@@ -1243,7 +1328,7 @@ TEST(a_gm_has_a_plate_whatever_their_row_is_set_to)
     PlayerStatus gm;
     gm.gm = true;
     const ActorInfo staff = PlayerWith(gm), other = PlainPlayer();
-    for (const PlateMode mode : {PlateMode::Hidden, PlateMode::Vanilla, PlateMode::WhenTargeted})
+    for (const PlateMode mode : {PlateMode::Hidden, PlateMode::WhenTargeted})
     {
         for (RowSettings& row : s.Kind(PlateKind::Players).rows)
             row.plate = mode;
@@ -1255,6 +1340,11 @@ TEST(a_gm_has_a_plate_whatever_their_row_is_set_to)
         CHECK(HookActionFor(other, s, kPlayer, false, false) != HookAction::Replace);
     }
     CHECK(HookActionFor(staff, s, kPlayer, true, false) == HookAction::Hide); // screenshot mode still hides every name
+    // A Vanilla row keeps the game's name, which shows its own GM icon (draw dump g0-gm-on-nameplates-off, 2026-12-12).
+    for (RowSettings& row : s.Kind(PlateKind::Players).rows)
+        row.plate = PlateMode::Vanilla;
+    CHECK(Compose(staff, s).lines.empty());
+    CHECK(HookActionFor(staff, s, kPlayer, false, false) == HookAction::Keep);
 }
 
 // "Add a distance tag to the nameplate designer, so you can place the distance to the target on a nameplate like any

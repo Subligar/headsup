@@ -49,10 +49,18 @@ namespace headsup
         std::vector<uint8_t> fill;
     };
 
+    struct ColorPicture
+    {
+        std::string name; // its 16-byte name
+        int width = 0, height = 0;
+        std::vector<uint8_t> bgra; // four bytes a pixel, rows top to bottom
+    };
+
     struct GameFontFace
     {
         FontPicture picture;
         std::array<GlyphShape, kGlyphCount> glyphs{};
+        ColorPicture colors; // the same picture as the game draws from it, dark edges and all
     };
 
     // The glyph a character is drawn with: the font's question mark for one it lacks.
@@ -74,6 +82,31 @@ namespace headsup
     // as GDI fakes a bitmap font's.
     Coverage GameFontRasterize(const GameFontFace& face, GameFontVariant variant, const std::string& utf8, int pixelHeight,
         uint8_t style, int tracking, int margin);
+    // How far the name routine moves its pen for each character byte: a unit less than its shape's right edge, and
+    // for the icon characters past the tilde (R0 0x8F, a linkshell's pearl 0x92 and the GM orb 0x99 were measured)
+    // a unit less than their box of 16.
+    constexpr uint8_t kNameIconAdvance = 15;
+    std::array<uint8_t, 256> NameAdvancesOf(const GameFontFace& face);
+
+    // A text as the name routine would draw it, for Force Vanilla Text: each glyph's rectangle of the font's picture
+    // copied as it is, with the pixel around it that the game's filter also reaches, a clear pixel apart. A glyph's
+    // box is in name units from the text's start and the line's top, a unit short of its shape's right and bottom
+    // as the routine draws it; its pixels are where its rectangle sits in the strip.
+    constexpr int kStripBorder = 1, kStripGutter = 1;
+    struct StripGlyph
+    {
+        float left = 0.0f, top = 0.0f, right = 0.0f, bottom = 0.0f;
+        int u = 0, v = 0, width = 0, height = 0;
+        bool operator==(const StripGlyph&) const = default;
+    };
+    struct VanillaText
+    {
+        int width = 0, height = 0;
+        std::vector<uint8_t> bgra;
+        std::vector<StripGlyph> glyphs; // the characters that draw anything, in order
+        float advance = 0.0f;           // units from the text's start to its end
+    };
+    VanillaText VanillaStrip(const GameFontFace& face, const std::string& utf8);
     // Where Rasterize's underline goes in the line: a unit under the baseline, a unit thick.
     void GameFontUnderlineBand(int pixelHeight, int& top, int& thickness);
     // A pixel of a glyph drawn magnification times its picture's size, coverage 0 to 1: past 1 the edge the sample
@@ -100,12 +133,6 @@ namespace headsup
     };
     // A picture chunk's DXT3 or DXT1 picture.
     Read<FontPicture> ReadFontPicture(std::span<const uint8_t> body);
-    struct ColorPicture
-    {
-        std::string name; // its 16-byte name
-        int width = 0, height = 0;
-        std::vector<uint8_t> bgra; // four bytes a pixel, rows top to bottom
-    };
     // A picture chunk's picture in its colors: DXT3 or DXT1, or 8 bits a pixel with a palette, or 32.
     Read<ColorPicture> ReadColorPicture(std::span<const uint8_t> body);
     // The pearl the game draws before a name, out of a whole 51.DAT: a square of its status icons' picture, its colors

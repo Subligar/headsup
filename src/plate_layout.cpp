@@ -275,6 +275,7 @@ namespace headsup
             switch (item.kind)
             {
             case ItemKind::Text:
+            case ItemKind::GameName:
                 if (into.firstText < 0) into.firstText = static_cast<int>(i);
                 into.lastText = static_cast<int>(i);
                 if (texts[text].height > into.textHeight)

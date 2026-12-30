@@ -30,7 +30,8 @@
             {"key": "look-up-players", "name": "Look Up Players", "tip": "Asks the search server for the job and level of every player near you, as the friend list does; they are not told. Anonymous players stay hidden."},
             {"key": "stack-names", "name": "Stack Names", "tip": "If enabled, when nameplates would overlap, they instead stack on top of each other. NOTE: Your target's nameplate will be prioritized and stay in place."},
             {"key": "stack-line-to-entity", "name": "Show Line to Entity", "indent": true, "tip": "When a name is stacked upward, draw a line from the bottom of the nameplate down to it's original position to indicate the player it is attached to."},
-            {"key": "hide-during-conversation", "name": "Hide During Conversation", "tip": "Hides all nameplates, outlines and target cursors while you are in a conversation with an NPC or a cutscene."}
+            {"key": "hide-during-conversation", "name": "Hide During Conversation", "tip": "Hides all nameplates, outlines and target cursors while you are in a conversation with an NPC or a cutscene."},
+            {"key": "force-vanilla-text", "name": "Force Vanilla Text", "tip": "Lets the game draw each name exactly as it does without HeadsUp, and draws your other nameplate lines in the game's own letters. NOTE: While this is on, the name line of your design is not used, names keep the game's own color and opacity, and fonts, styles, shadow, glow, Scale with Distance, Min Scale and Max Size do nothing for text."}
           ]
         },
         {

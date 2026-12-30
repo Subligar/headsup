@@ -127,6 +127,20 @@ TEST(with_nameplates_off_every_name_is_the_games_and_a_hidden_one_stays_hidden)
     CHECK(WithGameNames(Settings{}, Tracked(true).tracker, Tracked(true).scene.player) == Settings{});
 }
 
+TEST(the_preview_shows_the_design_in_headsups_text_while_the_game_draws_the_names)
+{
+    Settings settings;
+    settings.forceVanillaText = true;
+    const Tracked t(true, settings);
+    Settings designed         = settings;
+    designed.forceVanillaText = false;
+    CHECK(WithGameNames(settings, t.tracker, t.scene.player) == designed);
+    CHECK(!Drawn(t, settings, SampleActor::Tonberry).lines.empty());
+    for (const ComposedLine& line : Drawn(t, settings, SampleActor::Tonberry).lines)
+        for (const PlateItem& item : line.items)
+            CHECK(item.kind != ItemKind::GameName);
+}
+
 TEST(a_sample_name_sits_just_over_the_head_at_the_depth_that_draws_it_whole_size)
 {
     const DrawnName name = SampleName(SampleActor::Tonberry, 320.0f, 100.0f);

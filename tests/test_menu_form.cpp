@@ -837,6 +837,33 @@ TEST(show_line_to_entity_shows_under_stack_names_only_while_that_is_on)
     CHECK(!w.settings.stackLine);
 }
 
+TEST(force_vanilla_text_fades_the_text_sizes_and_each_kinds_name_line)
+{
+    Window w;
+    const char* const rows[] = {"entities-nameplates-scale-with-distance-label-row", "entities-nameplates-min-size-label-row",
+        "entities-nameplates-max-size-label-row"};
+    const auto lineBox = [](Page page, int line) {
+        return std::string(kWindowLayout.PageOf(page).key) + "-nameplate-design-design-" + KindKey(*KindOfPage(page)) + "-" +
+               std::to_string(line);
+    };
+    const Page kindPages[] = {Page::Mobs, Page::Players, Page::Self, Page::Npcs, Page::Pets};
+    const Form off = w.Pass();
+    for (const char* row : rows)
+        CHECK(!ClassOn(off, row, "off"));
+    CHECK(w.Pass({{"entities-nameplates-force-vanilla-text", kClickEvent, ""}}).changed);
+    CHECK(w.settings.forceVanillaText);
+    const Form on = w.Pass();
+    for (const char* row : rows)
+        CHECK(ClassOn(on, row, "off"));
+    for (const Page page : kindPages)
+    {
+        w.state.page = page;
+        const Form design = w.Pass();
+        CHECK(ClassOn(design, lineBox(page, kBottomLine).c_str(), "off"));
+        CHECK(!ClassOn(design, lineBox(page, kTopLine).c_str(), "off"));
+    }
+}
+
 TEST(badge_text_goes_with_the_nameplates)
 {
     Window w;

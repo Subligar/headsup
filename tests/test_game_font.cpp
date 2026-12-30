@@ -1,12 +1,15 @@
 #include "dat_bytes.h"
 #include "game_font.h"
+#include "name_frame.h"
 #include "plate_image.h"
 #include "plate_settings.h"
 #include "test.h"
 
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace headsup;
@@ -477,3 +480,112 @@ TEST(the_nations_crests_are_their_own_pictures_in_the_menu_dat)
     const Read<NationCrests> partial = ReadNationCrests(sandy + windy + beastmen + jeuno + ahtUrhgan);
     CHECK(!partial.value && !partial.failure.empty());
 }
+
+// "Force Vanilla Text": the other lines' text is the game's own letters, drawn from its picture as the game does.
+TEST(a_vanilla_strip_copies_each_glyph_with_the_pixel_around_it_and_keeps_them_a_clear_pixel_apart)
+{
+    // An 8 x 8 picture whose every pixel says where it is: blue its column, green its row, red 7, alpha 200.
+    GameFontFace face = Face();
+    face.colors       = ColorPicture{kPictureName, 8, 8, std::vector<uint8_t>(8 * 8 * 4)};
+    for (int y = 0; y < 8; ++y)
+        for (int x = 0; x < 8; ++x)
+        {
+            uint8_t* pixel = &face.colors.bgra[static_cast<size_t>(y * 8 + x) * 4];
+            pixel[0] = static_cast<uint8_t>(x), pixel[1] = static_cast<uint8_t>(y), pixel[2] = 7, pixel[3] = 200;
+        }
+    // 'a' is the 2 x 3 rectangle at (1, 2) in a box of 4 x 9 units; 'b' the 3 x 2 one at (5, 0), in the picture's
+    // corner, lower in its line. A space draws nothing and is 3 units wide.
+    face.glyphs['a' - kFirstGlyph] = GlyphShape{0, 1, 4, 10, 1, 2, 2, 3};
+    face.glyphs['b' - kFirstGlyph] = GlyphShape{1, 4, 6, 10, 5, 0, 3, 2};
+    face.glyphs[0]                 = GlyphShape{0, 0, 3, 0, 0, 0, 0, 0};
+    const VanillaText text = VanillaStrip(face, "a b");
+    // a's cell is 4 wide with its border, a clear pixel, then b's 5; as tall as a's 3 rows and their border.
+    CHECK_EQ(text.width, 4 + 1 + 5 + 1);
+    CHECK_EQ(text.height, 5);
+    CHECK_EQ(text.advance, 3.0f + 2.0f + 5.0f); // the pen moves a unit less than each right edge
+    CHECK_EQ(text.glyphs.size(), size_t{2});
+    CHECK((text.glyphs[0] == StripGlyph{0.0f, 1.0f, 3.0f, 9.0f, 1, 1, 2, 3}));
+    CHECK((text.glyphs[1] == StripGlyph{6.0f, 4.0f, 10.0f, 9.0f, 6, 1, 3, 2})); // after a's 3 units and the space's 2
+    const auto at = [&](int x, int y) {
+        const uint8_t* pixel = &text.bgra[static_cast<size_t>(y * text.width + x) * 4];
+        return std::array<int, 4>{pixel[0], pixel[1], pixel[2], pixel[3]};
+    };
+    // a's rectangle and the pixel around it: the strip's (0..3, 0..4) is the picture's (0..3, 1..5).
+    for (int y = 0; y < 5; ++y)
+        for (int x = 0; x < 4; ++x)
+            CHECK((at(x, y) == std::array<int, 4>{x, y + 1, 7, 200}));
+    // The gutter is clear.
+    for (int y = 0; y < 5; ++y)
+        CHECK((at(4, y) == std::array<int, 4>{0, 0, 0, 0}) && (at(10, y) == std::array<int, 4>{0, 0, 0, 0}));
+    // b's: the strip's (5..9, 1..3) is the picture's (4..8, 0..2); what would be outside the picture is clear, as
+    // the row over it is.
+    for (int x = 5; x < 9; ++x)
+    {
+        CHECK((at(x, 0) == std::array<int, 4>{0, 0, 0, 0}));
+        for (int y = 1; y < 4; ++y)
+            CHECK((at(x, y) == std::array<int, 4>{x - 1, y - 1, 7, 200}));
+    }
+    CHECK((at(9, 1) == std::array<int, 4>{0, 0, 0, 0})); // past the picture's right edge
+    CHECK((at(5, 4) == std::array<int, 4>{0, 0, 0, 0})); // under b's cell, which is shorter than a's
+}
+
+// "Force Vanilla Text": the plate's lines are aligned against the width of the name the game draws.
+TEST(a_names_width_is_what_the_game_drew_for_a_mob_and_for_a_player_with_a_pearl)
+{
+    // Each letter's right edge in the real font (51.DAT's shapes chunk, 2026-12-12): the game moves its pen a unit
+    // less. Every icon character is a box of 16.
+    GameFontFace face = Face();
+    const auto right  = [&](char c, int units) { face.glyphs[static_cast<size_t>(c - kFirstGlyph)].right = units; };
+    for (const char c : std::string_view("WdRabHesuwo"))
+        right(c, 9);
+    right('a', 8), right('i', 5), right('l', 6), right('t', 6), right(' ', 4), right('p', 9);
+    const NameAdvances advances = NameAdvancesOf(face);
+    const auto units            = [&](std::string_view text) {
+        return NameUnits(reinterpret_cast<const uint8_t*>(text.data()), static_cast<uint32_t>(text.size()), advances);
+    };
+    // Draw dump g2-10y: "Wild Rabbit" at scale 5.0625 from raw x 1215.224 to 1559.474, centered on the frame's 1387.35.
+    CHECK(std::fabs(units("Wild Rabbit") * 5.0625f - (1559.474f - 1215.224f)) < 0.01f);
+    CHECK(std::fabs(1387.35f - units("Wild Rabbit") * 5.0625f / 2.0f - 1215.224f) < 0.01f);
+    // Draw dump g2-headsuptwo-pearl: the pearl (0x92), a space and "Headsuptwo" at scale 5.9625, centered on 2602.20,
+    // the pearl's quad starting at raw x 2321.959 and the H's at 2429.284.
+    CHECK(std::fabs(2602.20f - units("\x92 Headsuptwo") * 5.9625f / 2.0f - 2321.959f) < 0.01f);
+    CHECK(std::fabs(units("\x92 ") * 5.9625f - (2429.284f - 2321.959f)) < 0.01f);
+    CHECK_EQ(units(""), 0.0f);
+}
+
+TEST(a_vanilla_strips_boxes_are_the_quads_the_game_drew_for_the_same_text)
+{
+    // "Wild Rabbit" with its shapes from the real font (51.DAT, 2026-12-12): box in units, then the picture's
+    // rectangle.
+    GameFontFace face = Face(256, 256);
+    face.colors       = ColorPicture{kPictureName, 256, 256, std::vector<uint8_t>(256 * 256 * 4)};
+    const auto shape  = [&](char c, GlyphShape g) { face.glyphs[static_cast<size_t>(c - kFirstGlyph)] = g; };
+    shape('W', {0, 0, 9, 11, 179, 179, 19, 23}), shape('i', {0, 0, 5, 11, 173, 203, 11, 23});
+    shape('l', {0, 0, 6, 11, 219, 203, 12, 23}), shape('d', {0, 0, 9, 11, 81, 203, 19, 23});
+    shape(' ', {0, 0, 4, 8, 0, 0, 4, 8}), shape('R', {0, 0, 9, 11, 70, 179, 19, 23});
+    shape('a', {0, 0, 8, 11, 21, 203, 17, 23}), shape('b', {0, 0, 9, 11, 39, 203, 19, 23});
+    shape('t', {0, 0, 6, 11, 118, 227, 13, 23});
+    const VanillaText text = VanillaStrip(face, "Wild Rabbit");
+    CHECK_EQ(text.glyphs.size(), size_t{11});
+    // Draw dump g2-10y and its name dump: the name centered on x 1387.35, topped at y 424.00, at 5.0625 by 2.8477
+    // scene pixels a unit. Each quad's raw corners, for the W, the space, the R and the last t.
+    constexpr float kScaleX = 5.0625f, kScaleY = 2.8477f, kTop = 424.0f;
+    const float start = 1387.35f - text.advance * kScaleX / 2.0f;
+    struct Drawn
+    {
+        size_t glyph;
+        float x0, y0, x1, y1;
+        int u, v, width, height;
+    };
+    const Drawn drawn[] = {{0, 1215.224f, 423.998f, 1255.724f, 452.475f, 179, 179, 19, 23},
+        {4, 1341.786f, 423.998f, 1356.974f, 443.932f, 0, 0, 4, 8}, {5, 1356.974f, 423.998f, 1397.474f, 452.475f, 70, 179, 19, 23},
+        {10, 1534.161f, 423.998f, 1559.474f, 452.475f, 118, 227, 13, 23}};
+    for (const Drawn& d : drawn)
+    {
+        const StripGlyph& g = text.glyphs[d.glyph];
+        CHECK(std::fabs(start + g.left * kScaleX - d.x0) < 0.01f && std::fabs(start + g.right * kScaleX - d.x1) < 0.01f);
+        CHECK(std::fabs(kTop + g.top * kScaleY - d.y0) < 0.01f && std::fabs(kTop + g.bottom * kScaleY - d.y1) < 0.01f);
+        CHECK(g.width == d.width && g.height == d.height);
+    }
+}
+

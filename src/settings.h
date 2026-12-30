@@ -438,6 +438,7 @@ namespace headsup
         int nameRaise          = 6;     // pixels the names HeadsUp draws sit above the game's, with all above them
         bool stackNames        = false; // names HeadsUp draws that would cover each other rise over one another
         bool stackLine         = true;  // and a risen one has a line down to where it stood
+        bool forceVanillaText  = false; // the game draws each name, and HeadsUp's other lines are in the game's letters
         bool hideInEvent       = false; // no nameplate, HeadsUp's or the game's, while you are in a conversation
         bool setupDone         = false; // Setup was finished, skipped or closed, and opens by itself no more
         bool debugMode         = false; // the HeadsUp Config page shows its readings and reports

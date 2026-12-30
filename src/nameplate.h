@@ -110,6 +110,12 @@ namespace headsup
     // another size move it. Where the depth says nothing, the name's height against letters a 180th of the screen
     // tall, unrounded so it changes as smoothly as the game's names. Both within the two limits.
     float NameScale(float depth, float letterHeight, float screenHeight, float minScale, float maxScale);
+    // A plate around a name the game draws itself: a line at the Base Font Size is as tall as the name's letters, as
+    // the game steps them, within no limits. 1 for a base size of nothing.
+    float VanillaScale(float nameHeight, float baseSize);
+    // How far under where the game asked for it the game's own name is to be drawn, before its plate's rise over
+    // the plates it would cover: down with a seated player's head and up by the Vertical Offset.
+    float NameMove(float drop, float raise);
     // How far the camera sits behind you, in yalms, which every other plate adds to its owner's distance from you:
     // your own name's distance from the camera, which its depth gives and which the game draws every frame, else the
     // scene camera's distance to your feet; nothing without either. The shadows' camera comes and goes with shadows

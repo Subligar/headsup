@@ -1868,10 +1868,11 @@ namespace headsup
             KindSettings& k      = c.s.Kind(kind);
             DesignEditor& editor = c.state.design;
             const auto lines     = c.layout.OptionsOf(WindowList::PlateLines);
-            form.Fade(!c.s.enabled || !c.s.nameplates || !c.plates);
+            const bool off       = !c.s.enabled || !c.s.nameplates || !c.plates;
             std::optional<int> swapped; // the line that trades places with the one under it, once the lines are written
             for (int i = 0; i < kPlateLines; ++i)
             {
+                form.Fade(off || (i == kBottomLine && c.s.forceVanillaText));
                 const std::string scope = std::string(" ") + KindKey(kind) + " " + std::to_string(i);
                 form.Line("line design");
                 form.Caption(lines[static_cast<size_t>(i)].name, "line-name");
@@ -1893,6 +1894,7 @@ namespace headsup
                 std::swap(editor.drafts[*swapped], editor.drafts[*swapped + 1]);
                 form.changed = true;
             }
+            form.Fade(off);
             form.Line("line chips");
             for (const Tag tag : TagsFor(kind))
                 form.TagChip(tag);
@@ -2264,12 +2266,12 @@ namespace headsup
                 form.Switch(label.c_str(), s.lookUpPlayers, tip);
                 break;
             case SettingPiece::ScaleWithDistance:
-                form.Fade(!plates);
+                form.Fade(!plates || s.forceVanillaText);
                 form.Switch(label.c_str(), s.scaleWithDistance, tip);
                 break;
             case SettingPiece::MinSize:
             case SettingPiece::MaxSize:
-                form.Fade(!plates || !s.scaleWithDistance);
+                form.Fade(!plates || !s.scaleWithDistance || s.forceVanillaText);
                 form.SliderPercent(label.c_str(), e.piece == SettingPiece::MinSize ? s.scaleMin : s.scaleMax,
                     kMinSizePercent, kMaxSizePercent, tip);
                 break;
@@ -2301,6 +2303,10 @@ namespace headsup
             case SettingPiece::HideDuringConversation:
                 form.Fade(!plates);
                 form.Switch(label.c_str(), s.hideInEvent, tip);
+                break;
+            case SettingPiece::ForceVanillaText:
+                form.Fade(!plates);
+                form.Switch(label.c_str(), s.forceVanillaText, tip);
                 break;
             case SettingPiece::Thickness:
                 form.Fade(!outlines);

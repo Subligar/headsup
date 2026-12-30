@@ -298,6 +298,7 @@ expBar=beside
 jobNames=false
 clock24=false
 stackNames=true
+forceVanillaText=true
 hideInEvent=true
 debugMode=true
 barTitleFont=Cinzel
@@ -363,6 +364,7 @@ helpBarY=8.0000
         s.helpBarY         = 8;
         s.Widget(BarWidget::EarthTime).clock24    = false;
         s.stackNames = true;
+        s.forceVanillaText = true;
         s.hideInEvent = true;
         s.debugMode = true;
         s.barTitleFont = "Cinzel";
@@ -651,6 +653,12 @@ TEST(a_file_from_before_hide_during_conversation_keeps_plates_in_conversations)
     MapStore file = ReleaseFile();
     CHECK(!LoadSettings(file).hideInEvent);
     CHECK(!LoadSettings(file).debugMode); // nor had it a debug mode
+}
+
+TEST(a_file_from_before_force_vanilla_text_has_heads_up_draw_the_text)
+{
+    MapStore file = ReleaseFile();
+    CHECK(!LoadSettings(file).forceVanillaText);
 }
 
 TEST(a_timers_up_time_is_saved_and_clamped)

@@ -26,6 +26,10 @@ namespace headsup
         IDirect3DTexture8* texture;
         float x, y, width, height, u0, u1, v, depth;
         uint32_t tint;
+        // One of the game's own letters, drawn as the name routine draws them: where it is put without the half
+        // pixel, its rows from v0, through the routine's texture stage.
+        bool vanilla = false;
+        float v0     = 0.0f;
     };
 
     // An A8R8G8B8 managed texture holding the image in its top-left corner, padded to powers of two; u and v are the
@@ -60,6 +64,7 @@ namespace headsup
         // The game's own font, which kGameFontName and kGameFontNarrowName draw from; without it they draw in the
         // default font. Release keeps it.
         void SetGameFont(std::optional<GameFontFace> face) { m_GameFont = std::move(face); }
+        const GameFontFace* GameFont() const { return m_GameFont ? &*m_GameFont : nullptr; }
 
     private:
         // The device context with the font selected and tracking pixels after each character, or null when GDI made
@@ -112,6 +117,11 @@ namespace headsup
     // Sets every state the quads need; DrawQuad after it, then SetTexture(0, nullptr) when done.
     void SetQuadStates(IDirect3DDevice8* device, bool depthTest);
     void DrawQuad(IDirect3DDevice8* device, const GpuQuad& quad, bool depthTest);
+    // Between quads, after SetQuadStates: the name routine's texture stage for a vanilla quad (the color doubled, the
+    // alpha quadrupled; draw dumps of 2026-12-12) with the quad's own alpha multiplied in after it, or SetQuadStates'
+    // own again. The routine also writes depth and tests alpha, which a plate's lines leave out, as nothing of a
+    // plate writes depth.
+    void SetQuadStage(IDirect3DDevice8* device, bool vanilla);
     // A state block of the states SetQuadStates sets, recorded from it: the vertex shader and the render and texture
     // stage states. CaptureStateBlock before the quads and ApplyStateBlock after them put back the game's values of
     // those. It leaves out texture 0 and stream 0 (which DrawPrimitiveUP clears): a block keeps what it captured

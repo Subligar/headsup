@@ -340,11 +340,12 @@ namespace headsup
 
     namespace
     {
-        // A forced icon's player has a plate whatever their row says, so the icon always shows.
+        // A forced icon's player has a plate whatever their row says, so the icon always shows. A Vanilla row keeps
+        // the game's name, as the game draws its own R0 and GM icon in it.
         PlateMode PlateModeOf(const ActorInfo& info, const Settings& s)
         {
-            if (ForcedTag(info)) return PlateMode::Shown;
-            return s.Kind(PlateKindOf(info.state)).rows[RowOf(info.state)].plate;
+            const PlateMode row = s.Kind(PlateKindOf(info.state)).rows[RowOf(info.state)].plate;
+            return ForcedTag(info) && row != PlateMode::Vanilla ? PlateMode::Shown : row;
         }
     }
 
@@ -391,7 +392,7 @@ namespace headsup
         if (screenshot) return HookAction::Hide;
         if (!s.enabled || !s.nameplates) return HookAction::Keep;
         if (HiddenInEvent(s, player)) return HookAction::Hide;
-        const HookAction drawn = namesFailed ? HookAction::Keep : HookAction::Replace;
+        const HookAction drawn = namesFailed || s.forceVanillaText ? HookAction::Keep : HookAction::Replace;
         const EntityState& state = info.state;
         switch (PlateModeOf(info, s))
         {
@@ -428,7 +429,7 @@ namespace headsup
         for (int i = 0; i < kPlateLines; ++i)
         {
             const LineDesign& style = StyleLine(kind, i);
-            if (!LineShows(style.show, st, player.inCombat)) continue;
+            if (!LineShows(style.show, st, player.inCombat) || (s.forceVanillaText && i == kBottomLine)) continue;
             LineLook look = LookOf(style, st, s, gameArgb);
             look.barWidth  = static_cast<float>(kind.bars.width);
             look.barHeight = static_cast<float>(kind.bars.height);
@@ -497,7 +498,17 @@ namespace headsup
             for (size_t row = firstRow; row + 1 < plate.lines.size(); ++row)
                 plate.lines[row].lastRow = false;
         }
-        if (forced && !forcedDrawn) PutForcedIcon(plate, *forced, LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb));
+        // The game draws the name whatever the design's name line shows, with its own R0 in it.
+        if (s.forceVanillaText)
+        {
+            LineLook look = LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb);
+            look.color    = gameArgb;
+            look.iconSize = 0.0f;
+            look.offset   = 0.0f;
+            plate.lines.push_back(ComposedLine{kBottomLine, {PlateItem{.kind = ItemKind::GameName}}, look});
+        }
+        else if (forced && !forcedDrawn)
+            PutForcedIcon(plate, *forced, LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb));
         plate.ornament      = kind.ornament.place;
         plate.ornamentColor = ResolveColor(kind.ornament.color, st, s.palette, gameArgb);
         if (!bars.empty()) PlaceBars(plate, bars, kind.bars, LookOf(StyleLine(kind, kBottomLine), st, s, gameArgb));
