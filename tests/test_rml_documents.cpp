@@ -1147,7 +1147,66 @@ TEST(an_adjusted_icon_draws_moved_or_sized_in_its_own_room_in_the_bar_and_the_po
     CHECK_EQ(rml.Said(), "");
 }
 
-TEST(a_status_icon_fills_its_square_in_a_widgets_line_and_a_pop_out_and_sits_in_the_middle_of_its_backgrounds_frame)
+namespace
+{
+    // A two-line Status Timers widget, a status with its background on each line: each background stays inside the
+    // widget, and the two keep apart.
+    void CheckBackedStatusesInside(uint16_t top, uint16_t under)
+    {
+        Settings settings;
+        const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+        const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},
+            BarLinePlace{17, 13.0f, 1.0f}, BarLinePlace{14, 23.0f, 3.0f}, {}, {}};
+        test::RmlSession rml;
+        const auto box = [](Rml::Element* e) {
+            const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border), size = e->GetBox().GetSize(Rml::BoxArea::Border);
+            return std::array<float, 4>{at.x, at.y, at.x + size.x, at.y + size.y};
+        };
+        Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+        bar->Show();
+        Rml::Element* widget = bar->GetElementById(WidgetId(BarWidget::StatusTimers));
+        widget->SetClass(kHiddenClass, false);
+        WidgetContent c;
+        c.shown = true;
+        Span first = Text(""), second = Text("");
+        first.status  = StatusMark{top, 0, true};
+        second.status = StatusMark{under, 0, true};
+        c.title       = {first, Text(" One")};
+        c.subtitle    = {second, Text(" Two")};
+        widget->SetInnerRML(WidgetRml(c, look, {}));
+        rml.context->Update();
+        Rml::ElementList marks;
+        widget->GetElementsByClassName(marks, "smark");
+        CHECK_EQ(marks.size(), static_cast<size_t>(2));
+        const auto [left, upper, right, lower] = box(widget);
+        std::array<std::array<float, 4>, 2> backs{};
+        for (size_t i = 0; i < backs.size(); ++i)
+        {
+            Rml::ElementList images;
+            marks[i]->GetElementsByTagName(images, "img");
+            CHECK_EQ(images.size(), static_cast<size_t>(2));
+            backs[i] = box(images[0]);
+            const auto [x0, y0, x1, y1] = backs[i];
+            if (x0 < left || y0 < upper || x1 > right || y1 > lower)
+                throw test::Failure{"line " + std::to_string(i) + "'s background " + std::to_string(y0) + " to " + std::to_string(y1) +
+                                    " is out of the widget's " + std::to_string(upper) + " to " + std::to_string(lower)};
+        }
+        CHECK(backs[0][3] <= backs[1][1]);
+        CHECK_EQ(rml.Said(), "");
+    }
+}
+
+TEST(a_backed_status_stays_inside_its_widgets_line)
+{
+    CheckBackedStatusesInside(40, 33); // Protect over Haste
+}
+
+TEST(a_backed_debuff_over_a_buff_stays_inside_its_widgets_line)
+{
+    CheckBackedStatusesInside(134, 33); // Dia over Haste: the debuff's frame hangs down, the buff's reaches up
+}
+
+TEST(a_status_background_fills_its_square_in_a_widgets_line_and_reaches_past_it_in_a_pop_out_the_icon_in_its_frames_middle)
 {
     Settings settings;
     BarLook look           = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
@@ -1160,8 +1219,9 @@ TEST(a_status_icon_fills_its_square_in_a_widgets_line_and_a_pop_out_and_sits_in_
         return std::array<float, 4>{at.x, at.y, size.x, size.y};
     };
     const auto near = [](float a, float b) { return std::fabs(a - b) < 0.05f; };
-    // XIUI's party list: the background 1.1 icons wide and 1/0.75 of that tall. The icon fills its box as it does with
-    // no background, and the background's picture is square, so it reaches past the box. BuffIcon.png and
+    // XIUI's party list: the background 1.1 icons wide and 1/0.75 of that tall. In a pop-out the icon fills its box as
+    // it does with no background, and the background's picture is square, so it reaches past the box. In a widget's
+    // line the background fills the square, and the icon is 0.75/1.1 of it. BuffIcon.png and
     // DebuffIcon.png are 15 by 20 shields squared on 20 px two pixels from the left; a buff's frame inside is columns
     // 1 to 13 and rows 5 to 18 under its point, a debuff's rows 1 to 14 over it: the icon's middle is the inside's.
     const float tall = 1.1f / 0.75f, insideX = (2.0f + 7.5f) / 20.0f, buffY = 12.0f / 20.0f, debuffY = 8.0f / 20.0f;
@@ -1172,6 +1232,15 @@ TEST(a_status_icon_fills_its_square_in_a_widgets_line_and_a_pop_out_and_sits_in_
         CHECK(near(shown[0], x) && near(shown[1], y) && near(shown[2], w) && near(shown[3], h));
         CHECK(near(back[2], w * tall) && near(back[3], h * tall));
         CHECK(near(back[0] + back[2] * insideX, x + w / 2.0f) && near(back[1] + back[3] * (debuff ? debuffY : buffY), y + h / 2.0f));
+        CHECK(images[0]->GetAttribute<Rml::String>("src", "") == IconSource(debuff ? Icon::DebuffBack : Icon::BuffBack));
+    };
+    const auto checkInLine = [&](Rml::Element* square, const Rml::ElementList& images, bool debuff) {
+        const auto [x, y, w, h] = box(square);
+        CHECK(images.size() == 2 && w > 0.0f && near(w, h));
+        const auto back = box(images[0]), shown = box(images[1]);
+        CHECK(near(back[0], x) && near(back[1], y) && near(back[2], w) && near(back[3], h));
+        CHECK(near(shown[2], w / tall) && near(shown[3], h / tall));
+        CHECK(near(shown[0] + shown[2] / 2.0f, x + w * insideX) && near(shown[1] + shown[3] / 2.0f, y + h * (debuff ? debuffY : buffY)));
         CHECK(images[0]->GetAttribute<Rml::String>("src", "") == IconSource(debuff ? Icon::DebuffBack : Icon::BuffBack));
     };
 
@@ -1198,7 +1267,7 @@ TEST(a_status_icon_fills_its_square_in_a_widgets_line_and_a_pop_out_and_sits_in_
     {
         Rml::ElementList images;
         marks[i]->GetElementsByTagName(images, "img");
-        checkIn(marks[i], images, i == 1);
+        checkInLine(marks[i], images, i == 1);
         CHECK(images[1]->GetAttribute<Rml::String>("src", "") == StatusSource(i == 0 ? protect.status.value() : dia.status.value()));
     }
     // A mark is a line's icon square, the name after it.
