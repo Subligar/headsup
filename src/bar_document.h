@@ -107,6 +107,8 @@ namespace headsup
     WidgetSide SideOf(const BarLook& look, PanelWidget widget, float room, bool shared);
     std::string DividerId(int divider);
     constexpr int kDividerCount       = kMostPlaced - 1;
+    // What the panel draws, placed as one where it is on the screen; the help bar is apart from it.
+    constexpr const char* kPanelBoxId = "panel-box";
     constexpr const char* kStripId    = "strip";
     constexpr const char* kStripGlowId = "strip-glow"; // what fades out under it, apart from its round corners
     // A box's fill that it rounds: RmlUi rounds no picture to a box's corners, so the picture goes in a child of
@@ -184,6 +186,7 @@ namespace headsup
     std::string ShadowEffect(int pixels);
     constexpr const char* kOpenClass = "open"; // on a popup while it shows, so what it does as it opens plays each time
     constexpr const char* kPopupClass = "popup"; // each pill's popup's element
+    constexpr const char* kRisesClass = "rises"; // on a popup that opens upward, over the panel
     constexpr const char* kPreviewClass = "preview"; // the box a pop-out's previewed cards are drawn scaled in
     // The source the overlay loads the popups' documents from: the pointer over them is the bar's.
     constexpr const char* kPopupDocumentName = "top panel popup";

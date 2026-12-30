@@ -115,6 +115,11 @@ namespace headsup
     FrameShifts ShiftsOf(std::span<const FrameWindow> frame, std::optional<int> chosen, std::optional<int> placedUnder,
         int band, int screenRight, int screenBottom);
 
+    // How far a window the game put with its bottom at bottom moves down (up when negative) to clear band menu pixels
+    // over the screen's bottom: never down. Each window on its own, as the game grows the chat log up from wherever its
+    // bottom is, HeadsUp's place included: a shift kept from the game's place would add up.
+    int BottomShift(int bottom, int band, int screenBottom);
+
     // Whether the game's help shows under the panel: the panel's help line, or the game's own strip, moved under it
     // or where the game put it. Each has its own place for the windows and its own shifts.
     enum class HelpMode

@@ -34,7 +34,7 @@ namespace
     {
         return ShownNotice{id, kind, name, opacity, share};
     }
-    constexpr float kBarBottom = 45.0f;
+    constexpr BarRect kPanel{0.0f, 0.0f, 0.0f, 45.0f}; // at the top, 45 tall
     const BarPalette& Gold() { return PaletteOf(BarTheme::PhoenixGold); }
     float Width(Rml::Element* el) { return el->GetBox().GetSize(Rml::BoxArea::Border).x; }
     // The panel's fonts as the plugin picks them, from what this session loaded: the bundled fonts alone.
@@ -47,7 +47,7 @@ namespace
     NoticeFrame Frame(bool moving = false, float seconds = 0.0f, std::optional<SkinFrame> skin = std::nullopt,
         const Settings& settings = Settings{})
     {
-        return NoticeFrame{moving, kBarBottom, seconds, std::nullopt, skin, Fonts(settings)};
+        return NoticeFrame{moving, kPanel, seconds, std::nullopt, skin, Fonts(settings)};
     }
 }
 

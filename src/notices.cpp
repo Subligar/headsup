@@ -102,7 +102,7 @@ namespace headsup
     }
 
     NoticeSpot NoticeAnchor(int across, int down, HelpAnchor anchor, NoticeEdge edge, float screenWidth,
-        float screenHeight, float barBottom, float wide, float firstHeight)
+        float screenHeight, float roomTop, float roomBottom, float wide, float firstHeight)
     {
         const auto share = [](int value, float screen) { return static_cast<float>(value) / kCasePlaceWhole * screen; };
         const bool upward = edge == NoticeEdge::Bottom;
@@ -111,8 +111,8 @@ namespace headsup
                         : anchor == HelpAnchor::Right  ? screenWidth - kNoticeStartLeft
                                                        : screenWidth / 2.0f;
         const float y = down != kFishBarUnplaced ? share(down, screenHeight)
-                        : upward                 ? screenHeight - kNoticeStartGap
-                                                 : barBottom + kNoticeStartGap;
+                        : upward                 ? roomBottom - kNoticeStartGap
+                                                 : roomTop + kNoticeStartGap;
         const float lead   = NoticeLeft(std::min(wide, screenWidth), anchor);
         const float height = std::min(firstHeight, screenHeight);
         return {std::clamp(x, lead, std::max(lead, screenWidth - std::min(wide, screenWidth) + lead)),

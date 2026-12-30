@@ -586,6 +586,7 @@ namespace headsup
         css += std::string(".") + kHiddenClass + "{display:none;}";
         // The strip's image is its rows and the glow's under them: each shows its own, at its own size.
         const std::string strip = "\"" + StripSource(p, stripRows, belowRows) + "\" none repeat-x left ";
+        css += std::string("#") + kPanelBoxId + "{position:absolute;left:0px;top:0px;width:100%;}";
         const std::string stripId = std::string("#") + kStripId;
         css += stripId + "{position:absolute;left:0px;top:0px;width:100%;height:" + Px(faceHeight) + ";" +
                (look.skin ? SkinEdgeRules(*look.skin) : std::string()) + "}";
@@ -710,7 +711,7 @@ namespace headsup
         const int divider = WholePixels(m.diamond), cap = WholePixels(m.diamond * kCapScale);
         const std::string capSource     = SeparatorSource(p.separator, p.accent, cap);
         const std::string dividerSource = SeparatorSource(p.separator, look.ornate ? p.divider : p.accent, divider);
-        std::string rml = std::string("<body class=\"") + (look.ornate ? "ornate" : "pills") + "\">";
+        std::string rml = std::string("<body class=\"") + (look.ornate ? "ornate" : "pills") + "\"><div id=\"" + kPanelBoxId + "\">";
         rml += std::string("<div id=\"") + kStripId + "\">" + kArtRml + "</div><div id=\"" + kStripGlowId + "\"></div>";
         if (p.shape == BarShape::Glass) rml += "<div class=\"glint a\"></div><div class=\"glint b\"></div><div class=\"glint c\"></div>";
         if ((look.settings.panelSeparators & SeparatorBit(Separator::EndCaps)) != 0)
@@ -725,7 +726,7 @@ namespace headsup
             rml += std::string("<div class=\"widget hidden") + (widget.kind == BarWidget::Target ? std::string(" ") + kTargetClass : "") +
                    "\" id=\"" + WidgetId(widget) + "\"></div>";
         }
-        rml += std::string("<div id=\"") + kHelpId + "\"></div>";
+        rml += std::string("</div><div id=\"") + kHelpId + "\"></div>";
         return rml + "</body>";
     }
 
@@ -780,6 +781,11 @@ namespace headsup
         css += std::string(".") + kPopupClass + "{position:absolute;transform-origin:50% 0%;pointer-events:auto;}";
         css += std::string(".") + kPopupClass + "." + kOpenClass + "{animation:0.2s cubic-out drop-in;}";
         css += "@keyframes drop-in{from{opacity:0;transform:translateY(-10px) scale(0.96);}to{opacity:1;"
+               "transform:translateY(0px) scale(1);}}";
+        // One over the panel rises from it.
+        css += std::string(".") + kPopupClass + "." + kRisesClass + "{transform-origin:50% 100%;}";
+        css += std::string(".") + kPopupClass + "." + kRisesClass + "." + kOpenClass + "{animation:0.2s cubic-out rise-in;}";
+        css += "@keyframes rise-in{from{opacity:0;transform:translateY(10px) scale(0.96);}to{opacity:1;"
                "transform:translateY(0px) scale(1);}}";
         css += ".p{position:absolute;white-space:pre;}";
         const auto faceRules = [&](const std::string& scope, const PopupFaces& each) {

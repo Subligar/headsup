@@ -98,10 +98,10 @@ namespace headsup
     float NoticeLeft(float width, HelpAnchor anchor);
     // The spot, kept so the stack is whole across the screen (every box lines up on the anchor's side, so the widest,
     // wide, bounds it) and its first box (firstHeight tall) is whole down it. Unplaced: kNoticeStartLeft
-    // from the left or the right, or the screen's middle; kNoticeStartGap under the top panel, or over the screen's
-    // bottom.
+    // from the left or the right, or the screen's middle; kNoticeStartGap inside the rows from roomTop to roomBottom
+    // beside the panel, from the top of them for a stack that grows down and from their bottom for one that grows up.
     NoticeSpot NoticeAnchor(int across, int down, HelpAnchor anchor, NoticeEdge edge, float screenWidth,
-        float screenHeight, float barBottom, float wide, float firstHeight);
+        float screenHeight, float roomTop, float roomBottom, float wide, float firstHeight);
     // Whether the point is inside any of the boxes.
     bool OverAny(std::span<const NoticeRect> boxes, float x, float y);
     // The spot that leaves a stack drawn in bounds where it is, for these anchors.

@@ -194,6 +194,8 @@ namespace headsup
         return beside ? side.shift - (kGameUnderStripRow - kGameTopRow) : side.shift;
     }
 
+    int BottomShift(int bottom, int band, int screenBottom) { return std::min(0, screenBottom - band - bottom); }
+
     int FrameShift(int frameTop, std::optional<int> chosen, int placedUnder, int band)
     {
         return std::max(chosen.value_or(placedUnder - frameTop), band - frameTop);

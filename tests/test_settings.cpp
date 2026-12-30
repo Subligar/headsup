@@ -1533,6 +1533,41 @@ TEST(the_window_defaults_place_every_view_by_headsups_defaults_or_leave_them_all
     CHECK(s.shiftVanillaUi && !s.moveGameHelp && s.hideHelpBar && s.Widget(BarWidget::GameHelp).on);
 }
 
+TEST(the_panels_position_width_and_place_along_its_edge_load_save_and_stay_in_range)
+{
+    MapStore empty;
+    const Settings fresh = LoadSettings(empty);
+    CHECK(fresh.barPosition == BarPosition::Top && fresh.barY == 0 && fresh.barWidth == 100 && fresh.barX == 50);
+    MapStore store;
+    store.values["barPosition"] = "custom";
+    store.values["barY"]        = "300";
+    store.values["barWidth"]    = "40";
+    store.values["barX"]        = "150"; // past the right end
+    const Settings s = LoadSettings(store);
+    CHECK(s.barPosition == BarPosition::Custom && s.barY == 300 && s.barWidth == 40 && s.barX == 100);
+    MapStore saved;
+    SaveSettings(s, saved);
+    const Settings back = LoadSettings(saved);
+    CHECK(back.barPosition == BarPosition::Custom && back.barY == 300 && back.barWidth == 40 && back.barX == 100);
+    store.values["barPosition"] = "bottom";
+    CHECK(LoadSettings(store).barPosition == BarPosition::Bottom);
+    store.values["barPosition"] = "middle";
+    CHECK(LoadSettings(store).barPosition == BarPosition::Top);
+}
+
+TEST(shift_vanilla_ui_is_off_at_a_custom_height_and_its_switch_is_kept)
+{
+    Settings s;
+    CHECK(s.shiftVanillaUi && ShiftsWindows(s));
+    s.barPosition = BarPosition::Bottom;
+    CHECK(ShiftsWindows(s));
+    s.barPosition = BarPosition::Custom;
+    CHECK(!ShiftsWindows(s) && s.shiftVanillaUi);
+    s.barPosition    = BarPosition::Top;
+    s.shiftVanillaUi = false;
+    CHECK(!ShiftsWindows(s));
+}
+
 TEST(a_new_install_looks_as_the_release_did_for_one_but_for_five_changes)
 {
     MapStore file = ReleaseFile();

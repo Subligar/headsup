@@ -1008,8 +1008,8 @@ public:
                 if (const std::optional<headsup::HelpBand> band = HelpBandNow())
                     if (FILE* log = std::fopen(m_WindowLog->c_str(), "a"))
                     {
-                        std::fprintf(log, "band %d topBar %d screen %dx%d\n", band->bottom, band->topBar,
-                            band->screenRight, band->screenBottom);
+                        std::fprintf(log, "band %d topBar %d fromBottom %d screen %dx%d\n", band->bottom, band->topBar,
+                            band->fromBottom, band->screenRight, band->screenBottom);
                         std::fclose(log);
                     }
                 Print("windowlog: writing which game windows are open to " + *m_WindowLog + "; /hu windowlog stop ends it.");
@@ -1696,7 +1696,7 @@ public:
             m_Settings.partyNoticeButtons), m_Settings, noticesPage);
         if (m_Rml.Running())
         {
-            const headsup::NoticeFrame frame{KeyDown(VK_SHIFT) || noticesPage, g_BarOn ? m_RmlBar.BarBottomNow() : 0.0f,
+            const headsup::NoticeFrame frame{KeyDown(VK_SHIFT) || noticesPage, g_BarOn ? m_RmlBar.PanelNow() : headsup::BarRect{},
                 noticeFrame, PointerOverGame() ? m_Rml.PointerAt() : std::nullopt,
                 headsup::UsesGameArt(m_Settings) && SkinNow() != nullptr
                     ? std::optional(headsup::FrameAsSet(m_Settings, SkinNow()->frame))
@@ -1772,7 +1772,7 @@ public:
         if (m_Settings.enabled) extraHidden = headsup::dev::HiddenWindows();
 #endif
         const auto mode         = static_cast<size_t>(headsup::WindowHelpMode(m_Settings));
-        const bool movesWindows = (band && band->bottom != 0 && m_Settings.shiftVanillaUi) ||
+        const bool movesWindows = (band && (band->bottom != 0 || band->fromBottom != 0) && headsup::ShiftsWindows(m_Settings)) ||
                                   !m_Settings.pinnedWindows.empty() || m_Settings.moveGameHelp ||
                                   !m_Settings.hiddenWindows.empty() || !extraHidden.empty();
         const bool fishBarHidden =
@@ -1793,8 +1793,9 @@ public:
         m_WindowHook.Place(band ? std::optional<headsup::WindowPlacing>(headsup::WindowPlacing{
                                       .band         = *band,
                                       .placedUnder  = m_Settings.placedUnder[mode],
-                                      .shift        = m_Settings.shiftVanillaUi,
-                                      .moveGameHelp = m_Settings.moveGameHelp && !m_Settings.hideHelpBar})
+                                      .shift        = headsup::ShiftsWindows(m_Settings),
+                                      .moveGameHelp = m_Settings.moveGameHelp && !m_Settings.hideHelpBar &&
+                                                      m_Settings.barPosition == headsup::BarPosition::Top})
                                 : std::nullopt);
         if (m_Settings.hiddenWindows != m_HiddenWindows || extraHidden != m_ExtraHidden)
         {
@@ -2153,17 +2154,21 @@ private:
         if (m_MenuHeight <= 0.0f || m_MenuWidth <= 0.0f || height <= 0.0f) return std::nullopt;
         const float down = m_MenuHeight / height;
         // In menu units: the game's menu resolution over the back buffer's. Without the help bar, windows go under
-        // the top bar itself.
-        const float barBottom = g_BarOn ? m_RmlBar.BarBottomNow() : 0.0f;
+        // the top bar itself. Only a panel at the top moves the top windows and the game's strip, and only one at the
+        // bottom the bottom windows.
+        const headsup::BarRect panel = g_BarOn ? m_RmlBar.PanelNow() : headsup::BarRect{};
+        const bool atTop = m_Settings.barPosition == headsup::BarPosition::Top, atBottom = m_Settings.barPosition == headsup::BarPosition::Bottom;
+        const float barBottom = atTop ? panel.y + panel.height : 0.0f;
         const auto menuUnits  = [&](float pixels) {
             return pixels > 0.0f ? static_cast<int>(std::ceil((pixels + kWindowClearance) * down)) : 0;
         };
         return headsup::HelpBand{
-            .bottom       = menuUnits(reach ? reach->y + reach->height : barBottom),
+            .bottom       = atTop ? menuUnits(reach ? reach->y + reach->height : barBottom) : 0,
             .clearance    = static_cast<int>(std::ceil(kWindowClearance * down)),
             .screenRight  = static_cast<int>(m_MenuWidth),
             .screenBottom = static_cast<int>(m_MenuHeight),
             .topBar       = menuUnits(barBottom),
+            .fromBottom   = atBottom ? menuUnits(panel.height) : 0,
         };
     }
 
@@ -2318,7 +2323,9 @@ private:
             m_PlatesPlaced = true;
             return;
         }
-        m_Nameplates.SetCoveredTop(g_BarOn && !g_BarHidden ? m_RmlBar.BarBottomNow() : 0.0f);
+        // Kept off the panel only while it hangs from the screen's top; elsewhere it is drawn over the scene.
+        const headsup::BarRect panel = m_RmlBar.PanelNow();
+        m_Nameplates.SetCoveredTop(g_BarOn && !g_BarHidden && panel.y == 0.0f ? panel.height : 0.0f);
         const headsup::PlateScene scene{m_Names.BackBufferWidth(), m_Names.BackBufferHeight(), m_Names.SteadyCamera(),
             [&](uint16_t index, bool picked) -> std::optional<headsup::DrawnName> {
                 const headsup::NameFrame* frame = m_NameHook.Drawn(index);

@@ -249,6 +249,13 @@ namespace headsup
     constexpr float kMinCombatPopupDuration = 0.1f, kDefaultCombatPopupDuration = 0.5f, kMaxCombatPopupDuration = 5.0f;
     constexpr float kMinCombatPopupFade = 0.0f, kDefaultCombatPopupFade = 0.5f, kMaxCombatPopupFade = 3.0f;
 
+    // Where the top panel is: along the screen's top or bottom edge, or at a height of the player's (barY).
+    enum class BarPosition : uint8_t { Top, Bottom, Custom };
+    constexpr int kBarPositionCount = 3;
+    constexpr int kMaxBarY = 4000; // pixels from the screen's top, held on the screen where it is used
+    constexpr int kMinBarWidth = 10, kMaxBarWidth = 100; // percent of the screen
+    // A narrow panel's place along its edge: percent of the room it leaves, from the left end (0) to the right (100).
+    constexpr int kDefaultBarX = 50, kMaxBarX = 100;
     constexpr int kMaxHelpBarOffset = 4000; // pixels either way
     constexpr int kMinHelpBarWidth = 10, kDefaultHelpBarWidth = 50, kMaxHelpBarWidth = 100; // percent of the screen
     constexpr int kAutoHelpBarHeight = 8, kMaxHelpBarHeight = 200;  // pixels, or Auto: as tall as its text
@@ -286,6 +293,10 @@ namespace headsup
         int panelSeparators    = kAllSeparators; // by SeparatorBit, whatever the theme
         bool widgetBackground   = false; // every widget's pill or tint shown while not hovered, over the theme's look
         int barHeight      = 45; // pixels: the least at which titles are 13 px over 11 px detail lines
+        BarPosition barPosition = BarPosition::Top;
+        int barY     = 0; // with Custom
+        int barWidth = kMaxBarWidth;
+        int barX     = kDefaultBarX;
         float barFontRatio = kDefaultFontRatio; // a widget's top line's size over its second line's
         float barLineSeparation = kDefaultLineSeparation; // the clear space between its two lines, times its own
         int barIconScale   = kDefaultIconScale; // its icons, in percent of the most it holds
@@ -457,6 +468,10 @@ namespace headsup
     // have them.
     void UseHelpTextDefaults(Settings& s);
     bool BarOn(const Settings& s);
+    // Shift Vanilla UI as it acts: off with the panel at a Custom height, where its switch is hidden and kept.
+    bool ShiftsWindows(const Settings& s);
+    // The measured views and their places (Window Groups, Auto Adjust) are for windows under a panel at the top.
+    bool ShiftsTopWindows(const Settings& s);
     // A copy is on the panel and switched on; AnyCopyShown asks whether any copy of a widget is.
     bool Shows(const Settings& s, PanelWidget widget);
     bool AnyCopyShown(const Settings& s, BarWidget widget);

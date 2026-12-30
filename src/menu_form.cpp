@@ -334,7 +334,7 @@ namespace headsup
         {
             Form& form  = c.form;
             Settings& s = c.s;
-            form.Fade(!s.shiftVanillaUi);
+            form.Fade(!ShiftsTopWindows(s));
             form.Note(Word(c, WindowWord::GroupsNote));
             const HelpMode mode = c.state.shiftsFor.value_or(WindowHelpMode(s));
             form.Line();
@@ -2824,7 +2824,7 @@ namespace headsup
             }
             case SettingPiece::Groups: WindowGroups(c); break;
             case SettingPiece::AutoAdjust:
-                form.Fade(!s.shiftVanillaUi || r.windowsBand == 0);
+                form.Fade(!ShiftsTopWindows(s) || r.windowsBand == 0);
                 if (form.Action(label.c_str(), tip))
                 {
                     AutoAdjustWindows(s, r.windowsBand, r.barBand);
@@ -2925,8 +2925,29 @@ namespace headsup
                 form.Switch(label.c_str(), s.hidePanelChatExpanded, tip);
                 break;
             case SettingPiece::ShiftVanillaUi:
+                if (s.barPosition == BarPosition::Custom) break; // off there, and kept for Top and Bottom
                 form.Fade(!BarOn(s));
                 form.Switch(label.c_str(), s.shiftVanillaUi, tip);
+                break;
+            case SettingPiece::PanelPosition:
+                form.Fade(!BarOn(s));
+                OptionsDropdown(form, label, s.barPosition, c.layout.OptionsOf(e), tip);
+                break;
+            case SettingPiece::VerticalPosition:
+                if (s.barPosition != BarPosition::Custom) break;
+                form.Fade(!BarOn(s));
+                form.Row(label.c_str(), tip);
+                form.NumberAt("Y", label.c_str(), s.barY, kMaxBarY);
+                form.EndRow();
+                s.barY = std::max(0, s.barY);
+                break;
+            case SettingPiece::PanelWidth:
+                form.Fade(!BarOn(s));
+                form.SliderInt(label.c_str(), s.barWidth, kMinBarWidth, kMaxBarWidth, [](int percent) { return Formatted("%d%%", percent); }, tip);
+                break;
+            case SettingPiece::HorizontalPosition:
+                form.Fade(!BarOn(s) || s.barWidth == kMaxBarWidth);
+                form.SliderInt(label.c_str(), s.barX, 0, kMaxBarX, [](int percent) { return Formatted("%d%%", percent); }, tip);
                 break;
             // The theme's looks as the panel shows them; a change to a built-in theme's makes a custom theme of it.
             case SettingPiece::BackgroundStyle:
