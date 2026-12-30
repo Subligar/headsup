@@ -1,7 +1,7 @@
 #include "vanadiel.h"
 
 #include <algorithm>
-#include <cstring>
+#include <string_view>
 
 namespace headsup
 {
@@ -12,6 +12,15 @@ namespace headsup
         constexpr int kMinutesPerHour = 60;
         // Phoenix's get_phase: the cycle is 84 days, and day 0 of the epoch is day 38 of it (886 years plus 26 days).
         constexpr int kMoonCycle = 84, kMoonHalf = 42, kMoonOffset = 38;
+        // Phoenix digs ores only in its Lesser Waxing Crescent (pxi_digging_logic.lua, common.lua): 6% to 21% waxing.
+        constexpr int kOreMoonFirst = 6, kOreMoonLast = 21;
+        enum PhaseIndex
+        {
+            kFull, kWaningGibbous, kLastQuarter, kWaningCrescent, kNew, kWaxingCrescent, kFirstQuarter, kWaxingGibbous,
+            kPhaseCount
+        };
+        constexpr const char* kPhaseNames[kPhaseCount] = {"Full Moon", "Waning Gibbous", "Last Quarter",
+            "Waning Crescent", "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous"};
         constexpr const char* kWeekdays[kVanaDaysPerWeek] = {"Firesday", "Earthsday", "Watersday", "Windsday", "Iceday",
             "Lightningday", "Lightsday", "Darksday"};
         constexpr Element kWeekdayElements[kVanaDaysPerWeek] = {Element::Fire, Element::Earth, Element::Water,
@@ -35,6 +44,22 @@ namespace headsup
             direction = daysmod == 0 || daysmod == kMoonHalf ? MoonDirection::None
                         : daysmod < kMoonHalf                ? MoonDirection::Waning
                                                              : MoonDirection::Waxing;
+        }
+
+        // Whether today passes the test of the moon's percent and direction, and when the first day that differs starts.
+        MoonSpan SpanOf(int64_t unixMs, const auto& passes)
+        {
+            const uint32_t today = VanaAt(unixMs).day;
+            const auto on        = [&](uint32_t day) {
+                int percent = 0;
+                MoonDirection direction{};
+                MoonOn(day, percent, direction);
+                return passes(percent, direction);
+            };
+            const bool now = on(today);
+            for (uint32_t ahead = 1; ahead <= kMoonCycle; ++ahead)
+                if (on(today + ahead) != now) return {now, SecondsToDay(unixMs, today + ahead)};
+            return {now, 0.0};
         }
     }
 
@@ -60,17 +85,36 @@ namespace headsup
 
     const char* MoonPhaseName(int percent, MoonDirection direction)
     {
-        switch (direction)
-        {
-        case MoonDirection::None: return percent >= 100 ? "Full Moon" : "New Moon";
-        case MoonDirection::Waning:
-            return percent >= 94 ? "Full Moon" : percent >= 61 ? "Waning Gibbous" : percent >= 41 ? "Last Quarter"
-                 : percent >= 11 ? "Waning Crescent" : "New Moon";
-        case MoonDirection::Waxing:
-            return percent >= 90 ? "Full Moon" : percent >= 56 ? "Waxing Gibbous" : percent >= 39 ? "First Quarter"
-                 : percent >= 6 ? "Waxing Crescent" : "New Moon";
-        }
-        return "New Moon";
+        const auto phase = [&] {
+            switch (direction)
+            {
+            case MoonDirection::None: return percent >= 100 ? kFull : kNew;
+            case MoonDirection::Waning:
+                return percent >= 94 ? kFull : percent >= 61 ? kWaningGibbous : percent >= 41 ? kLastQuarter
+                     : percent >= 11 ? kWaningCrescent : kNew;
+            case MoonDirection::Waxing:
+                return percent >= 90 ? kFull : percent >= 56 ? kWaxingGibbous : percent >= 39 ? kFirstQuarter
+                     : percent >= 6 ? kWaxingCrescent : kNew;
+            }
+            return kNew;
+        };
+        return kPhaseNames[phase()];
+    }
+
+    std::span<const char* const> MoonPhases() { return kPhaseNames; }
+
+    MoonSpan PhaseSpan(int64_t unixMs, const char* phase)
+    {
+        return SpanOf(unixMs, [&](int percent, MoonDirection direction) {
+            return std::string_view(MoonPhaseName(percent, direction)) == phase;
+        });
+    }
+
+    MoonSpan OreMoon(int64_t unixMs)
+    {
+        return SpanOf(unixMs, [](int percent, MoonDirection direction) {
+            return direction == MoonDirection::Waxing && percent >= kOreMoonFirst && percent <= kOreMoonLast;
+        });
     }
 
     double SecondsToNextDay(int64_t unixMs)
@@ -82,16 +126,7 @@ namespace headsup
     double SecondsToNextPhase(int64_t unixMs)
     {
         const VanaTime now = VanaAt(unixMs);
-        const char* name   = MoonPhaseName(now.moonPercent, now.moonDirection);
-        for (int ahead = 1; ahead <= kMoonCycle; ++ahead)
-        {
-            int percent = 0;
-            MoonDirection direction{};
-            MoonOn(now.day + static_cast<uint32_t>(ahead), percent, direction);
-            if (std::strcmp(MoonPhaseName(percent, direction), name) != 0)
-                return SecondsToNextDay(unixMs) + (ahead - 1) * kEarthSecondsPerVanaDay;
-        }
-        return 0.0;
+        return PhaseSpan(unixMs, MoonPhaseName(now.moonPercent, now.moonDirection)).changeIn;
     }
 
     Season SeasonOf(int month) { return kSeasons[std::clamp(month, 1, kMonthsPerYear) - 1]; }
@@ -115,13 +150,5 @@ namespace headsup
     {
         const double start = static_cast<double>(day) * static_cast<double>(kVanaDayMs);
         return (start - static_cast<double>(VanaMs(unixMs))) / static_cast<double>(kVanaSpeed) / kMsPerEarthSecond;
-    }
-
-    uint32_t NextMoonDay(uint32_t day, bool full)
-    {
-        const int target = full ? 0 : kMoonHalf;
-        const int into   = static_cast<int>((static_cast<int64_t>(day) + kMoonOffset) % kMoonCycle);
-        const int ahead  = ((target - into) % kMoonCycle + kMoonCycle) % kMoonCycle;
-        return day + static_cast<uint32_t>(ahead == 0 ? kMoonCycle : ahead);
     }
 }

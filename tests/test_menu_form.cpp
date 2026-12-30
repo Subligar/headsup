@@ -2131,7 +2131,7 @@ TEST(world_infos_designer_has_a_button_for_each_thing_it_can_tell_and_each_natio
     const std::string chip = "id=\"toppanel-widgets-part-" + std::to_string(SlotOf(world)) + "-";
     const std::string rml  = Block(w.Pass(), "toppanel-widgets")->rml;
     for (const WidgetPart part : {WidgetPart::WorldShip, WidgetPart::WorldShop, WidgetPart::WorldTurnIn1, WidgetPart::WorldTurnIn2,
-             WidgetPart::WorldSanDoria, WidgetPart::WorldBastok, WidgetPart::WorldWindurst, WidgetPart::WorldBeastmen})
+             WidgetPart::WorldSanDoria, WidgetPart::WorldBastok, WidgetPart::WorldWindurst, WidgetPart::WorldBeastmen, WidgetPart::WorldOres})
         CHECK(Has(rml, (chip + std::to_string(static_cast<int>(part)) + "\"").c_str()));
 }
 

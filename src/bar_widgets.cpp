@@ -864,12 +864,12 @@ namespace headsup
             return spans;
         }
 
-        // When the guild's shop next closes while open, else opens.
-        std::vector<Span> GuildText(const GuildShop& shop, int64_t unixMs)
+        // When a guild's shop or the ores' moon next closes while open, else opens.
+        const char* OpenWords(bool open) { return open ? "Closes in " : "Opens in "; }
+        std::vector<Span> OpenText(bool open, double changeIn)
         {
-            const GuildHours hours = GuildAt(shop, unixMs);
             std::vector<Span> spans;
-            AddTime(spans, hours.open ? "Closes in " : "Opens in ", hours.changeIn);
+            AddTime(spans, OpenWords(open), changeIn);
             return spans;
         }
 
@@ -984,9 +984,9 @@ namespace headsup
 
         std::string TurnInPoints(int points) { return Grouped(static_cast<uint64_t>(std::max(points, 0))); }
 
-        // What World Info can tell, a part each: the Tracked Ship's next sailing and the Tracked Shop's hours, each its
-        // name and then its countdown in parentheses; each Tracked Guild's item your rank is asked for today, its picture
-        // and name and then its points; and each nation's crest and how many regions it holds.
+        // What World Info can tell, a part each: the Tracked Ship's next sailing, the Tracked Shop's hours and the ores'
+        // moon, each its name and then its countdown in parentheses; each Tracked Guild's item your rank is asked for
+        // today, its picture and name and then its points; and each nation's crest and how many regions it holds.
         std::vector<PartContent> WorldParts(const BarState& state, const WidgetOptions& o, WidgetContent& base)
         {
             base.hasPopup = true;
@@ -1003,9 +1003,12 @@ namespace headsup
             };
             const TravelRoute& route = TravelRoutes()[static_cast<size_t>(o.worldRoute)];
             const GuildShop& shop    = GuildShops()[static_cast<size_t>(o.worldShop)];
+            const GuildHours hours   = GuildAt(shop, state.unixMs);
+            const MoonSpan ores      = OreMoon(state.unixMs);
             std::vector<PartContent> parts{
                 {WidgetPart::WorldShip, told(ListOf(Text(route.name)), SailingText(route, state.unixMs))},
-                {WidgetPart::WorldShop, told(ListOf(Text(shop.guild)), GuildText(shop, state.unixMs))}};
+                {WidgetPart::WorldShop, told(ListOf(Text(shop.guild)), OpenText(hours.open, hours.changeIn))},
+                {WidgetPart::WorldOres, told(ListOf(Text("Ores")), OpenText(ores.now, ores.changeIn))}};
             for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
             {
                 const auto part = static_cast<WidgetPart>(static_cast<int>(WidgetPart::WorldTurnIn1) + static_cast<int>(n));
@@ -1412,7 +1415,6 @@ namespace headsup
             }
             {
                 const Rse now = RseAt(state.unixMs), next = RseAt(state.unixMs, 1);
-                const uint32_t today = VanaAt(state.unixMs).day;
                 PopupSection calendar = Section(CardKind::WorldCalendar, "Calendar");
                 // Each line's name and who on the left; where and when on the right, the time last.
                 const auto race = [](const char* label, const Rse& rse) {
@@ -1425,9 +1427,21 @@ namespace headsup
                 coming.cells.back().text.push_back(Text(kDot, Tone::Dim));
                 coming.cells.back().text.push_back(Text(Countdown(now.endsIn)));
                 calendar.rows.push_back(std::move(coming));
-                const auto until = [](const char* label, double seconds) { return Labeled(label, Text(Countdown(seconds))); };
-                calendar.rows.push_back(until("Full Moon", SecondsToDay(state.unixMs, NextMoonDay(today, true))));
-                calendar.rows.push_back(until("New Moon", SecondsToDay(state.unixMs, NextMoonDay(today, false))));
+                const auto until = [](const char* label, const char* words, double seconds) {
+                    PopupRow row = Labeled(label, Text(words));
+                    row.cells.back().text.push_back(Text(Countdown(seconds)));
+                    return row;
+                };
+                const MoonSpan ores = OreMoon(state.unixMs);
+                calendar.rows.push_back(until("Elemental Ores", OpenWords(ores.now), ores.changeIn));
+                const std::span<const char* const> phases = MoonPhases();
+                const size_t first = static_cast<size_t>(std::ranges::find(phases, std::string_view(MoonText(VanaAt(state.unixMs))),
+                                         [](const char* phase) { return std::string_view(phase); }) - phases.begin());
+                for (size_t n = 0; n < phases.size(); ++n)
+                {
+                    const char* phase = phases[(first + n) % phases.size()];
+                    calendar.rows.push_back(until(phase, n == 0 ? "Ends in " : "In ", PhaseSpan(state.unixMs, phase).changeIn));
+                }
                 popup.sections.push_back(std::move(calendar));
             }
             {

@@ -3,6 +3,7 @@
 #include "generated/mobflags.h" // Element
 
 #include <cstdint>
+#include <span>
 
 namespace headsup
 {
@@ -44,6 +45,17 @@ namespace headsup
     Element WeekdayElement(int weekday);
     // Phoenix's phase names (scripts/utils/common.lua with the names /time prints).
     const char* MoonPhaseName(int percent, MoonDirection direction);
+    // The eight phase names in the order they come, from Full Moon.
+    std::span<const char* const> MoonPhases();
+    // Whether the moon is in a stretch of its cycle today, and the Earth seconds until that next changes.
+    struct MoonSpan
+    {
+        bool now = false;
+        double changeIn = 0.0;
+    };
+    MoonSpan PhaseSpan(int64_t unixMs, const char* phase);
+    // The moon's part of when chocobos dig elemental ores.
+    MoonSpan OreMoon(int64_t unixMs);
     // Earth seconds until the next Vana'diel midnight.
     double SecondsToNextDay(int64_t unixMs);
     // Earth seconds until the moon's phase name next changes.
@@ -56,6 +68,4 @@ namespace headsup
     double SecondsToNextSeason(int64_t unixMs);
     // Earth seconds until the Vana'diel day starts, less than 0 once it has.
     double SecondsToDay(int64_t unixMs, uint32_t day);
-    // The first day after this one when the moon is full (100%), or new (0%).
-    uint32_t NextMoonDay(uint32_t day, bool full);
 }

@@ -28,6 +28,7 @@ namespace headsup
         PartyCount, PartyHealth, PartyIcon,
         StatusPin1, StatusPin2, StatusPin3, StatusPin4, StatusPin5, StatusPin6,
         WorldShip, WorldShop, WorldTurnIn1, WorldTurnIn2, WorldSanDoria, WorldBastok, WorldWindurst, WorldBeastmen,
+        WorldOres,
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
         CustomName, // a created widget's Name
