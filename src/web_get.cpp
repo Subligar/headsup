@@ -1,5 +1,6 @@
 #include "web_get.h"
 
+#include <cstdlib>
 #include <windows.h>
 #include <winhttp.h>
 
@@ -33,6 +34,11 @@ namespace headsup
         {
             std::lock_guard lock(m_Lock);
             if (m_Busy) return;
+            if (WebOff(std::getenv(kOfflineVariable)))
+            {
+                m_Answer = Answer{};
+                return;
+            }
             m_Busy = true;
         }
         if (m_Thread.joinable()) m_Thread.join(); // the last fetch, which has ended

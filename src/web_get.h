@@ -8,6 +8,10 @@
 
 namespace headsup
 {
+    // Set in the game's environment, it stops every web request; the test client's launch sets it.
+    constexpr const char* kOfflineVariable = "HEADSUP_OFFLINE";
+    inline bool WebOff(const char* value) { return value != nullptr && *value != '\0'; }
+
     // One HTTPS request at a time, on a thread of its own, so the game never waits on the network.
     class WebGet
     {
