@@ -690,6 +690,7 @@ namespace headsup
             at = m_Open.erase(at);
         }
         HideTip();
+        m_Detailed.reset();
     }
 
     void GameWindows::Close()
