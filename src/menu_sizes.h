@@ -36,6 +36,7 @@ namespace headsup
     constexpr float kFilterWidth    = 12.0f;
     constexpr float kChipHeight     = 1.9f;
     constexpr float kChipDot        = 0.5f;
+    constexpr float kTickBox        = 0.9f; // the box before a row of a list of checks
     constexpr float kChipToggle     = 0.6f; // a widget chip's toggle, as a share of a table's
     constexpr float kChipClone      = 1.0f; // a widget chip's clone picture
     constexpr float kThemeIconGap   = 0.06f; // after each of the Theme row's delete and rename pictures
