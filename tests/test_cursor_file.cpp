@@ -387,3 +387,40 @@ TEST(a_pointer_at_a_size_is_its_picture_scaled)
     CHECK(doubled.width == 64 && doubled.height == 64);
     CHECK(SizedPointer(pointer, 105).width == 34); // 33.6 to the nearest pixel
 }
+
+namespace
+{
+    std::vector<std::string> LinesWith(const std::string& text, const std::string& part)
+    {
+        std::vector<std::string> lines;
+        for (size_t from = 0; from < text.size();)
+        {
+            const size_t end = std::min(text.find('\n', from), text.size());
+            const std::string line = text.substr(from, end - from);
+            if (line.find(part) != std::string::npos) lines.push_back(line);
+            from = end + 1;
+        }
+        return lines;
+    }
+}
+
+// What a player's report has to tell apart: the game's pointer at the files' size, which the swap knew, and one Windows
+// made at another size, which it did not.
+TEST(the_pointer_report_says_which_of_the_games_pointers_were_matched)
+{
+    const std::string report =
+        PointerReport("chocobo", 100, true, "", {{32, 32}, {32, 32}}, {{32, 32, 0, 0, true}, {48, 48, 4, 6, false}}, 48);
+    const std::vector<std::string> unmatched = LinesWith(report, "not matched");
+    CHECK_EQ(unmatched.size(), 1u);
+    CHECK(!unmatched.empty() && unmatched[0].find("48x48") != std::string::npos);
+    CHECK(!LinesWith(report, "32x32").empty());
+    for (const std::string& line : LinesWith(report, "32x32"))
+        CHECK(line.find("not matched") == std::string::npos);
+}
+
+TEST(the_pointer_report_says_why_the_swap_is_not_running)
+{
+    const std::string why = "could not read the game's pointer C:\\game\\mousenor.ani";
+    CHECK(PointerReport("chocobo", 100, false, why, {}, {}, 32).find(why) != std::string::npos);
+    CHECK(PointerReport("chocobo", 100, true, "", {{32, 32}}, {}, 32).find(why) == std::string::npos);
+}

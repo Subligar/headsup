@@ -40,6 +40,28 @@ namespace headsup
             if (GetDIBits(dc, bitmap, 0, static_cast<UINT>(height), pixels.data(), &info, DIB_RGB_COLORS) != height) return {};
             return pixels;
         }
+
+        // A color cursor's picture as Windows holds it; nothing for one with no color bitmap.
+        std::optional<CursorImage> ImageOf(HCURSOR cursor)
+        {
+            std::optional<CursorImage> image;
+            ICONINFO info{};
+            if (!GetIconInfo(cursor, &info)) return image;
+            BITMAP bm{};
+            if (info.hbmColor != nullptr && GetObjectA(info.hbmColor, sizeof(bm), &bm) == sizeof(bm))
+            {
+                HDC dc                           = GetDC(nullptr);
+                const std::vector<uint8_t> color = Pixels(dc, info.hbmColor, bm.bmWidth, bm.bmHeight);
+                const std::vector<uint8_t> mask  = Pixels(dc, info.hbmMask, bm.bmWidth, bm.bmHeight);
+                ReleaseDC(nullptr, dc);
+                if (!color.empty() && !mask.empty())
+                    image = ImageFromBitmaps(static_cast<uint32_t>(bm.bmWidth), static_cast<uint32_t>(bm.bmHeight),
+                        static_cast<uint16_t>(info.xHotspot), static_cast<uint16_t>(info.yHotspot), color, mask);
+            }
+            if (info.hbmColor != nullptr) DeleteObject(info.hbmColor);
+            if (info.hbmMask != nullptr) DeleteObject(info.hbmMask);
+            return image;
+        }
     }
 
     std::string PointerSwap::Start(std::optional<std::vector<CursorFrame>> shown, int percent)
@@ -144,32 +166,33 @@ namespace headsup
 
     std::optional<size_t> PointerSwap::Replaced(HCURSOR cursor)
     {
-        if (const auto known = m_Known.find(cursor); known != m_Known.end()) return known->second;
-        std::optional<size_t> replaced;
-        ICONINFO info{};
-        if (GetIconInfo(cursor, &info))
+        if (const auto known = m_Known.find(cursor); known != m_Known.end()) return known->second.replaced;
+        Known known;
+        if (const std::optional<CursorImage> image = ImageOf(cursor))
         {
-            BITMAP bm{};
-            if (info.hbmColor != nullptr && GetObjectA(info.hbmColor, sizeof(bm), &bm) == sizeof(bm))
-            {
-                HDC dc                           = GetDC(nullptr);
-                const std::vector<uint8_t> color = Pixels(dc, info.hbmColor, bm.bmWidth, bm.bmHeight);
-                const std::vector<uint8_t> mask  = Pixels(dc, info.hbmMask, bm.bmWidth, bm.bmHeight);
-                ReleaseDC(nullptr, dc);
-                if (!color.empty() && !mask.empty())
-                {
-                    const CursorImage image = ImageFromBitmaps(static_cast<uint32_t>(bm.bmWidth), static_cast<uint32_t>(bm.bmHeight),
-                        static_cast<uint16_t>(info.xHotspot), static_cast<uint16_t>(info.yHotspot), color, mask);
-                    if (const auto same = std::find_if(m_Replaced.begin(), m_Replaced.end(),
-                            [&](const CursorFrame& f) { return SameCursor(f.image, image); });
-                        same != m_Replaced.end())
-                        replaced = static_cast<size_t>(same - m_Replaced.begin());
-                }
-            }
-            if (info.hbmColor != nullptr) DeleteObject(info.hbmColor);
-            if (info.hbmMask != nullptr) DeleteObject(info.hbmMask);
+            if (const auto same = std::find_if(m_Replaced.begin(), m_Replaced.end(),
+                    [&](const CursorFrame& f) { return SameCursor(f.image, *image); });
+                same != m_Replaced.end())
+                known.replaced = static_cast<size_t>(same - m_Replaced.begin());
+            known.seen = {image->width, image->height, image->hotX, image->hotY, known.replaced.has_value()};
         }
-        m_Known[cursor] = replaced;
-        return replaced;
+        m_Known[cursor] = known;
+        return known.replaced;
+    }
+
+    std::vector<SeenPointer> PointerSwap::Seen() const
+    {
+        std::vector<SeenPointer> seen;
+        for (const auto& [cursor, known] : m_Known)
+            if (known.seen.width != 0) seen.push_back(known.seen); // a pointer with no color picture was never read
+        return seen;
+    }
+
+    std::vector<PointerSize> PointerSwap::FileSizes() const
+    {
+        std::vector<PointerSize> sizes;
+        for (const CursorFrame& frame : m_Replaced)
+            sizes.push_back({frame.image.width, frame.image.height});
+        return sizes;
     }
 }

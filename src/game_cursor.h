@@ -55,6 +55,9 @@ namespace headsup
 
     // A mouse button pressed or double-clicked: before the game takes it, its pointer is moved to where the click is.
     bool ClickMessage(uint32_t message);
+    // A mouse move the game never sees, kept by HeadsUp or taken by an Ashita window: the game shows the pointer it
+    // hid for typing only on a move it gets, so HeadsUp has to.
+    bool HidesMoveFromGame(uint32_t message, bool kept, bool overGui);
 
     // The game flips a button's held state at each release it gets (FFXiMain 0x1249E0 xors the left one's), so a
     // release whose press it never got leaves the button held: with the left one, the mouse turns the camera. Each

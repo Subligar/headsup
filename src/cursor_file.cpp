@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <optional>
+#include <string>
 
 namespace headsup
 {
@@ -234,4 +235,25 @@ namespace headsup
     }
 
     std::vector<CursorFrame> ChocoboPointer() { return ReadCursorFile(kChocoboPointerFile, sizeof(kChocoboPointerFile)); }
+
+    std::string PointerReport(const std::string& wanted, int percent, bool running, const std::string& failure,
+        const std::vector<PointerSize>& fileFrames, const std::vector<SeenPointer>& seen, int windowsCursorSize)
+    {
+        auto size = [](uint32_t width, uint32_t height) { return std::to_string(width) + "x" + std::to_string(height); };
+        std::string report = "mouse pointer: ";
+        if (wanted.empty())
+            report += "the game's own";
+        else
+            report += wanted + " at " + std::to_string(percent) + "%, " + (running ? "swapped" : "not swapped: " + failure);
+        report += "; Windows' cursor size " + std::to_string(windowsCursorSize) + "\n";
+        std::string files;
+        for (const PointerSize& frame : fileFrames)
+            if (const std::string one = " " + size(frame.width, frame.height); (files + " ").find(one + " ") == std::string::npos)
+                files += one;
+        if (!files.empty()) report += "  the game's pointer files:" + files + "\n";
+        for (const SeenPointer& pointer : seen)
+            report += "  the game set " + size(pointer.width, pointer.height) + ", hotspot " + std::to_string(pointer.hotX) + "," +
+                      std::to_string(pointer.hotY) + ": " + (pointer.matched ? "matched" : "not matched") + "\n";
+        return report;
+    }
 }
