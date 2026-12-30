@@ -1114,6 +1114,22 @@ TEST(the_pages_of_the_kinds_with_status_icons_set_how_many_a_nameplate_shows)
     }
 }
 
+TEST(the_pages_of_the_kinds_with_an_hp_bar_switch_gray_out_name_by_hp)
+{
+    Window w;
+    for (const Page page : {Page::Mobs, Page::Players, Page::Self, Page::Pets})
+    {
+        w.state.page            = page;
+        const std::string flick = std::string(kWindowLayout.PageOf(page).key) + "-nameplate-design-gray-name-by-hp";
+        CHECK(w.Pass({{flick, kClickEvent, ""}}).changed);
+        CHECK(w.settings.Kind(*KindOfPage(page)).grayByHp);
+    }
+    w.state.page = Page::Npcs;
+    const std::string card = std::string(kWindowLayout.PageOf(Page::Npcs).key) + "-nameplate-design";
+    CHECK(!Has(Block(w.Pass(), card.c_str())->rml, "gray-name-by-hp"));
+    CHECK(!w.settings.Kind(PlateKind::Npcs).grayByHp);
+}
+
 TEST(a_lines_padding_slides_below_zero_to_sink_it_into_the_line_under_it)
 {
     Window w;

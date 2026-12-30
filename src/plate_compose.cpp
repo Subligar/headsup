@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -26,6 +27,7 @@ namespace headsup
         constexpr const char* kLevelsJoin = " / "; // Job & Level's, between the main job and the subjob
         constexpr const char* kLevelWord = "Level "; // before a player's level known without their job
         constexpr const char* kPercentSign = "%";
+        constexpr int kGraySteps = 10; // Gray Out Name by HP changes the color only each tenth of HP
 
         const LineDesign& StyleLine(const KindSettings& kind, int line) { return kind.lines[StyleLineOf(kind, line)]; }
 
@@ -434,6 +436,13 @@ namespace headsup
             look.barWidth  = static_cast<float>(kind.bars.width);
             look.barHeight = static_cast<float>(kind.bars.height);
             if (deadMob || (player.inCombat && style.glowOffInCombat)) look.glow = 0.0f;
+            const std::vector<Atom>& atoms = ParsedLine(PlateKindOf(st), i, kind.lines[i].text);
+            const bool named = std::ranges::any_of(atoms, [](const Atom& a) { return std::ranges::find(a.slot, Tag::Name) != a.slot.end(); });
+            if (named && kind.grayByHp && HasPlateBars(PlateKindOf(st)) && st.alive)
+            {
+                const int step = static_cast<int>(std::ceil(static_cast<float>(info.hpPercent) / (kPercent / kGraySteps)));
+                look.color     = MixedColor(look.color, kDeadTextArgb, 1.0f - static_cast<float>(step) / kGraySteps);
+            }
             if (dead) look.color = kDeadTextArgb;
             // A break ends a row: each row with something in it is a line of the plate in the design line's look.
             const size_t firstRow = plate.lines.size();
@@ -444,7 +453,7 @@ namespace headsup
                     plate.lines.push_back(ComposedLine{i, std::move(builder.items), look, static_cast<int>(plate.lines.size() - firstRow)});
                 builder = LineBuilder{};
             };
-            for (const Atom& atom : ParsedLine(PlateKindOf(st), i, kind.lines[i].text))
+            for (const Atom& atom : atoms)
             {
                 if (!atom.slot.empty() && atom.slot.front() == Tag::Break)
                 {

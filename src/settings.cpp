@@ -515,6 +515,7 @@ namespace headsup
         constexpr const char *kNoTargetKey = "NoTarget", *kNotTargetedKey = "NotTargeted", *kTargetedKey = "Targeted",
                              *kFadeInKey = "FadeIn", *kRangeKey = "Range";
         constexpr const char* kMaxIconsSuffix   = "MaxIcons";
+        constexpr const char* kGrayNameByHpSuffix = "GrayNameByHp";
         // A kind's starred statuses (ids a space apart, kNoStatuses for none, as an empty value may read as no key)
         // and their background; on Players alone, whether they show only on your party.
         constexpr const char *kShownStatusesSuffix = "ShownStatuses", *kStatusBackgroundSuffix = "StatusBackground",
@@ -894,6 +895,7 @@ namespace headsup
                 if (HasMpBar(kind)) StoreColor(store, bars + kMpColorKey, k.bars.mpColor);
             }
             if (HasStatusIcons(kind)) StoreFloat(store, std::string(KindKey(kind)) + kMaxIconsSuffix, static_cast<float>(k.maxIcons));
+            if (HasPlateBars(kind)) StoreBool(store, std::string(KindKey(kind)) + kGrayNameByHpSuffix, k.grayByHp);
             if (!HasPlateStatuses(kind)) return;
             const std::string own = KindKey(kind);
             store.Set((own + kShownStatusesSuffix).c_str(), k.shownStatuses.empty() ? kNoStatuses : SpaceApart(k.shownStatuses).c_str());
@@ -2260,6 +2262,8 @@ namespace headsup
                 if (HasStatusIcons(kind))
                     s.kinds[k].maxIcons = LoadInt(store, std::string(KindKey(kind)) + kMaxIconsSuffix, s.kinds[k].maxIcons);
                 if (HasPlateStatuses(kind)) LoadPlateStatuses(store, kind, s.kinds[k]);
+                if (HasPlateBars(kind))
+                    s.kinds[k].grayByHp = HeldSwitch(store, std::string(KindKey(kind)) + kGrayNameByHpSuffix).value_or(s.kinds[k].grayByHp);
             }
             LoadOpacity(store, s.opacity);
             return Clamp(s);
