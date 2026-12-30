@@ -1007,9 +1007,9 @@ namespace headsup
             case PopupPiece::Kind::Star:
             {
                 const int pixels = WholePixels(piece.width);
-                rml += "<img class=\"p\" src=\"" + IconSource(Icon::Star) + "\" style=\"" + place +
+                rml += "<img class=\"p\" src=\"" + IconSource(piece.icon) + "\" style=\"" + place +
                        size(static_cast<float>(pixels), static_cast<float>(pixels)) + "image-color:" + RcssColor(kStarColor) +
-                       ";" + AdjustRules(AdjustOf(Icon::Star)) + "\"/>";
+                       ";" + AdjustRules(AdjustOf(piece.icon)) + "\"/>";
                 break;
             }
             case PopupPiece::Kind::Sign:

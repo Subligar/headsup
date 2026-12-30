@@ -43,7 +43,7 @@ namespace headsup
         bool InkBeforeBar(const PopupCell& cell)
         {
             return cell.icon || cell.item != 0 || cell.picture != GamePicture::None || cell.status || !cell.text.empty() ||
-                   cell.star;
+                   cell.star || cell.leads;
         }
 
         // Its ink from the cell's top: the icon's, and its text's font's.
@@ -63,6 +63,7 @@ namespace headsup
                 inked          = true;
             }
             if (cell.star) size.width += unit * (kIconGap + kStar);
+            if (cell.leads) size.width += unit * (kIconGap + kStar);
             if (cell.bar)
             {
                 const bool after = InkBeforeBar(cell);
@@ -417,7 +418,7 @@ namespace headsup
                 // close as an icon to its text.
                 const auto iconsOnly = [&](size_t column) {
                     for (size_t i = column; i < row.cells.size(); i += columns.size())
-                        if (!row.cells[i].text.empty() || row.cells[i].star) return false;
+                        if (!row.cells[i].text.empty() || row.cells[i].star || row.cells[i].leads) return false;
                     return true;
                 };
                 std::vector<float> gaps(columns.size(), columnGap);
@@ -560,12 +561,13 @@ namespace headsup
                         lineHeight = std::max(lineHeight, ty - cy + t.height);
                         cx += t.width;
                     }
-                    if (cell.star)
+                    for (const auto& [marked, icon] : {std::pair{cell.star, Icon::Star}, std::pair{cell.leads, Icon::StarEmpty}})
                     {
+                        if (!marked) continue;
                         const float s = unit * kStar;
                         cx += unit * kIconGap;
                         const float sy = drop ? cy + (unit * kCellIcon - s) / 2.0f : cy + cells[i].inkTop;
-                        b.pieces.push_back(PopupPiece{PopupPiece::Kind::Star, cx, sy, s, s, {}});
+                        b.pieces.push_back(PopupPiece{PopupPiece::Kind::Star, cx, sy, s, s, {}, PopupFont::Text, icon});
                         cx += s;
                     }
                     if (cell.bar)
