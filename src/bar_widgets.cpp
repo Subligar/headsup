@@ -2399,7 +2399,7 @@ namespace headsup
         case BarWidget::Job:
             return JobPopup(state.job);
         case BarWidget::Party:
-            return PartyPopup(state.party);
+            return PartyPopup(state.party, state.partyLeads, state.partyArmed);
         case BarWidget::StatusTimers:
             return StatusTimersPopup(state.statuses, settings.statusFavorites, settings.statusPins, OwnPalette(settings),
                 ScrolledBy(state, kBuffsKey), ScrolledBy(state, kDebuffsKey));

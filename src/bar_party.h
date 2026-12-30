@@ -8,12 +8,17 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace headsup
 {
     constexpr int kPartySize          = 6;    // you and five others; the alliance's other parties are not counted
     constexpr uint32_t kWeaponSkillTp = 1000; // TP a weapon skill needs
     constexpr uint32_t kReadyColor    = kBarGreen;
+    // The pop-out's party controls, each a press of its own.
+    constexpr const char* kPartyInvitePress = "party invite", *kPartyLeavePress = "party leave",
+                          *kPartyLeaderPress = "party leader", *kPartyDisbandPress = "party disband";
+    constexpr double kPartyConfirmSeconds = 5.0; // for the second press of a control that asks first
 
     struct PartyMember
     {
@@ -37,7 +42,22 @@ namespace headsup
     // The game sends another member's HP and MP with their percent, never their max: the figure at full, else known while
     // it still reads as percent, else the largest max the percent allows; 0 when that is no clue either.
     uint32_t PoolMax(uint32_t now, uint8_t percent, uint32_t known);
-    // "Party 3" or "Solo", and the lowest HP and MP of the members here; base takes its popup in a party.
+    // "Party 3" or "Solo", and the lowest HP and MP of the members here; base takes its popup.
     std::vector<PartContent> PartyParts(const Party& party, WidgetContent& base);
-    PopupContent PartyPopup(const Party& party);
+    // The members, then the controls you may use: Invite Target solo, Leave Party in a party, and as its leader also
+    // Set Target as Leader and Disband Party. The control pressed once of those that ask (armed) asks "Are you sure?".
+    PopupContent PartyPopup(const Party& party, bool leads, std::string_view armed);
+
+    // A control that asks first, pressed once, and when.
+    struct PartyArm
+    {
+        std::string press;
+        double at = 0.0;
+    };
+    // The game's command for a control's press; nullptr for any other press.
+    const char* PartyCommand(std::string_view press);
+    // The control waiting for its second press; empty for none.
+    std::string_view Armed(const PartyArm& arm, double now);
+    // The command to run for a control's press: Invite's at once, another's on its second press in time.
+    const char* TakePartyPress(PartyArm& arm, std::string_view press, double now);
 }

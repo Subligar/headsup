@@ -1948,7 +1948,68 @@ TEST(the_party_widget_counts_members_and_shows_the_lowest_hp_and_mp_in_your_zone
 
     state.party[1].reset();
     const WidgetContent solo = Content(BarWidget::Party, state, settings);
-    CHECK(Joined(solo.title) == "Solo" && solo.subtitle.empty() && !solo.hasPopup);
+    CHECK(Joined(solo.title) == "Solo" && solo.subtitle.empty() && solo.hasPopup);
+}
+
+namespace
+{
+    // Each pressable cell of a pop-out, row by row.
+    std::vector<std::vector<std::string>> Presses(const PopupContent& p)
+    {
+        std::vector<std::vector<std::string>> rows;
+        for (const PopupSection& section : p.sections)
+            for (const PopupRow& row : section.rows)
+            {
+                std::vector<std::string> presses;
+                for (const PopupCell& cell : row.cells)
+                    if (!cell.press.empty()) presses.push_back(cell.press);
+                if (!presses.empty()) rows.push_back(std::move(presses));
+            }
+        return rows;
+    }
+}
+
+TEST(solo_the_party_popup_lists_you_alone_and_offers_only_invite)
+{
+    Settings settings;
+    BarState state;
+    state.party[0]       = FourMembers()[0];
+    state.partyLeads     = false; // the game may not mark you as leading a party of one
+    const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
+    CHECK(p.sections[0].rows[0].cells.size() == 10); // the headings, then your row
+    CHECK(CellText(p.sections[0].rows[0].cells[5]) == "Tanyrus");
+    CHECK(Presses(p) == std::vector<std::vector<std::string>>{{kPartyInvitePress}});
+}
+
+TEST(the_party_popup_ends_with_leave_for_a_member_and_all_four_controls_for_the_leader)
+{
+    Settings settings;
+    BarState state;
+    state.party = FourMembers();
+    CHECK(Presses(BarPopupContent(BarWidget::Party, state, settings)) ==
+          std::vector<std::vector<std::string>>{{kPartyLeavePress}});
+    state.partyLeads     = true;
+    const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
+    CHECK(Presses(p) == (std::vector<std::vector<std::string>>{
+                            {kPartyInvitePress, kPartyLeavePress}, {kPartyLeaderPress, kPartyDisbandPress}}));
+    const std::vector<PopupRow>& rows = p.sections[0].rows;
+    CHECK(rows.size() == 4 && rows[2].kind == RowKind::Tags && rows[3].kind == RowKind::Tags); // after the member away
+}
+
+TEST(a_party_control_waiting_for_its_second_press_reads_differently)
+{
+    Settings settings;
+    BarState state;
+    state.party             = FourMembers();
+    state.partyLeads        = true;
+    const PopupContent was  = BarPopupContent(BarWidget::Party, state, settings);
+    state.partyArmed        = kPartyDisbandPress;
+    const PopupContent now  = BarPopupContent(BarWidget::Party, state, settings);
+    const PopupCell& before = was.sections[0].rows[3].cells[1];
+    const PopupCell& after  = now.sections[0].rows[3].cells[1];
+    CHECK(after.press == before.press && after.text != before.text);
+    CHECK(now.sections[0].rows[2] == was.sections[0].rows[2] &&
+          now.sections[0].rows[3].cells[0] == was.sections[0].rows[3].cells[0]);
 }
 
 TEST(the_party_popup_lists_each_member_here_and_gives_one_elsewhere_a_row_of_its_own)
@@ -1957,7 +2018,7 @@ TEST(the_party_popup_lists_each_member_here_and_gives_one_elsewhere_a_row_of_its
     BarState state;
     state.party          = FourMembers();
     const PopupContent p = BarPopupContent(BarWidget::Party, state, settings);
-    CHECK(Joined(p.title) == "Party" && p.sections[0].rows.size() == 2);
+    CHECK(Joined(p.title) == "Party" && p.sections[0].rows.size() == 3); // the grid, the member away, Leave
     const PopupRow& grid = p.sections[0].rows[0];
     CHECK(grid.kind == RowKind::Grid && grid.columns == 5 && grid.cells.size() == 20); // a heading row, then three
     CHECK(CellText(grid.cells[0]) == "Name" && CellText(grid.cells[1]) == "Job & Level");
