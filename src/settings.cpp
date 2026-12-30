@@ -384,12 +384,14 @@ namespace headsup
         constexpr const char* kJobInfoAlignKey = "barJobInfoAlign", *kEarnedAlignKey = "barEarnedAlign"; // by kAlignNames
         constexpr const char* kToNextAlignKey = "barToNextAlign", *kPercentAlignKey = "barPercentAlign";
         constexpr const char* kPerHourAlignKey = "barPerHourAlign", *kChainAlignKey = "barChainAlign";
+        constexpr const char* kHourAverageAlignKey = "barHourAverageAlign";
         constexpr const char* kExpBarBackKey = "barExpBarBack", *kExpBarFillKey = "barExpBarFill"; // ARGB in hex
         constexpr const char* kThemeColor = "theme"; // in place of a color: the theme's
         constexpr std::pair<const char*, Align WidgetOptions::*> kJobAligns[] = {{kExpBarTextAlignKey, &WidgetOptions::expBarTextAlign},
             {kJobInfoAlignKey, &WidgetOptions::jobInfoAlign}, {kEarnedAlignKey, &WidgetOptions::earnedAlign},
             {kToNextAlignKey, &WidgetOptions::toNextAlign}, {kPercentAlignKey, &WidgetOptions::percentAlign},
-            {kPerHourAlignKey, &WidgetOptions::perHourAlign}, {kChainAlignKey, &WidgetOptions::chainAlign}};
+            {kPerHourAlignKey, &WidgetOptions::perHourAlign}, {kHourAverageAlignKey, &WidgetOptions::hourAverageAlign},
+            {kChainAlignKey, &WidgetOptions::chainAlign}};
         constexpr std::pair<const char*, std::optional<uint32_t> WidgetOptions::*> kExpBarColors[] = {
             {kExpBarBackKey, &WidgetOptions::expBarBack}, {kExpBarFillKey, &WidgetOptions::expBarFill}};
         constexpr const char* kZoneIdKey    = "zoneId";

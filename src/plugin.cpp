@@ -4069,7 +4069,7 @@ private:
             if (sample.mainJob != 0)
             {
                 m_Exp.Update(now, sample, party->GetMemberServerId(0));
-                s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now)};
+                s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now), m_Exp.HourAverage(now)};
             }
             else
                 m_Exp.Reset();
