@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <numeric>
 
 namespace headsup
 {
@@ -44,6 +46,57 @@ namespace headsup
                 best = Sailing{boarding ? 0.0 : Ahead(into, d.board, every), leaveIn, boarding};
         }
         return best;
+    }
+
+    float DockDistance(const DockBox& box, const WorldPoint& place)
+    {
+        // As Phoenix's CCuboidTriggerArea::isPointInside: the place is turned about the box's middle, not the box.
+        const float midX = std::midpoint(box.low.x, box.high.x), midZ = std::midpoint(box.low.z, box.high.z);
+        const float dx = place.x - midX, dz = place.z - midZ;
+        const float cos = std::cos(box.rotation), sin = std::sin(box.rotation);
+        const WorldPoint turned{midX + dx * cos + dz * sin, place.y, midZ + dz * cos - dx * sin};
+        return Distance(turned, WorldPoint{std::clamp(turned.x, box.low.x, box.high.x), std::clamp(turned.y, box.low.y, box.high.y),
+                                    std::clamp(turned.z, box.low.z, box.high.z)});
+    }
+
+    std::optional<size_t> NearestRoute(uint16_t zone, const WorldPoint& you, int64_t unixMs)
+    {
+        constexpr float kUnreached = std::numeric_limits<float>::infinity();
+        const std::span<const ZoneLine> lines = kZoneLines;
+        // The shortest walk found to where each way out lands you, and whether the walk went on from there.
+        std::vector<float> walked(lines.size(), kUnreached);
+        std::vector<bool> left(lines.size(), false);
+        std::optional<size_t> nearest;
+        float shortest = kUnreached;
+        const auto leavesIn = [unixMs](size_t route) { return NextSailing(kTravelRoutes[route], unixMs - kJustLeftMs).leaveIn; };
+        const auto walkOn = [&](uint16_t in, const WorldPoint& place, float so) {
+            for (size_t r = 0; r < std::size(kTravelRoutes); ++r)
+            {
+                if (kTravelRoutes[r].zone != in) continue;
+                // Routes that share a dock are the same walk to the yalm: the one leaving next.
+                const float walk = so + DockDistance(kTravelRoutes[r].box, place);
+                if (walk < shortest || (walk == shortest && leavesIn(r) < leavesIn(*nearest)))
+                {
+                    nearest  = r;
+                    shortest = walk;
+                }
+            }
+            for (const ZoneLine& line : std::ranges::equal_range(lines, in, {}, &ZoneLine::zone))
+            {
+                float& walk = walked[static_cast<size_t>(&line - lines.data())];
+                walk        = std::min(walk, so + Distance(place, line.from));
+            }
+        };
+        walkOn(zone, you, 0.0f);
+        for (;;)
+        {
+            size_t next = lines.size();
+            for (size_t i = 0; i < lines.size(); ++i)
+                if (!left[i] && walked[i] < shortest && (next == lines.size() || walked[i] < walked[next])) next = i;
+            if (next == lines.size()) return nearest;
+            left[next] = true;
+            walkOn(lines[next].to, lines[next].at, walked[next]);
+        }
     }
 
     GuildHours GuildAt(const GuildShop& shop, int64_t unixMs)

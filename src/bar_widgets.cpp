@@ -1028,12 +1028,19 @@ namespace headsup
                 name.push_back(Text(")", Tone::Dim));
                 return name;
             };
-            const TravelRoute& route = TravelRoutes()[static_cast<size_t>(o.worldRoute)];
+            const std::optional<size_t> tracked =
+                o.worldRoute == kNearestRoute ? state.nearestRoute : std::optional(static_cast<size_t>(o.worldRoute));
+            std::vector<Span> ship;
+            if (tracked)
+            {
+                const TravelRoute& route = TravelRoutes()[*tracked];
+                ship                     = told(ListOf(Text(route.name)), SailingText(route, state.unixMs));
+            }
             const GuildShop& shop    = GuildShops()[static_cast<size_t>(o.worldShop)];
             const GuildHours hours   = GuildAt(shop, state.unixMs);
             const MoonSpan ores      = OreMoon(state.unixMs);
             std::vector<PartContent> parts{
-                {WidgetPart::WorldShip, told(ListOf(Text(route.name)), SailingText(route, state.unixMs))},
+                {WidgetPart::WorldShip, std::move(ship)},
                 {WidgetPart::WorldShop, told(ListOf(Text(shop.guild)), OpenText(hours.open, hours.changeIn))},
                 {WidgetPart::WorldOres, told(ListOf(Text("Ores")), OpenText(ores.now, ores.changeIn))}};
             for (size_t n = 0; n < o.worldTurnIns.size(); ++n)
@@ -2045,6 +2052,10 @@ namespace headsup
         EachShownCopy(settings, BarWidget::Zone, [&](const WidgetOptions& o) {
             needs.mapSquare = needs.mapSquare || PartOn(o.design, WidgetPart::ZoneCoordinates);
         });
+        EachShownCopy(settings, BarWidget::World, [&](const WidgetOptions& o) {
+            needs.nearestShip = needs.nearestShip || (PartOn(o.design, WidgetPart::WorldShip) && o.worldRoute == kNearestRoute);
+        });
+        needs.unixTime   = needs.unixTime || needs.nearestShip;
         needs.target     = either(BarWidget::Target);
         EachShownCopy(settings, BarWidget::Target, [&](const WidgetOptions& o) {
             needs.targetExp = needs.targetExp || PartOn(o.design, WidgetPart::TargetExp);
