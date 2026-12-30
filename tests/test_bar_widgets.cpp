@@ -2356,6 +2356,49 @@ TEST(the_currency_choices_put_your_nations_points_after_gil_and_before_the_other
     CHECK(CurrencyName(bastok, Nation::Windurst) == "Conquest Points (Bastok)");
 }
 
+TEST(a_created_widget_of_the_targets_distance_alone_says_it_plainly_and_takes_no_room_with_nothing_to_say)
+{
+    Settings settings;
+    const PanelWidget made = *CreateWidget(settings);
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "target.distance |");
+    const ActorInfo goblin = Goblin();
+    BarState state;
+    state.target         = &goblin;
+    state.targetDistance = 12.34f;
+    const WidgetContent far = Content(made, state, settings);
+    CHECK(far.title.size() == 1 && far.title[0].text == "12.3" && far.title[0].tone == Tone::Normal);
+    // It keeps the room of the farthest it reads, 99.9.
+    CHECK((far.title[0].room == std::vector<std::string>{"99.9"}));
+    CHECK(TakesRoom(far, made, std::nullopt));
+    // A kind the Target's Visibility hides, and no target, leave it nothing: it goes, but for its settings.
+    settings.Widget(BarWidget::Target).targetShows = static_cast<uint8_t>(kAllTargetShows & ~TargetShowBit(TargetShow::Mobs));
+    CHECK(!TakesRoom(Content(made, state, settings), made, std::nullopt));
+    settings.Widget(BarWidget::Target).targetShows = kAllTargetShows;
+    state.target = nullptr;
+    state.targetDistance.reset();
+    CHECK(!TakesRoom(Content(made, state, settings), made, std::nullopt));
+    CHECK(TakesRoom(Content(made, state, settings), made, made));
+    // With every part off it is the empty box it was.
+    settings.Widget(made).design = DesignFrom(BarWidget::Custom, "-target.distance |");
+    const WidgetContent off = Content(made, state, settings);
+    CHECK(TakesRoom(off, made, std::nullopt) && off.title.empty());
+}
+
+TEST(a_target_design_with_every_part_on_the_top_line_is_one_row)
+{
+    Settings settings;
+    settings.Widget(BarWidget::Target).design = DesignFrom(BarWidget::Target, "name level player distance | -detection -weak -exp");
+    const ActorInfo goblin = Goblin();
+    BarState state;
+    state.target         = &goblin;
+    state.targetDistance = 12.34f;
+    const WidgetContent w  = Content(BarWidget::Target, state, settings);
+    const std::string line = Joined(w.title);
+    const size_t name = line.find(goblin.name), level = line.find(goblin.level.text), far = line.find("(12.3)");
+    CHECK(name == 0 && level != std::string::npos && far != std::string::npos && name < level && level < far);
+    CHECK(w.subtitle.empty());
+}
+
 TEST(the_target_says_how_far_it_is_after_its_name_unless_its_distance_is_off)
 {
     Settings settings;

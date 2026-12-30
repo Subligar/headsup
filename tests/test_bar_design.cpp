@@ -186,6 +186,27 @@ TEST(icon_parts_first_on_the_top_line_lead_and_elsewhere_sit_inline)
     CHECK(Composed(BarWidget::Target, "-detection name | level", TargetParts()).icons.empty());
 }
 
+TEST(a_part_with_another_form_for_starting_a_line_shows_it_only_with_no_part_before_it)
+{
+    const auto parts = [] {
+        std::vector<PartContent> all = TargetParts();
+        all.push_back({WidgetPart::TargetDistance, {Text("(12.3)", Tone::Dim)}, std::nullopt, {Text("12.3")}});
+        return all;
+    };
+    // After the name it keeps its brackets.
+    const Span after = Composed(BarWidget::Target, "name distance | level", parts()).title.back();
+    CHECK(after.text == "  (12.3)" && after.tone == Tone::Dim);
+    // First on the top line, and on the second, where it dims as every part there does.
+    CHECK(Composed(BarWidget::Target, "distance name | level", parts()).title.front() == Text("12.3"));
+    const WidgetContent below = Composed(BarWidget::Target, "name | distance level", parts());
+    CHECK(below.subtitle.front() == Text("12.3", Tone::Dim));
+    // A line left empty before it, or icons that lead the widget, are no part before it.
+    const WidgetContent risen = Composed(BarWidget::Target, "-name | distance -level", parts());
+    CHECK((risen.title == std::vector<Span>{Text("12.3")}) && risen.subtitle.empty());
+    const WidgetContent led = Composed(BarWidget::Target, "detection distance | -name -level", parts());
+    CHECK((led.icons == std::vector<Icon>{Icon::Sight}) && (led.title == std::vector<Span>{Text("12.3")}));
+}
+
 TEST(an_empty_first_line_lets_the_second_draw_alone)
 {
     const WidgetContent w = Composed(BarWidget::Weather, "-weather | moon", WeatherParts());
