@@ -209,7 +209,7 @@ namespace headsup
                 const InfoIconSet set = InfoIconsOf(badges->all, *entry.group);
                 for (int i = 0; i < set.count; ++i)
                     out.push_back(IconDraw{.icon = set.icons[i].icon, .badge = BadgeText(set.icons[i], badges->numbers),
-                        .badgeColor = BadgeColor(set.icons[i].badge, s)});
+                        .badgeColor = BadgeColor(set.icons[i].badge, s), .status = set.icons[i].status});
                 return out;
             }
             if (!entry.icon || !IsPlayer(info) || !info.status || !((*info.status).*entry.status)) return out;

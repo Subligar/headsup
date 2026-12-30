@@ -490,6 +490,13 @@ namespace headsup
                         cx += (columns[i % columns.size()] - size.width) * (cell.align == Align::Center ? 0.5f : 1.0f);
                     const size_t first = b.pieces.size();
                     const float start  = cx;
+                    // An immunity's × in its picture's corner.
+                    const auto markImmune = [&](float px, float py, float side) {
+                        const float mark = unit * kMark;
+                        if (cell.immune)
+                            b.pieces.push_back(PopupPiece{PopupPiece::Kind::ImmuneMark, px + side - mark, py + side - mark, mark, mark,
+                                {kTimesSign, Tone::Immune, 0}});
+                    };
                     if (tags)
                     {
                         // The cell's ink centered in its frame: the text's line box can reach past it.
@@ -530,20 +537,19 @@ namespace headsup
                         PopupPiece picture{PopupPiece::Kind::Status, cx, cy, s, s, {}};
                         picture.status = *cell.status;
                         b.pieces.push_back(std::move(picture));
+                        markImmune(cx, cy, s);
                         cx += s + (cell.text.empty() ? 0.0f : unit * kIconGap);
                     }
                     else if (cell.icon)
                     {
-                        const float s = unit * kCellIcon, mark = unit * kMark;
+                        const float s = unit * kCellIcon;
                         b.pieces.push_back(PopupPiece{PopupPiece::Kind::Icon, cx, cy, s, s, {}, PopupFont::Text, *cell.icon});
                         if (cell.tint)
                         {
                             b.pieces.back().tinted = true;
                             b.pieces.back().span   = *cell.tint;
                         }
-                        if (cell.immune)
-                            b.pieces.push_back(PopupPiece{PopupPiece::Kind::ImmuneMark, cx + s - mark, cy + s - mark, mark,
-                                mark, {kTimesSign, Tone::Immune, 0}});
+                        markImmune(cx, cy, s);
                         cx += s + (cell.text.empty() ? 0.0f : unit * kIconGap);
                     }
                     for (const Span& text : cell.text)

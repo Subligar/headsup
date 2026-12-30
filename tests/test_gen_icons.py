@@ -209,22 +209,23 @@ class GenIcons(unittest.TestCase):
         self.assertEqual(re.findall(r'"([^"]+)"', files), [path.rsplit('/', 1)[1] for _, path, _ in gen.ICONS])
         self.assertIn('"bag.png"', files)
         self.assertIn('"home_point.png"', files)
-        self.assertIn('"ImmuneSleep.png"', files)
+        self.assertIn('"ImmuneDarkSleep.png"', files)
         twice = gen.ICONS + [('Again', 'resources/icons/weather/bag.png', '')]
         with self.assertRaises(gen.IconError):
             gen.generate_ids(twice)
 
     def test_mobdbs_damage_and_status_icons_come_after_the_player_icons(self):
         names = [name for name, _, _ in gen.ICONS]
-        self.assertEqual(names[names.index('LevelSync') + 1:names.index('Petrify') + 1], [
+        self.assertEqual(names[names.index('LevelSync') + 1:names.index('DarkSleep') + 1], [
             'Slashing', 'Piercing', 'Impact', 'H2H', 'Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark',
-            'Sleep', 'LightSleep', 'DarkSleep', 'Gravity', 'Bind', 'Stun', 'Silence', 'Paralyze', 'Blind', 'Slow', 'Poison',
-            'Elegy', 'Requiem', 'Petrify'])
-        self.assertIn(('Sleep', 'third_party/mobdb-icons/ImmuneSleep.png', 'light and dark sleep'), gen.ICONS)
+            'LightSleep', 'DarkSleep'])
+        # Every other status draws from the Status Icons pack; light and dark sleep share the game's one status.
+        immune = [path for _, path, _ in gen.ICONS if path.rsplit('/', 1)[1].startswith('Immune')]
+        self.assertEqual(immune, ['third_party/mobdb-icons/ImmuneLightSleep.png', 'third_party/mobdb-icons/ImmuneDarkSleep.png'])
 
     def test_headsups_own_icons_come_last_from_its_resources(self):
         names = [name for name, _, _ in gen.ICONS]
-        self.assertEqual(names[names.index('Petrify') + 1:names.index('Bag') + 1], ['Pinned', 'Star', 'StarEmpty', 'Clone', 'Delete', 'Pencil', 'Trash', 'Flag', 'Bag'])
+        self.assertEqual(names[names.index('DarkSleep') + 1:names.index('Bag') + 1], ['Pinned', 'Star', 'StarEmpty', 'Clone', 'Delete', 'Pencil', 'Trash', 'Flag', 'Bag'])
         self.assertTrue(all(path.startswith('resources/icons/') for name, path, _ in gen.ICONS if name in ('Pinned', 'Clone', 'Flag')))
 
     def test_a_missing_or_unreadable_icon_fails(self):

@@ -1,6 +1,7 @@
 #include "bar_statuses.h"
 #include "currencies.h"
 #include "popup_layout.h"
+#include "status_ids.h"
 #include "test.h"
 
 #include <algorithm>
@@ -34,6 +35,14 @@ namespace
         return out;
     }
 
+    // An immunity's cell: its status from the Status Icons pack, with the × over it.
+    PopupCell ImmuneTo(const char* status)
+    {
+        PopupCell cell{std::nullopt, true, {}};
+        cell.status = StatusMark{test::StatusIdNamed(status), kHdStatusIcons, false};
+        return cell;
+    }
+
     PopupContent Sample()
     {
         PopupContent c;
@@ -44,7 +53,7 @@ namespace
         grid.cells.push_back(PopupCell{Icon::Ice, false, {{"+100%", Tone::Weak}}});
         grid.cells.push_back(PopupCell{Icon::Wind, false, {{"0%", Tone::Neutral}}});
         c.sections.push_back(PopupSection{"Elements", {grid}});
-        PopupRow immune{RowKind::Line, 0, {PopupCell{Icon::Bind, true, {}}}};
+        PopupRow immune{RowKind::Line, 0, {ImmuneTo("Bind")}};
         c.sections.push_back(PopupSection{"Immune", {immune}});
         return c;
     }
@@ -74,7 +83,7 @@ namespace
 
     // Every piece lies inside the popup's padding; a tag's text, by its ink, inside its frame with clear space on
     // every side (sideways 0.15 H as along the bar, above and below 2 px and room for the text's shadow, both inside
-    // the frame's 1 px border); an immune mark inside its icon, so inside the icon's row; a heading's rule 3 px or
+    // the frame's 1 px border); an immune mark inside its icon or status picture, so inside its row; a heading's rule 3 px or
     // more after the heading, as two clear pixels still read as touching.
     bool AllInside(const PopupLayout& l, const BarMetrics& m)
     {
@@ -88,7 +97,7 @@ namespace
                 return false;
             const TextSize t = Fake(p.span, p.font);
             if (p.kind == PopupPiece::Kind::Tag) tag = &p;
-            if (p.kind == PopupPiece::Kind::Icon) icon = &p;
+            if (p.kind == PopupPiece::Kind::Icon || p.kind == PopupPiece::Kind::Status) icon = &p;
             if (p.kind == PopupPiece::Kind::Text && p.font == PopupFont::Heading) heading = &p;
             if (p.kind == PopupPiece::Kind::Rule &&
                 (heading == nullptr || p.x < heading->x + heading->width + 3.0f - 0.01f))
@@ -1011,7 +1020,7 @@ TEST(tags_and_immune_marks_keep_inside_their_frames_and_rows_at_every_pop_out_sc
 {
     PopupContent c = Sample();
     c.sections.front().rows.push_back(PopupRow{RowKind::Tags, 0, {Word("Aggressive"), Word("NM")}});
-    PopupRow immune{RowKind::Line, 0, {PopupCell{Icon::Bind, true, {}}, PopupCell{Icon::Sleep, true, {}}}};
+    PopupRow immune{RowKind::Line, 0, {ImmuneTo("Bind"), PopupCell{Icon::LightSleep, true, {}}}};
     c.sections.push_back(PopupSection{"Spawn", {immune}});
     for (const float scale : {0.8f, 1.2f, 2.0f}) // the fake text is 14 px whatever the size
         for (const BarShape shape : {BarShape::Pills, BarShape::Ornate})
