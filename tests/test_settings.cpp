@@ -2513,6 +2513,10 @@ TEST(the_cursors_two_switches_of_before_become_its_style)
     CHECK(style("true", "false") == CursorStyle::Triangle);
     CHECK(style("false", "true") == CursorStyle::Vanilla);
     CHECK(style("false", "false") == CursorStyle::Vanilla);
+    MapStore neither = ReleaseFile();
+    neither.values.erase("replaceCursor");
+    neither.values.erase("cursorFeather");
+    CHECK(LoadSettings(neither).cursorStyle == CursorStyle::Feather); // from before either switch
     // Its own key stands, and the switches are never written again.
     Settings chocobo;
     chocobo.cursorStyle = CursorStyle::Chocobo;
@@ -2532,7 +2536,7 @@ TEST(a_cursor_file_is_a_name_and_never_a_path)
         s.cursorStyle = CursorStyle::File;
         s.cursorFile  = path;
         const Settings c = Clamp(s);
-        CHECK(c.cursorStyle == CursorStyle::Feather && c.cursorFile.empty());
+        CHECK(c.cursorStyle == CursorStyle::Vanilla && c.cursorFile.empty());
     }
     Settings named;
     named.cursorStyle = CursorStyle::File;
@@ -2542,11 +2546,11 @@ TEST(a_cursor_file_is_a_name_and_never_a_path)
     named.cursorFile = std::string(kMaxFileName, 'n');
     CHECK(Clamp(named) == named);
     named.cursorFile += 'n';
-    CHECK(Clamp(named).cursorStyle == CursorStyle::Feather);
+    CHECK(Clamp(named).cursorStyle == CursorStyle::Vanilla);
     // A style no build knows is the default, and so is a dash mark.
     Settings wild;
     wild.cursorStyle = static_cast<CursorStyle>(9);
-    CHECK(Clamp(wild).cursorStyle == CursorStyle::Feather);
+    CHECK(Clamp(wild).cursorStyle == CursorStyle::Vanilla);
 }
 
 TEST(the_mouse_pointer_is_one_icon_and_the_chocobo_switch_of_before_picks_the_chocobo)

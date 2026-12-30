@@ -127,7 +127,7 @@ namespace headsup
     // The target cursor: the game's own, one of HeadsUp's shapes or pictures, or a cursor file of the player's.
     enum class CursorStyle : uint8_t { Vanilla, Triangle, Feather, Chocobo, File };
     constexpr int kCursorStyleCount = 5;
-    constexpr CursorStyle kDefaultCursorStyle = CursorStyle::Feather;
+    constexpr CursorStyle kDefaultCursorStyle = CursorStyle::Vanilla;
     const char* CursorStyleName(CursorStyle style); // as the settings file has it
     // A picture keeps its own colors; a shape is filled with the cursor's.
     constexpr bool CursorIsPicture(CursorStyle style) { return style == CursorStyle::Chocobo || style == CursorStyle::File; }
@@ -144,7 +144,7 @@ namespace headsup
     constexpr int kPointerIconCount = 3;
     constexpr int kMinCursorSide = 4, kMaxCursorSide = 64; // pixels: the target cursor's width and height
     constexpr int kDefaultCursorHeight = 20;
-    int DefaultCursorWidth(); // the default style's at that height
+    int DefaultCursorWidth(); // the feather's at that height, as the game's own cursor has no width
     constexpr int kMinCursorEdge = 50, kMaxCursorEdge = 400; // percent
     constexpr int kMaxCursorRaise = 20; // pixels, up or down
     constexpr int kMinOpacity = 10, kMaxOpacity = 100; // percent
