@@ -50,7 +50,12 @@ namespace headsup
 
     bool JobHasMp(uint8_t job) { return job < std::size(kHasMp) && kHasMp[job]; }
 
-    bool UsesMp(const PartyMember& m) { return JobHasMp(m.mainJob) || (m.subLevel > 0 && JobHasMp(m.subJob)); }
+    bool UsesMp(uint8_t mainJob, uint8_t subJob, uint8_t subLevel)
+    {
+        return JobHasMp(mainJob) || (subLevel > 0 && JobHasMp(subJob));
+    }
+
+    bool UsesMp(const PartyMember& m) { return UsesMp(m.mainJob, m.subJob, m.subLevel); }
 
     uint32_t PoolMax(uint32_t now, uint8_t percent, uint32_t known)
     {

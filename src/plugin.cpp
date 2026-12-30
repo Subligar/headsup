@@ -612,6 +612,7 @@ class HeadsUp final : public IPlugin
     bool m_NoticeHeld = false; // the pointer was over a notification at the last frame, which holds their clocks
     std::map<int, std::optional<headsup::Sound>> m_NoticeSounds; // by sound choice, read the first time one plays
     std::unordered_map<uint32_t, headsup::PlayerJobs> m_PartyJobs; // theirs as the party list has them, by server ID
+    std::unordered_map<uint32_t, headsup::Pool> m_PartyPools;       // and their HP and MP
     headsup::PlayerJobs m_OwnJobs;                                // yours as the game has them, this frame
     bool m_DebugPending = false;
     bool m_Screenshot = false;
@@ -4060,6 +4061,7 @@ private:
     {
         m_PartyIds.clear();
         m_PartyJobs.clear();
+        m_PartyPools.clear();
         for (uint32_t member = 0; member < headsup::kPartyMembers; ++member)
         {
             if (party->GetMemberIsActive(member) == 0) continue;
@@ -4067,6 +4069,8 @@ private:
             m_PartyIds.push_back(serverId);
             m_PartyJobs[serverId] = headsup::PlayerJobs{party->GetMemberMainJob(member), party->GetMemberMainJobLevel(member),
                 party->GetMemberSubJob(member), party->GetMemberSubJobLevel(member)};
+            m_PartyPools[serverId] = headsup::Pool{party->GetMemberHP(member), party->GetMemberMP(member),
+                party->GetMemberMPPercent(member)};
         }
         m_OwnJobs = headsup::PlayerJobs{player->GetMainJob(), player->GetMainJobLevel(), player->GetSubJob(),
             player->GetSubJobLevel()};
@@ -4251,7 +4255,8 @@ private:
             if (actor == 0) continue;
             const uint32_t serverId = entity->GetServerId(i);
             const bool self         = index == m_SelfIndex;
-            const bool alive        = entity->GetHPPercent(i) > 0;
+            const uint8_t hpPercent = entity->GetHPPercent(i);
+            const bool alive        = hpPercent > 0;
             const char* name        = headsup::EntityName(entity, i);
             const uint32_t claim    = entity->GetClaimStatus(i);
             const uint32_t state    = entity->GetStatus(i);
@@ -4290,6 +4295,7 @@ private:
                 headsup::EarnsTimer(headsup::Targeted(headsup::TargetStateOf(index, m_CursorTargets)),
                     m_Names.MeshDraws(index) > 0, m_Activity.Active(now)))
                 m_PhTimers.Earned(serverId);
+            const auto pool = m_PartyPools.find(serverId);
             m_Inputs.push_back(headsup::ActorInput{
                 .actor    = static_cast<headsup::ActorPtr>(actor),
                 .index    = index,
@@ -4314,6 +4320,8 @@ private:
                 .jobs           = isPlayer ? JobsOf(index, serverId) : std::nullopt,
                 .title          = isPlayer ? TitleOf(self, serverId, player) : 0,
                 .statuses       = isMob || isPlayer ? StatusesOf(party, player, serverId, self, now) : headsup::StatusList{},
+                .hpPercent      = hpPercent,
+                .pool           = isPlayer && pool != m_PartyPools.end() ? std::optional(pool->second) : std::nullopt,
             });
         }
         m_StatusTrack.Keep(m_Living);

@@ -2936,3 +2936,43 @@ TEST(the_status_rows_show_a_star_clicked_and_the_background_switched_at_once)
     w.settings.Kind(PlateKind::Players).statusBack = true;
     CHECK(Has(rows(), back.c_str()));
 }
+
+TEST(the_hp_and_mp_bars_card_shows_once_a_line_uses_a_bar_and_sets_that_kinds_bars)
+{
+    Window w;
+    w.state.page = Page::Mobs;
+    const char* kCard  = "mobs-plate-bars";
+    const char* kWidth = "mobs-plate-bars-bar-width-mobs-bars";
+    CHECK(Block(w.Pass(), kCard) == nullptr);
+    w.settings.Kind(PlateKind::Mobs).lines[0].text = "$hpbar";
+    const Form mobs = w.Pass();
+    CHECK(Block(mobs, kCard) != nullptr && Has(Block(mobs, kCard)->rml, kWidth));
+    CHECK(!Has(Block(mobs, kCard)->rml, "mp-color")); // a mob has no MP the game tells
+    const int players = w.settings.Kind(PlateKind::Players).bars.width;
+    CHECK(w.Pass({{kWidth, kChangeEvent, "120"}}).changed);
+    CHECK_EQ(w.settings.Kind(PlateKind::Mobs).bars.width, 120);
+    CHECK_EQ(w.settings.Kind(PlateKind::Players).bars.width, players);
+    w.state.page = Page::Self;
+    w.settings.Kind(PlateKind::Self).lines[0].text = "$mpbar";
+    const FormBlock* self = Block(w.Pass(), "self-plate-bars");
+    CHECK(self != nullptr && Has(self->rml, "mp-color"));
+    w.state.page = Page::Npcs;
+    w.settings.Kind(PlateKind::Npcs).lines[0].text = "$hpbar";
+    const Form npcs = w.Pass();
+    CHECK(std::ranges::none_of(npcs.blocks, [](const FormBlock& b) { return b.id.ends_with("plate-bars"); }));
+}
+
+TEST(a_bars_padding_fades_until_its_position_takes_the_bars_out_of_their_line)
+{
+    Window w;
+    w.state.page = Page::Mobs;
+    w.settings.Kind(PlateKind::Mobs).lines[0].text = "$hpbar";
+    const char* kPadding = "mobs-plate-bars-bar-padding-mobs-bars";
+    PlateBarSettings& bars = w.settings.Kind(PlateKind::Mobs).bars;
+    const auto faded = [&] { return ClassOn(w.Pass(), (std::string(kPadding) + "-label-row").c_str(), "off"); };
+    CHECK(faded());
+    bars.place = PlateBarPlace::Bottom;
+    CHECK(!faded());
+    CHECK(w.Pass({{kPadding, kChangeEvent, "12"}}).changed);
+    CHECK_EQ(bars.padding, 12);
+}

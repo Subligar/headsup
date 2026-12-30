@@ -1993,6 +1993,40 @@ namespace headsup
             }
         }
 
+        void PlateBars(Context& c, const LayoutSetting& e)
+        {
+            Form& form              = c.form;
+            const PlateKind kind    = *c.kind;
+            PlateBarSettings& bars  = c.s.Kind(kind).bars;
+            const bool off          = !c.s.enabled || !c.s.nameplates || !c.plates;
+            const std::string scope = std::string(" ") + KindKey(kind) + " bars";
+            for (const LayoutRow& row : c.layout.RowsOf(e))
+            {
+                if ((row.kinds & KindBit(kind)) == 0) continue;
+                const std::string label = Labeled(NameOf(row, kind), row.key, scope);
+                const char* tip         = TipOf(row, kind);
+                form.Fade(off);
+                switch (static_cast<PlateBarsRow>(row.row))
+                {
+                case PlateBarsRow::BarPosition:
+                    OptionsDropdown(form, label, bars.place, c.layout.OptionsOf(WindowList::PlateBarPlace), tip);
+                    break;
+                case PlateBarsRow::BarPadding:
+                    form.Fade(off || bars.place == PlateBarPlace::Line);
+                    form.SliderInt(label.c_str(), bars.padding, kMinPlateBarPadding, kMaxPlateBarPadding, Pixels, tip);
+                    break;
+                case PlateBarsRow::BarWidth:
+                    form.SliderInt(label.c_str(), bars.width, kMinPlateBarWidth, kMaxPlateBarWidth, Pixels, tip);
+                    break;
+                case PlateBarsRow::BarHeight:
+                    form.SliderInt(label.c_str(), bars.height, kMinPlateBarHeight, kMaxPlateBarHeight, Pixels, tip);
+                    break;
+                case PlateBarsRow::HpColor: form.ColorPickRow(label.c_str(), bars.hpColor, SourcesFor(kind, false), tip); break;
+                case PlateBarsRow::MpColor: form.Swatch(label.c_str(), bars.mpColor, tip); break;
+                }
+            }
+        }
+
         // Which of the Detection tag's icons show: aggression and links, then what the mob senses you by.
         void Detection(Context& c, const LayoutSetting& e)
         {
@@ -2314,6 +2348,7 @@ namespace headsup
                 break;
             case SettingPiece::LineStyles: LineStyles(c, e); break;
             case SettingPiece::Ornament: Ornament(c, e); break;
+            case SettingPiece::PlateBars: PlateBars(c, e); break;
             case SettingPiece::NoTarget:
                 form.Fade(!plates);
                 form.SliderPercent(label.c_str(), s.opacity.noTarget, kMinOpacity, kMaxOpacity, tip);
@@ -3215,6 +3250,8 @@ namespace headsup
             case CardPiece::Statuses: return {false, !plates};
             case CardPiece::PlateStatuses:
                 return {!c.kind || (!UsesTag(s.Kind(*c.kind), Tag::Buffs) && !UsesTag(s.Kind(*c.kind), Tag::Debuffs)), !plates};
+            case CardPiece::PlateBars:
+                return {!c.kind || (!UsesTag(s.Kind(*c.kind), Tag::HpBar) && !UsesTag(s.Kind(*c.kind), Tag::MpBar)), !plates};
             case CardPiece::TopPanel: return {false, !on};
             case CardPiece::HelpBar: return {false, !BarOn(s), &s.Widget(BarWidget::GameHelp).on};
             case CardPiece::Widgets: return {.skipped = true}; // in the panel's popup, by BuildWidgetSettings

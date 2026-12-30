@@ -3896,3 +3896,86 @@ TEST(an_emptied_starred_list_stays_empty_through_the_settings_file)
     CHECK(read.currencyFavorites.empty());
     CHECK_EQ(read.Kind(PlateKind::Self).shownStatuses.size(), size_t{6});
 }
+
+TEST(each_kinds_bars_load_from_their_keys_and_clamp_to_their_ranges)
+{
+    MapStore store;
+    store.values["nameplateDesigns"]       = "true";
+    store.values["mobsBarsWidth"]          = "120.0000";
+    store.values["mobsBarsHeight"]         = "9.0000";
+    store.values["mobsBarsHpColorSource"]  = "claim";
+    store.values["playersBarsMpColorR"]    = "0.2500";
+    store.values["playersBarsMpColorG"]    = "0.5000";
+    store.values["playersBarsMpColorB"]    = "0.7500";
+    store.values["selfBarsWidth"]          = "5";
+    store.values["selfBarsHeight"]         = "50";
+    store.values["petsBarsWidth"]          = "999";
+    store.values["petsBarsHeight"]         = "1";
+    store.values["mobsBarsPosition"]       = "ornament";
+    store.values["mobsBarsPadding"]        = "7";
+    store.values["playersBarsPosition"]    = "sideways";
+    store.values["playersBarsPadding"]     = "-99";
+    store.values["selfBarsPosition"]       = "bottom";
+    store.values["selfBarsPadding"]        = "99";
+    const Settings s = LoadSettings(store);
+    const PlateBarSettings& mobs = s.Kind(PlateKind::Mobs).bars;
+    CHECK(mobs.width == 120 && mobs.height == 9 && mobs.hpColor.source == ColorSource::Claim);
+    CHECK((s.Kind(PlateKind::Players).bars.mpColor == Color{{0.25f, 0.5f, 0.75f}}));
+    CHECK(s.Kind(PlateKind::Self).bars.width == kMinPlateBarWidth && s.Kind(PlateKind::Self).bars.height == kMaxPlateBarHeight);
+    CHECK(s.Kind(PlateKind::Pets).bars.width == kMaxPlateBarWidth && s.Kind(PlateKind::Pets).bars.height == kMinPlateBarHeight);
+    CHECK(mobs.place == PlateBarPlace::Ornament && mobs.padding == 7);
+    CHECK(s.Kind(PlateKind::Players).bars.place == PlateBarPlace::Line && s.Kind(PlateKind::Players).bars.padding == kMinPlateBarPadding);
+    CHECK(s.Kind(PlateKind::Self).bars.place == PlateBarPlace::Bottom && s.Kind(PlateKind::Self).bars.padding == kMaxPlateBarPadding);
+    // A kind without keys keeps a new install's bars.
+    CHECK(s.Kind(PlateKind::Players).bars.width == Settings{}.Kind(PlateKind::Players).bars.width);
+}
+
+TEST(each_kinds_bars_save_under_their_keys_and_npcs_have_none)
+{
+    Settings s;
+    s.Kind(PlateKind::Mobs).bars    = PlateBarSettings{150, 10, ColorPick{ColorSource::Aggression}, Color{{0.1f, 0.2f, 0.3f}}};
+    s.Kind(PlateKind::Self).bars    = PlateBarSettings{40, 3, ColorPick{ColorSource::Custom, {{0.9f, 0.8f, 0.7f}}}, Color{{0.4f, 0.5f, 0.6f}},
+        PlateBarPlace::Bottom, -3};
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values.at("mobsBarsWidth"), "150.0000");
+    CHECK_EQ(store.values.at("mobsBarsHeight"), "10.0000");
+    CHECK_EQ(store.values.at("mobsBarsHpColorSource"), "aggression");
+    CHECK_EQ(store.values.at("selfBarsMpColorG"), "0.5000");
+    CHECK_EQ(store.values.at("selfBarsPosition"), "bottom");
+    CHECK_EQ(store.values.at("selfBarsPadding"), "-3.0000");
+    CHECK(store.values.contains("playersBarsMpColorR") && store.values.contains("petsBarsHpColorSource"));
+    CHECK(!store.values.contains("mobsBarsMpColorR") && !store.values.contains("petsBarsMpColorR"));
+    CHECK(std::ranges::none_of(store.values, [](const auto& kv) { return kv.first.starts_with("npcsBars"); }));
+    Settings loaded = LoadSettings(store);
+    CHECK(loaded.Kind(PlateKind::Self).bars == s.Kind(PlateKind::Self).bars);
+    // The mobs' MP color is never saved, so it loads as a new install's.
+    CHECK(loaded.Kind(PlateKind::Mobs).bars.width == 150 && loaded.Kind(PlateKind::Mobs).bars.hpColor == s.Kind(PlateKind::Mobs).bars.hpColor);
+}
+
+TEST(an_hp_bar_color_a_kind_does_not_offer_goes_back_to_its_own)
+{
+    MapStore store;
+    store.values["nameplateDesigns"]         = "true";
+    store.values["playersBarsHpColorSource"] = "aggression"; // only a mob has one
+    store.values["mobsBarsHpColorSource"]    = "aggression";
+    const Settings s = LoadSettings(store);
+    CHECK(s.Kind(PlateKind::Players).bars.hpColor.source == Settings{}.Kind(PlateKind::Players).bars.hpColor.source);
+    CHECK(s.Kind(PlateKind::Mobs).bars.hpColor.source == ColorSource::Aggression);
+}
+
+TEST(a_file_from_before_the_bars_loads_as_it_did_and_owes_only_the_bars_keys)
+{
+    MapStore whole = SavedByThisBuild(), before = whole;
+    std::erase_if(before.values, [](const auto& kv) { return kv.first.find("Bars") != std::string::npos; });
+    CHECK(before.values.size() < whole.values.size());
+    CHECK(LoadSettings(before) == LoadSettings(whole));
+    ChangedKeys keys(before);
+    const Settings s = keys.Load();
+    std::map<std::string, std::string> passed, bars;
+    for (const KeyText& k : keys.Save(s))
+        passed[k.key] = k.text;
+    for (const auto& [key, text] : whole.values)
+        if (key.find("Bars") != std::string::npos) bars[key] = text;
+    CHECK(passed == bars);
+}

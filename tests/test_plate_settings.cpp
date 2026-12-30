@@ -28,6 +28,7 @@ TEST(every_default_color_pick_is_one_its_kinds_page_offers)
             CHECK(among(text, line.glowColor));
         }
         CHECK(among(plain, d.ornament.color));
+        CHECK(among(plain, d.bars.hpColor));
         if (kind == PlateKind::Mobs) continue;
         // Only a mob has an aggression: every other kind's picks start on what kind of entity it is.
         for (int r = 0; r < RowCountOf(kind); ++r)

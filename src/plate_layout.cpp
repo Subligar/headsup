@@ -95,11 +95,15 @@ namespace headsup
             }
             if (!lines[i].items.empty()) place.height = std::max(place.height, lines[i].leastHeight);
         }
+        // The line on the game's name: the last, less the bars hanging under it.
+        size_t named = lines.empty() ? 0 : lines.size() - 1;
+        while (named > 0 && lines[named].bar)
+            --named;
         // A line's text aligns, and the icons at its ends hang past it. The bottom line's stays centered on the game's
         // name. Another starts where it starts or ends where it ends, whichever is further to the side it is set to:
         // one wider than the name hangs out on that side.
         const auto core     = [&](size_t i) { return layout.lines[i].width - Hang(lines[i], true) - Hang(lines[i], false); };
-        const float against = lines.empty() ? 0.0f : core(lines.size() - 1);
+        const float against = lines.empty() ? 0.0f : core(named);
         for (size_t i = 0; i < lines.size(); ++i)
         {
             LinePlace& place    = layout.lines[i];
@@ -115,8 +119,13 @@ namespace headsup
             place.left += lines[i].offset - Hang(lines[i], true);
         }
 
-        if (!lines.empty()) layout.lines.back().top = anchor.CenterY() - layout.lines.back().height / 2.0f;
-        for (size_t i = lines.size(); i-- > 1;)
+        if (!lines.empty()) layout.lines[named].top = anchor.CenterY() - layout.lines[named].height / 2.0f;
+        for (size_t i = named + 1; i < lines.size(); ++i)
+        {
+            const LinePlace& upper = layout.lines[i - 1];
+            layout.lines[i].top    = upper.top + upper.height + lines[i - 1].padBelow + kLineGap + lines[i].padAbove;
+        }
+        for (size_t i = named + 1; i-- > 1;)
         {
             const LineInput& lowerIn = lines[i];
             const LineInput& upperIn = lines[i - 1];
@@ -243,12 +252,16 @@ namespace headsup
         into.inkTop         = 0.0f;
         into.inkBottom      = 0.0f;
         into.textSize       = line.look.textSize * scale;
-        into.leastHeight    = line.look.iconSize * scale;
+        const bool barsAlone = std::ranges::all_of(line.items, [](const PlateItem& item) {
+            return item.kind == ItemKind::Bar || item.kind == ItemKind::Space;
+        });
+        into.leastHeight    = barsAlone ? 0.0f : line.look.iconSize * scale;
         // The bottom design line stays on the game's name, so its padding is the space over it. A line broken into
-        // rows has it under its last row, or over the first.
+        // rows has it under its last row, or over the first. Bars out of their lines have theirs on both sides.
         const bool bottom   = line.source == kBottomLine;
-        into.padBelow       = !bottom && line.lastRow ? line.look.padding * scale : 0.0f;
-        into.padAbove       = bottom && line.row == 0 ? line.look.padding * scale : 0.0f;
+        into.padBelow       = (line.bar || !bottom) && line.lastRow ? line.look.padding * scale : 0.0f;
+        into.padAbove       = (line.bar || bottom) && line.row == 0 ? line.look.padding * scale : 0.0f;
+        into.bar            = line.bar;
         into.offset         = line.look.offset * scale;
         into.ornamentWidth  = 0.0f;
         into.ornamentHeight = 0.0f;
@@ -280,6 +293,9 @@ namespace headsup
             }
             case ItemKind::Space:
                 into.items.push_back({static_cast<float>(item.spaces) * kSpaceShare * into.textSize, 0.0f});
+                break;
+            case ItemKind::Bar:
+                into.items.push_back({line.look.barWidth * scale, line.look.barHeight * scale});
                 break;
             }
         }

@@ -40,6 +40,14 @@ namespace headsup
     constexpr uint32_t kMaxEntities = 4096; // more than the client's entity map holds
     constexpr uint32_t kPartyMembers = 18; // you, your party and the two other alliance parties
 
+    // HP and MP as figures, which the game has only for you and your party and alliance.
+    struct Pool
+    {
+        uint32_t hp = 0, mp = 0;
+        uint8_t mpPercent = 0;
+        bool operator==(const Pool&) const = default;
+    };
+
     struct ActorInput
     {
         ActorPtr actor;
@@ -68,6 +76,8 @@ namespace headsup
         const char* ownerName          = "";
         uint32_t title                 = 0; // a player's, 0 while unknown
         StatusList statuses{};              // a player's or mob's
+        uint8_t hpPercent = 0;
+        std::optional<Pool> pool = std::nullopt; // yours, and your party's and alliance's in your zone
     };
 
     struct ActorInfo
@@ -95,6 +105,8 @@ namespace headsup
         char ownerName[32] = {};
         uint32_t title     = 0; // a player's, 0 while unknown
         StatusList statuses{};
+        uint8_t hpPercent = 0;
+        std::optional<Pool> pool{};
     };
 
     // Whether a mob's claim (IEntity's ClaimStatus: the claimer's whole server ID, and 0 once the claim has ended) is

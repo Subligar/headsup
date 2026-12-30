@@ -12,6 +12,10 @@ namespace headsup
         constexpr const char* kShantottoName = "Shantotto";
         constexpr const char* kAdventurerName = "Adventurer";
         constexpr uint32_t kAdventurerPearl   = 0xFF5FA8FF; // her linkshell's color
+        // What the HP and MP tags preview: each actor's HP percent, and your jobs (the game's numbers) and figures.
+        constexpr uint8_t kTonberryHp = 70, kYourHp = 85, kAdventurerHp = 90;
+        constexpr uint8_t kRedMage = 5, kWhiteMage = 3;
+        constexpr Pool kYourPool{1100, 640, 80};
         constexpr float kBesideYalms         = 2.5f;  // between the actors standing side by side
         constexpr float kNameWidth = 60.0f, kNameHeight = 12.0f, kNameAboveHead = 4.0f; // pixels of the picture
         // The colors the game draws these names in, by SampleActor, as /hu debug reports read them: an unclaimed
@@ -38,10 +42,15 @@ namespace headsup
         SampleScene scene;
         scene.player.level   = kSampleLevel;
         scene.targets.target = SampleIndex(SampleActor::Tonberry);
-        scene.actors.push_back(Actor(SampleActor::Tonberry, EntityKind::Mob, kSampleTonberryId, kTonberryName, 0.0f));
+        ActorInput tonberry = Actor(SampleActor::Tonberry, EntityKind::Mob, kSampleTonberryId, kTonberryName, 0.0f);
+        tonberry.hpPercent  = kTonberryHp;
+        scene.actors.push_back(tonberry);
         if (!others) return scene;
         ActorInput you = Actor(SampleActor::You, EntityKind::Player, 0, yourName.c_str(), -kBesideYalms);
         you.self       = true;
+        you.hpPercent  = kYourHp;
+        you.pool       = kYourPool;
+        you.jobs       = PlayerJobs{kRedMage, kSampleLevel, kWhiteMage, kSampleLevel / 2};
         scene.actors.push_back(you);
         scene.actors.push_back(Actor(SampleActor::Shantotto, EntityKind::Npc, kSampleShantottoId, kShantottoName, kBesideYalms));
         ActorInput her = Actor(SampleActor::Adventurer, EntityKind::Player, 0, kAdventurerName, -2.0f * kBesideYalms);
@@ -52,6 +61,7 @@ namespace headsup
         status.seekingParty  = true;
         her.status           = status;
         her.linkshell        = true;
+        her.hpPercent        = kAdventurerHp;
         scene.actors.push_back(her);
         return scene;
     }

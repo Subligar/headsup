@@ -25,9 +25,10 @@ namespace headsup
         bool operator==(const IconDraw&) const = default;
     };
     inline bool HasBadge(const IconDraw& icon) { return !icon.badge.empty(); }
-    enum class ItemKind : uint8_t { Text, Icons, Space };
+    enum class ItemKind : uint8_t { Text, Icons, Space, Bar };
     // Text: a run of letters drawn as one texture. Icons: a run of icons, a badge group's or other icons' and never
-    // both, as the two wrap apart. Space: a gap of this many spaces between an icon run and its neighbor.
+    // both, as the two wrap apart. Space: a gap of this many spaces between an icon run or bar and its neighbor.
+    // Bar: an HP or MP bar, fill (0 to 1) of it in barColor.
     // name: a Text run that holds the entity's name, which the debug report and the developer's watch follow.
     struct PlateItem
     {
@@ -36,6 +37,8 @@ namespace headsup
         std::vector<IconDraw> icons{};
         int spaces = 0;
         bool name  = false;
+        float fill = 0.0f;
+        uint32_t barColor = 0;
         bool operator==(const PlateItem&) const = default;
     };
     // A line's style with every pick resolved and every percent applied to the base size: sizes in pixels before the
@@ -45,6 +48,7 @@ namespace headsup
         std::string font;
         uint8_t style    = 0; // FontStyle bits
         float textSize   = 0.0f, iconSize = 0.0f;
+        float barWidth   = 0.0f, barHeight = 0.0f; // the kind's bars'
         float padding    = 0.0f;
         float offset     = 0.0f;
         uint32_t color   = 0;
@@ -62,6 +66,7 @@ namespace headsup
         LineLook look;
         int row      = 0;    // of its design line's rows that show, which a break in its text starts
         bool lastRow = true;
+        bool bar     = false; // a bar out of its line, row of those together, with the source and look of a line beside it
     };
     // ornament: where the kind's ornament goes, while the plate's lines allow it.
     struct ComposedPlate
@@ -91,6 +96,8 @@ namespace headsup
     // A plate as it is drawn once Direct3D could not make an icon: its icon runs and their gaps go, and so do the
     // lines left empty.
     void DropIcons(ComposedPlate& plate);
+    // The same for its bars, once Direct3D could not make the white pixel they are drawn with.
+    void DropBars(ComposedPlate& plate);
     // A plate without the texts whose image fits no texture: leftOut holds a flag for each Text item in the plate's
     // order. Their items go, with the gaps that set them apart and the lines left empty.
     void DropTexts(ComposedPlate& plate, std::span<const uint8_t> leftOut);
