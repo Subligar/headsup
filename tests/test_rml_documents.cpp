@@ -302,6 +302,52 @@ TEST(a_widgets_line_draws_a_span_of_spaces_alone_as_wide_as_it_is_measured)
     CHECK(std::fabs(apart - together) <= 1.0f);
 }
 
+TEST(a_widgets_gap_after_an_icon_part_is_drawn_before_the_next_parts_icon)
+{
+    const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},
+        BarLinePlace{17, 13.0f, 1.0f}, BarLinePlace{14, 23.0f, 3.0f}, {}, {}};
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    test::RmlSession rml;
+    Rml::ElementDocument* bar = rml.context->LoadDocumentFromMemory(BarDocument(look, place), "bar");
+    bar->Show();
+    Rml::Element* widget = bar->GetElementById(WidgetId(BarWidget::World));
+    widget->SetClass(kHiddenClass, false);
+    const auto mark = [](Icon icon) {
+        Span s = Text("");
+        s.icon = icon;
+        return s;
+    };
+    // The line's width, and how far right of the first icon the last one starts.
+    const auto drawn = [&](std::vector<Span> title) {
+        WidgetContent c;
+        c.shown = true;
+        c.title = std::move(title);
+        widget->SetInnerRML(WidgetRml(c, look, {}));
+        rml.context->Update();
+        Rml::ElementList lines, icons;
+        widget->GetElementsByClassName(lines, "t");
+        widget->GetElementsByClassName(icons, "line-icon");
+        return std::pair{lines.front()->GetBox().GetSize(Rml::BoxArea::Border).x, LeftOf(icons.back()) - LeftOf(icons.front())};
+    };
+    WidgetContent face;
+    face.title = {Text("x")};
+    const float gap = DrawnWidth(std::string(kPartGap), look.TitleFace(face));
+    CHECK(gap > 4.0f);
+    for (const std::vector<Span>& second : {std::vector<Span>{mark(Icon::Sound)}, std::vector<Span>{mark(Icon::Sound), Text("Goblin")}})
+    {
+        std::vector<Span> together = {mark(Icon::Sight)}, parts;
+        together.insert(together.end(), second.begin(), second.end());
+        AddPart(parts, {mark(Icon::Sight)});
+        AddPart(parts, second);
+        const auto [width, apart]    = drawn(parts);
+        const auto [tight, touching] = drawn(together);
+        CHECK(std::fabs(width - (tight + gap)) <= 1.0f);
+        CHECK(std::fabs(apart - (touching + gap)) <= 1.0f);
+    }
+    CHECK_EQ(rml.Said(), "");
+}
+
 TEST(the_target_widget_goes_back_to_breathing_after_its_popup_without_a_complaint)
 {
     const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},

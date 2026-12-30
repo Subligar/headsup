@@ -157,7 +157,7 @@ namespace headsup
         std::string Spans(const std::vector<Span>& spans, const BarLook& look)
         {
             // RmlUi's parser drops a text of spaces alone, which the width was measured with: those spaces go on the end
-            // of the text before them, or the start of the next.
+            // of the run before them, or the start of the next, and a run of spaces alone is non-breaking ones.
             struct Run
             {
                 std::string mark, text;
@@ -169,7 +169,7 @@ namespace headsup
             for (const Span& span : spans)
             {
                 const bool spaces = SpacesAlone(span);
-                if (spaces && !runs.empty() && !runs.back().text.empty())
+                if (spaces && !runs.empty())
                     runs.back().text += span.text;
                 else if (spaces)
                     carried += span.text;
@@ -192,7 +192,9 @@ namespace headsup
                            ";color:" + RcssColor(run.color) + ";\">" +
                            Figures(std::string_view(s.text).substr(first, last - first), s.digit) + "</span>";
                 }
-                else if (!run.text.empty())
+                else if (run.text.find_first_not_of(' ') == std::string::npos)
+                    for (size_t i = 0; i < run.text.size(); ++i) rml += "&nbsp;";
+                else
                     rml += "<span style=\"color:" + RcssColor(run.color) + ";\">" + EscapedRml(run.text) + "</span>";
             }
             return rml;

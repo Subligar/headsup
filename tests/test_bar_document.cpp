@@ -408,6 +408,19 @@ TEST(a_pop_out_texts_spaces_before_its_figures_are_drawn)
     CHECK(Has(rml, ";\">&nbsp;<span class=\"fig\" style=\"width:9px;\">1</span>"));
 }
 
+TEST(a_widgets_gap_between_two_icon_parts_is_drawn_between_their_icons)
+{
+    Settings settings;
+    const BarLook look = LookOf(BarTheme::PhoenixGold, settings);
+    Span sight = Text(""), sound = Text("");
+    sight.icon = Icon::Sight, sound.icon = Icon::Sound;
+    WidgetContent c;
+    c.shown = true;
+    AddPart(c.title, {sight});
+    AddPart(c.title, {sound});
+    CHECK(Has(WidgetRml(c, look, {}), "\"/>&nbsp;&nbsp;<img class=\"line-icon\" src=\"" + IconSource(Icon::Sound) + "\""));
+}
+
 TEST(a_previewed_pop_outs_cards_are_drawn_in_one_box_scaled_about_the_titles_foot_and_shifted_beside_the_settings)
 {
     Settings settings;
