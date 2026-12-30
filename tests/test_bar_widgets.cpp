@@ -674,7 +674,7 @@ TEST(the_spawn_section_says_when_there_is_no_timer_no_placeholder_or_one_is_due)
     const ActorInfo goblin = Goblin(); // respawn 300, no placeholder of an NM, no placeholders of its own
     state.target           = &goblin;
     const PopupContent goblinPopup = BarPopupContent(BarWidget::Target, state, settings);
-    CHECK(Lines(*Section(goblinPopup, "Spawn")) == (std::vector<std::string>{"Respawn 5:00", "Not an NM Placeholder"}));
+    CHECK(Lines(*Section(goblinPopup, "Spawn")) == (std::vector<std::string>{"Respawn 5:00", "Track Respawn"}));
     const ActorInfo snipper = MobTarget(16781313); // respawn 0
     state.target            = &snipper;
     const PopupContent snipperPopup = BarPopupContent(BarWidget::Target, state, settings);
@@ -684,6 +684,47 @@ TEST(the_spawn_section_says_when_there_is_no_timer_no_placeholder_or_one_is_due)
     state.targetPhSeconds = 0.0;
     const PopupContent wormPopup = BarPopupContent(BarWidget::Target, state, settings);
     CHECK(Section(wormPopup, "Spawn")->rows[2].cells[0].text == (std::vector<Span>{{"Due Now", Tone::Weak}}));
+}
+
+TEST(a_regular_mobs_spawn_card_tracks_every_spawn_of_its_kind_by_a_press_and_shows_its_timer)
+{
+    // Stroper Chyme in Ordelle's Caves, 17567860 and 17567946, respawn 720 (data/phoenix_mobs.tsv).
+    constexpr uint32_t kStroper = 17567860, kOtherStroper = 17567946;
+    Settings settings;
+    BarState state;
+    ActorInfo target = MobTarget(kStroper);
+    state.target     = &target;
+    const auto trackCell = [&] {
+        const PopupContent popup = BarPopupContent(BarWidget::Target, state, settings);
+        return Section(popup, "Spawn")->rows.back().cells[0];
+    };
+    PopupCell cell = trackCell();
+    CHECK(Joined(cell.text) == "Track Respawn" && cell.icon == Icon::StarEmpty && !cell.press.empty());
+    CHECK(ApplyPopupPress(settings, cell.press, Nation::None));
+    CHECK((settings.respawnTracked == std::vector<uint32_t>{kStroper}));
+    target = MobTarget(kOtherStroper); // the same kind reads as tracked, and a press untracks the whole kind
+    cell   = trackCell();
+    CHECK(cell.icon == Icon::Star);
+    settings.respawnTracked.push_back(kOtherStroper);
+    CHECK(ApplyPopupPress(settings, cell.press, Nation::None));
+    CHECK(settings.respawnTracked.empty());
+    CHECK(ApplyPopupPress(settings, cell.press, Nation::None));
+    CHECK((settings.respawnTracked == std::vector<uint32_t>{kOtherStroper}));
+    state.targetPhSeconds = 299.0;
+    CHECK((Lines(*Section(BarPopupContent(BarWidget::Target, state, settings), "Spawn")) ==
+           std::vector<std::string>{"Respawn 12:00", "Back in 4:59", "Track Respawn"}));
+    // A placeholder, an NM, a mob on no timer, an unknown id and a word have no row, and their presses do nothing.
+    const std::string trackPress = cell.press.substr(0, cell.press.size() - std::to_string(kOtherStroper).size());
+    for (const uint32_t id : {17191194u, 16797969u, 16781313u})
+    {
+        target                   = MobTarget(id);
+        const PopupContent popup = BarPopupContent(BarWidget::Target, state, settings);
+        for (const PopupRow& row : Section(popup, "Spawn")->rows)
+            CHECK(row.cells[0].press.empty());
+        CHECK(!ApplyPopupPress(settings, trackPress + std::to_string(id), Nation::None));
+    }
+    CHECK(!ApplyPopupPress(settings, trackPress + "1", Nation::None) && !ApplyPopupPress(settings, trackPress + "x", Nation::None));
+    CHECK((settings.respawnTracked == std::vector<uint32_t>{kOtherStroper}));
 }
 
 TEST(an_immunity_shows_a_cross_in_its_status_and_an_icon_under_immune)

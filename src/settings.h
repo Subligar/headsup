@@ -294,6 +294,7 @@ namespace headsup
         // The Status Timers popup's favorites at its top, and those of them it shows on the panel, by status id.
         std::vector<uint16_t> statusFavorites{kSignetEffect, kSanctionEffect};
         std::vector<uint16_t> statusPins{kSignetEffect};
+        std::vector<uint32_t> respawnTracked; // the regular mobs with respawn timers, one server id of each kind (TracksKind)
         bool enabled       = true;
         bool autoSave      = true; // off, changes wait for Save in the settings window, and Revert drops them
         int outlineThickness = 100; // percent of kOutlineUnitPx

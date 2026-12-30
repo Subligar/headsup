@@ -70,7 +70,7 @@ namespace headsup
         const char* (*spellName)(uint16_t spell) = nullptr;
         // Whether you have learned a spell, for the blue magic among a mob's TP moves.
         bool (*knowsSpell)(uint16_t spell) = nullptr;
-        std::optional<double> targetPhSeconds; // the target placeholder's countdown, when one runs
+        std::optional<double> targetPhSeconds; // the target's respawn countdown, when one runs
         std::optional<PlayerCheck> targetCheck; // the targeted player's last check, gathered with the target
         std::optional<Caster> caster;           // your magic accuracy, gathered with the target for its chances
         int treasureHunter = 0; // the target mob's drops roll at: the higher of yours and the level a proc or !th gave
@@ -171,6 +171,7 @@ namespace headsup
     constexpr const char* kWidgetClonePress = "widget clone ", *kWidgetRemovePress = "widget remove ";
     constexpr const char* kCollapsePress = "collapse "; // and the card's CollapseKey
     constexpr const char* kPopupResetPress = "popup reset "; // and its pill's slot: back under its pill
+    constexpr const char* kTrackRespawnPress = "track respawn "; // and a mob's server id: tracks its kind or stops
     constexpr const char* kGuildsCard = "Guilds"; // World Info's card whose pick is kept in Settings::guildTab
     // A pop-out card's name in Settings::collapsedSections: its pill's and its heading's without what is in brackets,
     // so the Today card is one card whatever the date. One word: lower case, a '-' for each space.

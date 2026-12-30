@@ -1293,7 +1293,7 @@ public:
             SaveSkillTenths();
         }
         if (next.mobDied && headsup::PhTimersRun(m_Settings))
-            if (const auto mob = headsup::SightingOf(headsup::MobById(*next.mobDied))) m_PhTimers.Died(Now(), *mob);
+            if (const auto mob = headsup::SightingOf(headsup::MobById(*next.mobDied), m_Settings.respawnTracked)) m_PhTimers.Died(Now(), *mob);
         return (next.answer && m_AutoCheck.TakeAnswer(*next.answer, Now())) || kept;
     }
 
@@ -4524,7 +4524,7 @@ private:
             const headsup::WorldPoint feet =
                 headsup::FromEntityPosition(entity->GetLocalPositionX(i), entity->GetLocalPositionY(i), entity->GetLocalPositionZ(i));
             if (self) m_Activity.Pose(now, feet, entity->GetLocalPositionYaw(i));
-            if (isMob && alive && headsup::SightingOf(record) &&
+            if (isMob && alive && headsup::SightingOf(record, m_Settings.respawnTracked) &&
                 headsup::EarnsTimer(headsup::Targeted(headsup::TargetStateOf(index, m_CursorTargets)),
                     m_Names.MeshDraws(index) > 0, m_Activity.Active(now)))
                 m_PhTimers.Earned(serverId);

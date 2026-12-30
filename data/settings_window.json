@@ -1316,15 +1316,15 @@
       },
       {
         "key": "placeholder-timers",
-        "name": "NM Placeholder Timers",
-        "description": "Some enemies are placeholders for a notorious monster. When they die, the notorious monster has a chance to spawn. These settings allow you to see a timer for the next possible spawn.",
+        "name": "Respawn Timers",
+        "description": "Some enemies are placeholders for a notorious monster. When they die, the notorious monster has a chance to spawn. These settings allow you to see a timer for the next possible spawn. You can also track other enemies: press Track Respawn on the Spawn card of the Target widget's pop-out, and every enemy with that name in the zone gets a timer.",
         "kinds": ["self"],
         "settings": [
-          {"key": "respawn-timers", "name": "Respawn Timer", "tip": "If enabled, it shows a timer until the next possible spawn when an NM or its placeholder dies within 50 yalms of you, if you took part: you targeted it, or you were active (moved or turned in the last 2:30) while it was on your screen. Phoenix's rule, so standing AFK earns no timers. If the NM or placeholder is up, it reads 'Up'."},
+          {"key": "respawn-timers", "name": "Respawn Timer", "tip": "If enabled, it shows a timer until the next possible spawn when an NM, its placeholder or an enemy you track dies within 50 yalms of you, if you took part: you targeted it, or you were active (moved or turned in the last 2:30) while it was on your screen. Phoenix's rule, so standing AFK earns no timers. Once it can spawn, it reads 'Up'."},
           {"key": "show-while-invisible", "name": "Show While Invisible", "tip": "The game draws no name for you while you're invisible. If enabled, the timers still show where your name would be. They need the game's shadows on to find that spot. Default is on."},
           {"key": "show-with-name-hidden", "name": "Show With Your Name Hidden", "tip": "If you hide your own name in the game's settings, the game draws no name for you. If enabled, the timers still show where your name would be. They need the game's shadows on to find that spot. Default is on."},
           {"key": "timer-size", "name": "Timer Size", "tip": "The font size of the timer text, as a multiplier of the base font size set by the Nameplates & Outlines/Nameplates section."},
-          {"key": "up-time", "name": "Up Time", "tip": "How long a timer stays, reading 'Up', once the NM or its placeholder can spawn. Then it goes. At 0 it goes as soon as it is up. Default is 5 minutes."}
+          {"key": "up-time", "name": "Up Time", "tip": "How long a timer stays, reading 'Up', once the enemy can spawn. Then it goes. At 0 it goes as soon as it is up. Default is 5 minutes."}
         ]
       }
     ]
@@ -1490,7 +1490,7 @@
         {"name": "World Info", "tip": "The next ship, a weather, a guild shop's hours, your guild turn-ins, the RSE, the moon or how many regions each nation holds, as you pick. Hover for every ship, the guilds with today's turn-ins from Phoenix's website, the calendar and each nation's regions."},
         {"name": "Settings", "tip": "Just the settings cog. Click it to open these settings on the Top Panel page, at Widget Layout."},
         {"name": "Home Point", "tip": "The zone your home point is in."},
-        {"name": "Placeholder Timers", "tip": "The respawn timers of the NMs and placeholders that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under NM Placeholder Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
+        {"name": "Respawn Timers", "tip": "The respawn timers of the NMs, placeholders and enemies you track that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under Respawn Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
         {"name": "Update", "tip": "Shows when a newer version of HeadsUp is out, with its version number. Click it to open the release on GitHub. Shows nothing while you have the newest."},
         {"name": "Skills", "tip": "The last skill to rise, or one you pick, with its level and cap, blue when capped, and a bar of the tenths it has risen. Hover for every combat, magic and crafting skill you have."},

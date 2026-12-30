@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <utility>
 
 namespace headsup
@@ -18,10 +19,25 @@ namespace headsup
         constexpr const char* kUnknownNmName = "NM";
     }
 
-    std::optional<PhSighting> SightingOf(const MobRecord* mob)
+    bool CanTrack(const MobRecord& mob)
+    {
+        return mob.respawn > 0 && mob.placeholderOf == 0 && mob.placeholders == 0 && (mob.flags & kMobNotorious) == 0;
+    }
+
+    bool TracksKind(std::span<const uint32_t> tracked, const MobRecord& mob)
+    {
+        const auto zone = [](uint32_t serverId) { return (serverId >> kTargetIndexWidth) & kZoneBits; };
+        return CanTrack(mob) && std::ranges::any_of(tracked, [&](uint32_t id) {
+            const MobRecord* kind = MobById(id);
+            return kind != nullptr && zone(id) == zone(mob.id) && std::strcmp(kind->name, mob.name) == 0;
+        });
+    }
+
+    std::optional<PhSighting> SightingOf(const MobRecord* mob, std::span<const uint32_t> tracked)
     {
         if (mob == nullptr) return std::nullopt;
         if (mob->placeholders > 0) return PhSighting{mob->id, mob->placeholderRespawn, mob->name};
+        if (TracksKind(tracked, *mob)) return PhSighting{mob->id, mob->respawn, mob->name};
         if (mob->placeholderOf == 0) return std::nullopt;
         const MobRecord* nm = MobById(mob->placeholderOf);
         return PhSighting{mob->id, mob->respawn, nm != nullptr ? nm->name : kUnknownNmName};
@@ -45,7 +61,7 @@ namespace headsup
                 const MobRecord* ph = MobById(entry.first);
                 return ph != nullptr && ph->placeholderOf == mob.serverId;
             });
-        m_Timers[mob.serverId] = Timer{mob.nmName,
+        m_Timers[mob.serverId] = Timer{mob.name,
             now - kDefeatMessageSeconds + kDeathToDespawnSeconds + static_cast<double>(mob.respawnSeconds)};
     }
 
@@ -67,7 +83,7 @@ namespace headsup
         for (const auto& [serverId, timer] : here)
         {
             const bool up = now >= timer->dueAt;
-            lines.push_back(TimerLine{timer->nmName + " " + IdText(serverId) + " " + (up ? kUpText : Countdown(timer->dueAt - now)), up});
+            lines.push_back(TimerLine{timer->name + " " + IdText(serverId) + " " + (up ? kUpText : Countdown(timer->dueAt - now)), up});
         }
         return lines;
     }
