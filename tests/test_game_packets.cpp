@@ -45,6 +45,17 @@ TEST(the_skills_packet_holds_each_crafts_rank_in_its_low_bits_and_its_level_abov
     CHECK(!ParseCrafts(skills.data(), static_cast<uint32_t>(at(56) + 1)).has_value()); // too short for Cooking
 }
 
+TEST(the_games_craft_words_read_as_the_skills_packets_do)
+{
+    // craftskill_t, Fishing first: the rank in the low 5 bits, the level in the 8 above, the cap flag on top.
+    std::array<uint16_t, kCraftGuilds> words{};
+    words[0] = (34 << 5) | 3;
+    words[8] = 0x8000 | (100 << 5) | 10;
+    const Crafts crafts = CraftsOf(words);
+    CHECK(crafts[0] == (CraftSkill{3, 34}) && crafts[8] == (CraftSkill{10, 100}));
+    CHECK(crafts[1] == CraftSkill{});
+}
+
 TEST(a_weather_change_names_the_new_weather)
 {
     const std::vector<uint8_t> change = Packet(0x0C, {{0x08, 14}});

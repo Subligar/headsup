@@ -81,17 +81,21 @@ namespace headsup
         // Two bytes a skill from 0x80; a craft's rank is the low 5 bits, its level the 8 above, then a cap flag on top
         // (the SDK's craftskill_t).
         constexpr uint32_t kSkills = 0x80;
-        constexpr uint16_t kRankBits = 0x1F, kLevelBits = 0xFF;
-        constexpr int kRankBitCount = 5;
         const uint32_t end = kSkills + static_cast<uint32_t>(kFirstCraftSkill + kCraftGuilds) * sizeof(uint16_t);
         if (data == nullptr || size < end) return std::nullopt;
-        Crafts crafts{};
+        std::array<uint16_t, kCraftGuilds> words{};
         for (int guild = 0; guild < kCraftGuilds; ++guild)
-        {
-            const uint16_t word = ReadAt<uint16_t>(data, kSkills + static_cast<uint32_t>(kFirstCraftSkill + guild) * sizeof(uint16_t));
-            crafts[static_cast<size_t>(guild)] = {static_cast<uint8_t>(word & kRankBits),
-                static_cast<uint16_t>((word >> kRankBitCount) & kLevelBits)};
-        }
+            words[static_cast<size_t>(guild)] = ReadAt<uint16_t>(data, kSkills + static_cast<uint32_t>(kFirstCraftSkill + guild) * sizeof(uint16_t));
+        return CraftsOf(words);
+    }
+
+    Crafts CraftsOf(std::span<const uint16_t, kCraftGuilds> words)
+    {
+        constexpr uint16_t kRankBits = 0x1F, kLevelBits = 0xFF;
+        constexpr int kRankBitCount = 5;
+        Crafts crafts{};
+        for (size_t guild = 0; guild < crafts.size(); ++guild)
+            crafts[guild] = {static_cast<uint8_t>(words[guild] & kRankBits), static_cast<uint16_t>((words[guild] >> kRankBitCount) & kLevelBits)};
         return crafts;
     }
 

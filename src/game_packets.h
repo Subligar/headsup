@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace headsup
@@ -83,6 +84,8 @@ namespace headsup
     std::optional<Weather> ParseWeather(const uint8_t* data, uint32_t size);
     // Your rank and level in each craft, from the skills packet.
     std::optional<Crafts> ParseCrafts(const uint8_t* data, uint32_t size);
+    // The same from the crafts' craftskill_t words, Fishing first, as the packet and the game's memory both hold them.
+    Crafts CraftsOf(std::span<const uint16_t, kCraftGuilds> words);
 
     enum class Nation : uint8_t
     {

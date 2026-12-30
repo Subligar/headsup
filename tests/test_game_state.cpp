@@ -143,6 +143,22 @@ TEST(your_data_loads_from_a_zone_in_until_the_server_says_every_bag_is_sent)
     CHECK(!game.Loading());
 }
 
+TEST(loaded_mid_game_the_craft_ranks_are_the_games_until_a_skills_packet_says)
+{
+    GameState game;
+    Crafts held{};
+    held[0] = CraftSkill{3, 34}; // Fishing, as the game's memory had it when HeadsUp loaded
+    game.HeldCrafts(held);
+    CHECK(game.Crafts().has_value() && (*game.Crafts())[0] == (CraftSkill{3, 34}));
+    std::vector<uint8_t> skills(0x100, 0);
+    const uint16_t fishing = (35 << 5) | 3;
+    std::memcpy(skills.data() + 0x80 + 2 * 48, &fishing, sizeof(fishing));
+    game.Received(0x062, skills.data(), static_cast<uint32_t>(skills.size()));
+    // The packet is newer than what the game held when it was asked.
+    game.HeldCrafts(held);
+    CHECK((*game.Crafts())[0] == (CraftSkill{3, 35}));
+}
+
 TEST(the_craft_ranks_are_the_last_skills_packets_and_go_with_the_character)
 {
     GameState game;
