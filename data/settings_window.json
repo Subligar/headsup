@@ -1750,9 +1750,9 @@
       "key": "skill-orders",
       "options": [
         {"name": "Basic", "tip": "Every skill, in the game's order."},
-        {"name": "Relevant First", "tip": "Every skill. In each card the ones your jobs can use come first, highest level first, then the rest."},
-        {"name": "Relevant Only", "tip": "Only the skills your jobs can use, and only the crafts you have skill in."},
-        {"name": "Condensed", "tip": "The same skills as Relevant Only, all in one card."}
+        {"name": "Relevant First", "tip": "Every skill. In each card the ones your jobs can use come first, by rank and then by level, then the rest."},
+        {"name": "Relevant Only", "tip": "Only the skills your jobs can use, and only the crafts you have skill in, by rank and then by level."},
+        {"name": "Condensed", "tip": "The same skills as Relevant Only, all in one card: combat and magic together by rank and then by level, then your crafts."}
       ]
     },
     {
