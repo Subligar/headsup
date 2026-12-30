@@ -210,7 +210,7 @@ namespace headsup
         int CardsShown() const { return m_CardsShown; }
         // The rows that follow stand in from the left: they belong to the row above them.
         void Indent(bool in) { m_Indent = in; }
-        // The next row's label ends in SendsPacketsMark(tip).
+        // The next row's label, or the page's switch, ends in SendsPacketsMark(tip).
         void SendsPackets(std::string tip) { m_Sends = std::move(tip); }
 
         // Any element by id, to write markup into with Raw: the sidebar.

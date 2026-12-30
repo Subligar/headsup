@@ -133,6 +133,31 @@ TEST(added_pages_are_each_drawn_by_their_readings_alone_with_their_own_switch)
     CHECK(on);
 }
 
+TEST(a_page_switch_carries_the_sends_packets_mark_and_uses_its_tip_up)
+{
+    Window w;
+    std::vector<LayoutPage> owned;
+    const PageName added[] = {{"added", "Added"}};
+    w.layout = WithExtraPages(kWindowLayout, added, owned);
+    bool on = false, other = false, sends = true;
+    w.readings.extraPage = [&](const std::string&, Form& form) {
+        if (!form.BeginCard("Added Card")) return;
+        form.Switch("Other", other, "Its tip.");
+        form.EndCard();
+    };
+    w.readings.extraSwitch = [&](const std::string&, Form& form) {
+        if (sends) form.SendsPackets("Asks the server.");
+        form.PageSwitch("added-on", on);
+    };
+    const std::string mark = std::string("class=\"") + kSendsPacketsClass + "\"";
+    const Form marked = w.Pass({{"nav-added", kClickEvent, ""}});
+    CHECK(Has(Block(marked, kPageSwitchBlock)->rml, mark.c_str()) && Has(Block(marked, kPageSwitchBlock)->rml, "Asks the server."));
+    for (const FormBlock& block : marked.blocks)
+        CHECK(block.id == kPageSwitchBlock || !Has(block.rml, "Asks the server."));
+    sends = false;
+    CHECK(!Has(Block(w.Pass(), kPageSwitchBlock)->rml, mark.c_str()));
+}
+
 TEST(the_credits_page_comes_after_feedback_and_shows_its_words_with_no_cards)
 {
     Window w;

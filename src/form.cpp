@@ -206,7 +206,11 @@ namespace headsup
         Set(id, FormValueKind::Class, "on", {}, enabled);
     }
 
-    void Form::PageSwitch(const std::string& id, bool& enabled) { OnSwitch(id, kPageCheck, enabled); }
+    void Form::PageSwitch(const std::string& id, bool& enabled)
+    {
+        OnSwitch(id, kPageCheck, enabled);
+        if (!m_Sends.empty()) Out() += SendsPacketsMark(Said(layout->WordOf(WindowWord::SendsPackets).name), std::exchange(m_Sends, {}));
+    }
 
     void Form::BeginBare(const char* title)
     {
