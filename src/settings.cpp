@@ -173,8 +173,8 @@ namespace headsup
             {"barLineSeparation", &Settings::barLineSeparation, kMinLineSeparation, kMaxLineSeparation},
             {"popupTextScale", &Settings::popupTextScale, kMinPopupScale, kMaxPopupScale},
             {"spellReachScale", &Settings::spellReachScale, kMinSpellReachScale, kMaxSpellReachScale},
-            {"popupWidthScale", &Settings::popupWidthScale, kMinPopupBoxScale, kMaxPopupScale},
-            {"popupHeightScale", &Settings::popupHeightScale, kMinPopupBoxScale, kMaxPopupScale},
+            {"popupWidthScale", &Settings::popupWidthScale, kMinPopupBoxScale, kMaxPopupBoxScale},
+            {"popupHeightScale", &Settings::popupHeightScale, kMinPopupBoxScale, kMaxPopupBoxScale},
             {"combatPopupDuration", &Settings::combatPopupDuration, kMinCombatPopupDuration, kMaxCombatPopupDuration},
             {"combatPopupFade", &Settings::combatPopupFade, kMinCombatPopupFade, kMaxCombatPopupFade},
             {"noticeFade", &Settings::noticeFade, kMinNoticeFade, kMaxNoticeFade}};

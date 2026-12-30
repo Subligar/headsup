@@ -91,7 +91,7 @@ TEST(sizes_follow_the_bar_height)
     // The pill leaves room above and below it for its text; the end cap, room either side of its diamond.
     CHECK(Near(m.pillHeight, 28.8f) && Near(m.cap, 23.04f));
     CHECK(Near(MetricsFor(36, BarShape::Pills).panelRadius, 0.28f * 12.0f / 0.39f) && Near(m.panelRadius, 0.11f * 12.0f / 0.39f));
-    CHECK(Near(MetricsFor(200, BarShape::Pills).height, 64.0f) && Near(MetricsFor(1, BarShape::Pills).height, 24.0f));
+    CHECK(Near(MetricsFor(200, BarShape::Pills).height, static_cast<float>(kMaxBarHeight)) && Near(MetricsFor(1, BarShape::Pills).height, 24.0f));
     CHECK(std::string(TitleFont(BarShape::Ornate)) == "Marcellus SC" &&
           std::string(TitleFont(BarShape::Pills)) == kDetailFont);
 }

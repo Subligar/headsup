@@ -146,10 +146,10 @@ namespace headsup
     constexpr int kMinExpBarWidth = 40, kMaxExpBarWidth = 400, kDefaultExpBarWidth = 100;  // pixels
     constexpr int kMinExpBarHeight = 2, kMaxExpBarHeight = 16, kDefaultExpBarHeight = 6;   // pixels
 
-    constexpr int kMinBarHeight = 24, kMaxBarHeight = 64; // pixels
+    constexpr int kMinBarHeight = 24, kMaxBarHeight = 128; // pixels
     // A bar or popup text size setting's leftmost position, Auto: the size follows the bar height. Set sizes run from
     // the next pixel, the fonts' readable floor and the bar's smallest detail line.
-    constexpr int kAutoBarTextSize = 8, kMaxBarTextSize = 32; // pixels
+    constexpr int kAutoBarTextSize = 8, kMaxBarTextSize = 64; // pixels
     // Use Custom Icons: when the Forecast widget shows HeadsUp's own weather pictures in place of the game's element
     // icons.
     enum class CustomIcons : uint8_t { Never, NoVanilla, Always };
@@ -175,7 +175,7 @@ namespace headsup
     constexpr float kMinFontRatio = 0.2f, kMaxFontRatio = 2.0f, kDefaultFontRatio = 1.2f;
     constexpr int kFontRatioSteps = 20; // a side
     // A widget's own Font Size, pixels: about the sizes the panel's least and greatest heights give.
-    constexpr int kMinWidgetFontSize = 8, kMaxWidgetFontSize = 26;
+    constexpr int kMinWidgetFontSize = 8, kMaxWidgetFontSize = 52;
     constexpr float kFontRatioStepBelow = (1.0f - kMinFontRatio) / kFontRatioSteps;
     constexpr float kFontRatioStepAbove = (kMaxFontRatio - 1.0f) / kFontRatioSteps;
     // Its slider's positions, 0 to 2 * kFontRatioSteps: the ratio at one, and the nearest to a ratio.
@@ -191,10 +191,11 @@ namespace headsup
         const int position = static_cast<int>(steps + 0.5f);
         return position < 0 ? 0 : position > 2 * kFontRatioSteps ? 2 * kFontRatioSteps : position;
     }
-    // A pop-out's Text Scale, Width and Height, times its own sizes.
-    constexpr float kMinPopupScale = 0.2f, kMaxPopupScale = 2.0f, kDefaultPopupScale = 1.0f;
+    // A pop-out's Text Scale, times its own sizes; Width and Height have their own bounds below.
+    constexpr float kMinPopupScale = 0.2f, kMaxPopupScale = 4.0f, kDefaultPopupScale = 1.0f;
     constexpr float kPopupScaleStep = 0.1f; // what a widget's own Pop-out Text Scale moves by, as the Top Panel's "%.1fx" slider does
     constexpr float kMinPopupBoxScale = kDefaultPopupScale; // Width and Height: never smaller than a pop-out's own
+    constexpr float kMaxPopupBoxScale = 2.0f;
     // Icon Scale: a widget's icons, in percent of the most its widget holds, and an icon in a line of its line's size.
     constexpr int kMinIconScale = 20, kMaxIconScale = 150, kDefaultIconScale = 85;
     // Line Separation: the clear space between a widget's two lines, times what the panel's height gives it.

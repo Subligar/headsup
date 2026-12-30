@@ -1418,9 +1418,20 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
     CHECK(s.barFontRatio == kMaxFontRatio && s.popupTextScale == kMinPopupScale && s.barIconScale == kMinIconScale);
     CHECK(s.barLineSeparation == kMinLineSeparation);
     // A pop-out is never narrower or shorter than its own size (the user's 1.0x), whatever its text is.
-    CHECK(s.popupWidthScale == kMaxPopupScale && s.popupHeightScale == 1.0f);
+    CHECK(s.popupWidthScale == kMaxPopupBoxScale && s.popupHeightScale == 1.0f);
     store.values["popupWidthScale"] = "0.3";
     CHECK(LoadSettings(store).popupWidthScale == 1.0f);
+    // Sizes for a TV across the room: past what a monitor needs, and a pop-out's text past what its box may grow by.
+    store.values["popupTextScale"]     = "3.5";
+    store.values["barHeight"]          = "100";
+    store.values["helpBarTextSize"]    = "50";
+    store.values["barZoneFontSize"]    = "40";
+    store.values["barZonePopupTextScale"] = "3.5";
+    const Settings tv = LoadSettings(store);
+    CHECK(tv.popupTextScale == 3.5f && tv.barHeight == 100 && tv.helpBarTextSize == 50);
+    CHECK(tv.Widget(BarWidget::Zone).fontSize == 40);
+    CHECK(tv.Widget(BarWidget::Zone).popupTextScale == 3.5f);
+    CHECK(MetricsFor(100, BarShape::Pills).height == 100.0f);
     store.values["barIconScale"] = "150";
     CHECK(LoadSettings(store).barIconScale == 150);
     CHECK(s.barRounding == kMaxRounding && s.widgetRounding == 0 && s.popupRounding == kMaxRounding && s.sectionRounding == 12);
