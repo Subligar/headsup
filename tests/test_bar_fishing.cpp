@@ -1,6 +1,7 @@
 #include "bar_fishing.h"
 #include "bar_look.h"
 #include "bar_widgets.h"
+#include "popup_layout.h"
 #include "test.h"
 
 #include <algorithm>
@@ -15,7 +16,6 @@ namespace
     // The chances and lists here were worked by hand in test_fish_pool.cpp: at level 0 in West Ronfaure, Moat Carp is the
     // best skill-up at 42%, Bibikibo sells highest at 100 gil, and the zone's area has 7 catches.
     constexpr uint16_t kWestRonfaure = 100, kNoZone = 0, kBibikibo = 4314, kSalamander = 5126;
-    constexpr int kSkillUpColumns = 8, kHereColumns = 7, kFindColumns = 8;
     constexpr uint16_t kEbisu = 17011;
     constexpr uint8_t kFullMoon = 4; // FishingMoon's
 
@@ -84,6 +84,20 @@ namespace
             if (line.front() == first) return line;
         return {};
     }
+
+    // The column under the heading: a header's words serve only to find it.
+    size_t ColumnOf(const PopupRow& grid, std::string_view heading)
+    {
+        for (size_t c = 0; c < static_cast<size_t>(grid.columns); ++c)
+            if (Joined(grid.cells.at(c).text).starts_with(heading)) return c;
+        throw test::Failure{"no column headed " + std::string(heading)};
+    }
+
+    // The cell under the heading on a grid's line, 0 being its heads.
+    const PopupCell& CellOf(const PopupRow& grid, size_t line, std::string_view heading)
+    {
+        return grid.cells.at(line * static_cast<size_t>(grid.columns) + ColumnOf(grid, heading));
+    }
 }
 
 TEST(the_fishing_widget_shows_the_best_skill_up_with_its_picture_and_the_count_here_once_its_design_has_it)
@@ -104,54 +118,35 @@ TEST(the_fishing_pop_out_lists_the_fish_here_and_the_best_skill_ups_by_score)
     CHECK_EQ(Joined(popup.title), "Fishing");
     CHECK(popup.sections.size() == 3 && popup.sections[0].card == CardKind::FishingFind &&
           popup.sections[1].card == CardKind::FishingHere && popup.sections[2].card == CardKind::FishingSkillUp);
-    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
-    CHECK(skillUps.header && skillUps.columns == kSkillUpColumns);
-    // Moat Carp: level 11, 42%, 10 gil, no other fish on its bait in West Ronfaure. Its best of 17 zones, yours, and
-    // the rest; Strongest shows its bait of power 3 and its one lure, the Robber Rig.
-    const std::vector<std::string> best = LineOf(skillUps, "Moat Carp");
-    CHECK(best[0] == "Moat Carp" && best[1] == "11" && best[2] == "42%" && best[3] == "10 gil" && best[4] == "0");
-    // 42 x 120 / 169 x (1 + 0.15 x 10 / 100 + 0.10) = 33.3 against Hamsi's 40 x 120 / 163 x (1 + 0.15 x 7 / 100 +
-    // 0.10) = 32.7: Moat Carp is the best.
-    CHECK_EQ(best[5], "100");
-    // Four zones tie at 120 / 169, 16998 hooking no other fish there, items and monsters beside it: yours, then by name.
-    // The card shows the best; the rest are in its tip.
-    CHECK_EQ(best[6], "West Ronfaure (71%) +16 more");
-    CHECK_EQ(best[7], "Item 16998 +1 more");
+    CHECK(CardOf(popup, CardKind::FishingSkillUp)->rows.at(0).header);
     // The catch, its level, chance, price, bait then lure, and its best rod.
     const PopupRow& here = CardOf(popup, CardKind::FishingHere)->rows.at(0);
-    CHECK(here.header && here.columns == kHereColumns);
+    CHECK(here.header);
     CHECK(LineOf(here, "Moat Carp") ==
-          (std::vector<std::string>{"Moat Carp", "11", "42%", "10 gil", "0", "Item 17015", "Item 16998 +1 more"}));
+          (std::vector<std::string>{"Moat Carp", "11", "42%", "10 gil", "0", "Item 17015", "Item 16998 +1"}));
     CHECK(LineOf(here, "Item 4469") ==
-          (std::vector<std::string>{"Item 4469", "31", "17%", "100 gil", "0", "Item 17381", "Item 17400 +5 more"})); // its power 3 lure, 75 over the baits' 65
+          (std::vector<std::string>{"Item 4469", "31", "17%", "100 gil", "0", "Item 17381", "Item 17400 +5"})); // its power 3 lure, 75 over the baits' 65
     // An item: the Rusty Bucket, 50 gil.
-    CHECK(LineOf(here, "Item 90") == (std::vector<std::string>{"Item 90", "-", "-", "50 gil", "-", "Any rod", "Any bait"}));
-    CHECK_EQ(here.cells.at(kHereColumns).item, 90); // its picture
+    CHECK(LineOf(here, "Item 90") == (std::vector<std::string>{"Item 90", "-", "-", "50 gil", "-", "Any", "Any bait"}));
+    CHECK_EQ(here.cells.at(static_cast<size_t>(here.columns)).item, 90); // its picture
 }
 
 TEST(each_zone_shows_its_hook_chance_and_every_zone_tied_for_the_best_is_gold)
 {
-    // Bastok Markets, Bibiki Bay and Davoi: 1/2, 1/2 and 1/4 of the bites. The card shows one zone, Find a Fish five.
+    // Bastok Markets, Bibiki Bay and Davoi: 1/2, 1/2 and 1/4 of the bites. The card shows one zone.
     FishRow carp{kMoatCarp, 11, true, 42, 10, {235, 4, 149}, {{16998, 3}}, {}, 0, {0.5, 0.5, 0.25}, {}};
     const auto where = [&](std::vector<FishRow> rows) {
         const PopupContent popup = FishingPopup({}, std::move(rows), {}, "", FishBaits::Strongest, {}, 0, nullptr, {});
-        return CardOf(popup, CardKind::FishingSkillUp)->rows.at(0).cells.at(2 * kSkillUpColumns - 2).text;
+        return CellOf(CardOf(popup, CardKind::FishingSkillUp)->rows.at(0), 1, "Where").text;
     };
-    CHECK(where({carp}) == (std::vector<Span>{Colored("Bastok Markets (50%)", kStarColor), Text(" +2 more", Tone::Dim)}));
+    CHECK(where({carp}) == (std::vector<Span>{Colored("Bastok Markets (50%)", kStarColor), Text(" +2", Tone::Dim)}));
     // Ties past the most shown are counted with the rest, not shown.
     carp.zones = {235, 4, 149, 4, 149};
     carp.hooks = {0.5, 0.5, 0.5, 0.25, 0.004};
-    CHECK(Joined(where({carp})) == "Bastok Markets (50%) +4 more");
-    const auto found = [&](std::vector<FishRow> rows) {
-        const PopupContent popup = FishingPopup({}, {}, std::move(rows), "carp", FishBaits::Strongest, {}, 0, nullptr, {});
-        return CardOf(popup, CardKind::FishingFind)->rows.at(1).cells.at(2 * kFindColumns - 1).text;
-    };
-    CHECK(found({carp}) == (std::vector<Span>{Colored("Bastok Markets (50%)", kStarColor), Text(", ", Tone::Dim),
-                               Colored("Bibiki Bay (50%)", kStarColor), Text(", ", Tone::Dim), Colored("Davoi (50%)", kStarColor),
-                               Text(", Bibiki Bay (25%), Davoi (<1%)", Tone::Dim)}));
+    CHECK(Joined(where({carp})) == "Bastok Markets (50%) +4");
     // A share that rounds to none still shows.
     carp.hooks = {0.004, 0.003, 0.002, 0.002, 0.001};
-    CHECK(Joined(where({carp})) == "Bastok Markets (<1%) +4 more");
+    CHECK(Joined(where({carp})) == "Bastok Markets (<1%) +4");
 }
 
 TEST(a_where_cell_that_cut_its_zones_lists_them_all_in_its_tip_the_tied_best_in_gold)
@@ -160,7 +155,7 @@ TEST(a_where_cell_that_cut_its_zones_lists_them_all_in_its_tip_the_tied_best_in_
     FishRow carp{kMoatCarp, 11, true, 42, 10, {235, 4, 149, 4, 149}, {{16998, 3}}, {}, 0, {0.5, 0.5, 0.25, 0.25, 0.004}, {}};
     const auto skillUpTip = [](const FishRow& row) {
         const PopupContent popup = FishingPopup({}, {row}, {}, "", FishBaits::Strongest, {}, 0, nullptr, {});
-        return CardOf(popup, CardKind::FishingSkillUp)->rows.at(0).cells.at(2 * kSkillUpColumns - 2).tip;
+        return CellOf(CardOf(popup, CardKind::FishingSkillUp)->rows.at(0), 1, "Where").tip;
     };
     const Lines every{{Colored("Bastok Markets (50%)", kStarColor)}, {Colored("Bibiki Bay (50%)", kStarColor)},
         {Text("Davoi (25%)", Tone::Dim)}, {Text("Bibiki Bay (25%)", Tone::Dim)}, {Text("Davoi (<1%)", Tone::Dim)}};
@@ -173,17 +168,9 @@ TEST(a_where_cell_that_cut_its_zones_lists_them_all_in_its_tip_the_tied_best_in_
     shown.zones = {235, 4};
     shown.hooks = {0.5, 0.5};
     CHECK(skillUpTip(shown) == (Lines{{Colored("Bastok Markets (50%)", kStarColor)}, {Colored("Bibiki Bay (50%)", kStarColor)}}));
-    // Find a Fish shows five.
-    const auto foundTip = [](const FishRow& row) {
-        const PopupContent popup = FishingPopup({}, {}, {row}, "carp", FishBaits::Strongest, {}, 0, nullptr, {});
-        return CardOf(popup, CardKind::FishingFind)->rows.at(1).cells.at(2 * kFindColumns - 1).tip;
-    };
-    CHECK(foundTip(carp).empty());
-    carp.zones.push_back(235);
-    carp.hooks.push_back(0.004);
-    Lines six = every;
-    six.push_back({Text("Bastok Markets (<1%)", Tone::Dim)});
-    CHECK(foundTip(carp) == six);
+    // Find a Fish shows one too.
+    const PopupContent found = FishingPopup({}, {}, {carp}, "carp", FishBaits::Strongest, {}, 0, nullptr, {});
+    CHECK(CellOf(CardOf(found, CardKind::FishingFind)->rows.at(1), 1, "Where").tip == every);
 }
 
 TEST(a_rod_cells_tip_lists_every_rod_that_never_snaps_or_breaks_the_cells_own_in_gold)
@@ -196,7 +183,7 @@ TEST(a_rod_cells_tip_lists_every_rod_that_never_snaps_or_breaks_the_cells_own_in
     const FishRow bucket{90, 1, true, 0, 50, {}, {}, {}, 0, {}, {}};
     const PopupContent popup = FishingPopup({carp, risky, bucket}, {}, {}, "", FishBaits::Strongest, {}, 0, SomeNames, {});
     const PopupRow& here = CardOf(popup, CardKind::FishingHere)->rows.at(0);
-    const auto tipOf = [&](size_t line) { return here.cells.at(line * kHereColumns + kHereColumns - 2).tip; };
+    const auto tipOf = [&](size_t line) { return CellOf(here, line, "Rod").tip; };
     CHECK(tipOf(1) == (std::vector<std::vector<Span>>{{Colored("Item 17015", kStarColor)}, {Text("Item 17011", Tone::Dim)},
                           {Text("Item 17381", Tone::Dim)}}));
     // No rod is safe: the best in gold, then one dim line. An item takes any rod: none.
@@ -210,8 +197,8 @@ TEST(a_rod_cell_shows_the_best_rod_and_counts_the_rest_its_tip_lists_them_all_in
     constexpr uint16_t kHalcyon = 17015, kComposite = 17381;
     const FishRow carp{kMoatCarp, 11, true, 42, 10, {}, {{16998, 3}}, {kEbisu, kHalcyon}, 0, {}, {kHalcyon, kComposite}};
     const PopupContent popup = FishingPopup({carp}, {}, {}, "", FishBaits::Strongest, {}, 0, SomeNames, {});
-    const PopupCell& rod     = CardOf(popup, CardKind::FishingHere)->rows.at(0).cells.at(2 * kHereColumns - 2);
-    CHECK(rod.text == (std::vector<Span>{Text("Item 17011", Tone::Dim), Text(" +1 more", Tone::Dim)}));
+    const PopupCell& rod     = CellOf(CardOf(popup, CardKind::FishingHere)->rows.at(0), 1, "Rod");
+    CHECK(rod.text == (std::vector<Span>{Text("Item 17011", Tone::Dim), Text(" +1", Tone::Dim)}));
     // Every best rod in gold, safe or not, then the other safe ones.
     CHECK(rod.tip == (std::vector<std::vector<Span>>{{Colored("Item 17011", kStarColor)}, {Colored("Item 17015", kStarColor)},
                          {Text("Item 17381", Tone::Dim)}}));
@@ -223,7 +210,7 @@ TEST(a_bait_cell_shows_the_best_bait_and_counts_the_rest_its_tip_lists_baits_the
     const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
     const auto carp = std::ranges::find_if(here.cells, [](const PopupCell& c) { return Joined(c.text) == "Moat Carp"; });
     const PopupCell& bait = *(carp + 6);
-    CHECK(bait.text == (std::vector<Span>{Colored("Item 16998", kStarColor), Text(" +1 more", Tone::Dim)}));
+    CHECK(bait.text == (std::vector<Span>{Colored("Item 16998", kStarColor), Text(" +1", Tone::Dim)}));
     // One a line: the baits in the theme's text color, then the lures in its heading color, the best in gold.
     CHECK(bait.tip == (std::vector<std::vector<Span>>{{Colored("Item 16998", kStarColor)}, {Text("Item 17002", Tone::Heading)}}));
     // A lone bait has no tip; an item, any bait, none.
@@ -231,15 +218,15 @@ TEST(a_bait_cell_shows_the_best_bait_and_counts_the_rest_its_tip_lists_baits_the
     const FishRow bucket{90, 1, true, 0, 50, {}, {}, {}, 0, {}, {}};
     const PopupContent two = FishingPopup({lone, bucket}, {}, {}, "", FishBaits::Strongest, {}, 0, SomeNames, {});
     const PopupRow& rows   = CardOf(two, CardKind::FishingHere)->rows.at(0);
-    CHECK(rows.cells.at(2 * kHereColumns - 1).text == ListOf(Colored("Item 16998", kStarColor)));
-    CHECK(rows.cells.at(2 * kHereColumns - 1).tip.empty() && rows.cells.at(3 * kHereColumns - 1).tip.empty());
+    CHECK(CellOf(rows, 1, "Bait").text == ListOf(Colored("Item 16998", kStarColor)));
+    CHECK(CellOf(rows, 1, "Bait").tip.empty() && CellOf(rows, 2, "Bait").tip.empty());
 }
 
 TEST(a_legendary_rod_you_own_comes_before_the_best_rod)
 {
     Fishing f;
     f.state.legendaryRods = {kEbisu};
-    CHECK_EQ(LineOf(CardOf(f.Popup(), CardKind::FishingHere)->rows.at(0), "Moat Carp").at(5), "Item 17011 +1 more");
+    CHECK_EQ(LineOf(CardOf(f.Popup(), CardKind::FishingHere)->rows.at(0), "Moat Carp").at(5), "Item 17011 +1");
 }
 
 TEST(finding_a_fish_lists_those_whose_names_hold_the_text_whatever_the_case)
@@ -251,13 +238,8 @@ TEST(finding_a_fish_lists_those_whose_names_hold_the_text_whatever_the_case)
     CHECK(empty.size() == 1 && empty[0].kind == RowKind::Input && empty[0].input == kFindFishKey);
     const PopupContent popup = f.Search("CaRp");
     const std::vector<PopupRow>& rows = CardOf(popup, CardKind::FishingFind)->rows;
-    CHECK(rows.size() == 2 && rows[0].kind == RowKind::Input && rows[1].header && rows[1].columns == kFindColumns);
-    const std::vector<std::vector<std::string>> lines = Lines(rows[1]);
-    CHECK_EQ(lines.size(), 2u); // the header and Moat Carp: the others' stub names are "Item N"
-    const std::vector<std::string>& carp = lines[1];
-    CHECK(carp[0] == "Moat Carp" && carp[1] == "11" && carp[2] == "42%" && carp[3] == "10 gil" && carp[4] == "0" &&
-          carp[5] == "Item 17015" && carp[6] == "Item 16998 +1 more");
-    CHECK_EQ(carp[7], "West Ronfaure (71%), East Sarutabaruta (71%), Rolanberry Fields (71%), Temple of Uggalepih (71%), Al Zahbi (27%) +20 more"); // 25 zones, 5 shown
+    CHECK(rows.size() == 2 && rows[0].kind == RowKind::Input && rows[1].header);
+    CHECK_EQ(Lines(rows[1]).size(), 2u); // the header and Moat Carp: the others' stub names are "Item N"
     // Nothing by that name: one line.
     const PopupContent nothing        = f.Search("zzz");
     const std::vector<PopupRow>& none = CardOf(nothing, CardKind::FishingFind)->rows;
@@ -270,7 +252,7 @@ TEST(the_fishing_setting_lists_every_bait)
     f.Options().fishingBaits = FishBaits::All;
     const PopupContent popup = f.Popup();
     const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
-    CHECK_EQ(LineOf(here, "Moat Carp").at(6), "Item 16998 +2 more");
+    CHECK_EQ(LineOf(here, "Moat Carp").at(6), "Item 16998 +2");
     const auto carp = std::ranges::find_if(here.cells, [](const PopupCell& c) { return Joined(c.text) == "Moat Carp"; });
     CHECK((carp + 6)->tip == (std::vector<std::vector<Span>>{{Colored("Item 16998", kStarColor)}, {Text("Item 17396", Tone::Normal)},
                                 {Text("Item 17002", Tone::Heading)}}));
@@ -296,17 +278,17 @@ namespace
             names.push_back(CatchName(SomeNames, item));
         return names;
     }
-    const PopupCell& TitleOf(const PopupContent& popup, CardKind card, size_t column)
+    const PopupCell& TitleOf(const PopupContent& popup, CardKind card, std::string_view heading)
     {
-        return CardOf(popup, card)->rows.back().cells.at(column);
+        return CellOf(CardOf(popup, card)->rows.back(), 0, heading);
     }
     // A press on the title of the card's column, as the widget's pop-out shows it now.
-    bool PressTitle(Fishing& f, CardKind card, size_t column, PanelWidget widget = BarWidget::Fishing)
+    bool PressTitle(Fishing& f, CardKind card, std::string_view heading, PanelWidget widget = BarWidget::Fishing)
     {
-        const std::string press = TitleOf(BarPopupContent(widget, f.state, f.settings), card, column).press;
+        const std::string press = TitleOf(BarPopupContent(widget, f.state, f.settings), card, heading).press;
         return ApplyPopupPress(f.settings, press, Nation::None);
     }
-    constexpr size_t kLevel = 1, kChance = 2, kSell = 3;
+    constexpr const char* kLevel = "Level", *kChance = "Skill-Up", *kSell = "Vendor";
 }
 
 TEST(clicking_a_cards_column_titles_sorts_it_by_them_in_the_order_clicked)
@@ -318,26 +300,26 @@ TEST(clicking_a_cards_column_titles_sorts_it_by_them_in_the_order_clicked)
     const std::vector<std::string> here = FishOf(f.Popup(), CardKind::FishingHere);
     CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) ==
           Named({kMoatCarp, kHamsi, kCrayfish, kGreedie, kCopperFrog, kBibikibo, kSardine}));
-    // Sells For, best first.
+    // Vendor, best first.
     CHECK(PressTitle(f, CardKind::FishingSkillUp, kSell));
     CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) ==
           Named({kBibikibo, kCopperFrog, kMoatCarp, kCrayfish, kGreedie, kSardine, kHamsi}));
-    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), std::string("Sells For 1") + kSortedDown);
+    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), std::string("Vendor 1") + kSortedDown);
     // Then Level breaks its ties, the lowest first.
     CHECK(PressTitle(f, CardKind::FishingSkillUp, kLevel));
     CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) ==
           Named({kBibikibo, kCopperFrog, kCrayfish, kMoatCarp, kSardine, kGreedie, kHamsi}));
     CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kLevel).text), std::string("Level 2") + kSortedUp);
-    // A second click on Sells For flips it, the cheapest first.
+    // A second click on Vendor flips it, the cheapest first.
     CHECK(PressTitle(f, CardKind::FishingSkillUp, kSell));
     CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) ==
           Named({kHamsi, kSardine, kGreedie, kCrayfish, kMoatCarp, kCopperFrog, kBibikibo}));
-    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), std::string("Sells For 1") + kSortedUp);
+    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), std::string("Vendor 1") + kSortedUp);
     // A third takes it out, and Level leads, the score breaking its ties.
     CHECK(PressTitle(f, CardKind::FishingSkillUp, kSell));
     CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) ==
           Named({kCrayfish, kBibikibo, kHamsi, kSardine, kMoatCarp, kGreedie, kCopperFrog}));
-    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), "Sells For");
+    CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kSell).text), "Vendor");
     CHECK_EQ(Joined(TitleOf(f.Popup(), CardKind::FishingSkillUp, kLevel).text), std::string("Level 1") + kSortedUp);
     // The other cards keep their own order.
     CHECK(FishOf(f.Popup(), CardKind::FishingHere) == here);
@@ -347,10 +329,11 @@ TEST(clicking_a_cards_column_titles_sorts_it_by_them_in_the_order_clicked)
     f.Search("i");
     CHECK(PressTitle(f, CardKind::FishingFind, kSell) && PressTitle(f, CardKind::FishingFind, kSell));
     const PopupContent found = f.Popup();
-    CHECK_EQ(Joined(TitleOf(found, CardKind::FishingFind, kSell).text), std::string("Sells For 1") + kSortedUp);
+    CHECK_EQ(Joined(TitleOf(found, CardKind::FishingFind, kSell).text), std::string("Vendor 1") + kSortedUp);
     CHECK(f.Options().fishingSorts[static_cast<size_t>(FishCard::SkillUps)] == std::vector<FishSortKey>{{FishColumn::Level}});
-    // The fish, rod, bait and zone titles take no press.
-    CHECK(TitleOf(found, CardKind::FishingFind, 0).press.empty() && TitleOf(found, CardKind::FishingFind, 7).press.empty());
+    // The name, zone, rod and bait titles take no press.
+    for (const char* heading : {"Name", "Where", "Rod", "Bait"})
+        CHECK(TitleOf(found, CardKind::FishingFind, heading).press.empty());
 }
 
 TEST(each_fishing_widget_copy_keeps_its_own_sort)
@@ -414,8 +397,9 @@ TEST(the_best_zone_and_the_best_bait_show_in_gold)
     const PopupContent popup = Fishing().Popup();
     const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
     const auto carp = std::ranges::find_if(skillUps.cells, [](const PopupCell& c) { return Joined(c.text) == "Moat Carp"; });
-    const std::vector<Span>& where = (carp + 6)->text;
-    const std::vector<Span>& bait  = (carp + 7)->text;
+    const size_t line = static_cast<size_t>(carp - skillUps.cells.begin()) / static_cast<size_t>(skillUps.columns);
+    const std::vector<Span>& where = CellOf(skillUps, line, "Where").text;
+    const std::vector<Span>& bait  = CellOf(skillUps, line, "Bait").text;
     const auto gold = [](const Span& span) { return span.tone == Tone::Own && span.argb == kStarColor; };
     CHECK(gold(where.front()) && !gold(where.back()));
     CHECK(gold(bait.front()) && bait.front().text == "Item 16998" && !gold(bait.back()));
@@ -427,23 +411,273 @@ TEST(a_lure_that_beats_every_bait_is_the_gold_one)
     const FishRow hamsi{5449, 9, true, 40, 10, {kWestRonfaure}, {{kBait, 2, false}, {kLure, 3, true}}, {}, 0, {1.0}, {}};
     const PopupContent popup = FishingPopup({}, {hamsi}, {}, "", FishBaits::All, {}, SlotOf(BarWidget::Fishing), SomeNames, {});
     const std::vector<PopupCell>& cells = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0).cells;
-    CHECK(cells.at(cells.size() - 1).text == (std::vector<Span>{Colored("Item 17399", kStarColor), Text(" +1 more", Tone::Dim)}));
+    CHECK(cells.at(cells.size() - 1).text == (std::vector<Span>{Colored("Item 17399", kStarColor), Text(" +1", Tone::Dim)}));
     CHECK(cells.at(cells.size() - 1).tip == (std::vector<std::vector<Span>>{{Text("Item 17395", Tone::Normal)},
                                                 {Colored("Item 17399", kStarColor)}}));
 }
 
-TEST(best_skill_ups_has_a_score_column_its_best_100_and_the_widget_shows_the_best_scored)
+TEST(best_skill_ups_has_no_score_cell_and_still_lists_the_best_score_first)
 {
     Fishing f;
     const PopupContent popup = f.Popup();
     const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    // 42 x 120 / 169 x (1 + 0.15 x 10 / 100 + 0.10) = 33.3 against Hamsi's 40 x 120 / 163 x (1 + 0.15 x 7 / 100 +
+    // 0.10) = 32.7: Moat Carp leads the card's own order and the widget's line.
     const std::vector<std::vector<std::string>> lines = Lines(skillUps);
-    CHECK_EQ(lines.at(0).at(5), "Score");
-    CHECK_EQ(skillUps.cells.at(5).press, std::string(kFishSortPress) + std::to_string(SlotOf(BarWidget::Fishing)) + " " +
-        std::to_string(static_cast<int>(FishCard::SkillUps)) + " " + std::to_string(static_cast<int>(FishColumn::Score)));
-    CHECK_EQ(lines.at(1).at(5), "100"); // the card's own order is the score's
-    CHECK(std::ranges::all_of(lines.begin() + 2, lines.end(), [](const std::vector<std::string>& line) { return std::stoi(line.at(5)) <= 100; }));
-    CHECK(Joined(f.Widget().title).starts_with(lines.at(1).at(0) + " "));
-    // The other cards' fifth column, Rod, sorts nothing.
-    CHECK(CardOf(popup, CardKind::FishingHere)->rows.at(0).cells.at(5).press.empty());
+    CHECK_EQ(lines.at(1).at(0), "Moat Carp");
+    CHECK(Joined(f.Widget().title).starts_with("Moat Carp "));
+    for (const std::vector<std::string>& line : lines)
+        CHECK(std::ranges::none_of(line, [](const std::string& cell) { return cell.starts_with("Score") || cell == "100"; }));
+}
+
+TEST(find_a_fish_lists_name_level_skill_up_vendor_others_where_rod_bait)
+{
+    // Moat Carp: level 11, 42%, 10 gil, no other fish on its bait; its zones, the Halcyon Rod, its bait and lure.
+    const std::vector<std::string> carp = Lines(CardOf(Fishing().Search("carp"), CardKind::FishingFind)->rows.at(1)).at(1);
+    CHECK_EQ(carp.size(), 8u);
+    CHECK(std::vector<std::string>(carp.begin(), carp.begin() + 5) == (std::vector<std::string>{"Moat Carp", "11", "42%", "10 gil", "0"}));
+    CHECK(carp[5].starts_with("West Ronfaure (71%)"));
+    CHECK(carp[6] == "Item 17015" && carp[7] == "Item 16998 +1");
+}
+
+TEST(fish_here_lists_name_level_skill_up_vendor_others_rod_bait)
+{
+    const PopupContent popup = Fishing().Popup();
+    CHECK(LineOf(CardOf(popup, CardKind::FishingHere)->rows.at(0), "Moat Carp") ==
+          (std::vector<std::string>{"Moat Carp", "11", "42%", "10 gil", "0", "Item 17015", "Item 16998 +1"}));
+}
+
+TEST(best_skill_ups_lists_name_level_skill_up_vendor_others_where_rod_bait)
+{
+    // Four zones tie at 120 / 169, 16998 hooking no other fish there, items and monsters beside it: yours shows.
+    const PopupContent popup = Fishing().Popup();
+    CHECK(LineOf(CardOf(popup, CardKind::FishingSkillUp)->rows.at(0), "Moat Carp") ==
+          (std::vector<std::string>{"Moat Carp", "11", "42%", "10 gil", "0", "West Ronfaure (71%) +16", "Item 17015", "Item 16998 +1"}));
+}
+
+TEST(find_a_fish_shows_one_zone_and_counts_the_rest_with_every_zone_in_its_tip)
+{
+    // Moat Carp is in 25 zones, four of them tied for the best at 71%: yours shows, a count with no word after it.
+    const PopupContent popup = Fishing().Search("carp");
+    const PopupCell& where   = CellOf(CardOf(popup, CardKind::FishingFind)->rows.at(1), 1, "Where");
+    CHECK_EQ(Joined(where.text), "West Ronfaure (71%) +24");
+    CHECK_EQ(where.tip.size(), 25u);
+    CHECK(where.tip[0] == ListOf(Colored("West Ronfaure (71%)", kStarColor)) && where.tip[3].front().argb == kStarColor &&
+          where.tip[4].front().tone == Tone::Dim);
+}
+
+namespace
+{
+    // The rods' names as the client's item files spell them.
+    const char* RodNames(uint16_t item)
+    {
+        switch (item)
+        {
+        case 17011: return "Ebisu Fishing Rod";
+        case 17015: return "Halcyon Rod";
+        case 17381: return "Comp. Fishing Rod";
+        default: return nullptr;
+        }
+    }
+}
+
+TEST(a_rods_name_drops_rod_and_the_games_short_forms_of_it)
+{
+    const std::pair<const char*, const char*> rods[] = {{"Ebisu Fishing Rod", "Ebisu"}, {"Judge's Rod", "Judge's"},
+        {"Goldfish Basket", "Goldfish Basket"}, {"Hume Fishing Rod", "Hume"}, {"Halcyon Rod", "Halcyon"},
+        {"Mithran Fish. Rod", "Mithran"}, {"Comp. Fishing Rod", "Comp."}, {"S.H. Fishing Rod", "S.H."},
+        {"Clothespole", "Clothespole"}, {"Carbon Fish. Rod", "Carbon"}, {"Glass Fiber F. Rod", "Glass Fiber"},
+        {"Lu Shang's F. Rod", "Lu Shang's"}, {"Tarutaru F. Rod", "Tarutaru"}, {"Fastwater F. Rod", "Fastwater"},
+        {"Bamboo Fish. Rod", "Bamboo"}, {"Yew Fishing Rod", "Yew"}, {"Willow Fish. Rod", "Willow"},
+        {"MMM Fishing Rod", "MMM"}, {"Lu Sh. F. Rod +1", "Lu Sh. +1"}, {"Ebisu F. Rod +1", "Ebisu +1"}};
+    for (const auto& [name, shown] : rods)
+        CHECK_EQ(ShortRod(name), shown);
+    // The cell and its tip show the short names.
+    const FishRow carp{kMoatCarp, 11, true, 42, 10, {}, {{16998, 3}}, {17015}, 0, {}, {17015, 17011, 17381}};
+    const PopupContent popup = FishingPopup({carp}, {}, {}, "", FishBaits::Strongest, {}, 0, RodNames, {});
+    const PopupCell& rod     = CellOf(CardOf(popup, CardKind::FishingHere)->rows.at(0), 1, "Rod");
+    CHECK_EQ(Joined(rod.text), "Halcyon");
+    CHECK(rod.tip == (std::vector<std::vector<Span>>{{Colored("Halcyon", kStarColor)}, {Text("Ebisu", Tone::Dim)}, {Text("Comp.", Tone::Dim)}}));
+}
+
+TEST(best_skill_ups_shows_ten_fish_and_scrolls_the_rest)
+{
+    constexpr uint16_t kFirst = 4400;
+    std::vector<FishRow> rows;
+    for (uint16_t i = 0; i < 14; ++i)
+        rows.push_back(FishRow{static_cast<uint16_t>(kFirst + i), 11, true, 42, 10, {kWestRonfaure}, {{16998, 3}}, {}, 0, {1.0}, {}});
+    const PopupContent popup = FishingPopup({}, std::move(rows), {}, "", FishBaits::Strongest, {}, 0, nullptr, {});
+    const BarMetrics m = MetricsFor(45, BarShape::Pills);
+    const auto measure = [](const Span& span, PopupFont font) {
+        const float height = font == PopupFont::Title ? 24.0f : 18.0f;
+        return TextSize{8.0f * static_cast<float>(span.text.size()), height, 0.3f * height, height - 1.0f};
+    };
+    const PopupLayout l = LayoutPopup(popup, m, false, measure, 1000.0f);
+    const auto shows = [&](const std::string& text) {
+        return std::ranges::any_of(l.pieces, [&](const PopupPiece& p) { return p.span.text == text; });
+    };
+    // The heads stay over the first ten fish; the last four wait under the scroll.
+    CHECK(shows("Name") && shows("Item 4400") && shows("Item 4409") && !shows("Item 4410") && !shows("Item 4413"));
+    CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == kSkillUpsKey);
+}
+
+namespace
+{
+    // Each card's grid, Find a Fish's once something is typed.
+    std::vector<const PopupRow*> Grids(const PopupContent& popup)
+    {
+        return {&CardOf(popup, CardKind::FishingFind)->rows.at(1), &CardOf(popup, CardKind::FishingHere)->rows.at(0),
+            &CardOf(popup, CardKind::FishingSkillUp)->rows.at(0)};
+    }
+}
+
+
+namespace
+{
+    // What the auction house's price histories said, as the extras hand it: Moat Carp's sales a day as a test sets
+    // them, Sardine looked at and never sold, the rest never looked at.
+    double carpPerDay = 4.0;
+    std::optional<ItemPrice> SomePrices(uint16_t item)
+    {
+        switch (item)
+        {
+        case kMoatCarp: return ItemPrice{300, 200, 450, 12, carpPerDay, true, "12/28 15:04"};
+        case kBibikibo: return ItemPrice{1500, 1500, 1500, 1, 0.5, false, "12/27 09:30"};
+        case kHamsi: return ItemPrice{100, 90, 110, 3, 1.0, false, "12/27 09:31"};
+        case kSardine: return ItemPrice{0, 0, 0, 0, 0.0, false, "12/26 10:00"};
+        default: return std::nullopt;
+        }
+    }
+    Fishing Priced()
+    {
+        Fishing f;
+        f.state.ahPrice = SomePrices;
+        return f;
+    }
+}
+
+TEST(pressing_a_sorted_heading_sorts_by_its_own_column_whatever_columns_stand_before_it)
+{
+    Fishing f = Priced();
+    f.Search("i");
+    const std::pair<const char*, FishColumn> sorted[] = {{"Level", FishColumn::Level}, {"Skill-Up", FishColumn::Chance},
+        {"Vendor", FishColumn::Sell}, {"AH", FishColumn::Ah}, {"Others", FishColumn::Others}};
+    for (const auto& [card, kind] : {std::pair{CardKind::FishingFind, FishCard::Find}, std::pair{CardKind::FishingHere, FishCard::Here},
+             std::pair{CardKind::FishingSkillUp, FishCard::SkillUps}})
+        for (const auto& [heading, column] : sorted)
+        {
+            CHECK(PressTitle(f, card, heading));
+            CHECK(f.Options().fishingSorts[static_cast<size_t>(kind)] == std::vector<FishSortKey>{{column}});
+            CHECK(PressTitle(f, card, heading) && PressTitle(f, card, heading)); // flipped, then gone
+        }
+}
+
+TEST(the_level_skill_up_vendor_ah_and_others_columns_are_centered_heading_and_cells)
+{
+    Fishing f = Priced();
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+        for (size_t c = 0; c < grid->cells.size(); ++c)
+        {
+            const std::string heading = Joined(grid->cells.at(c % static_cast<size_t>(grid->columns)).text);
+            const bool centered = heading == "Level" || heading == "Skill-Up" || heading == "Vendor" || heading == "AH" || heading == "Others";
+            CHECK(grid->cells[c].align == (centered ? Align::Center : Align::Left));
+        }
+}
+
+TEST(the_level_skill_up_vendor_and_ah_headings_carry_a_tip_and_name_and_others_carry_none)
+{
+    Fishing f = Priced();
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+    {
+        for (const char* heading : {"Level", "Skill-Up", "Vendor", "AH"})
+            CHECK(!CellOf(*grid, 0, heading).tip.empty());
+        for (const char* heading : {"Name", "Others"})
+            CHECK(CellOf(*grid, 0, heading).tip.empty());
+    }
+}
+
+TEST(the_auction_column_stands_between_vendor_and_others_on_every_card)
+{
+    Fishing f = Priced();
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+        CHECK(ColumnOf(*grid, "AH") == ColumnOf(*grid, "Vendor") + 1 && ColumnOf(*grid, "Others") == ColumnOf(*grid, "AH") + 1);
+}
+
+TEST(with_no_price_lookup_there_is_no_auction_column)
+{
+    Fishing f;
+    const PopupContent popup = f.Search("i");
+    for (const PopupRow* grid : Grids(popup))
+        for (int c = 0; c < grid->columns; ++c)
+            CHECK(Joined(grid->cells.at(static_cast<size_t>(c)).text) != "AH");
+}
+
+TEST(a_fish_with_no_price_shows_a_question_mark)
+{
+    // Item 4469 was never looked at; Sardine was, and its history had no sales.
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const auto line = [](const PopupRow& grid, const std::string& name) {
+        const std::vector<std::vector<std::string>> lines = Lines(grid);
+        return static_cast<size_t>(std::ranges::find(lines, name, [](const auto& l) { return l.front(); }) - lines.begin());
+    };
+    for (const PopupCell* cell : {&CellOf(here, line(here, "Item 4469"), "AH"),
+             &CellOf(skillUps, line(skillUps, CatchName(SomeNames, kSardine)), "AH")})
+        CHECK(cell->text == ListOf(Text("?", Tone::Dim)));
+}
+
+TEST(a_price_is_gold_at_four_sales_a_day_blue_at_one_and_red_under_it)
+{
+    // Moat Carp's median, 300 gil, a fish from its stacks' sales.
+    const std::pair<double, uint32_t> colors[] = {{4.0, kStarColor}, {3.99, kAhDailyColor}, {1.0, kAhDailyColor}, {0.99, kAhRareColor}};
+    for (const auto& [perDay, argb] : colors)
+    {
+        carpPerDay               = perDay;
+        const PopupContent popup = Priced().Popup();
+        const PopupRow& here     = CardOf(popup, CardKind::FishingHere)->rows.at(0);
+        const size_t carp = static_cast<size_t>(std::ranges::find_if(here.cells, [](const PopupCell& c) { return Joined(c.text) == "Moat Carp"; }) -
+                                                here.cells.begin()) / static_cast<size_t>(here.columns);
+        CHECK(CellOf(here, carp, "AH").text == ListOf(Colored("~300", argb)));
+    }
+    carpPerDay = 4.0;
+}
+
+TEST(sorting_by_the_auction_price_puts_unknown_prices_last_both_ways)
+{
+    // Bibikibo 1,500, Moat Carp 300 and Hamsi 100; Sardine never sold and the rest never looked at, in the score's order.
+    Fishing f = Priced();
+    CHECK(PressTitle(f, CardKind::FishingSkillUp, "AH"));
+    CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) == Named({kBibikibo, kMoatCarp, kHamsi, kCrayfish, kGreedie, kCopperFrog, kSardine}));
+    CHECK(PressTitle(f, CardKind::FishingSkillUp, "AH"));
+    CHECK(FishOf(f.Popup(), CardKind::FishingSkillUp) == Named({kHamsi, kMoatCarp, kBibikibo, kCrayfish, kGreedie, kCopperFrog, kSardine}));
+}
+
+TEST(the_auction_cell_has_a_tip_whether_or_not_it_has_a_price)
+{
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const std::vector<std::vector<std::string>> lines = Lines(skillUps);
+    const auto tipOf = [&](uint16_t item) -> const std::vector<std::vector<Span>>& {
+        const auto at = std::ranges::find(lines, CatchName(SomeNames, item), [](const auto& l) { return l.front(); });
+        return CellOf(skillUps, static_cast<size_t>(at - lines.begin()), "AH").tip;
+    };
+    std::string carp;
+    for (const std::vector<Span>& tipLine : tipOf(kMoatCarp))
+        carp += Joined(tipLine) + "\n";
+    // Its lowest and highest sale and when it was checked; one never sold, when; one never looked at, a line.
+    CHECK(carp.find("200") != std::string::npos && carp.find("450") != std::string::npos && carp.find("12/28 15:04") != std::string::npos);
+    CHECK(!tipOf(kSardine).empty() && !tipOf(kCrayfish).empty());
+}
+
+TEST(a_price_whose_lowest_and_highest_sale_are_the_same_shows_it_once)
+{
+    const PopupContent popup = Priced().Popup();
+    const PopupRow& skillUps = CardOf(popup, CardKind::FishingSkillUp)->rows.at(0);
+    const std::vector<std::vector<std::string>> lines = Lines(skillUps);
+    const auto at = std::ranges::find(lines, CatchName(SomeNames, kBibikibo), [](const auto& l) { return l.front(); });
+    CHECK_EQ(Joined(CellOf(skillUps, static_cast<size_t>(at - lines.begin()), "AH").tip.at(0)), std::string("1,500 gil"));
 }

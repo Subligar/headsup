@@ -151,10 +151,10 @@ namespace headsup
     // Its pop-out's cards, each sorted by its own clicks on its column titles.
     enum class FishCard : uint8_t { Find, Here, SkillUps };
     constexpr int kFishCardCount = static_cast<int>(FishCard::SkillUps) + 1;
-    // The columns a card sorts by, in the order they follow the fish.
-    enum class FishColumn : uint8_t { Level, Chance, Sell, Others, Score };
-    constexpr int kFishColumnCount = static_cast<int>(FishColumn::Score) + 1;
-    // One column of a card's sort: best first (the lowest level, the highest chance, price and score, the fewest others), or
+    // The columns a card sorts by.
+    enum class FishColumn : uint8_t { Level, Chance, Sell, Ah, Others };
+    constexpr int kFishColumnCount = static_cast<int>(FishColumn::Others) + 1;
+    // One column of a card's sort: best first (the lowest level, the highest chance and prices, the fewest others), or
     // flipped.
     struct FishSortKey
     {

@@ -59,6 +59,15 @@ TEST(a_widgets_icon_is_a_setting_of_its_own_and_no_part_of_its_design)
     }
 }
 
+TEST(the_fishing_widget_has_an_icon_part)
+{
+    CHECK(IconPartOf(BarWidget::Fishing) == std::optional(WidgetPart::FishingIcon));
+    CHECK(WidgetOfPart(WidgetPart::FishingIcon) == BarWidget::Fishing);
+    CHECK(DefaultMark(WidgetPart::FishingIcon) == PartMark{Icon::Fish});
+    // A created widget can hold it.
+    CHECK(DesignFrom(BarWidget::Custom, "name fishing.icon |").lines[0].back().part == WidgetPart::FishingIcon);
+}
+
 TEST(a_design_saves_as_text_and_loads_back)
 {
     CHECK_EQ(DesignText(BarWidget::Zone, DefaultDesign(BarWidget::Zone)), "name coordinates | region nation");

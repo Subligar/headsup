@@ -65,6 +65,7 @@ namespace headsup
         std::optional<ExpEstimate> targetExp;  // a kill of the target mob, while its level is known and a widget shows it
         // The game's name for an item ID, for a mob's drops; nullptr, or an empty name, when it has none.
         const char* (*itemName)(uint16_t item) = nullptr;
+        PriceLookupFn ahPrice = nullptr; // the Fishing pop-out's auction prices: none, and no AH column, without the extras
         // And for a spell ID, for what a mob casts.
         const char* (*spellName)(uint16_t spell) = nullptr;
         // Whether you have learned a spell, for the blue magic among a mob's TP moves.
@@ -125,10 +126,14 @@ namespace headsup
         uint16_t homePoint = 0;
         std::optional<SkillReading> skills;
         int mainWeaponSkill = kSkillNone;
+        std::optional<Angler> angler; // its skill and fishingCapped kept on after loading, until the skills come
+        bool fishingCapped = false;
+        std::vector<uint16_t> legendaryRods;
     };
-    // Loaded, held takes state's readings; while loading, state shows held's instead, their status timers run down
-    // since.
-    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded);
+    // Loaded, held takes state's readings, but for a rod read as none, which keeps the last rod, bait and legendary rods;
+    // while loading, state shows held's instead, their status timers run down since. Until skillsSent, state shows
+    // held's fishing skill and fishingCapped even when loaded.
+    void HoldWhileLoading(BarState& state, CharacterReadings& held, bool loaded, bool skillsSent);
 
     // The parts of BarState that the shown widgets and the open popup read, for the plugin to gather only those; it
     // always copies the weather, the owners, the shares, your home point and your respawn timers.

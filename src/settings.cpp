@@ -414,7 +414,7 @@ namespace headsup
         const char* const kFishingBaitsNames[kFishBaitsCount] = {"all", "strongest", "top3"};
         // Each card's sort, by FishCard: its columns' names a space apart, in the order clicked, a flipped one marked.
         const char* const kFishingSortKeys[kFishCardCount]    = {"fishingSortFind", "fishingSortHere", "fishingSortSkillUps"};
-        const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "others", "score"};
+        const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "ah", "others"};
         constexpr char kFlippedMark = '-';
         constexpr const char* kStatusDisplayKey = "statusDisplay";
         constexpr const char* kStatusBackgroundKey = "statusBackground";

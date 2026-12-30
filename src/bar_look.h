@@ -140,6 +140,7 @@ namespace headsup
     BoxStyle PopupTag(const BarLook& look);
     BoxStyle HelpBarPanel(const BarLook& look);
     constexpr uint32_t kStarColor     = 0xFFE8C35A; // a popup's star, gold
+    constexpr uint32_t kAhDailyColor  = 0xFF80C8FF, kAhRareColor = 0xFFFF6B6B; // a price that sells daily, and less
     constexpr float kShadowStrength   = 0.6f;       // the bar's text shadow, of the mockup's
 
 }

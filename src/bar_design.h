@@ -32,7 +32,7 @@ namespace headsup
         HomePointName, HomePointIcon,
         DpsYou, DpsParty,
         SkillsIcon, Skill1Name, Skill1Level, Skill2Name, Skill2Level,
-        FishingBest, FishingHere,
+        FishingIcon, FishingBest, FishingHere,
         CustomName, // a created widget's Name
     };
     constexpr int kWidgetPartCount = static_cast<int>(WidgetPart::CustomName) + 1;

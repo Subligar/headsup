@@ -177,7 +177,7 @@ TEST(the_best_skill_ups_are_the_fish_within_ten_points_of_the_best_by_chance_ran
     // The chance a cast hooks them in their best zone at the full moon: Crayfish 120 / 152 (Castle Oztroja: alone, no
     // item or monster), Hamsi 120 / 163, Moat Carp, Greedie and Copper Frog 120 / 169 (West Ronfaure: alone on 16998,
     // beside items and monsters), Bibikibo 47%, Sardine 25%; Bibikibo's 100 gil does not lift it.
-    CHECK(Chances(SkillUpFish(kNewAngler, false, NoKey)) ==
+    CHECK(Chances(SkillUpFish(kNewAngler, false, {}, NoKey)) ==
           (std::vector<std::pair<uint16_t, int>>{{kMoatCarp, 42}, {kHamsi, 40}, {kCrayfish, 35}, {kGreedie, 38},
               {kCopperFrog, 32}, {kBibikibo, 38}, {kSardine, 40}}));
 }
@@ -186,13 +186,13 @@ TEST(sorted_by_a_column_the_skill_ups_keep_their_order_by_score_where_it_ties)
 {
     // Sells for: Bibikibo 100, Copper Frog 20, Moat Carp and Crayfish 10, Sardine and Greedie 8, Hamsi 7. Levels:
     // Crayfish 7, Bibikibo 8, Sardine and Hamsi 9, Moat Carp 11, Greedie 14, Copper Frog 16.
-    std::vector<FishRow> rows = SkillUpFish(kNewAngler, false, NoKey);
+    std::vector<FishRow> rows = SkillUpFish(kNewAngler, false, {}, NoKey);
     SortFish(rows, std::vector<FishSortKey>{{FishColumn::Sell}});
     CHECK(Items(rows) == (std::vector<uint16_t>{kBibikibo, kCopperFrog, kMoatCarp, kCrayfish, kGreedie, kSardine, kHamsi}));
     SortFish(rows, std::vector<FishSortKey>{{FishColumn::Sell, true}});
     CHECK(Items(rows) == (std::vector<uint16_t>{kHamsi, kGreedie, kSardine, kMoatCarp, kCrayfish, kCopperFrog, kBibikibo}));
     // The lowest level first, the cheaper breaking its ties.
-    rows = SkillUpFish(kNewAngler, false, NoKey);
+    rows = SkillUpFish(kNewAngler, false, {}, NoKey);
     SortFish(rows, std::vector<FishSortKey>{{FishColumn::Level}, {FishColumn::Sell, true}});
     CHECK(Items(rows) == (std::vector<uint16_t>{kCrayfish, kBibikibo, kHamsi, kSardine, kMoatCarp, kGreedie, kCopperFrog}));
 }
@@ -217,11 +217,11 @@ TEST(sorted_by_others_then_chance_then_price_the_pools_alone_come_first_and_an_i
 
 TEST(a_skill_ups_zones_are_those_with_its_best_chance_the_best_first)
 {
-    const std::vector<FishRow> here = SkillUpFish(kNewAngler, false, NoKey);
+    const std::vector<FishRow> here = SkillUpFish(kNewAngler, false, {}, NoKey);
     // Bibiki Bay first, a cast there hooking Bibikibo 47% of the time to the Manaclipper's 7%, even aboard.
     CHECK(RowOf(here, kBibikibo)->zones == (std::vector<uint16_t>{kBibikiBay, kManaclipper}));
     const Angler aboard{kManaclipper, 0, 0, 0, 0, 0, 0, kFullMoon};
-    CHECK(RowOf(SkillUpFish(aboard, false, NoKey), kBibikibo)->zones ==
+    CHECK(RowOf(SkillUpFish(aboard, false, {}, NoKey), kBibikibo)->zones ==
           (std::vector<uint16_t>{kBibikiBay, kManaclipper}));
     // Hamsi is in Aht Urhgan Whitegate, a city (24 / 70 = 34), and in three zones outside one.
     const FishRow* hamsi = RowOf(here, kHamsi);
@@ -235,7 +235,7 @@ TEST(a_skill_ups_zones_are_those_with_its_best_chance_the_best_first)
 TEST(a_skill_ups_baits_are_strongest_first_then_its_lures_with_its_level)
 {
     // Moat Carp is level 11 in phoenix_fish.tsv; the Robber Rig is a lure.
-    const std::vector<FishRow> rows = SkillUpFish(kNewAngler, false, NoKey);
+    const std::vector<FishRow> rows = SkillUpFish(kNewAngler, false, {}, NoKey);
     const FishRow* carp             = RowOf(rows, kMoatCarp);
     CHECK(carp->baits == (std::vector<FishBait>{{16998, 3, false}, {kLittleWorm, 2, false}, {kRobberRig, 1, true}}));
     CHECK_EQ(carp->level, kMoatCarpLevel);
@@ -244,16 +244,16 @@ TEST(a_skill_ups_baits_are_strongest_first_then_its_lures_with_its_level)
 TEST(lu_shangs_rod_lowers_the_skill_up_chance_and_capped_there_is_none)
 {
     const Angler luShang{kWestRonfaure, 0, 0, 0, kLuShang, 0, 0};
-    CHECK_EQ(RowOf(SkillUpFish(luShang, false, NoKey), kMoatCarp)->chance, 31); // 25 / 80
-    CHECK(SkillUpFish(kNewAngler, true, NoKey).empty());
+    CHECK_EQ(RowOf(SkillUpFish(luShang, false, {}, NoKey), kMoatCarp)->chance, 31); // 25 / 80
+    CHECK(SkillUpFish(kNewAngler, true, {}, NoKey).empty());
 }
 
 TEST(a_skill_up_behind_a_key_item_needs_it)
 {
     // At level 100 every fish gives at least 4 / 80, so Tricorn's gap of 28 is in the list once its key item is held.
     const Angler master{kWestRonfaure, 0, 0, 0, 0, 0, 100};
-    CHECK(RowOf(SkillUpFish(master, false, NoKey), kTricorn) == nullptr);
-    CHECK(RowOf(SkillUpFish(master, false, [](uint16_t key) { return key == kTricornKey; }), kTricorn) != nullptr);
+    CHECK(RowOf(SkillUpFish(master, false, {}, NoKey), kTricorn) == nullptr);
+    CHECK(RowOf(SkillUpFish(master, false, {}, [](uint16_t key) { return key == kTricornKey; }), kTricorn) != nullptr);
 }
 
 namespace
@@ -395,9 +395,11 @@ TEST(the_safe_rods_never_snap_or_break_the_cells_rods_first_then_by_bites_kept)
     // At 0 every rod loses it to low skill, which is no snap or break: the same rods, and the cell's Halcyon Rod, which
     // snaps, left out.
     CHECK(safe(0) == (std::vector<uint16_t>{kLegendary40, kEbisu, kLegendary30, kLuShang, kLegendary28, kComposite, kLarge18}));
-    // An item takes any rod, and a skill-up has no rods.
+    // An item takes any rod; a skill-up has the rods Fish Here gives it.
     CHECK(RowOf(HereAtLevel0(), 90)->safeRods.empty());
-    CHECK(std::ranges::all_of(SkillUpFish(kNewAngler, false, NoKey), [](const FishRow& row) { return row.safeRods.empty(); }));
+    const std::vector<FishRow> ups = SkillUpFish(kNewAngler, false, {}, NoKey);
+    const FishRow& upCarp          = *RowOf(ups, kMoatCarp);
+    CHECK(upCarp.rods == std::vector<uint16_t>{kHalcyon} && upCarp.safeRods == RowOf(HereAtLevel0(), kMoatCarp)->safeRods);
 }
 
 TEST(finding_a_fish_lists_its_level_best_chance_price_every_zone_baits_and_best_rod)
@@ -468,8 +470,8 @@ TEST(a_fish_heres_others_are_the_other_fish_its_first_bait_hooks_in_your_area_or
 TEST(a_skill_ups_others_are_the_fewest_of_any_area_in_its_zones)
 {
     // Bibikibo's 16992 hooks no other fish in Bibiki Bay, and four on the Manaclipper, whichever is listed first.
-    CHECK_EQ(RowOf(SkillUpFish(kNewAngler, false, NoKey), kBibikibo)->others, 0);
-    CHECK_EQ(RowOf(SkillUpFish(Angler{kManaclipper, 0, 0, 0, 0, 0, 0}, false, NoKey), kBibikibo)->others, 0);
+    CHECK_EQ(RowOf(SkillUpFish(kNewAngler, false, {}, NoKey), kBibikibo)->others, 0);
+    CHECK_EQ(RowOf(SkillUpFish(Angler{kManaclipper, 0, 0, 0, 0, 0, 0}, false, {}, NoKey), kBibikibo)->others, 0);
     // Sardine's 17395 hooks four other fish on the Manaclipper and one at the fewest, in ten of its 21 zones.
     CHECK_EQ(RowOf(FindFish(kNewAngler, false, {}, [](uint16_t item) { return item == kSardine; }), kSardine)->others, 1);
 }
@@ -481,7 +483,7 @@ TEST(a_bait_filter_keeps_the_fish_it_hooks_with_it_alone_and_no_item)
     CHECK(Items(here) == (std::vector<uint16_t>{kMoatCarp}));
     CHECK(here.front().baits == (std::vector<FishBait>{{16998, 3, false}}));
     // 16996 hooks none of the best skill-ups at level 0: the filter picks before the best ten points are kept.
-    const std::vector<FishRow> ups = SkillUpFish(kNewAngler, false, NoKey, FishFilter{16996, 0});
+    const std::vector<FishRow> ups = SkillUpFish(kNewAngler, false, {}, NoKey, FishFilter{16996, 0});
     CHECK(RowOf(ups, kGiantCatfish) != nullptr);
     CHECK(std::ranges::all_of(ups, [](const FishRow& row) { return BaitItems(row.baits) == std::vector<uint16_t>{16996}; }));
     CHECK(FindFish(kNewAngler, false, {}, [](uint16_t item) { return item == kSardine; }, FishFilter{16998, 0}).empty());
@@ -536,7 +538,7 @@ TEST(each_zone_has_the_chance_a_cast_hooks_the_fish_and_those_tied_for_the_best_
 
 TEST(the_best_bite_is_the_bait_or_lure_with_the_highest_hook_bonus)
 {
-    const std::vector<FishRow> here = SkillUpFish(kNewAngler, false, NoKey);
+    const std::vector<FishRow> here = SkillUpFish(kNewAngler, false, {}, NoKey);
     // Hamsi: its bait of power 2 adds 65 to the hook chance, its lure of power 3 adds 75.
     constexpr uint16_t kHamsi = 5449, kHamsiLure = 17399, kMoatCarpBait = 16998;
     CHECK_EQ(BestBite(RowOf(here, kHamsi)->baits), kHamsiLure);

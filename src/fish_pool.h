@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace headsup
@@ -60,6 +61,20 @@ namespace headsup
         bool lure = false;
         bool operator==(const FishBait&) const = default;
     };
+    // An item's prices from the last auction house price history you looked at, ready to show: its median, lowest and
+    // highest sale and its sales a day, each a fish's when they came from stacks, and when it was checked as the
+    // auction house window writes a date and time.
+    struct ItemPrice
+    {
+        uint32_t median = 0, low = 0, high = 0, sales = 0;
+        double perDay   = 0.0;
+        bool fromStacks = false;
+        std::string checked;
+        bool operator==(const ItemPrice&) const = default;
+    };
+    // An item's ItemPrice; nothing for one never looked at.
+    using PriceLookupFn = std::optional<ItemPrice> (*)(uint16_t item);
+
     // A catch: a fish out of reach while it is too far above your skill to bite, its skill-up chance, its baits
     // strongest first then its lures strongest first, each by id after, and its best rods (BestRods). An item has no
     // baits, rods or chance.
@@ -77,6 +92,7 @@ namespace headsup
         std::vector<double> hooks; // beside zones: the chance a cast there hooks it, on its bait and rod at the moon; tied best first
         std::vector<uint16_t> safeRods; // every rod that never snaps or breaks on it, rods' first, then the most bites kept
         int score = 0; // a skill-up's worth, 0 to 100 against the best of its list (ScoreSkillUps)
+        std::optional<ItemPrice> ah{}; // the pop-out's, while it has a PriceLookupFn
         bool operator==(const FishRow&) const = default;
     };
     // A Fishing widget's Bait and Rod: only the fish that bait hooks and that rod lands at your skill, each shown as
@@ -102,16 +118,17 @@ namespace headsup
 
     // Every fish a bait hooks, from every zone, whose best skill-up chance is within kSkillUpRange points of the best
     // fish's, the highest chance first, then the highest price, then by item. Its zones are those that give the
-    // chance. No rods.
-    std::vector<FishRow> SkillUpFish(const Angler& angler, bool capped, FunctionRef<bool(uint16_t)> hasKeyItem,
-        FishFilter filter = {});
+    // chance; its rods as Fish Here's.
+    std::vector<FishRow> SkillUpFish(const Angler& angler, bool capped, std::span<const uint16_t> ownedRods,
+        FunctionRef<bool(uint16_t)> hasKeyItem, FishFilter filter = {});
     // Every fish a bait hooks in some zone that matches, by item, with its best chance and every zone it is in. A
     // fish behind a key item is found whether you hold it or not.
     std::vector<FishRow> FindFish(const Angler& angler, bool capped, std::span<const uint16_t> ownedRods,
         FunctionRef<bool(uint16_t)> matches, FishFilter filter = {});
 
     // The rows by each key in turn, a later one breaking the ties of those before it, and their order before where
-    // all tie. An item, with no level or others, goes after every fish by those either way.
+    // all tie. An item, with no level or others, goes after every fish by those either way, and a row with no
+    // auction sales after every priced one by its price.
     void SortFish(std::vector<FishRow>& rows, std::span<const FishSortKey> keys);
     // Scores skill-ups by their chance times the share of bites they are in their best zone, a little more for a better
     // price and fewer other fish on the bait, and sorts them best first, the item lowest first.

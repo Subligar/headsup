@@ -3996,7 +3996,7 @@ private:
     headsup::BarState BarStateNow(double now)
     {
         headsup::BarState s = BarStateRead(now);
-        headsup::HoldWhileLoading(s, m_Held, PlayerLoaded());
+        headsup::HoldWhileLoading(s, m_Held, PlayerLoaded(), m_GameState.SkillsSent());
         return s;
     }
 
@@ -4168,6 +4168,9 @@ private:
             s.hasKeyItem    = HasKeyItem;
             s.itemName      = ItemName;
             s.legendaryRods = LegendaryRods();
+#ifdef HEADSUP_DEV
+            s.ahPrice = headsup::dev::PriceLookup();
+#endif
         }
         if (needs.memory) GatherMemory(now, s, needs.cpu);
         if (needs.linuxxi) s.linuxxi = LinuxXINow(now);

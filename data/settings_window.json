@@ -1825,6 +1825,7 @@
         {"name": "Skill 1 Level", "tip": "Your Skill 1 skill's level and cap, blue when capped."},
         {"name": "Skill 2 Name", "tip": "The name of your Skill 2 skill."},
         {"name": "Skill 2 Level", "tip": "Your Skill 2 skill's level and cap, blue when capped."},
+        {"name": "Fishing Icon", "tip": "A fish's picture."},
         {"name": "Best Skill-Up", "tip": "The fish with your best chance to raise your fishing skill, and that chance. Shows nothing once no fish can raise it."},
         {"name": "Fish Here", "tip": "How many fish and items you can catch where you stand. Shows nothing in a zone with no fishing."},
         {"name": "Widget Name", "tip": "This widget's name, as its Name setting has it."}

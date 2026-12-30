@@ -38,7 +38,7 @@ namespace headsup
             "perhour", "houravg", "chain",
             "fps", "sent", "received", "percent", "memory", "messages", "count", "health", "icon", "pin1", "pin2",
             "pin3", "pin4", "pin5", "pin6", "ship",
-            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "name2", "level2", "best", "here", "name"};
+            "shop", "turnin1", "turnin2", "sandoria", "bastok", "windurst", "beastmen", "ores", "name", "icon", "you", "party", "icon", "name1", "level1", "name2", "level2", "icon", "best", "here", "name"};
 
         // As each widget showed before it had a design.
         constexpr const char* kDefaults[kBarWidgetCount] = {"name coordinates | region nation", "weather | day time -date -moon",
@@ -267,6 +267,7 @@ namespace headsup
         case BarWidget::HomePoint: return P::HomePointIcon;
         case BarWidget::Party: return P::PartyIcon;
         case BarWidget::Skills: return P::SkillsIcon;
+        case BarWidget::Fishing: return P::FishingIcon;
         default: return std::nullopt;
         }
     }
@@ -525,6 +526,7 @@ namespace headsup
         case WidgetPart::HomePointIcon: return PartMark{Icon::HomePoint};
         case WidgetPart::PartyIcon: return PartMark{Icon::Person};
         case WidgetPart::SkillsIcon: return PartMark{Icon::Slashing};
+        case WidgetPart::FishingIcon: return PartMark{Icon::Fish};
         case WidgetPart::ZoneCrest:
         case WidgetPart::WorldSanDoria: return PartMark{std::nullopt, GamePicture::SanDoriaCrest};
         case WidgetPart::WorldBastok: return PartMark{std::nullopt, GamePicture::BastokCrest};
