@@ -18,6 +18,7 @@ namespace headsup
         uint8_t region;    // Phoenix's REGION_TYPE, kUnknownRegion for none
         uint8_t calendar;  // its weather calendar, kNoCalendar for none
         uint16_t fishing;  // the server's number for its first fishing message, kNoFishing for none
+        bool city;         // a skill-up roll is harder here
     };
 
     const ZoneRecord* ZoneById(uint16_t id);

@@ -1,0 +1,244 @@
+#include "bar_fishing.h"
+#include "bar_look.h"
+
+#include "zones.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <span>
+#include <string>
+
+namespace headsup
+{
+    namespace
+    {
+        constexpr int kHereColumns = 7, kSkillUpColumns = 8, kFindColumns = 8;
+        constexpr const char* kListGap = ", ";
+        constexpr const char* kNone    = "-";
+        constexpr int kFirstSorted     = 1; // the column of FishColumn's first, after the fish
+        constexpr int kUnscored        = static_cast<int>(FishColumn::Score); // the columns before Score, which only skill-ups have
+        constexpr double kPercent      = 100.0;
+
+        // The first most of names, then how many more there are.
+        std::string More(size_t count)
+        {
+            return " +" + std::to_string(count) + " more";
+        }
+
+        std::string FirstOf(std::span<const std::string> names, size_t most)
+        {
+            std::string text;
+            for (size_t i = 0; i < std::min(most, names.size()); ++i)
+                text += (i == 0 ? "" : kListGap) + names[i];
+            if (names.size() > most) text += More(names.size() - most);
+            return text;
+        }
+
+        // The best bite in gold and how many more; its tip, every bait shown one a line, the baits in the theme's text
+        // color, then the lures in its heading color, the best in gold.
+        PopupCell BaitCell(std::span<const FishBait> baits, FishBaits shown, const char* (*itemName)(uint16_t))
+        {
+            if (baits.empty()) return Cell(Text("Any bait", Tone::Dim)); // an item bites whatever is on the line
+            const uint16_t best = BestBite(baits);
+            const std::vector<FishBait> kept = BaitsShown(baits, shown); // the baits, then the lures
+            PopupCell cell    = Cell(Colored(CatchName(itemName, best), kStarColor));
+            const size_t more = kept.size() - static_cast<size_t>(std::ranges::count(kept, best, &FishBait::item));
+            if (more == 0) return cell;
+            cell.text.push_back(Text(More(more), Tone::Dim));
+            for (const FishBait& bait : kept)
+                cell.tip.push_back(ListOf(bait.item == best ? Colored(CatchName(itemName, bait.item), kStarColor)
+                                                           : Text(CatchName(itemName, bait.item), bait.lure ? Tone::Heading : Tone::Normal)));
+            return cell;
+        }
+
+        PopupCell CatchCell(uint16_t item, const char* (*itemName)(uint16_t), Tone tone = Tone::Normal)
+        {
+            PopupCell cell = Cell(Text(CatchName(itemName, item), tone));
+            cell.item      = item;
+            return cell;
+        }
+
+        // The rows sorted by the card's sort, under its titles: those of the sorted columns (FishColumn's, after the
+        // fish) pressed to sort by them, each sorted one with its place and way.
+        PopupRow Headed(int columns, std::vector<FishRow>& rows, std::initializer_list<const char*> headings,
+            std::span<const FishSortKey> sort, const std::string& press, int sorted = kUnscored)
+        {
+            SortFish(rows, sort);
+            PopupRow grid = Grid(columns, (rows.size() + 1) * static_cast<size_t>(columns));
+            grid.header   = true;
+            for (const char* heading : headings)
+            {
+                PopupCell title = Cell(Text(heading, Tone::Dim));
+                const int column = static_cast<int>(grid.cells.size()) - kFirstSorted;
+                if (column >= 0 && column < sorted)
+                {
+                    title.press = press + std::to_string(column);
+                    if (const auto key = std::ranges::find(sort, static_cast<FishColumn>(column), &FishSortKey::column); key != sort.end())
+                        title.text.push_back(Text(" " + std::to_string(key - sort.begin() + 1) + (Ascending(*key) ? kSortedUp : kSortedDown),
+                            Tone::Heading));
+                }
+                grid.cells.push_back(std::move(title));
+            }
+            return grid;
+        }
+
+        std::string SortPress(int slot, FishCard card)
+        {
+            return kFishSortPress + std::to_string(slot) + " " + std::to_string(static_cast<int>(card)) + " ";
+        }
+
+        // The catch, its level, its skill-up chance, its price and how many other fish its bait hooks: a dash for what
+        // it has none of. An item has no baits, and its level is no fishing skill.
+        void AddFacts(PopupRow& grid, const FishRow& row, const char* (*itemName)(uint16_t))
+        {
+            grid.cells.push_back(CatchCell(row.item, itemName, row.reach ? Tone::Normal : Tone::Dim));
+            grid.cells.push_back(Cell(Text(row.baits.empty() ? kNone : std::to_string(row.level), Tone::Dim)));
+            grid.cells.push_back(Cell(Text(row.chance == 0 ? kNone : std::to_string(row.chance) + "%")));
+            grid.cells.push_back(Cell(Text(row.sell == 0 ? kNone : Grouped(row.sell) + " gil", Tone::Dim)));
+            grid.cells.push_back(Cell(Text(row.baits.empty() ? kNone : std::to_string(row.others), Tone::Dim)));
+        }
+
+        // The best rod and how many more; its tip, every best rod in gold, then the others that never snap or break on
+        // it. An item, any rod, has none.
+        PopupCell RodCell(const FishRow& row, const char* (*itemName)(uint16_t))
+        {
+            if (row.rods.empty()) return Cell(Text("Any rod", Tone::Dim));
+            PopupCell cell = Cell(Text(CatchName(itemName, row.rods.front()), Tone::Dim));
+            if (row.rods.size() > 1) cell.text.push_back(Text(More(row.rods.size() - 1), Tone::Dim));
+            for (const uint16_t rod : row.rods)
+                cell.tip.push_back(ListOf(Colored(CatchName(itemName, rod), kStarColor)));
+            for (const uint16_t rod : row.safeRods)
+                if (std::ranges::find(row.rods, rod) == row.rods.end()) cell.tip.push_back(ListOf(Text(CatchName(itemName, rod), Tone::Dim)));
+            if (row.safeRods.empty()) cell.tip.push_back(ListOf(Text("Every rod can snap or break on it", Tone::Dim)));
+            return cell;
+        }
+
+        // "12%"; a share that rounds to none, "<1%".
+        std::string HookText(double share)
+        {
+            const long percent = std::lround(share * kPercent);
+            return share > 0.0 && percent == 0 ? "<1%" : std::to_string(percent) + "%";
+        }
+
+        // The zone with its hook chance: in gold when tied for the best.
+        Span ZoneSpan(const FishRow& row, size_t i)
+        {
+            const std::string text = ZoneTitle(row.zones[i]) + " (" + HookText(row.hooks.at(i)) + ")";
+            return row.hooks.at(i) == row.hooks.front() ? Colored(text, kStarColor) : Text(text, Tone::Dim);
+        }
+
+        // The most shown, those tied for the best in gold, the rest counted; its tip, every zone when it cut some.
+        PopupCell ZonesCell(const FishRow& row, size_t most)
+        {
+            const size_t gold = std::min(most, static_cast<size_t>(std::ranges::find_if(row.hooks, [&](double hook) {
+                return hook != row.hooks.front();
+            }) - row.hooks.begin()));
+            std::vector<Span> spans;
+            for (size_t i = 0; i < gold; ++i)
+            {
+                if (i > 0) spans.push_back(Text(kListGap, Tone::Dim));
+                spans.push_back(ZoneSpan(row, i));
+            }
+            std::vector<std::string> rest;
+            for (size_t i = gold; i < row.zones.size(); ++i)
+                rest.push_back(ZoneSpan(row, i).text);
+            const size_t shown = most - gold;
+            if (!rest.empty()) spans.push_back(Text((shown > 0 ? kListGap : "") + FirstOf(rest, shown), Tone::Dim));
+            PopupCell cell = Cell(std::move(spans));
+            if (rest.size() > shown)
+                for (size_t i = 0; i < row.zones.size(); ++i)
+                    cell.tip.push_back(ListOf(ZoneSpan(row, i)));
+            return cell;
+        }
+    }
+
+    std::vector<PartContent> FishingParts(const std::vector<FishRow>& skillUps, const std::vector<FishRow>& here,
+        const char* (*itemName)(uint16_t), WidgetContent& base)
+    {
+        base.hasPopup = true;
+        std::vector<PartContent> parts{{WidgetPart::FishingBest, {}}, {WidgetPart::FishingHere, {}}};
+        if (!skillUps.empty())
+        {
+            const FishRow& best = *std::ranges::max_element(skillUps, {}, &FishRow::score);
+            Span name = Text(CatchName(itemName, best.item) + " " + std::to_string(best.chance) + "%");
+            name.item = best.item;
+            parts[0].spans = ListOf(std::move(name));
+        }
+        if (!here.empty()) parts[1].spans = ListOf(Text(std::to_string(here.size())), Text(" here", Tone::Dim));
+        return parts;
+    }
+
+    std::string CatchName(const char* (*itemName)(uint16_t), uint16_t item)
+    {
+        const char* name = itemName != nullptr ? itemName(item) : nullptr;
+        return name != nullptr && *name != '\0' ? name : "Item " + std::to_string(item);
+    }
+
+    bool NameHolds(const char* (*itemName)(uint16_t), uint16_t item, std::string_view text)
+    {
+        const std::string name = CatchName(itemName, item);
+        const auto lower = [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); };
+        return !std::ranges::search(name, text, {}, lower, lower).empty();
+    }
+
+    PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
+        const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled)
+    {
+        PopupContent popup;
+        popup.title = ListOf(Text("Fishing"));
+        PopupRow box{RowKind::Input, 0, ListOf(Cell(Text("Search fish", Tone::Dim)))};
+        box.input         = kFindFishKey;
+        PopupSection find = Section(CardKind::FishingFind, "Find a Fish", ListOf(std::move(box)));
+        if (!search.empty() && found.empty()) find.rows.push_back(LineOf("No fish by that name.", Tone::Dim));
+        else if (!search.empty())
+        {
+            PopupRow grid = Headed(kFindColumns, found, {"Fish", "Level", "Skill-Up", "Sells For", "Others", "Rod", "Bait", "Where"},
+                sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find));
+            for (const FishRow& row : found)
+            {
+                AddFacts(grid, row, itemName);
+                grid.cells.push_back(RodCell(row, itemName));
+                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+                grid.cells.push_back(ZonesCell(row, kFindZones));
+            }
+            find.rows.push_back(std::move(grid));
+        }
+        popup.sections.push_back(std::move(find));
+        if (!here.empty())
+        {
+            PopupRow grid = Headed(kHereColumns, here, {"Fish", "Level", "Skill-Up", "Sells For", "Others", "Rod", "Bait"},
+                sorts[static_cast<size_t>(FishCard::Here)], SortPress(slot, FishCard::Here));
+            for (const FishRow& row : here)
+            {
+                AddFacts(grid, row, itemName);
+                grid.cells.push_back(RodCell(row, itemName));
+                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+            }
+            grid.scrolled = scrolled[0];
+            grid.scroll   = kFishHereKey;
+            popup.sections.push_back(Section(CardKind::FishingHere, "Fish Here", ListOf(std::move(grid))));
+        }
+        PopupSection best = Section(CardKind::FishingSkillUp, "Best Skill-Ups");
+        if (skillUps.empty())
+            best.rows.push_back(LineOf("No fish can raise your skill right now.", Tone::Dim));
+        else
+        {
+            PopupRow grid = Headed(kSkillUpColumns, skillUps, {"Fish", "Level", "Chance", "Sells For", "Others", "Score", "Where", "Bait"},
+                sorts[static_cast<size_t>(FishCard::SkillUps)], SortPress(slot, FishCard::SkillUps), kFishColumnCount);
+            for (const FishRow& row : skillUps)
+            {
+                AddFacts(grid, row, itemName);
+                grid.cells.push_back(Cell(Text(std::to_string(row.score))));
+                grid.cells.push_back(ZonesCell(row, kTopZones));
+                grid.cells.push_back(BaitCell(row.baits, baits, itemName));
+            }
+            grid.scrolled = scrolled[1];
+            grid.scroll   = kSkillUpsKey;
+            best.rows.push_back(std::move(grid));
+        }
+        popup.sections.push_back(std::move(best));
+        return popup;
+    }
+}

@@ -269,6 +269,7 @@ barPhTimers=true
 barDps=true
 barUpdate=false
 barSkills=true
+barFishing=true
 barZoneLine2=true
 barZoneIcons=true
 barWeatherLine2=true
@@ -310,7 +311,7 @@ untargetedOpacity=40.0000
 clockSeconds=true
 serverSeconds=true
 barPerformanceParts=16.0000
-barLeft=zone weather job party statusTimers world homePoint phTimers dps skills
+barLeft=zone weather job party statusTimers world homePoint phTimers dps skills fishing
 barCenter=
 barRight=target gil bags performance earthTime update settings
 hideHelpBar=true
@@ -1093,7 +1094,7 @@ TEST(each_theme_and_bar_widget_has_its_own_key)
         CHECK(saved.values["barTheme"] == t.name);
     }
     const char* const widgetKeys[] = {"barZone", "barWeather", "barTarget", "barGil", "barBags",
-        "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barSkills"}; // in BarWidget's order, but a created widget's
+        "barEarthTime", "barGameHelp", "barPerformance", "barJob", "barParty", "barStatusTimers", "barWorld", "barSettings", "barHomePoint", "barPhTimers", "barDps", "barUpdate", "barSkills", "barFishing"}; // in BarWidget's order, but a created widget's
     static_assert(std::size(widgetKeys) == kBarWidgetCount - 1); // read only once made, as every copy's
     for (int w = 0; w < kBarWidgetCount - 1; ++w)
     {
@@ -3213,6 +3214,59 @@ TEST(the_dps_widgets_include_pets_and_show_damage_are_each_copys_own_and_kept)
     CHECK(!read.Widget(copy).dpsDamage && !read.Widget(copy).dpsPets);
     // No Widget Designer: both lines stay on.
     CHECK(!HasDesigner(BarWidget::Dps) && !store.values.contains("barDpsDesign"));
+}
+
+TEST(the_fishing_widget_starts_off_and_its_baits_and_sorts_are_each_copys_own_and_kept)
+{
+    Settings s;
+    const PanelWidget first{BarWidget::Fishing}, copy = *CloneWidget(s, BarWidget::Fishing);
+    constexpr size_t kFind = static_cast<size_t>(FishCard::Find), kHere = static_cast<size_t>(FishCard::Here),
+                     kSkillUps = static_cast<size_t>(FishCard::SkillUps);
+    CHECK(!DefaultSettings().Widget(first).on);
+    CHECK(s.Widget(first).fishingBaits == FishBaits::Strongest);
+    CHECK(std::ranges::all_of(s.Widget(first).fishingSorts, [](const auto& sort) { return sort.empty(); }));
+    s.Widget(first).fishingBaits = FishBaits::Top3;
+    const std::vector<FishSortKey> others{{FishColumn::Others}, {FishColumn::Chance}, {FishColumn::Sell, true}};
+    s.Widget(copy).fishingSorts[kHere]     = others;
+    s.Widget(first).fishingSorts[kFind]    = {{FishColumn::Level, true}};
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["fishingSortHere_2"], "others skillUp -sell");
+    CHECK_EQ(store.values["fishingSortFind"], "-level");
+    const Settings read = LoadSettings(store);
+    CHECK(read.Widget(first).fishingBaits == FishBaits::Top3 && read.Widget(copy).fishingBaits == FishBaits::Strongest);
+    CHECK(read.Widget(copy).fishingSorts[kHere] == others && read.Widget(copy).fishingSorts[kFind].empty());
+    CHECK(read.Widget(first).fishingSorts[kFind] == (std::vector<FishSortKey>{{FishColumn::Level, true}}));
+    store.values["fishingBaits"] = "nothing";
+    CHECK(LoadSettings(store).Widget(first).fishingBaits == FishBaits::Strongest);
+    // An unknown or repeated column is left out.
+    store.values["fishingSortSkillUps"] = "sell rod -sell -level";
+    CHECK(LoadSettings(store).Widget(first).fishingSorts[kSkillUps] ==
+          (std::vector<FishSortKey>{{FishColumn::Sell}, {FishColumn::Level, true}}));
+    // Its Widget Designer keeps the count here off until it is turned on.
+    CHECK(HasDesigner(BarWidget::Fishing) && store.values["barFishingDesign"] == "best | -here");
+    store.values["barFishingDesign"] = "best | here";
+    CHECK(LoadSettings(store).Widget(first).design == DesignFrom(BarWidget::Fishing, "best | here"));
+}
+
+TEST(the_fishing_widgets_bait_and_rod_are_each_copys_own_kept_by_item_id_and_an_unknown_one_is_any)
+{
+    Settings s;
+    const PanelWidget first{BarWidget::Fishing}, copy = *CloneWidget(s, BarWidget::Fishing);
+    CHECK(s.Widget(first).fishingBait == 0 && s.Widget(first).fishingRod == 0);
+    s.Widget(first).fishingBait = 16998;
+    s.Widget(copy).fishingRod   = 17381;
+    MapStore store;
+    SaveSettings(s, store);
+    CHECK_EQ(store.values["fishingBait"], "16998");
+    const Settings read = LoadSettings(store);
+    CHECK(read.Widget(first).fishingBait == 16998 && read.Widget(first).fishingRod == 0);
+    CHECK(read.Widget(copy).fishingBait == 0 && read.Widget(copy).fishingRod == 17381);
+    // A rod is no bait, and a bait no rod.
+    store.values["fishingBait"] = "17381";
+    store.values["fishingRod"]  = "16998";
+    const Settings odd = LoadSettings(store);
+    CHECK(odd.Widget(first).fishingBait == 0 && odd.Widget(first).fishingRod == 0);
 }
 
 TEST(lock_cursor_to_window_starts_off_and_is_kept)

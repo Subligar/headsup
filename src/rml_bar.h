@@ -176,6 +176,9 @@ namespace headsup
         std::optional<PopupPlace> ShowPopup(RmlHost& host, const BarLook& look, const BarState& state,
             const BarLayout& layout, float screenWidth, float screenHeight, const BarInput& input, bool hidden,
             const Widgets& widgets, PanelWidget open, PopupLayer layer);
+        // The tip of the cell under the pointer (BarInput::Tip) over every popup, in its popup's look; hidden with none.
+        void ShowTip(RmlHost& host, const BarLook& look, const Widgets& widgets, const BarInput& input, float screenWidth,
+            float screenHeight, bool hidden);
         bool PopupDocumentFor(RmlHost& host, const BarLook& look, const Widgets& widgets);
         // A look's popup faces, as RmlUi sets them.
         PopupFaces FacesOf(RmlHost& host, const BarLook& look);
@@ -221,6 +224,7 @@ namespace headsup
             std::optional<float> left, top, width, height;
             std::optional<bool> rises;
             Memo<PopupKey, FittedPopup> layout;
+            BarMetrics sized{}; // the metrics layout was fitted at
             // The widest it has been since it opened, which it keeps as its text changes with the time; its content's,
             // its settings' (settings) or its preview's beside them (preview), apart.
             bool shown = false, settings = false;
@@ -232,6 +236,24 @@ namespace headsup
             std::map<float, std::array<std::unordered_map<std::string, float>, kPopupFontCount>> widths;
         };
         std::array<Popup, kPanelSlots> m_Popups;
+        // A text measured in a popup's look, sized, with its cache: figures at the font's widest digit, so a popup does
+        // not change its width as its times tick.
+        TextSize MeasureIn(RmlHost& host, Popup& popup, const BarLook& sized, const Span& span, PopupFont font);
+        // A tip follows its popup, its lines, its text size and the room down the screen, which it wraps in.
+        struct TipKey
+        {
+            PanelWidget pill;
+            std::vector<std::vector<Span>> lines;
+            float popupText = 0.0f, room = 0.0f;
+            bool operator==(const TipKey&) const = default;
+        };
+        struct Tip
+        {
+            Rml::Element* element = nullptr; // in the popups' document over the settings, made on first use
+            Memo<TipKey, PopupLayout> layout;
+            std::optional<float> left, top, width, height;
+        };
+        Tip m_Tip;
         std::vector<FaceLine> m_FaceLines;
         Memo<FitKey, std::string> m_TitleFit, m_SubtitleFit;
         std::vector<FaceDigit> m_WidestDigits;

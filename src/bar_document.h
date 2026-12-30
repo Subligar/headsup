@@ -187,9 +187,16 @@ namespace headsup
     constexpr const char* kOpenClass = "open"; // on a popup while it shows, so what it does as it opens plays each time
     constexpr const char* kPopupClass = "popup"; // each pill's popup's element
     constexpr const char* kRisesClass = "rises"; // on a popup that opens upward, over the panel
+    constexpr const char* kTipClass = "tip"; // the one tip, over the popups, which takes no pointer
     constexpr const char* kPreviewClass = "preview"; // the box a pop-out's previewed cards are drawn scaled in
     // The source the overlay loads the popups' documents from: the pointer over them is the bar's.
     constexpr const char* kPopupDocumentName = "top panel popup";
     // A laid out popup's markup, from its top left corner: its panel, then each piece where the layout put it.
     std::string PopupRml(const PopupLayout& layout, const BarLook& look, const PopupFaces& faces);
+    constexpr const char* kSearchClass = "search"; // a pop-out's text box
+    // A pop-out's element holds its markup in its first child, which this writes, and its text box in its second, which
+    // writing the markup again leaves with the keyboard and its text.
+    void SetPopupRml(Rml::Element* popup, const std::string& rml);
+    // Its text box over its row in the face, with its hint: what it holds. With none, the box hidden and emptied.
+    std::string ShowPopupBox(Rml::Element* popup, const std::optional<PopupInput>& input, const PopupFace& face);
 }

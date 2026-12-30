@@ -18,9 +18,9 @@ GUILDS = ('guild\tshops\tzone\topen\tclose\tholiday\nAlchemy\tWahraga, Gathweeda
 HIGH = 'item\n16928\n16713\n'
 # Regions as data/phoenix_zones.tsv has them: Port Jeuno is Jeuno's (22), Carpenters' Landing Norvallen's (2), Bibiki Bay
 # Kolshushu's (6), Whitegate Aht Urhgan's (28), Northern San d'Oria San d'Oria's (19).
-ZONES = ('id\tname\tregion\tcalendar\tfishing\n2\tCarpenters\' Landing\t2\t1\t\n4\tBibiki Bay\t6\t2\t\n'
-         '50\tAht Urhgan Whitegate\t28\t14\t\n231\tNorthern San d\'Oria\t19\t8\t\n246\tPort Jeuno\t22\t59\t\n'
-         '220\tShip bound for Selbina\t255\t\t\n')
+ZONES = ('id\tname\tregion\tcalendar\tfishing\tcity\n2\tCarpenters\' Landing\t2\t1\t\t0\n4\tBibiki Bay\t6\t2\t\t0\n'
+         '50\tAht Urhgan Whitegate\t28\t14\t\t0\n231\tNorthern San d\'Oria\t19\t8\t\t0\n246\tPort Jeuno\t22\t59\t\t0\n'
+         '220\tShip bound for Selbina\t255\t\t\t0\n')
 
 
 def generated(travel=TRAVEL, guilds=GUILDS, zones=ZONES, zonelines=ZONELINES):

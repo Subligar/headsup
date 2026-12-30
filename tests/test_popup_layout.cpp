@@ -1845,3 +1845,162 @@ TEST(a_cells_bar_follows_its_text_and_the_next_cell_starts_past_it)
     CHECK(middle > text->y + figures.inkTop && middle < text->y + figures.inkBottom);
     CHECK(Find(l, "next")->x > bar.x + bar.width);
 }
+
+namespace
+{
+    // The Find a Fish card: its search box over a long line, then enough lines to scroll.
+    PopupContent Searching(size_t lines)
+    {
+        PopupRow box{RowKind::Input, 0, {Word("Search fish")}};
+        box.input = "Fishing/Find";
+        PopupContent c;
+        c.title = {{"Fishing", Tone::Normal}};
+        c.sections.push_back(PopupSection{"Find a Fish", {box, PopupRow{RowKind::Line, 0, {Word("A line longer than its hint")}}}});
+        for (size_t i = 0; i < lines; ++i)
+            c.sections.back().rows.push_back(PopupRow{RowKind::Line, 0, {Word("Moat Carp")}});
+        return c;
+    }
+}
+
+TEST(a_text_box_row_takes_a_line_across_its_card_and_is_reported_with_its_key)
+{
+    const BarMetrics m  = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = LayoutPopup(Searching(0), m, false, Fake);
+    CHECK(l.input && l.input->key == "Fishing/Find" && l.input->hint == "Search fish" && l.input->line == 1);
+    CHECK(Find(l, "Search fish") == nullptr); // the box shows its hint itself
+    // A text line tall, in a socket that reaches across the card past the longer line under it.
+    const PopupPiece& ground = *Of(l, PopupPiece::Kind::Socket).front();
+    const PopupPiece& under  = *Find(l, "A line longer than its hint");
+    CHECK(Near(l.input->height, 14.0f));
+    CHECK(Holds(ground, l.input->x, l.input->y, l.input->x + l.input->width, l.input->y + l.input->height, 1.0f, 1.0f));
+    CHECK(ground.x + ground.width >= under.x + under.width - 0.01f && under.y > ground.y + ground.height);
+}
+
+TEST(a_text_box_scrolls_with_its_card_and_goes_once_any_of_it_leaves_the_view)
+{
+    const BarMetrics m  = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = LayoutPopup(Searching(30), m, true, Fake);
+    const float room    = l.height - 100.0f;
+    PopupLayout top = l;
+    ScrollPopup(top, room, m, 0, kBodyKey);
+    CHECK(top.input && Near(top.input->y, l.input->y));
+    // A line down it is a row's pitch higher; three, its top is past the view's.
+    PopupLayout line = l;
+    ScrollPopup(line, room, m, 1, kBodyKey);
+    CHECK(line.input && Near(line.input->y, l.input->y - Step(m)) && line.input->y > line.view.y);
+    PopupLayout down = l;
+    ScrollPopup(down, room, m, 3, kBodyKey);
+    CHECK(!down.input);
+    // A preview of the cards beside the settings takes no typing.
+    CHECK(!LayoutPopup(Searching(0), m, true, Fake, std::numeric_limits<float>::infinity(), 0.0f,
+               SettingsRoom{200.0f, 100.0f, SettingsPreview::Cards}).input);
+}
+
+namespace
+{
+    using TipLines = std::vector<std::vector<Span>>;
+    const TipLines kTip{{Text("Bastok Markets (50%)")}, {Text("Davoi"), Text(" (25%)", Tone::Dim)}};
+
+    // Zones' socket with a tip on each of its lines' first cells, their own names their tips' one line.
+    PopupContent TippedZones(size_t scrolled)
+    {
+        PopupContent c = Zones(scrolled);
+        for (PopupCell& cell : c.sections[0].tabs[0].rows[1].cells)
+            if (cell.text[0].text.starts_with("Zone ")) cell.tip = {cell.text};
+        return c;
+    }
+}
+
+TEST(a_cell_with_a_tip_has_its_rect_over_its_column_and_carries_its_lines)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    PopupCell tipped = Word("Rod");
+    tipped.tip       = kTip;
+    PopupRow grid{RowKind::Grid, 2, {tipped, Word("x"), Word("A longer line"), Word("y")}};
+    const PopupLayout plain = LayoutPopup(OneRow(PopupRow{RowKind::Grid, 2, {Word("Rod"), Word("x"), Word("A longer line"), Word("y")}}),
+        m, false, Fake);
+    const PopupLayout l = LayoutPopup(OneRow(grid), m, false, Fake);
+    CHECK_EQ(l.tips.size(), static_cast<size_t>(1));
+    if (l.tips.empty()) return;
+    const PopupTip& tip = l.tips.front();
+    const PopupPiece& rod = *Find(l, "Rod");
+    CHECK(Near(tip.x, rod.x) && Near(tip.y, rod.y) && Near(tip.height, rod.height) && tip.line == rod.line);
+    CHECK(Near(tip.width, Find(l, "A longer line")->width)); // its column's, past its own text
+    CHECK(tip.lines == kTip);
+    CHECK(l.chips.size() == plain.chips.size()); // no press
+}
+
+TEST(a_popups_tips_go_on_the_screen_where_the_popup_is_drawn_for_the_pointer_to_find)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    PopupCell tipped   = Word("Rod");
+    tipped.tip         = kTip;
+    const PopupLayout l = LayoutPopup(OneRow(PopupRow{RowKind::Grid, 2, {tipped, Word("x"), Word("A longer line"), Word("y")}}), m, false, Fake);
+    CHECK_EQ(l.tips.size(), static_cast<size_t>(1));
+    if (l.tips.empty()) return;
+    const PopupTip& tip               = l.tips.front();
+    const std::vector<BarTip> onScreen = TipsOn(l, BarRect{700.0f, 40.0f, l.width, l.height});
+    CHECK_EQ(onScreen.size(), static_cast<size_t>(1));
+    if (onScreen.empty()) return;
+    CHECK(onScreen.front().rect == (BarRect{700.0f + tip.x, 40.0f + tip.y, tip.width, tip.height}));
+    CHECK(onScreen.front().lines == kTip);
+}
+
+TEST(a_tipped_cell_on_a_line_its_socket_scrolled_past_has_no_tip)
+{
+    const BarMetrics m  = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = LayoutPopup(TippedZones(5), m, false, Fake);
+    // Scrolled past the count and four zones, Zone 4 to Zone 13 show.
+    CHECK_EQ(l.tips.size(), static_cast<size_t>(10));
+    if (l.tips.empty()) return;
+    CHECK(l.tips.front().lines == (TipLines{{Text("Zone 4")}}) && l.tips.back().lines == (TipLines{{Text("Zone 13")}}));
+    const PopupPiece& zone = *Find(l, "Zone 4");
+    CHECK(Near(l.tips.front().y, zone.y) && Near(l.tips.front().x, zone.x));
+}
+
+TEST(a_tip_the_view_cuts_is_cut_with_it_and_one_under_the_title_is_gone)
+{
+    const BarMetrics m  = MetricsFor(36, BarShape::Pills);
+    const PopupLayout l = LayoutPopup(TippedZones(0), m, false, Fake);
+    CHECK(!l.tips.empty());
+    if (l.tips.empty()) return;
+    const PopupTip first = l.tips.front();
+    // The view's foot halfway down the first tip.
+    PopupLayout cut = l;
+    ScrollPopup(cut, first.y + first.height / 2.0f + m.popupPadding, m, 0, kBodyKey);
+    CHECK_EQ(cut.tips.size(), static_cast<size_t>(1));
+    if (!cut.tips.empty()) CHECK(Near(cut.tips.front().y, first.y) && Near(cut.tips.front().height, first.height / 2.0f));
+    // A view a pixel tall, scrolled until the first tip is wholly under the title.
+    const float top = CardsTop(l);
+    PopupLayout up  = l;
+    ScrollPopup(up, top + m.popupPadding + 1.0f, m, static_cast<size_t>(std::ceil((first.y + first.height - top) / Step(m))), kBodyKey);
+    CHECK(std::ranges::none_of(up.tips, [&](const PopupTip& t) { return t.lines == first.lines; }));
+    // No room under the title: none.
+    PopupLayout none = l;
+    ScrollPopup(none, top, m, 0, kBodyKey);
+    CHECK(none.tips.empty());
+}
+
+TEST(previewed_cards_carry_no_tips)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    CHECK(LayoutPopup(TippedZones(0), m, true, Fake, std::numeric_limits<float>::infinity(), 0.0f,
+              SettingsRoom{200.0f, 100.0f, SettingsPreview::Cards}).tips.empty());
+}
+
+TEST(a_tips_box_holds_its_lines_down_from_the_padding_and_starts_a_column_where_the_room_ends)
+{
+    const BarMetrics m = MetricsFor(36, BarShape::Pills);
+    const float pad = m.popupPadding, line = 14.0f, gap = m.rowGap; // Fake's text line
+    const TipLines lines{{Text("aaaa")}, {Text("bb"), Text("cccc", Tone::Dim)}, {Text("d")}, {Text("eeeeeeeeee")}, {Text("ff")}};
+    const PopupLayout one = LayoutTip(lines, m, Fake, std::numeric_limits<float>::infinity());
+    CHECK(Near(one.height, 2.0f * pad + 5.0f * line + 4.0f * gap) && Near(one.width, 2.0f * pad + 70.0f));
+    const PopupPiece& c = *Find(one, "cccc");
+    CHECK(Near(Find(one, "bb")->x, pad) && Near(c.x, pad + 14.0f) && Near(c.y, pad + line + gap) && c.span.tone == Tone::Dim);
+    CHECK(std::ranges::all_of(one.pieces, [](const PopupPiece& p) { return p.kind == PopupPiece::Kind::Text && p.line == 0; }));
+    // Room for three: the last two in a column of their own, a padding right of the first's widest, "bbcccc".
+    const PopupLayout two = LayoutTip(lines, m, Fake, 2.0f * pad + 3.0f * line + 2.0f * gap + 0.5f);
+    CHECK(Near(Find(two, "eeeeeeeeee")->x, 2.0f * pad + 42.0f) && Near(Find(two, "eeeeeeeeee")->y, pad));
+    CHECK(Near(Find(two, "ff")->y, pad + line + gap) && Near(Find(two, "d")->x, pad));
+    CHECK(Near(two.width, 3.0f * pad + 42.0f + 70.0f) && Near(two.height, 2.0f * pad + 3.0f * line + 2.0f * gap));
+}

@@ -6,6 +6,7 @@
 #include "bar_job.h"
 #include "bar_memory.h"
 #include "bar_dps.h"
+#include "fish_pool.h"
 #include "bar_party.h"
 #include "bar_skills.h"
 #include "craft_tenths.h"
@@ -95,6 +96,7 @@ namespace headsup
         LinuxXIState linuxxi;
         const std::map<std::string, std::string>* pickedTabs = nullptr; // the tab the player picked in a card, by its heading
         const std::map<std::string, size_t>* scrolled        = nullptr; // lines a part of a popup is scrolled past, by its key
+        const std::map<std::string, std::string>* typed      = nullptr; // what a pop-out's text box holds, by its key
         const GuildPatterns* turnIns = nullptr; // today's guild point turn-ins, once fetched
         bool turnInsFailed = false;             // the last fetch got no answer
         std::optional<Crafts> crafts;           // yours, once the server sent them
@@ -104,6 +106,10 @@ namespace headsup
         std::optional<SkillReading> skills; // yours, while the Skills widget shows; read with the job
         int mainWeaponSkill = kSkillNone;   // the main hand's item's skill; none for an empty hand
         CraftTenthsAll craftTenths{};       // as the skill messages narrowed them
+        std::optional<Angler> angler; // where and with what you fish
+        bool fishingCapped = false;   // your fishing skill can rise no more
+        bool (*hasKeyItem)(uint16_t key) = nullptr; // whether you hold a key item, for the fish behind one
+        std::vector<uint16_t> legendaryRods; // the legendary fishing rods in any of your bags
     };
 
     // What the panel reads of your character, which the game empties or fills partway while you change zones.
@@ -148,6 +154,7 @@ namespace headsup
         bool conquest   = false; // your nation and supply runs, for World Info's conquest and Currency's points
         bool dps        = false; // the party's and alliance's fighters, for the meter
         bool skills     = false; // with the job, whose levels cap them
+        bool fishing    = false; // the angler, the skill cap, key items and item names
         int containers = 0; // bags from 0 up to this
     };
     BarNeeds NeedsOf(const Settings& settings, const std::vector<PanelWidget>& showing); // showing: the popups shown

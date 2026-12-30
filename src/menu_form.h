@@ -59,6 +59,7 @@ namespace headsup
         std::array<PartMark, kWidgetPartCount> partMarks{};
         std::string localZone; // the computer's time zone, as LocalZoneName names it
         CalendarDay today;     // the computer's date
+        const char* (*itemName)(uint16_t) = nullptr; // the client's item names
         // Draw an added page's cards, and what stands beside its title, by its key.
         std::function<void(const std::string&, Form&)> extraPage = {}, extraSwitch = {};
     };

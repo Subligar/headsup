@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/generated/fishing.inc from data/'s five phoenix_fish*.tsv files.
+"""Generate src/generated/fishing.inc from data/'s six phoenix_fish*.tsv files.
 
 With --check DIR, check DIR's files by the same rules and write nothing: refresh.sh does, before it copies a Phoenix
 refresh's fishing files into data/.
@@ -10,14 +10,18 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / 'phoenix'))
 from fishing import HEADERS  # noqa: E402
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from gen_mobdata import c_string  # noqa: E402
+
 BYTE, WORD = 0xFF, 0xFFFF
 # Each file's columns by their largest value; None for a float, a list for a space-separated list of number pairs.
 LIMITS = {
-    'phoenix_fish.tsv': [WORD, BYTE, BYTE, 1, 1, 1, 1, 1, WORD, WORD],
-    'phoenix_fish_areas.tsv': [WORD, BYTE, 2, BYTE, BYTE, None, None, None, WORD, 'points'],
+    'phoenix_fish.tsv': [WORD, BYTE, BYTE, 1, 1, 1, 1, 1, WORD, WORD, WORD, BYTE],
+    'phoenix_fish_areas.tsv': [WORD, BYTE, 2, BYTE, BYTE, None, None, None, WORD, BYTE, 'points'],
     'phoenix_fish_groups.tsv': [WORD, WORD],
-    'phoenix_fish_baits.tsv': [WORD, 1, 1, 'pairs'],
-    'phoenix_fish_rods.tsv': [WORD, BYTE, 1],
+    'phoenix_fish_baits.tsv': [WORD, 1, 1, 1, 'pairs'],
+    'phoenix_fish_rods.tsv': [WORD, BYTE, 1, BYTE, 1, 1],
+    'phoenix_fish_mobs.tsv': [WORD, BYTE, 1, 1, WORD, WORD, 'text'],
 }
 
 
@@ -36,7 +40,9 @@ def parse(name: str, text: str) -> list:
             raise DataError(f'{name} line {number} has {len(fields)} fields')
         row = []
         for field, limit in zip(fields, LIMITS[name]):
-            if limit is None:
+            if limit == 'text':
+                row.append(field)
+            elif limit is None:
                 row.append(float(field))
             elif isinstance(limit, str):
                 cast = float if limit == 'points' else int
@@ -57,7 +63,7 @@ def load_folder(folder: pathlib.Path) -> dict:
         if item not in items:
             raise DataError(f'group {group} names {item}, which the server does not load')
     for bait in data['phoenix_fish_baits.tsv']:
-        for item, _ in bait[3]:
+        for item, _ in bait[-1]:
             if item not in items:
                 raise DataError(f'bait {bait[0]} names {item}, which the server does not load')
     return data
@@ -68,8 +74,8 @@ def generate(data: dict) -> str:
     lines += ['    {' + ', '.join(map(str, f)) + '},' for f in data['phoenix_fish.tsv']]
     lines += ['};', 'const FishAreaRow kFishAreas[] = {']
     points = []
-    for zone, area, kind, height, radius, x, y, z, group, shape in data['phoenix_fish_areas.tsv']:
-        lines.append(f'    {{{zone}, {area}, {kind}, {height}, {radius}, {x:.3f}f, {y:.3f}f, {z:.3f}f, {group}, '
+    for zone, area, kind, height, radius, x, y, z, group, difficulty, shape in data['phoenix_fish_areas.tsv']:
+        lines.append(f'    {{{zone}, {area}, {kind}, {height}, {radius}, {difficulty}, {x:.3f}f, {y:.3f}f, {z:.3f}f, {group}, '
                      f'{len(points)}, {len(shape)}}},')
         points += shape
     # A zero-length array is not C++: a spare row keeps each one whole.
@@ -79,13 +85,15 @@ def generate(data: dict) -> str:
     lines += [f'    {{{g}, {i}}},' for g, i in data['phoenix_fish_groups.tsv']]
     lines += ['};', 'const BaitRow kBaits[] = {']
     affinities = []
-    for bait, lure, shellfish, pairs in data['phoenix_fish_baits.tsv']:
-        lines.append(f'    {{{bait}, {lure}, {shellfish}, {len(affinities)}, {len(pairs)}}},')
+    for bait, lure, shellfish, poor, pairs in data['phoenix_fish_baits.tsv']:
+        lines.append(f'    {{{bait}, {lure}, {shellfish}, {poor}, {len(affinities)}, {len(pairs)}}},')
         affinities += pairs
     lines += ['};', 'const AffinityRow kAffinities[] = {']
     lines += [f'    {{{i}, {p}}},' for i, p in affinities] or ['    {0, 0},']
     lines += ['};', 'const RodRow kRods[] = {']
-    lines += [f'    {{{r}, {s}, {l}}},' for r, s, l in data['phoenix_fish_rods.tsv']]
+    lines += ['    {' + ', '.join(map(str, r)) + '},' for r in data['phoenix_fish_rods.tsv']]
+    lines += ['};', 'const FishMobRow kFishMobs[] = {']
+    lines += [f'    {{{z}, {a}, {n}, {q}, {b}, {alt}, {c_string(name)}}},' for z, a, n, q, b, alt, name in data['phoenix_fish_mobs.tsv']]
     lines.append('};')
     return '\n'.join(lines) + '\n'
 

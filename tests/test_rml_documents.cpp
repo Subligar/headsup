@@ -945,6 +945,35 @@ TEST(a_popup_over_the_settings_window_keeps_the_pointer_from_the_window_under_it
     window->RemoveEventListener(Rml::EventId::Mousedown, &count);
 }
 
+// A pop-out's tip hangs over its popup and past it: the pointer goes through it to the popup's cells, or to the window
+// or game under it.
+TEST(a_pop_outs_tip_takes_no_pointer)
+{
+    test::RmlSession rml;
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    const PopupFaces faces = {PopupFace{"Barlow Condensed", 18, 22}, PopupFace{"Barlow Condensed", 14, 17},
+        PopupFace{"Barlow Condensed", 16, 19}, PopupFace{"Barlow Condensed", 16, 19}};
+    Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), kPopupDocumentName);
+    Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    popup->SetAttribute("style", "left:0px;top:0px;width:200px;height:200px;");
+    Rml::Element* tip = popups->AppendChild(popups->CreateElement("div"));
+    tip->SetClass(kTipClass, true);
+    tip->SetAttribute("style", "left:50px;top:50px;width:300px;height:300px;");
+    tip->SetInnerRML("<div id=\"panel\" style=\"width:300px;height:300px;\"></div>");
+    popups->Show();
+    rml.context->Update();
+    const auto inTip = [&](float x, float y) {
+        for (Rml::Element* e = rml.context->GetElementAtPoint(Rml::Vector2f(x, y)); e != nullptr; e = e->GetParentNode())
+            if (e == tip) return true;
+        return false;
+    };
+    CHECK(tip->GetAbsoluteOffset() == Rml::Vector2f(50.0f, 50.0f)); // placed where its style says
+    CHECK(rml.context->GetElementAtPoint(Rml::Vector2f(100.0f, 100.0f)) == popup);
+    CHECK(!inTip(100.0f, 100.0f) && !inTip(300.0f, 300.0f));
+}
+
 TEST(a_widgets_alignment_puts_its_content_and_its_lines_against_that_side_whatever_its_section)
 {
     const BarTextPlace place{BarLinePlace{16, 9.0f, 2.0f}, BarLinePlace{17, 8.0f, 1.0f}, BarLinePlace{16, 14.0f, 2.0f},
@@ -2059,4 +2088,38 @@ TEST(the_settings_windows_corners_are_its_window_rounding_in_the_games_art_too)
             CHECK(art != nullptr && ClippedToCorners(art) == rounding.has_value());
             CHECK_EQ(rml.Said(), "");
         }
+}
+
+TEST(a_pop_outs_text_box_keeps_the_keyboard_and_its_text_while_the_pop_out_is_written_again)
+{
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    const PopupFaces faces = {PopupFace{"Barlow Condensed", 24, 29}, PopupFace{"Barlow Condensed", 18, 22},
+        PopupFace{"Barlow Condensed", 15, 18}, PopupFace{"Barlow Condensed", 15, 18}};
+    test::RmlSession rml;
+    Rml::ElementDocument* document = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), kPopupDocumentName);
+    document->Show();
+    Rml::Element* popup = document->AppendChild(document->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    const PopupInput box{"Fishing/Find", "Search fish", 20.0f, 40.0f, 200.0f, 14.0f, 1};
+    SetPopupRml(popup, "<div class=\"p f1\">Find a Fish</div>");
+    CHECK_EQ(ShowPopupBox(popup, box, faces[static_cast<size_t>(PopupFont::Text)]), "");
+    rml.context->Update();
+    Rml::Element* typing = rml.context->GetElementAtPoint(Rml::Vector2f{30.0f, 45.0f});
+    CHECK(typing != nullptr && typing->GetAttribute<Rml::String>("placeholder", "") == "Search fish");
+    CHECK(typing->Focus());
+    rml.context->ProcessTextInput("carp");
+    rml.context->Update();
+    CHECK_EQ(ShowPopupBox(popup, box, faces[static_cast<size_t>(PopupFont::Text)]), "carp");
+    // What it found is written in: the box still has the keyboard and its text.
+    SetPopupRml(popup, "<div class=\"p f1\">Moat Carp</div>");
+    rml.context->Update();
+    CHECK(rml.context->GetFocusElement() == typing);
+    rml.context->ProcessTextInput(" x");
+    CHECK_EQ(ShowPopupBox(popup, box, faces[static_cast<size_t>(PopupFont::Text)]), "carp x");
+    // The pop-out closed: the box hides, empty.
+    CHECK_EQ(ShowPopupBox(popup, std::nullopt, {}), "");
+    rml.context->Update();
+    CHECK(!typing->IsVisible(true) && rmlui_dynamic_cast<Rml::ElementFormControlInput*>(typing)->GetValue().empty());
+    CHECK_EQ(rml.Said(), "");
 }

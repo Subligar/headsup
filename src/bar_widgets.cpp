@@ -1,6 +1,7 @@
 #include "bar_widgets.h"
 
 #include "argb.h"
+#include "bar_fishing.h"
 #include "bar_game_help.h"
 #include "bar_job.h"
 #include "bar_look.h"
@@ -21,6 +22,7 @@
 #include <cstdlib>
 #include <map>
 #include <span>
+#include <sstream>
 #include <string_view>
 #include <utility>
 
@@ -1710,6 +1712,27 @@ namespace headsup
             return state.damage != nullptr ? state.damage->Rows(o.dpsPets) : std::vector<DpsRow>{};
         }
 
+        struct FishingLists
+        {
+            std::vector<FishRow> here;
+            std::vector<FishRow> skillUps;
+        };
+        FishingLists FishingOf(const BarState& state, const WidgetOptions& o)
+        {
+            if (!state.angler) return {};
+            const auto held = [&](uint16_t key) { return state.hasKeyItem != nullptr && state.hasKeyItem(key); };
+            const FishFilter filter{o.fishingBait, o.fishingRod};
+            return {FishHere(*state.angler, state.fishingCapped, state.legendaryRods, held, filter),
+                SkillUpFish(*state.angler, state.fishingCapped, held, filter)};
+        }
+
+        std::string TypedIn(const BarState& state, const std::string& key)
+        {
+            if (state.typed == nullptr) return {};
+            const auto typed = state.typed->find(key);
+            return typed == state.typed->end() ? std::string() : typed->second;
+        }
+
         // What each part of a widget shows now, base taking whether it shows at all, its popup and its figures.
         std::vector<PartContent> PartsNow(PanelWidget widget, const BarState& state, const Settings& settings,
             WidgetContent& base)
@@ -1817,6 +1840,11 @@ namespace headsup
             case BarWidget::Dps:
                 return DpsParts(DpsRowsOf(state, o), state.damage != nullptr ? state.damage->Group() : DpsGroup::Alone, o.dpsDamage, base);
             case BarWidget::Skills: return SkillParts(state, o, base);
+            case BarWidget::Fishing:
+            {
+                const FishingLists lists = FishingOf(state, o);
+                return FishingParts(lists.skillUps, lists.here, state.itemName, base);
+            }
             case BarWidget::HomePoint:
                 base.wrap = o.wrapText;
                 return {{WidgetPart::HomePointIcon, ListOf(Mark(Icon::HomePoint))},
@@ -1910,11 +1938,11 @@ namespace headsup
             WidgetContent w = ComposeContent(design, std::move(parts), std::move(base));
             if (w.title.empty() && w.icons.empty() && !w.cog && w.picture == GamePicture::None)
             {
-                // With every part off it is an empty box; Performance with no messages waiting, and a created widget with
-                // nothing to show, take no room.
+                // With every part off it is an empty box; Performance with no messages waiting, and Fishing and a created
+                // widget with nothing to show, take no room.
                 if (AnyPartOn(design))
                 {
-                    w.idle  = w.idle || widget.kind == BarWidget::Performance || widget.kind == BarWidget::Custom;
+                    w.idle  = w.idle || widget.kind == BarWidget::Performance || widget.kind == BarWidget::Fishing || widget.kind == BarWidget::Custom;
                     w.title = ListOf(Text("-"));
                 }
             }
@@ -2024,6 +2052,23 @@ namespace headsup
             const long slot = std::strtol(number.c_str(), &end, 10);
             if (number.empty() || *end != '\0' || slot < 0 || slot >= kPanelSlots) return false;
             settings.widgets[static_cast<size_t>(slot)].popupSpot.reset();
+            return true;
+        }
+        if (press.starts_with(kFishSortPress))
+        {
+            std::istringstream words{std::string(press.substr(std::string_view(kFishSortPress).size()))};
+            int slot = -1, card = -1, column = -1;
+            char more = 0;
+            if (!(words >> slot >> card >> column) || words >> more || slot < 0 || slot >= kPanelSlots ||
+                WidgetInSlot(slot).kind != BarWidget::Fishing || card < 0 || card >= kFishCardCount || column < 0 ||
+                column >= kFishColumnCount)
+                return false;
+            // A column comes in best first, then flips, then goes.
+            std::vector<FishSortKey>& sort = settings.widgets[static_cast<size_t>(slot)].fishingSorts[static_cast<size_t>(card)];
+            const auto at = std::ranges::find(sort, static_cast<FishColumn>(column), &FishSortKey::column);
+            if (at == sort.end()) sort.push_back({static_cast<FishColumn>(column)});
+            else if (!at->flipped) at->flipped = true;
+            else sort.erase(at);
             return true;
         }
         if (press.starts_with(kCollapsePress))
@@ -2167,6 +2212,7 @@ namespace headsup
         needs.connection = (perf & kConnectionParts) != 0 || perfPopup;
         needs.party      = either(BarWidget::Party);
         needs.dps        = either(BarWidget::Dps);
+        needs.fishing    = either(BarWidget::Fishing);
         needs.statuses   = (shown(BarWidget::StatusTimers) && !settings.statusPins.empty()) || opened(BarWidget::StatusTimers);
         needs.memory     = (perf & PerfBit(PerfPart::Memory)) != 0 || perfPopup;
         needs.cpu        = perfPopup;
@@ -2552,6 +2598,17 @@ namespace headsup
         case BarWidget::Settings:
         case BarWidget::PhTimers:
         case BarWidget::Update: break;
+        case BarWidget::Fishing:
+        {
+            const FishingLists lists = FishingOf(state, o);
+            const std::string search = TypedIn(state, kFindFishKey);
+            std::vector<FishRow> found;
+            if (state.angler && !search.empty())
+                found = FindFish(*state.angler, state.fishingCapped, state.legendaryRods,
+                    [&](uint16_t item) { return NameHolds(state.itemName, item, search); }, FishFilter{o.fishingBait, o.fishingRod});
+            return FishingPopup(lists.here, lists.skillUps, std::move(found), search, o.fishingBaits, o.fishingSorts,
+                SlotOf(widget), state.itemName, {ScrolledBy(state, kFishHereKey), ScrolledBy(state, kSkillUpsKey)});
+        }
         case BarWidget::Dps: return DpsPopup(DpsRowsOf(state, o));
         case BarWidget::Skills: return SkillsPopup(state);
         case BarWidget::HomePoint:

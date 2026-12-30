@@ -123,6 +123,7 @@ namespace headsup
                 float fromRight = 0.0f;    // above 0: its left edge from the card's right, once its width is known
             };
             std::vector<Press> presses; // pressable cells
+            std::vector<PopupTip> tips;  // from the card's top-left
             struct Sunk
             {
                 size_t piece;
@@ -147,6 +148,13 @@ namespace headsup
                 float width = 0.0f;       // a column's but the last; 0 to the card's right padding
             };
             std::vector<Scroll> scrolls;
+            struct Input
+            {
+                std::string key, hint;
+                size_t piece;     // its socket
+                float inset, pad; // from the socket's sides and top to the text
+            };
+            std::optional<Input> input;
             bool card     = false;
             float reserve = 0.0f; // its height with its tallest tab picked, which sets its row's
             bool beside   = false; // in one row with the card before it
@@ -368,6 +376,17 @@ namespace headsup
                 if (row.beside) closeColumn(false);
                 if (!row.nested) closeSocket();
                 if (row.cells.empty()) continue;
+                if (row.kind == RowKind::Input)
+                {
+                    // A socket across the card's inside, as tall as its hint's line.
+                    const TextSize hint = CellSize(row.cells.front(), unit, measure);
+                    current.width       = std::max(current.width, hint.width + 2.0f * inset);
+                    contentWidth        = std::max(contentWidth, current.left + current.width);
+                    b.input = Block::Input{row.input, row.cells.front().text.front().text, b.pieces.size(), inset, socketPad};
+                    b.pieces.push_back(PopupPiece{PopupPiece::Kind::Socket, b.pad + current.left, y, 0.0f, hint.height + 2.0f * socketPad, {}});
+                    y += hint.height + 2.0f * socketPad + metrics.rowGap;
+                    continue;
+                }
                 const bool grid = row.kind == RowKind::Grid && row.columns > 0;
                 const bool tags = row.kind == RowKind::Tags;
                 const bool pair = row.kind == RowKind::Pair && row.cells.size() == 2;
@@ -534,8 +553,9 @@ namespace headsup
                         b.pieces.push_back(std::move(bar));
                         cx += w;
                     }
-                    if (!cell.press.empty()) b.presses.push_back(
-                            Block::Press{cell.press, x, y, grid ? columns[i % columns.size()] : cells[i].width, cells[i].height});
+                    const float across = grid ? columns[i % columns.size()] : cells[i].width;
+                    if (!cell.press.empty()) b.presses.push_back(Block::Press{cell.press, x, y, across, cells[i].height});
+                    if (!cell.tip.empty()) b.tips.push_back(PopupTip{x, y, across, cells[i].height, 0, cell.tip});
                     const bool spread = grid && row.spread && cell.align != Align::Left;
                     if ((pair && i == 1) || (spread && cell.align == Align::Right))
                     {
@@ -579,6 +599,13 @@ namespace headsup
             }
             for (const Block::Anchor& anchor : b.anchors)
                 b.pieces[anchor.piece].x = width - anchor.fromRight;
+            if (b.input)
+            {
+                PopupPiece& ground = b.pieces[b.input->piece];
+                ground.width       = width - b.pad - ground.x;
+                l.input = PopupInput{std::move(b.input->key), std::move(b.input->hint), x + ground.x + b.input->inset,
+                    y + ground.y + b.input->pad, ground.width - 2.0f * b.input->inset, ground.height - 2.0f * b.input->pad, line};
+            }
             // Each tab as wide as its share of the card's inside, its name in its middle; a short row in the middle.
             for (Block::Chip& chip : b.chips)
             {
@@ -609,6 +636,13 @@ namespace headsup
             for (Block::Press& press : b.presses)
                 l.chips.push_back(PopupTabChip{{}, x + press.x, y + press.y, press.width, press.height, line,
                     std::move(press.tells), true});
+            for (PopupTip& tip : b.tips)
+            {
+                tip.x += x;
+                tip.y += y;
+                tip.line = line;
+                l.tips.push_back(std::move(tip));
+            }
             for (Block::Scroll& scroll : b.scrolls)
             {
                 const float across = scroll.width > 0.0f ? scroll.width : width - b.pad - scroll.left;
@@ -960,7 +994,9 @@ namespace headsup
                 l.lines[i].bottom = top + (l.lines[i].bottom - top) * scale;
             // A picture of the cards: nothing in them takes a press. The title's chips are placed after.
             l.chips.clear();
+            l.tips.clear();
             l.scrolls.clear();
+            l.input.reset();
             // Beside the settings, a card gap from them, on the side the room says.
             const float across = cards.empty() ? 0.0f : width * scale + cardGap;
             l.preview = PopupPreview{scale, top, settings->cardsLeft ? 0.0f : settings->width + cardGap};
@@ -992,7 +1028,9 @@ namespace headsup
         {
             std::erase_if(layout.pieces, inCards);
             std::erase_if(layout.chips, inCards);
+            std::erase_if(layout.tips, inCards);
             std::erase_if(layout.scrolls, inCards);
+            layout.input.reset();
             layout.height = layout.lines[0].bottom + pad;
             return;
         }
@@ -1008,13 +1046,21 @@ namespace headsup
             if (inCards(piece)) piece.y -= down;
         for (PopupTabChip& chip : layout.chips)
             if (inCards(chip)) cut(chip.y, chip.height);
+        for (PopupTip& tip : layout.tips)
+            if (inCards(tip)) cut(tip.y, tip.height);
         for (PopupScroll& scroll : layout.scrolls)
             if (inCards(scroll))
             {
                 cut(scroll.y, scroll.height);
                 scroll.grip.y -= down;
             }
+        if (layout.input && inCards(*layout.input))
+        {
+            layout.input->y -= down;
+            if (layout.input->y < top || layout.input->y + layout.input->height > top + tall) layout.input.reset();
+        }
         std::erase_if(layout.chips, [](const PopupTabChip& chip) { return chip.height <= 0.0f; });
+        std::erase_if(layout.tips, [](const PopupTip& tip) { return tip.height <= 0.0f; });
         std::erase_if(layout.scrolls, [](const PopupScroll& scroll) { return scroll.height <= 0.0f; });
         // A scrollbar down the right padding beside the cards, its thumb the view's share of them.
         const float bar   = std::max(1.0f, std::round(metrics.popupText * kScrollbar));
@@ -1028,6 +1074,49 @@ namespace headsup
         layout.scrolls.push_back(PopupScroll{std::move(key), 0.0f, top, layout.width, tall, 0,
             static_cast<size_t>(std::ceil(over / step)), BarRect{layout.width - pad, top, pad, tall}, thumb});
         layout.height = room;
+    }
+
+    std::vector<BarTip> TipsOn(const PopupLayout& layout, const BarRect& at)
+    {
+        std::vector<BarTip> tips;
+        for (const PopupTip& tip : layout.tips)
+            tips.push_back(BarTip{BarRect{at.x + tip.x, at.y + tip.y, tip.width, tip.height}, tip.lines});
+        return tips;
+    }
+
+    PopupLayout LayoutTip(const std::vector<std::vector<Span>>& lines, const BarMetrics& metrics, SpanMeasure measure, float room)
+    {
+        PopupLayout l;
+        const float pad = metrics.popupPadding;
+        float x = pad, y = pad, column = 0.0f;
+        for (const std::vector<Span>& line : lines)
+        {
+            const size_t first = l.pieces.size();
+            float width = 0.0f, height = 0.0f;
+            for (const Span& span : line)
+            {
+                const TextSize t = measure(span, PopupFont::Text);
+                l.pieces.push_back(PopupPiece{PopupPiece::Kind::Text, width, 0.0f, t.width, t.height, span});
+                width += t.width;
+                height = std::max(height, t.height);
+            }
+            if (y > pad && y + height + pad > room)
+            {
+                x += column + pad;
+                y      = pad;
+                column = 0.0f;
+            }
+            for (size_t i = first; i < l.pieces.size(); ++i)
+            {
+                l.pieces[i].x += x;
+                l.pieces[i].y = y;
+            }
+            column   = std::max(column, width);
+            l.width  = std::max(l.width, x + column + pad);
+            l.height = std::max(l.height, y + height + pad);
+            y += height + metrics.rowGap;
+        }
+        return l;
     }
 
     FittedPopup FitPopupAcross(const BarMetrics& metrics, float across, FunctionRef<PopupLayout(const BarMetrics&)> layOut)

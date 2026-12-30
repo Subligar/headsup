@@ -169,6 +169,9 @@
                 {"key": "include-pets", "name": "Include Pets", "tip": "Counts each pet's damage as its owner's. Default is {default}."},
                 {"key": "show-damage", "name": "Show Damage", "tip": "Shows the damage dealt since the last reset in place of DPS. DPS is that damage divided by the time spent fighting: a gap of more than 15 seconds between hits isn't counted. Default is {default}."},
                 {"key": "reset-damage", "name": "Reset Damage", "tip": "Clears everyone's damage and the fight time, for every copy of the widget. /hu dps reset does the same."},
+                {"key": "fishing-baits", "name": "Baits", "tip": "Which baits and lures the pop-out lists for each fish: every one that can hook it, only the strongest, or the three strongest. Baits and lures are picked apart, so you get the best of each. Default is {default}."},
+                {"key": "fishing-bait", "name": "Bait", "tip": "Lists only the fish this bait or lure can hook, in every list, with it as their bait. Default is {default}."},
+                {"key": "fishing-rod", "name": "Rod", "tip": "Lists only the fish this rod can land at your skill, in every list, with it as their rod in place of the best one. Default is {default}."},
                 {"key": "combine", "name": "Link Widget", "tip": "Merges this widget with the selected widget to show their content in a single pill and pop-out. Default is None."},
                 {"key": "linked-padding", "name": "Linked Padding", "tip": "The space between this widget and the one it is linked to. Default is {default}."},
                 {"key": "visibility", "name": "Visibility", "tip": "The kinds of target the widget shows for. With one left out, the widget hides while you target one. Default is all of them."},
@@ -499,6 +502,7 @@
             {"key": "fishing-bar-font", "name": "Font", "tip": "The font of the text over the bar. Default: the top panel's Secondary Font."},
             {"key": "fishing-bar-text-size", "name": "Font Size", "tip": "The size of the text over the bar. Default: 15 px."},
             {"key": "fishing-bar-line", "name": "Text", "tip": "What the text over the bar says. Drag the buttons below into it, and write your own text around them. HeadsUp only says what the game has told you, never which fish it is."},
+            {"key": "fishing-bar-catches", "name": "Possible Catches", "tip": "Lists under the bar the fish a bite of its size could be, from where you fish and your bait: each fish's odds and its chance to raise your fishing skill once it reaches your bag. The game never says which fish it is. Default: On."},
             {"key": "fish-color-by-catch", "name": "Color by Catch", "tip": "Colors the bar by what is on the line. A rod that could break comes first, then a line that could snap, then the size of the catch. Off, the bar keeps the theme's color. Default: On."},
             {"key": "fish-small-color", "name": "Small Fish", "tip": "The bar's color for a small fish."},
             {"key": "fish-large-color", "name": "Large Fish", "tip": "The bar's color for a large fish."},
@@ -1479,6 +1483,7 @@
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
         {"name": "Update", "tip": "Shows when a newer version of HeadsUp is out, with its version number. Click it to open the release on GitHub. Shows nothing while you have the newest."},
         {"name": "Skills", "tip": "Two skills you pick, each with its level and cap, blue when capped. Hover for every combat, magic and crafting skill you have."},
+        {"name": "Fishing", "tip": "The fish with your best chance to raise your fishing skill, and how many catches there are where you stand. Hover for what you can catch here with its baits and best rod, the best skill-ups from every zone, and a search for any fish."},
         {"name": "Custom Widget", "tip": "A widget you made. It can show any widget's buttons on the panel and any widget's sections in its pop-out."}
       ]
     },
@@ -1811,6 +1816,8 @@
         {"name": "Skill 1 Level", "tip": "Your Skill 1 skill's level and cap, blue when capped."},
         {"name": "Skill 2 Name", "tip": "The name of your Skill 2 skill."},
         {"name": "Skill 2 Level", "tip": "Your Skill 2 skill's level and cap, blue when capped."},
+        {"name": "Best Skill-Up", "tip": "The fish with your best chance to raise your fishing skill, and that chance. Shows nothing once no fish can raise it."},
+        {"name": "Fish Here", "tip": "How many fish and items you can catch where you stand. Shows nothing in a zone with no fishing."},
         {"name": "Widget Name", "tip": "This widget's name, as its Name setting has it."}
       ]
     },
@@ -1869,7 +1876,10 @@
         {"name": "Members", "tip": "Each party member's damage per second, highest first."},
         {"name": "Combat Skills", "tip": "Your combat skills, each with its level and cap."},
         {"name": "Magic Skills", "tip": "Your magic skills, each with its level and cap."},
-        {"name": "Crafting", "tip": "Your crafts and fishing, each with its rank, level and cap."}
+        {"name": "Crafting", "tip": "Your crafts and fishing, each with its rank, level and cap."},
+        {"name": "Fish Here", "tip": "What you can catch where you stand: each fish's level, your chance to raise your skill on it, what NPCs pay for it, how many other fish its bait hooks here, its baits, then its lures in the heading color, and the best rod for it. A fish too far above your skill to bite is dimmed."},
+        {"name": "Best Skill-Ups", "tip": "The fish from every zone with your best chance to raise your fishing skill: each one's level and chance, what NPCs pay for it, how many other fish its bait hooks where it has the fewest, where to catch it and its baits and lures."},
+        {"name": "Find a Fish", "tip": "Type part of a fish's name to look it up: its level, your best chance to raise your skill on it, what NPCs pay for it, how many other fish its bait hooks where it has the fewest, its baits and lures, the best rod for it and every zone it bites in."}
       ]
     },
     {
@@ -1894,6 +1904,14 @@
         {"name": "Full", "tip": "Hours, minutes and seconds: 1:05:09."},
         {"name": "Simple", "tip": "Each part that counts: 1h 5m, 5m 9s or 9s."},
         {"name": "Short", "tip": "The biggest part alone: 12h, 1.5h, 25m, 2.5m or 9s."}
+      ]
+    },
+    {
+      "key": "fishing-baits",
+      "options": [
+        {"name": "Every Bait"},
+        {"name": "Strongest"},
+        {"name": "Top 3"}
       ]
     },
     {
@@ -1993,6 +2011,7 @@
     {"key": "default", "name": "Default"},
     {"key": "auto", "name": "Auto"},
     {"key": "nearest", "name": "Nearest"},
+    {"key": "any", "name": "Any"},
     {"key": "reset-to-default", "tip": "Back to its default."},
     {"key": "cutoff-off", "name": "Off"},
     {"key": "weak-off", "tip": "No badges for weaknesses."},

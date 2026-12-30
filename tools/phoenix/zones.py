@@ -4,7 +4,8 @@
 Usage: zones.py SERVER_DIR OUT_DIR. Phoenix keeps no display names, only script folder names, and no region column:
 regions come from the switch in zoneutils.cpp's GetCurrentRegion, matched to zone numbers through data/enums/zone.yaml.
 Zones share 60 weather calendars, so each distinct one is written once. A zone's fishing messages start at its
-FISHING_MESSAGE_OFFSET in scripts/zones/<folder>/IDs.lua, blank where it has none.
+FISHING_MESSAGE_OFFSET in scripts/zones/<folder>/IDs.lua, blank where it has none. A zone is a city (1) when its
+data/zones/<name>/zone.yaml has city among its types, as the server's fishing skill-up reads it.
 """
 import pathlib
 import re
@@ -109,12 +110,19 @@ def parse_fishing(text: str):
     return int(found.group(1)) if found else ''
 
 
+def parse_city(text: str) -> int:
+    found = re.search(r'^type:\s*\[([^\]]*)\]', text, re.MULTILINE)
+    return int(found is not None and 'city' in (kind.strip() for kind in found.group(1).split(',')))
+
+
 def build(server: pathlib.Path):
     def read(relative: str) -> str:
         return (server / relative).read_text(encoding='utf-8')
 
     names = parse_zone_settings(read('sql/zone_settings.sql'))
-    regions = parse_regions(read('src/map/utils/zoneutils.cpp'), parse_zone_ids(read('data/enums/zone.yaml')),
+    zone_ids = parse_zone_ids(read('data/enums/zone.yaml'))
+    folders = {zone: name for name, zone in zone_ids.items()}
+    regions = parse_regions(read('src/map/utils/zoneutils.cpp'), zone_ids,
                             {pascal(name): value for name, value in parse_zone_ids(read('data/enums/region.yaml')).items()})
     weather = parse_weather(read('sql/zone_weather.sql'))
     calendars, index, rows = [], {}, []
@@ -128,14 +136,16 @@ def build(server: pathlib.Path):
             calendar = index[days]
         ids = server / 'scripts' / 'zones' / names[zone] / 'IDs.lua'
         fishing = parse_fishing(ids.read_text(encoding='utf-8')) if ids.is_file() else ''
-        rows.append((zone, display_name(names[zone]), regions.get(zone, UNKNOWN_REGION), calendar, fishing))
+        kind = server / 'data' / 'zones' / folders.get(zone, '') / 'zone.yaml'
+        city = parse_city(kind.read_text(encoding='utf-8')) if zone in folders and kind.is_file() else 0
+        rows.append((zone, display_name(names[zone]), regions.get(zone, UNKNOWN_REGION), calendar, fishing, city))
     return rows, calendars
 
 
 def write(out: pathlib.Path, rows, calendars) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    zones = ['id\tname\tregion\tcalendar\tfishing']
-    zones += [f'{zone}\t{name}\t{region}\t{calendar}\t{fishing}' for zone, name, region, calendar, fishing in rows]
+    zones = ['id\tname\tregion\tcalendar\tfishing\tcity']
+    zones += ['\t'.join(map(str, row)) for row in rows]
     (out / 'phoenix_zones.tsv').write_text('\n'.join(zones) + '\n', encoding='utf-8')
     weather = ['calendar\tdays'] + [f'{i}\t{days}' for i, days in enumerate(calendars)]
     (out / 'phoenix_weather.tsv').write_text('\n'.join(weather) + '\n', encoding='utf-8')

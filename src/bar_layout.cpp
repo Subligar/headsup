@@ -14,7 +14,7 @@ namespace headsup
     namespace
     {
         constexpr const char* kEllipsis = "...";
-        constexpr float kBottomLine  = 1.0f;  // the strip's last row is a line
+        constexpr float kStripFoot   = 1.0f;  // the strip's last row is a line
         constexpr float kInkMargin   = 0.06f; // the ink's clear space inside a pill, of its height
         constexpr float kMinInkMargin = 2.0f; // pixels
         constexpr float kLineGap     = 0.08f; // H from the title's descenders to the detail's top, when there is room
@@ -234,7 +234,7 @@ namespace headsup
 
     BarRow PillRow(const BarMetrics& m)
     {
-        const float room   = std::max(0.0f, m.height - kBottomLine);
+        const float room   = std::max(0.0f, m.height - kStripFoot);
         const float height = std::max(0.0f, std::min(std::round(m.pillHeight), room));
         return BarRow{std::floor((room - height) / 2.0f), height};
     }
@@ -465,6 +465,9 @@ namespace headsup
     void BarInput::SetPopups(std::vector<PopupPlace> popups)
     {
         m_Popups = std::move(popups);
+        m_Typed.clear();
+        for (const PopupPlace& place : m_Popups)
+            if (!place.input.empty()) m_Typed[place.input] = place.typed;
         Reevaluate();
     }
 
@@ -528,6 +531,24 @@ namespace headsup
             std::erase(m_Pinned, pill);
         else
             m_Pinned.push_back(pill);
+    }
+
+    BarRect PlaceTip(const BarRect& cell, float width, float height, float screenWidth, float screenHeight, float gap)
+    {
+        const float below = cell.y + cell.height;
+        const bool over   = below + height > screenHeight - gap && cell.y > screenHeight - below;
+        const float y     = over ? cell.y - height : below;
+        return BarRect{std::max(gap, std::min(cell.x, screenWidth - gap - width)),
+            std::max(gap, std::min(y, screenHeight - gap - height)), width, height};
+    }
+
+    std::optional<std::pair<PanelWidget, const BarTip*>> BarInput::Tip() const
+    {
+        const PopupPlace* place = Dragging() ? nullptr : PlaceAt(m_X, m_Y);
+        if (place == nullptr) return std::nullopt;
+        const auto tip = std::ranges::find_if(place->tips, [&](const BarTip& t) { return t.rect.Contains(m_X, m_Y); });
+        if (tip == place->tips.end()) return std::nullopt;
+        return std::pair{place->pill, &*tip};
     }
 
     const PopupPlace* BarInput::PlaceAt(float x, float y) const

@@ -1,5 +1,6 @@
 #include "rml_host.h"
 
+#include "bar_document.h"
 #include "fonts.h"
 #include "utf16.h"
 
@@ -213,6 +214,10 @@ namespace headsup
         {
             m_Overlay->ProcessKeyDown(KeyOf(virtualKey), modifiers);
             if (typing && (modifiers & (Rml::Input::KM_CTRL | Rml::Input::KM_ALT)) == 0) Type(virtualKey);
+            // Enter and Escape give a pop-out's text box's keyboard back to the game.
+            if (Rml::ElementDocument* document = typing ? m_Overlay->GetFocusElement()->GetOwnerDocument() : nullptr;
+                document != nullptr && document->GetSourceURL() == kPopupDocumentName && (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE))
+                document->Focus();
             if (typing) m_Swallowed.set(key);
             return typing;
         }

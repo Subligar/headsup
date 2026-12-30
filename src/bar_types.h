@@ -54,13 +54,14 @@ namespace headsup
         Dps,       // your party's damage per second
         Update,    // a newer HeadsUp release's version, which a click opens on GitHub: no popup
         Skills,    // two skills' levels and caps, and every skill in its popup
+        Fishing,   // the best skill-up and the fish where you stand
         Custom,   // the widgets the player creates, each a copy, shown only once made: any widget's parts and cards
     };
     constexpr int kBarWidgetCount = static_cast<int>(BarWidget::Custom) + 1;
     // Which widgets a new settings file shows, by BarWidget. to_array takes its size from the list, so a widget added
     // to BarWidget without a default here fails the assert.
     constexpr auto kBarWidgetDefaults =
-        std::to_array<bool>({true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, false, false});
+        std::to_array<bool>({true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, false, false, false});
     static_assert(kBarWidgetDefaults.size() == kBarWidgetCount);
 
     // What the Performance widget shows on the panel, a bit each, in this order on its line.
@@ -144,6 +145,23 @@ namespace headsup
         Short,
     };
     constexpr int kTimerFormatCount = static_cast<int>(TimerFormat::Short) + 1;
+    // Which of a fish's baits the Fishing widget lists: every one, those tied at the strongest, or the first few.
+    enum class FishBaits : uint8_t { All, Strongest, Top3 };
+    constexpr int kFishBaitsCount = static_cast<int>(FishBaits::Top3) + 1;
+    // Its pop-out's cards, each sorted by its own clicks on its column titles.
+    enum class FishCard : uint8_t { Find, Here, SkillUps };
+    constexpr int kFishCardCount = static_cast<int>(FishCard::SkillUps) + 1;
+    // The columns a card sorts by, in the order they follow the fish.
+    enum class FishColumn : uint8_t { Level, Chance, Sell, Others, Score };
+    constexpr int kFishColumnCount = static_cast<int>(FishColumn::Score) + 1;
+    // One column of a card's sort: best first (the lowest level, the highest chance, price and score, the fewest others), or
+    // flipped.
+    struct FishSortKey
+    {
+        FishColumn column;
+        bool flipped = false;
+        bool operator==(const FishSortKey&) const = default;
+    };
     constexpr int kMinExpBarWidth = 40, kMaxExpBarWidth = 400, kDefaultExpBarWidth = 100;  // pixels
     constexpr int kMinExpBarHeight = 2, kMaxExpBarHeight = 16, kDefaultExpBarHeight = 6;   // pixels
 
