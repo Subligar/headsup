@@ -116,8 +116,35 @@ TEST(a_friends_character_is_known_once_the_server_has_said_who_they_play)
     Put(more, kBefore + 0x500 + 0x30, "40420f00");
     const std::vector<uint32_t> characters = FriendCharacters(more.data() + kBefore);
     CHECK((characters == std::vector<uint32_t>{1001, 65002, 1000000}));
-    CHECK(IsFriend(characters, 65002) && IsFriend(characters, 1001) && IsFriend(characters, 1000000));
-    CHECK(!IsFriend(characters, 65001) && !IsFriend(characters, 0) && !IsFriend({}, 65002));
+    CHECK(IsFriend(characters, {}, 65002, "") && IsFriend(characters, {}, 1001, "") && IsFriend(characters, {}, 1000000, ""));
+    CHECK(!IsFriend(characters, {}, 65001, "") && !IsFriend(characters, {}, 0, "") && !IsFriend({}, {}, 65002, ""));
+}
+
+TEST(a_friend_is_known_by_the_name_they_were_added_by_before_the_list_has_their_character)
+{
+    std::vector<uint8_t> data = Data();
+    // Slot 0 as the test client had it on 2026-12-19 with Headsuptwo offline since Headsup signed on: the account,
+    // the name, +0x68 and the slot's numbers with 01 after them. No character, no id.
+    std::memset(&data[kBefore + 0x18], 0, 0x68 - 0x18);
+    // The sixth slot of the live client's list on 2026-11-17, a friend offline since sign-on (the account and the
+    // name are made up): 03 after the numbers, and more bits in them.
+    Put(data, kBefore + 0x500, "0b000000 00000000 4f6c64667269656e64");
+    Put(data, kBefore + 0x570, "182861c0 03000000 d8bd22ed a1010000");
+    const uint8_t* first = data.data() + kBefore;
+    CHECK(FriendCharacters(first).empty());
+    const std::vector<std::string> names = FriendNames(first);
+    CHECK((names == std::vector<std::string>{"headsuptwo", "oldfriend"}));
+    CHECK(IsFriend({}, names, 65002, "Headsuptwo") && IsFriend({}, names, 65002, "HEADSUPTWO"));
+    CHECK(IsFriend({}, names, 7, "Oldfriend"));
+    // Not the one whose request is pending, nor the block list's, nor a stranger, nor an entity with no name.
+    CHECK(!IsFriend({}, names, 65003, "Headsupthree") && !IsFriend({}, names, 65004, "Headsupfour"));
+    CHECK(!IsFriend({}, names, 65001, "Headsup") && !IsFriend({}, names, 65002, ""));
+    // On an alt the list knows, the id still tells them.
+    const std::vector<uint32_t> characters{65009};
+    CHECK(IsFriend(characters, names, 65009, "Headsupalt") && !IsFriend(characters, names, 65010, "Headsupalt"));
+    // A friend removed is no friend by name either.
+    std::memset(&data[kBefore], 0, 8);
+    CHECK((FriendNames(first) == std::vector<std::string>{"oldfriend"}));
 }
 
 TEST(the_friend_list_gives_each_friends_account_names_and_whether_they_play)

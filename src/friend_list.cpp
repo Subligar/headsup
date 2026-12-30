@@ -3,6 +3,7 @@
 #include "bytes.h"
 
 #include <algorithm>
+#include <cctype>
 
 namespace headsup
 {
@@ -11,6 +12,9 @@ namespace headsup
         constexpr size_t kSlotAccount = 0x00, kSlotCharacter = 0x30, kSlotNumber = 0x70;
         constexpr size_t kSlotAdded = 0x08, kSlotCharacterName = 0x1C, kSlotPlaying = 0x64, kSlotNameBytes = 16;
         constexpr size_t kSlotZone = 0x40;
+        // Set on a friend and clear on a request still pending. The live client's slots read 01 or 03 here.
+        constexpr size_t kSlotAccepted = 0x74;
+        constexpr uint8_t kAcceptedBit = 0x01;
         // The byte holds more than playing: a request from a friend set its 0x02 beside it on the test client.
         constexpr uint8_t kPlayingBit = 0x01;
         constexpr char kFirstPrintable = ' ', kLastPrintable = '~';
@@ -25,6 +29,13 @@ namespace headsup
             for (size_t i = 0; i < kSlotNameBytes && at[i] != 0; ++i)
                 if (const char c = static_cast<char>(at[i]); c >= kFirstPrintable && c <= kLastPrintable) name += c;
             return name;
+        }
+
+        std::string Lowered(std::string_view text)
+        {
+            std::string lowered(text);
+            for (char& c : lowered) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return lowered;
         }
 
         bool NumberedAs(const uint8_t* slotNumber, int slot)
@@ -66,9 +77,24 @@ namespace headsup
         return characters;
     }
 
-    bool IsFriend(std::span<const uint32_t> characters, uint32_t serverId)
+    std::vector<std::string> FriendNames(const uint8_t* firstSlot)
     {
-        return std::ranges::binary_search(characters, serverId);
+        std::vector<std::string> names;
+        for (int slot = 0; slot < kFriendSlots; ++slot)
+        {
+            const uint8_t* at = firstSlot + kFriendSlotBytes * static_cast<size_t>(slot);
+            if (ReadAt<uint64_t>(at, kSlotAccount) == 0 || (at[kSlotAccepted] & kAcceptedBit) == 0) continue;
+            names.push_back(Lowered(SlotName(at + kSlotAdded)));
+        }
+        std::ranges::sort(names);
+        return names;
+    }
+
+    bool IsFriend(std::span<const uint32_t> characters, std::span<const std::string> names, uint32_t serverId,
+        std::string_view name)
+    {
+        if (std::ranges::binary_search(characters, serverId)) return true;
+        return !name.empty() && std::ranges::binary_search(names, Lowered(name));
     }
 
     std::vector<FriendEntry> FriendEntries(const uint8_t* firstSlot)

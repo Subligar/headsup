@@ -617,6 +617,7 @@ class HeadsUp final : public IPlugin
     std::optional<double> m_FriendsReadAt;
     headsup::FriendListReader m_FriendList;
     std::vector<uint32_t> m_Friends; // the characters your friends play, by server id in ascending order
+    std::vector<std::string> m_FriendNames; // the names they were added by, for a friend the list has no character of yet
     std::vector<headsup::FriendEntry> m_FriendEntries; // the friend list as last read, for the notices and Friends Included
     headsup::FriendWatch m_FriendWatch;
     std::optional<headsup::FriendsIncluded> m_FriendsIncluded; // read from its file when first needed
@@ -4447,6 +4448,7 @@ private:
             const bool inZone = m_Player.level > 0 && player->GetIsZoning() == 0;
             const uint8_t* slots = inZone ? m_FriendList.Slots() : nullptr;
             m_Friends            = slots != nullptr ? headsup::FriendCharacters(slots) : std::vector<uint32_t>{};
+            m_FriendNames        = slots != nullptr ? headsup::FriendNames(slots) : std::vector<std::string>{};
             if (slots != nullptr)
             {
                 m_FriendEntries = headsup::FriendEntries(slots);
@@ -4532,7 +4534,7 @@ private:
                 .claimedByParty = isMob && headsup::ClaimedByParty(claim, m_PartyIds),
                 .claimed        = isMob && headsup::IsClaimed(claim),
                 .party          = isPlayer && headsup::InYourParty(serverId, self, m_PartyIds),
-                .isFriend       = isPlayer && headsup::IsFriend(m_Friends, serverId),
+                .isFriend       = isPlayer && headsup::IsFriend(m_Friends, m_FriendNames, serverId, name),
                 .engaged        = state == kEngagedStatus,
                 .untargetable   = m_GameState.Untargetable(index),
                 .calledForHelp  = isMob && m_GameState.CalledForHelp(index),
@@ -4556,7 +4558,7 @@ private:
                 input.pet                 = true;
                 input.ownerName           = headsup::EntityName(entity, ownerIndex);
                 input.petRow = headsup::PetRowOf(yours, headsup::InYourParty(entity->GetServerId(ownerIndex), yours, m_PartyIds),
-                    headsup::IsFriend(m_Friends, entity->GetServerId(ownerIndex)));
+                    headsup::IsFriend(m_Friends, m_FriendNames, entity->GetServerId(ownerIndex), input.ownerName));
             }
         for (headsup::CheckCandidate& candidate : m_Checkable)
             candidate.pet = petOwners.contains(candidate.index);
