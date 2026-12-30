@@ -293,14 +293,15 @@ namespace headsup
 
     BoxStyle PopupCard(const BarLook& look)
     {
-        return BoxStyle{.radius = static_cast<float>(look.settings.sectionRounding), .top = kCardFill,
+        const Settings& s = look.settings;
+        return BoxStyle{.radius = static_cast<float>(RoundingOr(s.themeSectionRounding, s.windowRounding)), .top = kCardFill,
             .bottom = kCardFill, .border = kCardEdge};
     }
 
-    BoxStyle PopupTag(const BarLook& look, float height)
+    BoxStyle PopupTag(const BarLook& look)
     {
         const BarPalette& p = look.palette;
-        return BoxStyle{.radius = height / 2.0f, .top = p.tagFill, .bottom = p.tagFill,
+        return BoxStyle{.radius = static_cast<float>(RoundingOr(look.settings.contentRounding, look.settings.windowRounding)), .top = p.tagFill, .bottom = p.tagFill,
             .border = look.ornate ? p.tagBorder : 0u};
     }
 

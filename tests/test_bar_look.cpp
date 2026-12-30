@@ -375,23 +375,25 @@ TEST(a_window_from_a_panels_colors_reads_well_and_steps_up_from_its_page)
     }
 }
 
-TEST(widgets_pop_outs_and_their_sections_are_rounded_as_set_whatever_the_theme)
+TEST(widgets_and_pop_outs_are_rounded_as_set_whatever_the_theme_and_their_sections_and_tags_as_the_windows_are)
 {
     Settings settings;
-    BarPalette windowed = PaletteOf(BarTheme::UmbraDark);
-    windowed.windowRounding = 7; // the windows' own: none of these
-    for (const BarLook& own : {LookOf(BarTheme::PhoenixGold, settings), LookOf(BarTheme::UmbraDark, settings), LookOf(windowed, settings)})
+    for (const BarLook& own : {LookOf(BarTheme::PhoenixGold, settings), LookOf(BarTheme::UmbraDark, settings)})
     {
-        // 8, 0 and 10 px by default, the ornate target's frame too.
+        // 8 and 0 px by default, the ornate target's frame too; sections and tags on Window Rounding's 8.
         CHECK(Near(own.BoxOf(BarWidget::Target, true, false)->radius, 8.0f) && Near(own.BoxOf(BarWidget::Bags, true, false)->radius, 8.0f));
-        CHECK(Near(PopupPanel(own).radius, 0.0f) && Near(PopupCard(own).radius, 10.0f));
+        CHECK(Near(PopupPanel(own).radius, 0.0f) && Near(PopupCard(own).radius, 8.0f) && Near(PopupTag(own).radius, 8.0f));
     }
-    settings.widgetRounding  = 11;
-    settings.popupRounding   = 3;
-    settings.sectionRounding = 20;
+    settings.widgetRounding       = 11;
+    settings.popupRounding        = 3;
+    settings.windowRounding       = 12;
+    settings.themeSectionRounding = 6;
+    settings.contentRounding      = 4;
     const BarLook rounded = LookOf(BarTheme::PhoenixGold, settings);
     CHECK(Near(rounded.BoxOf(BarWidget::Target, true, false)->radius, 11.0f) && Near(rounded.BoxOf(BarWidget::Bags, true, false)->radius, 11.0f));
-    CHECK(Near(PopupPanel(rounded).radius, 3.0f) && Near(PopupCard(rounded).radius, 20.0f));
+    CHECK(Near(PopupPanel(rounded).radius, 3.0f) && Near(PopupCard(rounded).radius, 6.0f) && Near(PopupTag(rounded).radius, 4.0f));
+    settings.themeSectionRounding = kUseWindowRounding;
+    CHECK(Near(PopupCard(LookOf(BarTheme::PhoenixGold, settings)).radius, 12.0f));
 }
 
 TEST(the_help_bar_is_rounded_as_set_or_as_its_themes_shape_does)
@@ -400,10 +402,9 @@ TEST(the_help_bar_is_rounded_as_set_or_as_its_themes_shape_does)
     CHECK_EQ(settings.helpBarRounding, kThemeRounding);
     const BarLook own = LookOf(BarTheme::UmbraDark, settings);
     CHECK(Near(HelpBarPanel(own).radius, own.metrics.panelRadius));
-    // A theme's Window Rounding is the windows' alone.
-    BarPalette windowed = PaletteOf(BarTheme::UmbraDark);
-    windowed.windowRounding = 7;
-    CHECK(Near(HelpBarPanel(LookOf(windowed, settings)).radius, own.metrics.panelRadius));
+    // Window Rounding is the windows' alone.
+    settings.windowRounding = 7;
+    CHECK(Near(HelpBarPanel(LookOf(BarTheme::UmbraDark, settings)).radius, own.metrics.panelRadius));
     settings.helpBarRounding = 9;
     CHECK(Near(HelpBarPanel(LookOf(BarTheme::UmbraDark, settings)).radius, 9.0f));
 }

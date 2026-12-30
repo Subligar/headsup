@@ -1583,7 +1583,7 @@ TEST(status_timers_favorites_time_lines_up_with_the_lists_and_their_pin_sits_clo
     const BarMetrics m = MetricsFor(36, BarShape::Ornate);
     const std::vector<ActiveStatus> active{{40, 1800.0}, {33, 90.0}}; // Protect and Haste
     const PopupLayout l =
-        LayoutPopup(StatusTimersPopup(active, {kSignetEffect, 40}, {40}, PaletteOf(BarTheme::PhoenixGold), 0, 0), m, false, Fake);
+        LayoutPopup(StatusTimersPopup(active, {kSignetEffect, 40}, {40}, kHdStatusIcons, false, 0, 0), m, false, Fake);
     const PopupPiece *favorite = Find(l, "30m 00s"), *listed = Find(l, "1m 30s");
     CHECK(favorite != nullptr && listed != nullptr);
     CHECK(Near(favorite->x + favorite->width, listed->x + listed->width));
@@ -1603,7 +1603,7 @@ TEST(each_status_in_the_popup_has_its_icon_left_of_its_name_as_big_as_the_pins_a
     const BarMetrics m = MetricsFor(36, BarShape::Pills);
     const std::vector<ActiveStatus> active{{33, 90.0}, {134, 30.0}}; // Haste, Dia
     const PopupLayout l =
-        LayoutPopup(StatusTimersPopup(active, {40}, {40}, PaletteOf(BarTheme::PhoenixGold), 0, 0), m, false, Fake);
+        LayoutPopup(StatusTimersPopup(active, {40}, {40}, kHdStatusIcons, false, 0, 0), m, false, Fake);
     const PopupPiece *protect = Find(l, "Protect"), *haste = Find(l, "Haste"), *dia = Find(l, "Dia");
     CHECK(protect != nullptr && haste != nullptr && dia != nullptr);
     std::vector<const PopupPiece*> marks;

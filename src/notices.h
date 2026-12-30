@@ -114,9 +114,6 @@ namespace headsup
     // heights fit tallRoom, never under kMinNoticeText. A room of 0 is any (Flexible).
     FittedText FittedSizes(float titleSize, float messageSize, float titleWide, float messageWide, float room,
         float titleTall, float messageTall, float tallRoom);
-    // Corner Rounding: its own pixels, or under Set by Theme the theme's Window Rounding, or its shape's own when the
-    // theme has none.
-    float NoticeRadius(int setting, int themeRounding, float shapeRadius);
     // Ten-thousandths of the screen, as the spot's two keys hold it.
     int SpotShare(float pixels, float screen);
 

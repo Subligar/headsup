@@ -644,7 +644,7 @@ TEST(a_dash_mark_is_shown_as_its_shape_in_the_list_and_in_the_closed_control)
 {
     Window window;
     window.Page("theme");
-    const std::string list = "theme-theme-colors-separator-style";
+    const std::string list = "theme-theme-style-separator-style";
     const auto shape = [&](const std::string& id) {
         Rml::ElementList shapes;
         window.Find(id)->GetElementsByClassName(shapes, "dash");
@@ -1740,9 +1740,6 @@ TEST(deleting_a_custom_theme_that_differs_from_its_theme_goes_back_to_that_theme
     window.settings.customPalette   = PaletteOf(BarTheme::Aurora);
     window.settings.customPalette.parent      = BarTheme::Aurora;
     window.settings.customPalette.border      = PaletteOf(BarTheme::Aurora).border + 2;
-    window.settings.customPalette.windowRounding = PaletteOf(BarTheme::Aurora).windowRounding + 3;
-    window.settings.customPalette.statusIcons = kVanillaStatusIcons;
-    window.settings.customPalette.statusBack  = !PaletteOf(BarTheme::Aurora).statusBack;
     window.settings.customPalette.separator   = DashMark::Dot;
     window.settings.customPalette.panelTop    = 0x40102030u;
     window.Page("theme");
@@ -1773,7 +1770,7 @@ TEST(the_game_window_theme_draws_the_window_in_the_art_and_its_colors)
 {
     Window window(BarTheme::Vanilla);
     const GameSkinLook look{SkinFrame{5, 1.0f, 0.5f, 1.0f}, PaletteOf(BarTheme::UmbraDark), kAuroraMenuColors};
-    const MenuLook menu{MenuTheme::GameWindow, kBarlowCondensed, kMarcellusSC, 16, 0, false, look.menu, look.frame, std::nullopt};
+    const MenuLook menu{MenuTheme::GameWindow, kBarlowCondensed, kMarcellusSC, 16, 0, false, look.menu, look.frame};
     const std::string style = MenuStyle(menu);
     CHECK(style.find(SkinSource(5, SkinPiece::Back, kSkinTile)) != std::string::npos);
     CHECK(style.find(RcssColor(kAuroraMenuColors.text)) != std::string::npos);
@@ -2846,7 +2843,7 @@ TEST(the_settings_window_or_a_game_window_comes_to_the_front_as_it_is_clicked_or
     const Rml::Vector2f size   = settings->GetBox().GetSize(Rml::BoxArea::Border);
     // A game window over the settings window's right edge.
     constexpr float kOverlap = 100.0f;
-    const MenuLook look{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+    const MenuLook look{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
     GameWindows games;
     games.Update(window.Context(), look,
         {{"pack", static_cast<int>(corner.x + size.x - kOverlap), static_cast<int>(corner.y + kOverlap)}});
@@ -2878,7 +2875,7 @@ TEST(a_sub_window_opened_while_the_settings_window_is_in_front_brings_its_parent
 {
     Window window;
     Rml::ElementDocument* settings = window.Find(kMenuCloseId)->GetOwnerDocument();
-    const MenuLook look{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt, std::nullopt};
+    const MenuLook look{MenuTheme::Phoenix, kBarlowCondensed, kMarcellusSC, 16, 0, false, kPhoenixMenuColors, std::nullopt};
     GameWindows games;
     games.Update(window.Context(), look, {});
     CHECK(games.Open({"pack", "Pack", {{"", GameButtonRml("pack-use", "Use")}}, "", "", ""}));
@@ -2891,4 +2888,15 @@ TEST(a_sub_window_opened_while_the_settings_window_is_in_front_brings_its_parent
     };
     CHECK(place(settings) < place(games.DocumentOf("pack")));
     CHECK(place(games.DocumentOf("pack")) < place(games.DocumentOf("sure")));
+}
+
+TEST(the_windows_look_takes_section_and_content_rounding_in_pixels_use_window_rounding_as_the_windows)
+{
+    test::RmlSession rml;
+    Settings settings;
+    settings.windowRounding       = 12;
+    settings.themeSectionRounding = kUseWindowRounding;
+    settings.contentRounding      = 5;
+    const MenuLook look = MenuLookFor(MenuHost{}, settings);
+    CHECK(look.rounding == 12 && look.sectionRounding == 12 && look.contentRounding == 5);
 }

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -1164,11 +1165,11 @@ TEST(the_separator_style_is_picked_from_a_list_whose_first_row_is_none_and_is_th
 {
     Window w;
     w.state.page     = Page::Theme;
-    const char* list = "theme-theme-colors-separator-style";
+    const char* list = "theme-theme-style-separator-style";
     const Form open  = w.Pass({{list, kClickEvent, ""}});
     CHECK(open.popup);
-    CHECK(ClassOn(open, "theme-theme-colors-separator-style-o-3", "picked")); // the diamond, Phoenix Gold's
-    CHECK(w.Pass({{"theme-theme-colors-separator-style-o-0", kClickEvent, ""}}).changed);
+    CHECK(ClassOn(open, "theme-theme-style-separator-style-o-3", "picked")); // the diamond, Phoenix Gold's
+    CHECK(w.Pass({{"theme-theme-style-separator-style-o-0", kClickEvent, ""}}).changed);
     CHECK(w.settings.barTheme == BarTheme::Custom && OwnPalette(w.settings).separator == DashMark::None);
 }
 
@@ -1512,7 +1513,7 @@ TEST(an_edit_of_a_built_in_theme_makes_a_custom_copy_of_it_named_after_it)
     CHECK(w.settings.barTheme == BarTheme::Custom && w.settings.customPalette == edited);
     CHECK_EQ(w.settings.customThemeName, std::string("Umbra Dark (custom 2)"));
     // Another change is the custom theme's own.
-    w.Pass({{"theme-theme-colors-theme-border-thickness", kChangeEvent, "3"}});
+    w.Pass({{"theme-theme-style-theme-border-thickness", kChangeEvent, "3"}});
     CHECK(w.settings.customPalette.border == 3 && w.settings.customThemeName == "Umbra Dark (custom 2)");
     // The list: the built-in themes, then the custom ones, the one in use among them before the folder is read.
     const Form listed = w.Pass({{"theme-theme-look-theme", kClickEvent, ""}});
@@ -1565,8 +1566,8 @@ TEST(window_type_shows_on_the_games_art_and_picks_a_type_or_follows_the_game)
 {
     Window w;
     w.state.page           = Page::Theme;
-    const std::string type = "theme-theme-colors-window-type";
-    const auto shown = [&] { return At(Block(w.Pass(), "theme-theme-colors"), type) != std::string::npos; };
+    const std::string type = "theme-theme-style-window-type";
+    const auto shown = [&] { return At(Block(w.Pass(), "theme-theme-style"), type) != std::string::npos; };
     CHECK(!shown());
     w.Pass({{"theme-theme-look-theme", kClickEvent, ""}});
     w.Pass({{"theme-theme-look-theme-o-4", kClickEvent, ""}});
@@ -1583,18 +1584,21 @@ TEST(the_background_style_shows_the_color_the_gradient_or_the_window_settings)
     Window w;
     w.state.page = Page::Theme;
     const auto shows = [&](const char* key) {
-        return At(Block(w.Pass(), "theme-theme-colors"), std::string("theme-theme-colors-") + key) != std::string::npos;
+        const Form form = w.Pass();
+        for (const char* card : {"theme-theme-style", "theme-theme-colors"})
+            if (At(Block(form, card), std::string(card) + "-" + key) != std::string::npos) return true;
+        return false;
     };
     BarPalette& p          = w.settings.customPalette;
     const BarPalette& gold = PaletteOf(BarTheme::PhoenixGold);
     // Phoenix Gold's strip is a gradient: its top and bottom show, and no one color or window.
     CHECK(shows("theme-top") && shows("theme-bottom") && !shows("theme-background"));
     CHECK(shows("border-color-theme-palette") && shows("background-opacity") && shows("popup-opacity"));
-    CHECK(w.Pass({{"theme-theme-colors-background-style-s-0", kClickEvent, ""}}).changed);
+    CHECK(w.Pass({{"theme-theme-style-background-style-s-0", kClickEvent, ""}}).changed);
     CHECK(p.background == BarBackground::Plain && w.settings.barTheme == BarTheme::Custom);
     CHECK(!shows("theme-top") && !shows("theme-bottom") && shows("theme-background"));
     // Its stops are kept for the gradient's return, each its own: an edit of one leaves the others.
-    w.Pass({{"theme-theme-colors-background-style-s-1", kClickEvent, ""}});
+    w.Pass({{"theme-theme-style-background-style-s-1", kClickEvent, ""}});
     CHECK(p.background == BarBackground::Gradient && p.stripBottom == gold.stripBottom && shows("theme-top"));
     CHECK(shows("theme-middle"));
     w.Pass({{"theme-theme-colors-theme-top", kClickEvent, ""}});
@@ -1603,7 +1607,7 @@ TEST(the_background_style_shows_the_color_the_gradient_or_the_window_settings)
     w.Pass({{"theme-theme-colors-theme-middle", kClickEvent, ""}});
     w.Pass({{"theme-theme-colors-theme-middle-p-a", kChangeEvent, "0"}});
     CHECK(p.stripMiddle == (gold.stripMiddle & 0x00FFFFFFu));
-    w.Pass({{"theme-theme-colors-background-style-s-2", kClickEvent, ""}});
+    w.Pass({{"theme-theme-style-background-style-s-2", kClickEvent, ""}});
     CHECK(p.background == BarBackground::Window && shows("window-type") && !shows("theme-top"));
     // The art's frame is Border Thickness's alone, in the window type's color: no Border Color, and no opacity.
     CHECK(shows("theme-border-thickness") && !shows("border-color-theme-palette"));
@@ -1623,17 +1627,80 @@ TEST(border_color_is_the_last_color_of_the_themes_second_column)
     CHECK_EQ(w.settings.customPalette.bottomLine, (PaletteOf(BarTheme::PhoenixGold).bottomLine & 0xFF00FFFFu) | 0x00010000u);
 }
 
-TEST(the_themes_window_rounding_starts_at_its_shapes_own_and_edits_a_copy)
+TEST(the_theme_page_is_its_description_then_appearance_style_and_colors_and_no_card_has_one)
+{
+    const std::vector<std::pair<std::string, std::vector<std::string>>> cards = {
+        {"theme-theme-look", {"theme", "status-icons", "window-rounding", "section-rounding", "content-rounding"}},
+        {"theme-theme-style", {"background-style", "background-opacity", "window-type", "separator-style", "theme-border-thickness", "popup-opacity"}},
+        {"theme-theme-colors", {"theme-background", "theme-top", "theme-middle", "theme-bottom", "under-line-theme-palette", "border-color-theme-palette"}}};
+    const auto id = [](const std::string& card, const std::string& key) {
+        return card + "-" + key + (key.ends_with("-theme-palette") ? "" : "-label-row");
+    };
+    std::set<std::string> seen;
+    Window w;
+    w.state.page        = Page::Theme;
+    w.settings.barTheme = BarTheme::Custom;
+    // Each background shows its own strip colors or window type.
+    for (const BarBackground background : {BarBackground::Plain, BarBackground::Gradient, BarBackground::Window})
+    {
+        w.settings.customPalette.background = background;
+        const Form form = w.Pass();
+        std::vector<std::string> order;
+        for (const FormBlock& block : form.blocks)
+            if (block.id != kSidebarBlock && block.id != kPageSwitchBlock) order.push_back(block.id);
+        CHECK(order.size() == cards.size() + 1 && Has(Block(form, order.front().c_str())->rml, kPageNoteClass));
+        for (size_t i = 0; i < cards.size(); ++i)
+        {
+            const auto& [card, keys] = cards[i];
+            const FormBlock* block   = Block(form, card.c_str());
+            CHECK(block != nullptr && order[i + 1] == card && !Has(block->rml, "class=\"note\""));
+            size_t last = 0;
+            for (const std::string& key : keys)
+            {
+                const size_t at = At(block, id(card, key));
+                if (at == std::string::npos) continue;
+                CHECK(at >= last);
+                last = at;
+                seen.insert(key);
+            }
+        }
+    }
+    for (const auto& [card, keys] : cards)
+        for (const std::string& key : keys)
+            CHECK(seen.contains(key));
+    // The pop-outs' sections follow the theme's Section Rounding.
+    w.state.page = Page::TopPanel;
+    const FormBlock* popups = Block(w.Pass(), "toppanel-popup-appearance");
+    CHECK(At(popups, "toppanel-popup-appearance-popup-rounding-label-row") != std::string::npos);
+    CHECK(At(popups, "toppanel-popup-appearance-section-rounding-label-row") == std::string::npos);
+}
+
+TEST(the_window_section_and_content_roundings_change_no_theme_and_picking_a_theme_changes_none_of_the_four)
 {
     Window w;
-    w.state.page           = Page::Theme;
-    const std::string rounding = "theme-theme-colors-window-rounding";
-    const FormBlock* card  = Block(w.Pass(), "theme-theme-colors");
-    CHECK(At(card, "theme-theme-colors-theme-border-thickness") < At(card, rounding));
-    CHECK(w.Pass({{rounding, kChangeEvent, "6"}}).changed);
-    CHECK(w.settings.barTheme == BarTheme::Custom && w.settings.customPalette.windowRounding == 6);
-    w.Pass({{rounding, kChangeEvent, std::to_string(kShapeRounding)}});
-    CHECK_EQ(w.settings.customPalette.windowRounding, kShapeRounding);
+    w.settings.barTheme     = BarTheme::PhoenixGold;
+    const BarPalette custom = w.settings.customPalette;
+    w.state.page            = Page::Theme;
+    const std::string card  = "theme-theme-look-";
+    for (const auto& [key, rounding] : {std::pair{"window-rounding", &Settings::windowRounding},
+             std::pair{"section-rounding", &Settings::themeSectionRounding}, std::pair{"content-rounding", &Settings::contentRounding}})
+    {
+        CHECK(w.Pass({{card + key, kChangeEvent, "6"}}).changed);
+        CHECK_EQ(w.settings.*rounding, 6);
+        CHECK(w.settings.barTheme == BarTheme::PhoenixGold && w.settings.customPalette == custom);
+        // The step under none is Use Window Rounding, which Window Rounding itself has not.
+        w.Pass({{card + key, kChangeEvent, "-1"}});
+        CHECK_EQ(w.settings.*rounding, rounding == &Settings::windowRounding ? 0 : kUseWindowRounding);
+    }
+    w.settings.statusIcons          = kVanillaStatusIcons;
+    w.settings.windowRounding       = 3;
+    w.settings.themeSectionRounding = 5;
+    w.settings.contentRounding      = 7;
+    w.Pass({{"theme-theme-look-theme", kClickEvent, ""}});
+    w.Pass({{"theme-theme-look-theme-o-1", kClickEvent, ""}});
+    CHECK(w.settings.barTheme == BarTheme::UmbraDark);
+    CHECK(w.settings.statusIcons == kVanillaStatusIcons && w.settings.windowRounding == 3);
+    CHECK(w.settings.themeSectionRounding == 5 && w.settings.contentRounding == 7);
 }
 
 TEST(the_top_panel_the_widgets_and_the_pop_outs_take_a_rounding_of_none_up_and_no_theme_step)
@@ -1642,8 +1709,7 @@ TEST(the_top_panel_the_widgets_and_the_pop_outs_take_a_rounding_of_none_up_and_n
     w.state.page = Page::TopPanel;
     for (const auto& [id, rounding] : {std::pair{"toppanel-top-panel-panel-rounding", &Settings::barRounding},
              std::pair{"toppanel-widget-appearance-corner-rounding", &Settings::widgetRounding},
-             std::pair{"toppanel-popup-appearance-popup-rounding", &Settings::popupRounding},
-             std::pair{"toppanel-popup-appearance-section-rounding", &Settings::sectionRounding}})
+             std::pair{"toppanel-popup-appearance-popup-rounding", &Settings::popupRounding}})
     {
         w.Pass({{id, kChangeEvent, "5"}});
         CHECK_EQ(w.settings.*rounding, 5);
@@ -1660,16 +1726,16 @@ TEST(the_themes_opacities_set_the_alpha_of_the_strip_and_of_the_pop_outs)
     w.settings.barTheme = BarTheme::Aurora; // a strip at 90% and pop-outs at 95%, which a percent cannot say exactly
     w.Pass();
     // As RmlUi says a slider's value each time it is set: its own value changes nothing.
-    w.Pass({{"theme-theme-colors-background-opacity", kChangeEvent, "90"}, {"theme-theme-colors-popup-opacity", kChangeEvent, "95"}});
+    w.Pass({{"theme-theme-style-background-opacity", kChangeEvent, "90"}, {"theme-theme-style-popup-opacity", kChangeEvent, "95"}});
     CHECK(w.settings.barTheme == BarTheme::Aurora); // shown, not changed
-    CHECK(w.Pass({{"theme-theme-colors-background-opacity", kChangeEvent, "50"}}).changed);
+    CHECK(w.Pass({{"theme-theme-style-background-opacity", kChangeEvent, "50"}}).changed);
     const BarPalette& aurora = PaletteOf(BarTheme::Aurora);
     const BarPalette& p      = w.settings.customPalette;
     const uint32_t half      = 0x80000000u; // 50% of 255, rounded
     CHECK(w.settings.barTheme == BarTheme::Custom && p.stripTop == ((aurora.stripTop & 0x00FFFFFFu) | half));
     CHECK(p.stripMiddle == ((aurora.stripMiddle & 0x00FFFFFFu) | half) && p.stripBottom == ((aurora.stripBottom & 0x00FFFFFFu) | half));
     CHECK(p.panelTop == aurora.panelTop);
-    w.Pass({{"theme-theme-colors-popup-opacity", kChangeEvent, "40"}});
+    w.Pass({{"theme-theme-style-popup-opacity", kChangeEvent, "40"}});
     const uint32_t forty = 102u << 24; // 40% of 255
     CHECK(p.panelTop == ((aurora.panelTop & 0x00FFFFFFu) | forty) && p.panelBottom == ((aurora.panelBottom & 0x00FFFFFFu) | forty));
 }
@@ -1803,12 +1869,12 @@ TEST(the_theme_is_never_faint_after_a_faint_setting)
     Window w;
     w.state.page = Page::Theme;
     test::EditedLayout edited;
-    edited.MoveSetting("theme", "theme-colors", 10); // after Border Thickness, which is faint with the panel off
+    edited.MoveSetting("theme", "theme-style", 5); // after Border Thickness, which is faint with the panel off
     w.layout            = edited.Layout();
     w.settings.showBar  = false;
     const Form form     = w.Pass();
-    CHECK(ClassOn(form, "theme-theme-colors-theme-border-thickness-label-row", kOffClass));
-    CHECK(!ClassOn(form, "theme-theme-colors-theme-label-row", kOffClass));
+    CHECK(ClassOn(form, "theme-theme-style-theme-border-thickness-label-row", kOffClass));
+    CHECK(!ClassOn(form, "theme-theme-style-theme-label-row", kOffClass));
 }
 
 TEST(a_widget_with_an_icon_has_a_row_putting_it_left_right_or_nowhere)
@@ -2333,13 +2399,13 @@ TEST(show_mem_text_shows_with_the_performance_widgets_memory_button_and_switches
     CHECK(w.settings.Widget(performance).memText);
 }
 
-TEST(status_icons_offers_vanilla_then_each_pack_and_with_show_status_background_edits_a_copy_of_the_theme)
+TEST(status_icons_offers_vanilla_then_each_pack_and_picking_one_leaves_the_theme_as_it_was)
 {
     Window w;
+    w.settings.barTheme      = BarTheme::PhoenixGold;
+    const BarPalette custom  = w.settings.customPalette;
     w.state.page             = Page::Theme;
-    const std::string icons  = "theme-theme-colors-status-icons", back = "theme-theme-colors-status-background";
-    const FormBlock* card    = Block(w.Pass(), "theme-theme-colors");
-    CHECK(At(card, "theme-theme-colors-popup-opacity") < At(card, icons) && At(card, icons) < At(card, back));
+    const std::string icons  = "theme-theme-look-status-icons";
     const Form open = w.Pass({{icons, kClickEvent, ""}});
     CHECK(open.popup && Has(open.popup->rml, ">Vanilla<"));
     for (const std::string_view pack : kStatusPackNames)
@@ -2347,10 +2413,8 @@ TEST(status_icons_offers_vanilla_then_each_pack_and_with_show_status_background_
     CHECK(!Has(open.popup->rml, (icons + "-o-" + std::to_string(kStatusPackCount + 1)).c_str()));
     // The second pack, after Vanilla and the first.
     CHECK(w.Pass({{icons + "-o-2", kClickEvent, ""}}).changed);
-    CHECK(w.settings.barTheme == BarTheme::Custom && w.settings.customPalette.statusIcons == 1);
-    CHECK(!w.settings.customPalette.statusBack);
-    w.Pass({{back, kClickEvent, ""}});
-    CHECK(w.settings.customPalette.statusBack);
+    CHECK_EQ(w.settings.statusIcons, 1);
+    CHECK(w.settings.barTheme == BarTheme::PhoenixGold && w.settings.customPalette == custom);
 }
 
 TEST(display_shows_on_the_status_timers_widget_alone_and_picks_how_its_pins_show)
@@ -2388,6 +2452,24 @@ TEST(active_statuses_only_shows_on_the_status_timers_widget_alone_and_switches_t
     CHECK(Has(rows(), "active-only"));
     w.Pass({{"toppanel-widgets-active-only-statustimers", kClickEvent, ""}});
     CHECK(w.settings.Widget(statuses).statusActiveOnly && !w.settings.Widget(*copy).statusActiveOnly);
+}
+
+TEST(status_background_shows_on_the_status_timers_widget_alone_and_switches_that_copy)
+{
+    Window w;
+    const PanelWidget statuses{BarWidget::StatusTimers}, clock{BarWidget::EarthTime};
+    w.settings.Widget(statuses).on = w.settings.Widget(clock).on = true;
+    const std::optional<PanelWidget> copy = CloneWidget(w.settings, BarWidget::StatusTimers);
+    const auto rows = [&] {
+        const Form form = w.Pass();
+        return std::ranges::find(form.blocks, "toppanel-widgets", &FormBlock::id)->rml;
+    };
+    w.readings.settingsOf = {clock};
+    CHECK(!Has(rows(), "status-background"));
+    w.readings.settingsOf = {statuses};
+    CHECK(Has(rows(), "status-background"));
+    w.Pass({{"toppanel-widgets-status-background-statustimers", kClickEvent, ""}});
+    CHECK(w.settings.Widget(statuses).statusBackground && !w.settings.Widget(*copy).statusBackground);
 }
 
 TEST(timer_format_shows_on_the_status_timers_widget_alone_and_picks_how_its_times_read)

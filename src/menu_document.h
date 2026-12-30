@@ -49,7 +49,7 @@ namespace headsup
         bool developer = false; // a developer's build: its frame has the layout file's Reload and Export
         MenuColors colors = kPhoenixMenuColors;
         std::optional<SkinFrame> skin; // the game's art the window is drawn in, for its Game Window theme
-        std::optional<int> rounding;   // pixels of its corners (Window Rounding); none for its look's own
+        int rounding = 0, sectionRounding = 0, contentRounding = 0; // pixels: Window, Section and Content Rounding
         bool operator==(const MenuLook&) const = default;
         // The same but for the text's size, the colors and the art: the style changes and the document stays.
         bool SameFrame(const MenuLook& other) const
@@ -81,6 +81,7 @@ namespace headsup
     constexpr int kMenuViewZ           = 11;
     constexpr int kPopupsOverSettingsZ = 12;
     constexpr const char* kMenuCardClass   = "card";
+    constexpr const char* kMenuFindClass   = "find"; // around a text box that finds, rounded as a section
     constexpr const char* kThemeIconClass = "theme-icon"; // the delete and rename pictures left of the Theme dropdown
     constexpr const char* kMenuFootClass   = "foot"; // a block under the cards with no card around it
     constexpr const char* kSetupPreviewClass = "setup-preview"; // Setup's picture, as wide as its card
@@ -108,4 +109,6 @@ namespace headsup
     // art, a child of the box whose own child is kArtRml.
     std::string WindowFrameRules(const MenuLook& look, const std::string& box, const std::string& art);
     float WindowEdgePixels(const MenuLook& look); // that edge's width
+    // RmlUi shrinks corners past half a side until they meet, and a gradient fill shows a line where they do.
+    std::string RoundingUpTo(int rounding, float tall); // tall in pixels
 }

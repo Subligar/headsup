@@ -36,7 +36,6 @@ namespace headsup
         constexpr float kKnob         = 0.35f; // a slider's knob: a bright bar as tall as its track
         constexpr float kCrossLength  = 0.85f; // the close button's cross: each of its two bars
         constexpr float kCrossBar     = 0.12f;
-        constexpr float kPillEdge     = 1.0f;  // pixels: a pill's edge, inside its height
         constexpr float kSegmentGap   = 0.25f; // between two joined choices
         constexpr float kSegmentPad   = 0.3f;  // a choice's text from its sides, at the least
         constexpr float kFaint        = 0.45f; // the opacity of a held tag where it would go, and of one leaving
@@ -77,18 +76,20 @@ namespace headsup
 
     float WindowEdgePixels(const MenuLook& look) { return look.skin ? static_cast<float>(SkinEdgePixels(*look.skin)) : kWindowEdge; }
 
+    std::string RoundingUpTo(int rounding, float tall) { return Px(std::min(static_cast<float>(rounding), tall / 2.0f)); }
+
     std::string WindowFrameRules(const MenuLook& look, const std::string& box, const std::string& art)
     {
         const MenuColors& c = look.colors;
         std::string css = box + "{background-color:" + RcssColor(c.background) + ";border:" + Px(kWindowEdge) + " " + RcssColor(c.border) + ";border-radius:" +
-                          (look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kWindowRadius)) + ";}";
+                          Px(static_cast<float>(look.rounding)) + ";}";
         css += art + "{position:absolute;left:0px;top:0px;width:100%;height:100%;z-index:-1;pointer-events:none;}";
         if (look.theme == MenuTheme::Aurora)
             css += box + "{decorator:vertical-gradient(#111b2cf2 #090e17f2);background-color:transparent;border-color:" +
                    RcssColor(Faded(c.accent, kAuroraFrame)) + ";}";
         if (!look.skin) return css;
         // The art is in a child that the border's inside rounds (ArtRules).
-        const auto radius = static_cast<float>(look.rounding.value_or(0));
+        const auto radius = static_cast<float>(look.rounding);
         const float inside = std::max(0.0f, radius - WindowEdgePixels(look));
         return css + box + "{background-color:transparent;border-radius:" + Px(radius) + ";" + SkinEdgeRules(*look.skin) + "}" +
                ArtRules(art, inside, SkinFillRules(*look.skin));
@@ -105,7 +106,9 @@ namespace headsup
     {
         const MenuColors& c = look.colors;
         const auto color    = [](uint32_t argb) { return RcssColor(argb); };
-        const std::string frame = Em(kFrame), radius = Em(kRadius), control = Em(kControlWidth);
+        const std::string frame = Em(kFrame), control = Em(kControlWidth);
+        const auto upTo = [&](int rounding, float tall) { return RoundingUpTo(rounding, tall * static_cast<float>(look.fontPixels)); };
+        const std::string radius = upTo(look.contentRounding, kFrame), section = Px(static_cast<float>(look.sectionRounding));
         const float top    = kGutter + kHeadHeight + 0.5f; // where the sidebar and the page start
         const std::string wash = "horizontal-gradient(" + color(Faded(c.accent, kWash)) + " " + color(Faded(c.accentEnd, kWash)) + ")";
         const std::string fadingOut = " " + color(Faded(c.accentEnd, 0)) + ")";
@@ -162,7 +165,7 @@ namespace headsup
         css += std::string("#") + kMenuSidebarId + "{flex:0 0 auto;overflow-y:auto;}";
         // What a name moves by under the pointer comes off the room after it, so the list keeps its width.
         css += ".nav{position:relative;height:" + Em(kNavHeight) + ";" + line(kNavHeight) + "padding-left:" +
-               Em(kGutter) + ";padding-right:" + Em(kGutter) + ";white-space:nowrap;border-radius:" + Em(kNavHeight / 2.0f) +
+               Em(kGutter) + ";padding-right:" + Em(kGutter) + ";white-space:nowrap;border-radius:" + upTo(look.contentRounding, kNavHeight) +
                ";margin-bottom:" + Em(kNavGap) + ";color:" + color(c.label) + ";transition:background-color" + kEase +
                ",color" + kEase + ",padding-left" + kEase + ",padding-right" + kEase + ";}";
         css += ".nav.child{margin-left:" + Em(kGutter) + ";}";
@@ -189,7 +192,7 @@ namespace headsup
         // A card's edge lights under the pointer, its arrow turns into place and its rows fade in as it opens.
         const std::string cardSpacing = "margin-bottom:" + Em(kGutter * 0.7f) + ";margin-right:" + Em(kScrollbar + 0.3f) + ";";
         css += std::string(".") + kMenuCardClass + "{background-color:" + color(c.card) + ";border:1px " + color(c.border) +
-               ";border-radius:" + Em(kCardRadius) + ";" + cardSpacing + "transition:border-color 0.2s cubic-out;}";
+               ";border-radius:" + section + ";" + cardSpacing + "transition:border-color 0.2s cubic-out;}";
         // A block under the cards, as wide as one.
         css += std::string(".") + kMenuFootClass + "{" + cardSpacing + "}";
         css += std::string(".") + kMenuCardClass + ":hover{border-color:" + color(Faded(c.accent, kWash)) + ";}";
@@ -243,7 +246,7 @@ namespace headsup
         // A widget's settings section, as a pop-out's card: its title, and the collapse chip with a minus or plus.
         css += ".wsection{padding:0px " + Em(kCardPad) + " " + Em(kSpacing) + " " + Em(kCardPad) + ";margin-bottom:" +
                Em(kSpacing) + ";background-color:" + color(c.card) + ";border:1px " + color(c.border) + ";border-radius:" +
-               Em(kCardRadius) + ";}";
+               section + ";}";
         css += ".wsection-head{position:relative;height:" + Em(kSectionHead) + ";}";
         css += ".wsection-title{line-height:" + Em(kSectionHead / kCardTitleScale) + ";font-family:\"" + look.titleFont +
                "\";font-size:" + Em(kCardTitleScale) + ";color:" + color(c.heading) + ";}";
@@ -273,14 +276,16 @@ namespace headsup
         css += ".state{position:absolute;left:0px;top:0px;width:100%;text-align:center;pointer-events:none;" + line(kToggleHeight) +
                "text-transform:uppercase;color:" + color(c.text) + ";}";
         css += ".check{position:relative;width:" + Em(kToggleWidth) + ";height:" + Em(kToggleHeight) + ";border-radius:" +
-               radius + ";background-color:" + color(c.control) + ";transition:background-color" + kSlide + ";}";
+               upTo(look.contentRounding, kToggleHeight) + ";background-color:" + color(c.control) + ";transition:background-color" + kSlide + ";}";
         css += ".check:hover{background-color:" + color(c.hover) + ";}";
         css += ".check.on{background-color:" + color(Faded(c.accent, kWash)) + ";}";
         // The peg takes no click of its own: pressed while it slides under the pointer and let go once it has
         // passed, a click would be on two elements and so on neither.
         css += ".mark{pointer-events:none;}";
         css += ".mark{position:absolute;left:" + Em(kToggleInset) + ";top:" + Em(kToggleInset) + ";width:" + Em(kTogglePeg) +
-               ";height:" + Em(kToggleKnob) + ";border-radius:" + Em(kRadius - kToggleInset) + ";background-color:" +
+               ";height:" + Em(kToggleKnob) + ";border-radius:" +
+               Px(std::max(0.0f, std::min(static_cast<float>(look.contentRounding), kToggleHeight * static_cast<float>(look.fontPixels) / 2.0f) -
+                                     kToggleInset * static_cast<float>(look.fontPixels))) + ";background-color:" +
                color(c.muted) + ";transition:left" + kSlide + ",background-color" + kSlide + ";}";
         css += ".check.on .mark{background-color:" + color(c.accent) + ";}";
         for (const auto& [track, width] : {std::pair{".check", kToggleWidth}, std::pair{".check.wide", kControlWidth},
@@ -314,7 +319,7 @@ namespace headsup
         css += "input.range:hover slidertrack{background-color:" + color(c.hover) + ";}";
         css += "input.range sliderprogress{height:" + frame + ";border-radius:" + radius + ";decorator:" + wash + ";}";
         css += "input.range sliderbar{width:" + Em(kKnob) + ";height:" + frame + ";margin-top:0em;border-radius:" +
-               Em(kKnob / 2.0f) + ";background-color:" + color(c.text) + ";}";
+               radius + ";background-color:" + color(c.text) + ";}";
         css += "input.range sliderbar:hover,input.range sliderbar:active{background-color:" + color(c.accentHover) + ";}";
         css += "input.range sliderarrowdec,input.range sliderarrowinc{width:0px;height:0px;}";
         css += ".val{position:absolute;left:0px;top:0px;width:100%;" + framed + "text-align:center;pointer-events:none;}";
@@ -325,6 +330,7 @@ namespace headsup
                color(c.text) + ";transition:border-color" + kEase + ";}";
         css += "input.text{padding-top:0px;padding-bottom:0px;line-height:" +
                Px(kFrame * static_cast<float>(look.fontPixels) - 2.0f * kTextBoxBorder) + ";}";
+        css += std::string(".") + kMenuFindClass + " input.text{border-radius:" + upTo(look.sectionRounding, kFrame) + ";}";
         css += "input.text:hover,input.text:focus,textarea:hover,textarea:focus{background-color:" + color(c.hover) + ";}";
         css += "input.text:focus,textarea:focus{border-color:" + color(Faded(c.accent, kFocus)) + ";}";
         css += "input.text:placeholder-shown{color:" + color(c.muted) + ";}";
@@ -346,7 +352,7 @@ namespace headsup
         css += ".linebox input.run:hover,.linebox input.run:focus{background-color:transparent;}";
         css += ".linebox input.run:last-child{flex:1 1 auto;}";
         css += ".linebox .chip{flex:0 0 auto;height:" + Em(kFrame - kRunInset) + ";" + line(kFrame - kRunInset, kPillEdge) +
-               "padding:0px 0.5em;margin:0.1em 0.1em;}";
+               "padding:0px 0.5em;margin:0.1em 0.1em;border-radius:" + upTo(look.contentRounding, kFrame - kRunInset) + ";}";
         // A line break takes a row of the box to itself, so what follows it starts the next, as on the nameplate.
         css += ".linebox .chip.break{flex:1 0 100%;margin:0.1em 0px;text-align:center;}";
         // Where a held tag would go: faint, after the letters of the stretch it would split that stand before it.
@@ -365,7 +371,7 @@ namespace headsup
                " transparent;border-right:" + Em(kArrow) + " transparent;border-top:0.45em " + color(c.text) + ";}";
         css += std::string("#") + kMenuPopupId + "{position:absolute;z-index:50;box-sizing:border-box;padding:0.2em;"
                "background-color:" + color(Opaque(c.card)) + ";border:1px " + color(c.raisedEdge) + ";border-radius:" +
-               radius + ";}";
+               section + ";}";
         // The popup drops in under its control.
         css += std::string("#") + kMenuPopupId + ".open{animation:0.16s cubic-out drop-in;}";
         css += "@keyframes drop-in{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0px);}}";
@@ -414,7 +420,7 @@ namespace headsup
         css += ".pick-name{width:1.2em;color:" + color(c.label) + ";}";
         css += ".pick-row input.range{width:9em;}.pick-row .val{position:relative;width:2.6em;text-align:right;}";
         css += ".btn{box-sizing:border-box;height:" + frame + ";" + line(kFrame, kPillEdge) + "padding:0px " + Em(kPadX + 0.2f) +
-               ";border-radius:" + Em(kFrame / 2.0f) + ";border:" + Px(kPillEdge) + " transparent;text-align:center;white-space:nowrap;}";
+               ";border-radius:" + radius + ";border:" + Px(kPillEdge) + " transparent;text-align:center;white-space:nowrap;}";
         css += ".btn.raised{background-color:" + color(c.control) + ";border-color:" + color(c.raisedEdge) + ";}";
         css += ".btn.raised:hover{background-color:" + color(c.hover) + ";}";
         css += ".btn.flat{border-color:" + color(c.raisedEdge) + ";color:" + color(c.label) + ";}";
@@ -427,7 +433,7 @@ namespace headsup
         css += ".btn.wash:hover{decorator:horizontal-gradient(" + color(Faded(c.accent, kGlow)) + " " + color(Faded(c.accentEnd, kGlow)) +
                ");}";
         css += ".btn.reset-all{height:" + Em(kTallButton) + ";" + line(kTallButton, kPillEdge) + "border-radius:" +
-               Em(kTallButton / 2.0f) + ";text-transform:uppercase;}";
+               upTo(look.contentRounding, kTallButton) + ";text-transform:uppercase;}";
         css += ".btn.wide{width:100%;}";
         css += ".btn.waiting{border-color:" + color(c.accent) + ";color:" + color(c.muted) + ";}";
         css += ".btn.round{width:" + frame + ";padding:0px;color:" + color(c.muted) + ";}";
@@ -457,8 +463,8 @@ namespace headsup
         // Tabs: equal across each row, the open one filled, standing on a rule.
         css += ".tab-row{display:flex;flex-direction:row;margin-bottom:" + Em(kTabGap) + ";}";
         css += ".tab{flex:1 1 0px;height:" + Em(kTabHeight) + ";" + line(kTabHeight) + "margin-right:" +
-               Em(kTabGap) + ";text-align:center;white-space:nowrap;border-radius:" + radius + " " + radius +
-               " 0px 0px;background-color:" + color(c.control) + ";color:" + color(c.muted) + ";}";
+               Em(kTabGap) + ";text-align:center;white-space:nowrap;border-radius:" + upTo(look.contentRounding, 2.0f * kTabHeight) + " " +
+               upTo(look.contentRounding, 2.0f * kTabHeight) + " 0px 0px;background-color:" + color(c.control) + ";color:" + color(c.muted) + ";}";
         // Tabs that wrap: each as wide as its name, the rows filled out but the last, whose room the filler takes.
         css += ".tab-row.wrap{flex-wrap:wrap;margin-bottom:0px;}";
         css += ".tab-row.wrap .tab{flex:1 1 auto;padding:0px " + Em(kTabPadding) + ";margin-bottom:" + Em(kTabGap) + ";}";
@@ -469,11 +475,11 @@ namespace headsup
                ";decorator:horizontal-gradient(" + color(c.accent) + fadingOut + ";}";
         css += ".line.trays{align-items:stretch;flex-wrap:nowrap;}";
         css += ".line.trays > *{margin-right:0.6em;}";
-        css += ".tray{flex:1 1 0px;box-sizing:border-box;padding:0.4em 0.45em;border-radius:" + Em(kCardRadius) +
+        css += ".tray{flex:1 1 0px;box-sizing:border-box;padding:0.4em 0.45em;border-radius:" + section +
                ";border:1px " + color(c.border) + ";background-color:" + color(c.inset) + ";}";
         css += ".tray-name{height:1.4em;padding-left:0.3em;color:" + color(c.muted) + ";}";
         css += ".wchip{display:block;height:" + Em(kChipHeight) + ";" + line(kChipHeight, kPillEdge) +
-               "padding:0px 0.7em;margin-bottom:0.3em;border-radius:" + Em(kChipHeight / 2.0f) + ";text-align:left;color:" +
+               "padding:0px 0.7em;margin-bottom:0.3em;border-radius:" + upTo(look.contentRounding, kChipHeight) + ";text-align:left;color:" +
                color(c.muted) + ";}";
         css += ".wchip.on{color:" + color(c.text) + ";}";
         css += ".wchip.picked{border-color:" + color(c.accent) + ";}";
@@ -488,7 +494,7 @@ namespace headsup
         css += ".wcols{display:flex;flex-wrap:wrap;align-items:flex-start;}";
         css += ".wbox{box-sizing:border-box;width:" + Em(kSettingsWidth + 2.0f * kSettingsBoxPad) + ";padding:" + Em(kSettingsBoxPad) +
                ";margin:0px 0px " + Em(kSettingsBoxGap) + " " + Em(kSettingsBoxGap) + ";border:1px " + color(c.border) +
-               ";border-radius:" + Em(kCardRadius) + ";background-color:" + color(c.inset) + ";}";
+               ";border-radius:" + section + ";background-color:" + color(c.inset) + ";}";
         css += ".wbox:nth-child(" + std::to_string(kSettingsAcross) + "n+1){margin-left:0px;}";
         // A tray's chip in two lines: its toggle and buttons, then its name. A press on a line is the chip's own: on a
         // box inside the dragged chip, RmlUi made no click of it.
@@ -509,7 +515,7 @@ namespace headsup
         css += ".error{margin-bottom:" + Em(kSpacing) + ";color:" + color(kErrorColor) + ";}";
         // What a control says under the pointer.
         css += std::string("#") + kMenuTipId + "{position:absolute;z-index:60;box-sizing:border-box;max-width:" +
-               Em(kTipWidth) + ";padding:0.4em 0.6em;border-radius:" + radius + ";border:1px " + color(c.raisedEdge) +
+               Em(kTipWidth) + ";padding:0.4em 0.6em;border-radius:" + section + ";border:1px " + color(c.raisedEdge) +
                ";background-color:" + color(Opaque(c.card)) + ";pointer-events:none;}";
 
         if (look.theme == MenuTheme::Aurora) css += AuroraMenuRules(c);

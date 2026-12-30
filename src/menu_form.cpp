@@ -421,7 +421,9 @@ namespace headsup
             form.Note(Word(c, WindowWord::WindowListNote));
             {
                 form.Row(Labeled(Word(c, WindowWord::WindowListFind), "find").c_str(), nullptr);
+                form.Raw(std::string("<div class=\"") + kMenuFindClass + "\">");
                 form.TextAt("find window", list.text, Word(c, WindowWord::WindowListNameHint), kFilterWidth, true, kMaxFindText);
+                form.Raw("</div>");
                 // Which windows are listed is the window's state, and no setting to save.
                 const bool was = form.changed;
                 form.CheckAt("all windows", list.all, WordTip(c, WindowWord::WindowListAllWindows));
@@ -511,7 +513,7 @@ namespace headsup
             }
         }
 
-        // The palette Customize Appearance shows, as the panel draws it (Vanilla's in the game's art's colors). Taken
+        // The palette the Style and Colors cards show, as the panel draws it (Vanilla's in the game's art's colors). Taken
         // from the settings as they are now: a theme picked this frame must not show the last one's looks.
         const BarPalette& ShownPalette(const Context& c) { return PaletteFor(c.s, c.readings.skin); }
 
@@ -958,7 +960,7 @@ namespace headsup
                 lists.kind  = c.kind;
                 lists.order = {StarredFirst(kind.shownStatuses, false), StarredFirst(kind.shownStatuses, true)};
             }
-            const int pack        = OwnPalette(c.s).statusIcons;
+            const int pack        = c.s.statusIcons;
             const std::string ids = form.Named(kStatusStar);
             const auto starOf     = [&](uint16_t id) { return form.Named(kStatusStar + std::to_string(id)); };
             if (lists.rowsShown != kind.shownStatuses || lists.rowsBack != kind.statusBack || lists.rowsPack != pack ||
@@ -1614,6 +1616,9 @@ namespace headsup
                             ownDefault().c_str());
                         o.statusDisplay = static_cast<StatusDisplay>(display);
                     }
+                    break;
+                case WidgetTabsRow::StatusBackground:
+                    if (kind == BarWidget::StatusTimers) form.Switch(label.c_str(), o.statusBackground, ownDefault().c_str());
                     break;
                 case WidgetTabsRow::TimerFormat:
                     if (kind == BarWidget::StatusTimers)
@@ -2748,8 +2753,8 @@ namespace headsup
             }
             case SettingPiece::NoticeRounding:
                 form.Fade(false);
-                form.SliderInt(label.c_str(), s.noticeRounding, kThemeRounding, kMaxRounding,
-                    PixelsOr(Word(c, WindowWord::Themes), kThemeRounding), tip);
+                form.SliderInt(label.c_str(), s.noticeRounding, kUseWindowRounding, kMaxRounding,
+                    PixelsOr(Word(c, WindowWord::UseWindowRounding), kUseWindowRounding), tip);
                 break;
             case SettingPiece::NoticeBar:
                 form.Fade(false);
@@ -2991,12 +2996,10 @@ namespace headsup
             case SettingPiece::PanelRounding:
             case SettingPiece::CornerRounding:
             case SettingPiece::PopupRounding:
-            case SettingPiece::SectionRounding:
             {
                 int& rounding = e.piece == SettingPiece::PanelRounding    ? s.barRounding
                                 : e.piece == SettingPiece::CornerRounding ? s.widgetRounding
-                                : e.piece == SettingPiece::PopupRounding  ? s.popupRounding
-                                                                          : s.sectionRounding;
+                                                                          : s.popupRounding;
                 form.Fade(!BarOn(s));
                 form.SliderInt(label.c_str(), rounding, 0, kMaxRounding, Pixels, tip);
                 break;
@@ -3100,14 +3103,15 @@ namespace headsup
                 break;
             }
             case SettingPiece::WindowRounding:
-            {
-                form.Fade(!BarOn(s));
-                BarPalette edited = ShownPalette(c);
-                form.SliderInt(label.c_str(), edited.windowRounding, kShapeRounding, kMaxRounding,
-                    PixelsOr(Word(c, WindowWord::Auto), kShapeRounding), tip);
-                EditTheme(c, edited);
+                form.Fade(false);
+                form.SliderInt(label.c_str(), s.windowRounding, 0, kMaxRounding, Pixels, tip);
                 break;
-            }
+            case SettingPiece::SectionRounding:
+            case SettingPiece::ContentRounding:
+                form.Fade(false);
+                form.SliderInt(label.c_str(), e.piece == SettingPiece::SectionRounding ? s.themeSectionRounding : s.contentRounding,
+                    kUseWindowRounding, kMaxRounding, PixelsOr(Word(c, WindowWord::UseWindowRounding), kUseWindowRounding), tip);
+                break;
             case SettingPiece::BackgroundOpacity:
                 form.Fade(!BarOn(s));
                 ThemeOpacity(c, label, {&BarPalette::stripTop, &BarPalette::stripMiddle, &BarPalette::stripBottom}, tip);
@@ -3117,25 +3121,13 @@ namespace headsup
                 ThemeOpacity(c, label, {&BarPalette::panelTop, &BarPalette::panelBottom}, tip);
                 break;
             case SettingPiece::StatusIcons:
-            {
-                form.Fade(!BarOn(s));
-                BarPalette edited = ShownPalette(c);
-                form.NumberDropdown(label.c_str(), edited.statusIcons, kVanillaStatusIcons, kStatusPackCount - 1,
+                form.Fade(false);
+                form.NumberDropdown(label.c_str(), s.statusIcons, kVanillaStatusIcons, kStatusPackCount - 1,
                     [&](int pack) {
                         return pack == kVanillaStatusIcons ? Words(Word(c, WindowWord::StatusIconsVanilla)) : StatusIconsName(pack);
                     },
                     tip);
-                EditTheme(c, edited);
                 break;
-            }
-            case SettingPiece::StatusBackground:
-            {
-                form.Fade(!BarOn(s));
-                BarPalette edited = ShownPalette(c);
-                form.Switch(label.c_str(), edited.statusBack, tip);
-                EditTheme(c, edited);
-                break;
-            }
             case SettingPiece::ThemePalette: ThemePalette(c, e); break;
             case SettingPiece::ProfileFiles: ProfileFiles(c); break;
             case SettingPiece::SaveAutomatically:
@@ -3637,6 +3629,7 @@ namespace headsup
         case WidgetTabsRow::FishingRod: return layout.WordOf(WindowWord::Any).name;
         case WidgetTabsRow::UniformFont: return onOff(o.uniformFont);
         case WidgetTabsRow::StatusDisplay: return option(WindowList::StatusDisplay, o.statusDisplay);
+        case WidgetTabsRow::StatusBackground: return onOff(o.statusBackground);
         case WidgetTabsRow::TimerFormat: return option(WindowList::TimerFormat, o.timerFormat);
         case WidgetTabsRow::ActiveOnly: return onOff(o.statusActiveOnly);
         case WidgetTabsRow::CustomIcons: return option(WindowList::CustomIcons, o.weatherIcons);

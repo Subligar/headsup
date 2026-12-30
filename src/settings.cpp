@@ -74,6 +74,8 @@ namespace headsup
             int step = 1;
         };
         constexpr int kOldThemePadding = -1;
+        constexpr const char* kOldSectionRoundingKey = "sectionRounding"; // the pop-outs' own, before Section Rounding
+        constexpr int kOldDefaultSectionRounding     = 10; // pixels
         constexpr IntKey kInts[] = {{"smoothness", &Settings::smoothness, kMinSmoothness, kMaxSmoothness},
             {"outlineThickness", &Settings::outlineThickness, kMinOutlineThickness, kMaxOutlineThickness, kPercentStep},
             {"outlineOpacity", &Settings::outlineOpacity, kMinOpacity, kMaxOpacity, kPercentStep},
@@ -91,7 +93,7 @@ namespace headsup
             {"barRounding", &Settings::barRounding, 0, kMaxRounding},
             {"widgetRounding", &Settings::widgetRounding, 0, kMaxRounding},
             {"popupRounding", &Settings::popupRounding, 0, kMaxRounding},
-            {"sectionRounding", &Settings::sectionRounding, 0, kMaxRounding},
+            {"contentRounding", &Settings::contentRounding, kUseWindowRounding, kMaxRounding},
             {"helpBarRounding", &Settings::helpBarRounding, kThemeRounding, kMaxRounding},
             {"panelSeparators", &Settings::panelSeparators, 0, kAllSeparators},
             {"helpBarTextSize", &Settings::helpBarTextSize, kAutoBarTextSize, kMaxBarTextSize},
@@ -125,7 +127,7 @@ namespace headsup
             {"combatPopupY", &Settings::combatPopupY, -kMaxCombatPopupNudge, kMaxCombatPopupNudge},
             {"noticeWidth", &Settings::noticeWidth, kFlexibleNoticeWidth, kMaxNoticeWidth},
             {"noticeHeight", &Settings::noticeHeight, kFlexibleNoticeHeight, kMaxNoticeHeight},
-            {"noticeRounding", &Settings::noticeRounding, kThemeRounding, kMaxRounding},
+            {"noticeRounding", &Settings::noticeRounding, kUseWindowRounding, kMaxRounding},
             {"noticeVolume", &Settings::noticeVolume, 0, kMaxNoticeVolume, kPercentStep},
             {"noticeSeconds", &Settings::noticeSeconds, kMinNoticeSeconds, kMaxNoticeSeconds},
             {"noticeMost", &Settings::noticeMost, kMinNoticeMost, kMaxNoticeMost},
@@ -148,7 +150,10 @@ namespace headsup
         constexpr float kOldMinMenuScale = 70.0f, kOldMaxMenuScale = 160.0f; // percent, the old key's range
         // Ashita's own font size, which the window's old size was a percent of: GetFontSize() in the game, 2026-10-14.
         constexpr float kAshitaFontPixels = 18.0f;
+        constexpr const char* kWindowRoundingKey = "windowRounding", *kThemeSectionRoundingKey = "themeSectionRounding";
         constexpr IntKey kRebasedInts[] = {{kCursorWidthKey, &Settings::cursorWidth, kMinCursorSide, kMaxCursorSide},
+            {kWindowRoundingKey, &Settings::windowRounding, 0, kMaxRounding},
+            {kThemeSectionRoundingKey, &Settings::themeSectionRounding, kUseWindowRounding, kMaxRounding},
             {kMenuFontSizeKey, &Settings::menuFontSize, kMinMenuFontSize, kMaxMenuFontSize},
             {kCursorHeightKey, &Settings::cursorHeight, kMinCursorSide, kMaxCursorSide},
             {kCursorEdgeKey, &Settings::cursorOutlineThickness, kMinCursorEdge, kMaxCursorEdge, kPercentStep}};
@@ -314,11 +319,12 @@ namespace headsup
         constexpr const char* kBorderSuffix = "Border";
         constexpr const char* kBackgroundSuffix = "Background";
         constexpr const char* kWindowTypeSuffix = "WindowType";
-        constexpr const char* kWindowRoundingSuffix = "WindowRounding";
+        constexpr const char* kOldWindowRoundingSuffix = "WindowRounding";
         constexpr const char* kSeparatorSuffix = "Separator";
-        constexpr const char* kStatusIconsSuffix = "StatusIcons"; // by StatusIconsName
-        constexpr const char* kStatusBackSuffix  = "StatusBackground";
+        constexpr const char* kOldStatusIconsSuffix = "StatusIcons"; // by StatusIconsName
+        constexpr const char* kOldStatusBackSuffix  = "StatusBackground";
         constexpr const char* kCustomThemeNameKey = "customThemeName";
+        constexpr const char* kStatusIconsKey     = "statusIcons"; // by StatusIconsName
         constexpr const char* kBarCurrencyKey = "barCurrency";
         constexpr const char* kBarSecondCurrencyKey = "barCurrency2";
         constexpr const char* kBarBagKey      = "barBag";
@@ -411,6 +417,7 @@ namespace headsup
         const char* const kFishColumnNames[kFishColumnCount]  = {"level", "skillUp", "sell", "others", "score"};
         constexpr char kFlippedMark = '-';
         constexpr const char* kStatusDisplayKey = "statusDisplay";
+        constexpr const char* kStatusBackgroundKey = "statusBackground";
         const char* const kStatusDisplayNames[kStatusDisplayCount] = {"name", "icon", "both"};
         constexpr const char* kTimerFormatKey = "statusTimerFormat";
         const char* const kTimerFormatNames[kTimerFormatCount] = {"full", "simple", "short"};
@@ -1526,9 +1533,8 @@ namespace headsup
         if (static_cast<int>(s.barTheme) >= kBarThemeCount) s.barTheme = d.barTheme;
         if (static_cast<int>(s.customPalette.shape) >= kBarShapeCount) s.customPalette.shape = d.customPalette.shape;
         s.customPalette.border = std::clamp(s.customPalette.border, 0, kMaxStripBorder);
-        s.customPalette.windowRounding = std::clamp(s.customPalette.windowRounding, kShapeRounding, kMaxRounding);
         s.customPalette.windowType = std::clamp(s.customPalette.windowType, kFollowGameWindow, kWindowTypes);
-        s.customPalette.statusIcons = std::clamp(s.customPalette.statusIcons, kVanillaStatusIcons, kStatusPackCount - 1);
+        s.statusIcons = std::clamp(s.statusIcons, kVanillaStatusIcons, kStatusPackCount - 1);
         if (!IsFolderFileName(s.customThemeName)) s.customThemeName = kUnnamedTheme;
         for (int slot = 0; slot < kPanelSlots; ++slot)
         {
@@ -1716,6 +1722,7 @@ namespace headsup
             case BarWidget::StatusTimers:
                 o.statusDisplay = static_cast<StatusDisplay>(NameIndex(kStatusDisplayNames, kStatusDisplayCount,
                     text(kStatusDisplayKey), static_cast<int>(o.statusDisplay)));
+                o.statusBackground = flag(kStatusBackgroundKey, o.statusBackground);
                 o.timerFormat = static_cast<TimerFormat>(NameIndex(kTimerFormatNames, kTimerFormatCount,
                     text(kTimerFormatKey), static_cast<int>(o.timerFormat)));
                 o.statusActiveOnly = flag(kStatusActiveOnlyKey, o.statusActiveOnly);
@@ -1848,6 +1855,7 @@ namespace headsup
                 break;
             case BarWidget::StatusTimers:
                 text(kStatusDisplayKey, kStatusDisplayNames[static_cast<int>(o.statusDisplay)]);
+                flag(kStatusBackgroundKey, o.statusBackground);
                 text(kTimerFormatKey, kTimerFormatNames[static_cast<int>(o.timerFormat)]);
                 flag(kStatusActiveOnlyKey, o.statusActiveOnly);
                 break;
@@ -2144,13 +2152,25 @@ namespace headsup
             s.customPalette.background = static_cast<BarBackground>(NameIndex(kBarBackgroundNames, kBarBackgroundCount,
                 store.GetString((custom + kBackgroundSuffix).c_str(), ""), static_cast<int>(s.customPalette.background)));
             s.customPalette.windowType   = LoadInt(store, custom + kWindowTypeSuffix, s.customPalette.windowType);
-            s.customPalette.windowRounding = LoadInt(store, custom + kWindowRoundingSuffix, s.customPalette.windowRounding);
             s.customPalette.separator    = static_cast<DashMark>(NameIndex(kDashMarkNames, kDashMarkCount,
                 store.GetString((custom + kSeparatorSuffix).c_str(), ""), static_cast<int>(s.customPalette.separator)));
-            s.customPalette.statusIcons =
-                StatusIconsNamed(store.GetString((custom + kStatusIconsSuffix).c_str(), ""), s.customPalette.statusIcons);
-            s.customPalette.statusBack = HeldSwitch(store, custom + kStatusBackSuffix).value_or(s.customPalette.statusBack);
             s.customThemeName = store.GetString(kCustomThemeNameKey, "");
+            // A custom theme held these before they were the settings' own: carried over while the new keys are missing.
+            const bool carry = s.barTheme == BarTheme::Custom;
+            std::string icons    = store.GetString(kStatusIconsKey, kNoText);
+            const bool firstLoad = icons == kNoText;
+            if (firstLoad && carry) icons = store.GetString((custom + kOldStatusIconsSuffix).c_str(), "");
+            s.statusIcons = StatusIconsNamed(icons, s.statusIcons);
+            s.windowRounding = carry ? Rebased(store, kWindowRoundingKey, custom + kOldWindowRoundingSuffix, s.windowRounding,
+                                           [](float old) { return old < 0 ? static_cast<float>(kDefaultWindowRounding) : old; })
+                                     : LoadInt(store, kWindowRoundingKey, s.windowRounding);
+            s.themeSectionRounding = Rebased(store, kThemeSectionRoundingKey, kOldSectionRoundingKey, s.themeSectionRounding,
+                [](float old) {
+                    const int pixels = std::clamp(Whole(old), 0, kMaxRounding);
+                    return static_cast<float>(pixels == kOldDefaultSectionRounding ? kUseWindowRounding : pixels);
+                });
+            // A Status Timers copy has no key of its own from before, so only the first load gives it the theme's.
+            const bool oldStatusBackground = firstLoad && carry && HeldSwitch(store, custom + kOldStatusBackSuffix).value_or(false);
             s.menuFont         = store.GetString(kMenuFontKey, s.menuFont.c_str());
             // By the font named: one whose Windows file was missing was drawn in Barlow Condensed, which nothing here knows.
             s.menuFontSize     = Rebased(store, kMenuFontSizeKey, kOldMenuScaleKey, s.menuFontSize, [&](float percent) {
@@ -2210,7 +2230,10 @@ namespace headsup
             s.barSections = PlacementFrom(sections);
             for (int slot = 0; slot < kPanelSlots; ++slot)
                 if (const PanelWidget w = WidgetInSlot(slot); Placed(s.barSections, w) || w.kind == BarWidget::GameHelp)
+                {
+                    if (w.kind == BarWidget::StatusTimers) s.widgets[slot].statusBackground = oldStatusBackground;
                     LoadWidget(store, w, s.widgets[slot]);
+                }
             s.pinnedWindows = WindowPlacesFrom(store.GetString(kPinnedWindowsKey, ""));
             s.hiddenWindows = HiddenWindowsFrom(store.GetString(kHiddenWindowsKey, ""));
             s.menuPlaces    = MenuPlacesFrom(store.GetString(kMenuPlacesKey, ""));
@@ -2296,11 +2319,9 @@ namespace headsup
         store.Set((kCustomThemeKey + std::string(kBackgroundSuffix)).c_str(),
             kBarBackgroundNames[static_cast<int>(s.customPalette.background)]);
         StoreFloat(store, kCustomThemeKey + std::string(kWindowTypeSuffix), static_cast<float>(s.customPalette.windowType));
-        StoreFloat(store, kCustomThemeKey + std::string(kWindowRoundingSuffix), static_cast<float>(s.customPalette.windowRounding));
         store.Set((kCustomThemeKey + std::string(kSeparatorSuffix)).c_str(), kDashMarkNames[static_cast<int>(s.customPalette.separator)]);
-        store.Set((kCustomThemeKey + std::string(kStatusIconsSuffix)).c_str(), StatusIconsName(s.customPalette.statusIcons).c_str());
-        StoreBool(store, kCustomThemeKey + std::string(kStatusBackSuffix), s.customPalette.statusBack);
         store.Set(kCustomThemeNameKey, s.customThemeName.c_str());
+        store.Set(kStatusIconsKey, StatusIconsName(s.statusIcons).c_str());
         store.Set(kHelpAnchorKey, kHelpAnchorNames[static_cast<int>(s.helpBarAnchor)]);
         store.Set(kNoticeAnchorKey, kHelpAnchorNames[static_cast<int>(s.noticeAnchor)]);
         store.Set(kNoticeAlignKey, kHelpAnchorNames[static_cast<int>(s.noticeAlign)]);

@@ -85,7 +85,7 @@ Hover a widget for its popup, and click to keep it open.
 | Aurora | Slate glass, lit from cyan into violet |
 | Vanilla | The game's own window art |
 
-Change anything in Customize Appearance and HeadsUp saves it as a theme of your own, which you pick from the same list.
+Change anything in Style or Colors on the Theme page and HeadsUp saves it as a theme of your own, which you pick from the same list.
 
 ## Settings
 

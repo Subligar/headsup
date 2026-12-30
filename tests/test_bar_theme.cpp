@@ -33,13 +33,6 @@ TEST(each_theme_has_the_mockups_colors_and_shape)
     CHECK(aurora.shape == BarShape::Glass && aurora.accent == 0xFF5EE6FFu && aurora.title == 0xFFEAF2FFu);
 }
 
-// Round 23: "Change default Show Status Background for all themes to OFF".
-TEST(every_built_in_theme_shows_the_hd_status_icons_with_no_background)
-{
-    for (const BarTheme theme : {BarTheme::PhoenixGold, BarTheme::UmbraDark, BarTheme::PhoenixRed, BarTheme::Aurora, BarTheme::Vanilla})
-        CHECK(StatusIconsName(PaletteOf(theme).statusIcons) == "HD" && !PaletteOf(theme).statusBack);
-}
-
 TEST(a_theme_file_reads_back_every_part_of_its_palette)
 {
     BarPalette p = PaletteOf(BarTheme::UmbraDark);
@@ -49,14 +42,10 @@ TEST(a_theme_file_reads_back_every_part_of_its_palette)
     p.border       = 4;
     p.background   = BarBackground::Window;
     p.windowType   = 6;
-    p.windowRounding = 9;
     p.separator    = DashMark::Square;
-    p.statusIcons  = 2;
-    p.statusBack   = true;
     p.parent       = BarTheme::Vanilla;
     const std::string file = ThemeFileText(p);
     CHECK(PaletteFromThemeFile(file) == p);
-    CHECK(file.find("StatusIcons=" + std::string(kStatusPackNames[2])) != std::string::npos);
     // A part it lacks, or cannot be read, is Phoenix Gold's; a file of none of its parts is no theme.
     const std::optional<BarPalette> partial = PaletteFromThemeFile("[theme]\nTitle=ff102030\nAccent=nonsense\n");
     CHECK(partial && partial->title == 0xFF102030u && partial->accent == PaletteOf(BarTheme::PhoenixGold).accent);
@@ -64,17 +53,15 @@ TEST(a_theme_file_reads_back_every_part_of_its_palette)
     // A window type past the game's eight is its last; a background of no name is Phoenix Gold's.
     const std::optional<BarPalette> wild = PaletteFromThemeFile("[theme]\nTitle=ff102030\nWindowType=40\nBackground=stars\n");
     CHECK(wild && wild->windowType == kWindowTypes && wild->background == BarBackground::Gradient);
-    // A window rounding past the most is the most, and none read is the shape's own.
-    const std::optional<BarPalette> round = PaletteFromThemeFile("[theme]\nTitle=ff102030\nWindowRounding=99\n");
-    CHECK(round && round->windowRounding == kMaxRounding && partial->windowRounding == kShapeRounding);
-    // Status icons of no pack's name, and none read, are Phoenix Gold's; a background read is on only when it says
-    // true, and none read is Phoenix Gold's.
-    const BarPalette& gold = PaletteOf(BarTheme::PhoenixGold);
-    const std::optional<BarPalette> icons = PaletteFromThemeFile("[theme]\nTitle=ff102030\nStatusIcons=Gone\nStatusBackground=yes\n");
-    CHECK(icons && icons->statusIcons == gold.statusIcons && !icons->statusBack && partial->statusIcons == gold.statusIcons);
-    CHECK_EQ(partial->statusBack, gold.statusBack);
-    const std::optional<BarPalette> backed = PaletteFromThemeFile("[theme]\nTitle=ff102030\nStatusBackground=true\n");
-    CHECK(backed && backed->statusBack);
+}
+
+TEST(a_theme_file_no_longer_holds_the_status_icons_their_background_or_window_rounding_and_one_that_does_reads_the_same)
+{
+    const std::string file = ThemeFileText(PaletteOf(BarTheme::UmbraDark));
+    for (const char* gone : {"StatusIcons=", "StatusBackground=", "WindowRounding="})
+        CHECK(file.find(gone) == std::string::npos);
+    const std::string plain = "[theme]\nTitle=ff102030\n";
+    CHECK(PaletteFromThemeFile(plain + "StatusIcons=XIView\nStatusBackground=true\nWindowRounding=20\n") == PaletteFromThemeFile(plain));
 }
 
 TEST(the_themes_folder_lists_its_theme_files_by_name)

@@ -81,8 +81,6 @@ namespace headsup
             return cell;
         }
 
-        StatusMark MarkOf(uint16_t id, const BarPalette& theme) { return StatusMark{id, theme.statusIcons, theme.statusBack}; }
-
         PopupCell Right(Span text)
         {
             PopupCell cell = Cell(std::move(text));
@@ -205,7 +203,7 @@ namespace headsup
     }
 
     std::vector<Span> PinnedStatus(const std::vector<ActiveStatus>& active, uint16_t id, StatusDisplay display,
-        TimerFormat format, bool activeOnly, const BarPalette& theme)
+        TimerFormat format, bool activeOnly, int pack, bool back)
     {
         const std::string name = NameOf(id);
         const Held held        = HeldAs(NamedAll(active), name);
@@ -214,7 +212,7 @@ namespace headsup
         if (display != StatusDisplay::Name)
         {
             Span mark   = Text("");
-            mark.status = MarkOf(id, theme);
+            mark.status = StatusMark{id, pack, back};
             out.push_back(std::move(mark));
         }
         if (display != StatusDisplay::Icon) out.push_back(Text(out.empty() ? name : " " + name));
@@ -223,14 +221,14 @@ namespace headsup
     }
 
     PopupContent StatusTimersPopup(const std::vector<ActiveStatus>& active, const std::vector<uint16_t>& favorites,
-        const std::vector<uint16_t>& pins, const BarPalette& theme, size_t buffsScrolled, size_t debuffsScrolled)
+        const std::vector<uint16_t>& pins, int pack, bool back, size_t buffsScrolled, size_t debuffsScrolled)
     {
         PopupContent popup;
         popup.title     = ListOf(Text("Status Timers"));
         const std::vector<Named> named = NamedAll(active);
         const auto nameCell = [&](uint16_t id, const std::string& name) {
             PopupCell cell = Cell(Text(name));
-            cell.status    = MarkOf(id, theme);
+            cell.status    = StatusMark{id, pack, back};
             return cell;
         };
         // Favorites: a pin, a star, the icon and name, and the time, matched by name as the panel's are.

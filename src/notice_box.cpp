@@ -168,7 +168,7 @@ namespace headsup
         const BarMetrics metrics = MetricsOf(settings, palette.shape);
         const Look look{palette, frame.fonts.title, frame.fonts.text, metrics.title,
             metrics.subtitle, frame.skin, settings.noticeWidth, settings.noticeHeight, settings.noticeFit,
-            settings.noticeAlign, NoticeRadius(settings.noticeRounding, OwnPalette(settings).windowRounding, metrics.panelRadius),
+            settings.noticeAlign, static_cast<float>(RoundingOr(settings.noticeRounding, settings.windowRounding)),
             settings.noticeStyle};
         // A compact notice is its dot and name alone, and an invite's buttons under them.
         const bool compact   = look.style == NoticeStyle::Compact;

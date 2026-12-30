@@ -133,11 +133,11 @@ namespace headsup
     // Its set height, or fitted, as tall as its text.
     float HelpBarHeight(int setting, float fitted);
     // The boxes a popup and the help bar are drawn with: a popup's panel with its outer border, a section's card (a
-    // lift on the panel, rounded as a pill theme's panel is), a tag's pill height tall (the ornate themes keep their
-    // gold edge around it), and the help bar's panel, bordered all round.
+    // lift on the panel, at Section Rounding), a tag at Content Rounding (the ornate themes keep their gold edge
+    // around it), and the help bar's panel, bordered all round.
     BoxStyle PopupPanel(const BarLook& look);
     BoxStyle PopupCard(const BarLook& look);
-    BoxStyle PopupTag(const BarLook& look, float height);
+    BoxStyle PopupTag(const BarLook& look);
     BoxStyle HelpBarPanel(const BarLook& look);
     constexpr uint32_t kStarColor     = 0xFFE8C35A; // a popup's star, gold
     constexpr float kShadowStrength   = 0.6f;       // the bar's text shadow, of the mockup's

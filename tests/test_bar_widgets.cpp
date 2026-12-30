@@ -2275,6 +2275,24 @@ TEST(the_status_timers_widget_shows_its_pins_and_reads_your_statuses_only_while_
     CHECK(Joined(p.sections[0].rows[0].cells[2].text) == "Signet" && Joined(p.sections[0].rows[0].cells[6].text) == "Sanction");
 }
 
+TEST(each_status_timers_copy_and_its_pop_out_draw_the_status_icons_on_its_own_background_switch)
+{
+    Settings settings;
+    BarState state;
+    state.statuses = {ActiveStatus{kSignetEffect, 6130.0}};
+    const PanelWidget first{BarWidget::StatusTimers};
+    settings.Widget(first).on = true;
+    const PanelWidget second = *CloneWidget(settings, first);
+    settings.Widget(second).statusBackground = true;
+    settings.statusIcons = 2;
+    for (const PanelWidget w : {first, second})
+    {
+        const StatusMark mark{kSignetEffect, 2, w == second};
+        CHECK(Content(w, state, settings).title[0].status == mark);
+        CHECK(BarPopupContent(w, state, settings).sections[0].rows[0].cells[2].status == mark);
+    }
+}
+
 TEST(a_statuss_star_and_pin_add_it_and_take_it_off_and_its_star_takes_its_pin_too)
 {
     Settings s;

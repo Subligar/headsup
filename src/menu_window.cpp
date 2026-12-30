@@ -129,6 +129,8 @@ namespace headsup
             const MenuColors& c    = look.colors;
             const auto pixels      = static_cast<float>(look.fontPixels);
             const std::string close = std::string("#") + kMenuCloseId, cog = std::string("#") + kGameCogId;
+            const std::string section = Px(static_cast<float>(look.sectionRounding)), content = Px(static_cast<float>(look.contentRounding));
+            const std::string entry = RoundingUpTo(look.contentRounding, kEntryHeight * pixels), tab = RoundingUpTo(look.contentRounding, 2.0f * kTabHeight * pixels);
             std::string css = MenuStyle(look);
             css += "body{width:" + Em(kWidth) + ";height:auto;min-width:0px;min-height:0px;padding:" + Em(kGutter) + ";font-size:" +
                    Px(pixels) + ";}";
@@ -160,12 +162,12 @@ namespace headsup
             const std::string side = Px(kEntryGap * pixels + kSelectedGrowth / 2.0f);
             css += std::string(".") + kListClass + "{box-sizing:border-box;width:" + Px(kListWidth * pixels + kSelectedGrowth) + ";height:" +
                    Px(listTall) + ";max-height:none;overflow-y:auto;padding:" + Em(kEntryGap) + " " + side + " 0px " + side + ";background-color:" +
-                   RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) + ";border-radius:" + Em(kRadius) + ";}";
+                   RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) + ";border-radius:" + section + ";}";
             css += std::string(".") + kGameTitledClass + "{background-color:" + RcssColor(c.inset) + ";border:" + Px(kGameListEdge) + " " + RcssColor(c.border) +
-                   ";border-radius:" + Em(kRadius) + ";}." + kGameTitledClass + " > ." + kListClass + "{background-color:transparent;border-color:transparent;}." +
+                   ";border-radius:" + section + ";}." + kGameTitledClass + " > ." + kListClass + "{background-color:transparent;border-color:transparent;}." +
                    kGameTitledClass + " > ." + kTextClass + "{padding:0px " + Px(kGameListEdge + kEntryGap * pixels + kSelectedGrowth / 2.0f + kEntryPad * pixels) + ";}";
             css += std::string(".") + kEntryClass + "{display:flex;box-sizing:border-box;height:" + Em(kEntryHeight) + ";margin-bottom:" + Em(kEntryGap) + ";padding:0px " +
-                   Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + Em(kRadius) +
+                   Em(kEntryPad) + ";line-height:" + Em(kEntryHeight) + ";white-space:nowrap;border-radius:" + entry +
                    ";background-color:" + RcssColor(c.control) + ";}";
             css += std::string(".") + kEntryClass + ":hover{background-color:" + RcssColor(c.hover) + ";}";
             css += std::string(".") + kFillClass + "{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}";
@@ -219,9 +221,12 @@ namespace headsup
             css += std::string(".") + kGameGroundClass + "{position:absolute;left:" + grown + ";right:" + grown + ";top:0px;height:100%;z-index:-1;pointer-events:none;}";
             css += std::string(".") + kTabClass + ground + "{left:0px;right:0px;}";
             css += cog + ground + "," + close + ground + "{top:" + grown + ";bottom:" + grown + ";height:auto;}";
-            css += ".btn" + ground + "," + cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
-            css += std::string(".") + kEntryClass + ground + "{border-radius:" + Em(kRadius) + ";}";
-            css += std::string(".") + kTabClass + ground + "{border-radius:" + Em(kRadius) + " " + Em(kRadius) + " 0px 0px;}";
+            css += cog + ground + "," + close + ground + "{border-radius:" + Em(kFrame / 2.0f) + ";}";
+            // A button's ground stands inside its edge.
+            css += ".btn" + ground + "{border-radius:" + RoundingUpTo(look.contentRounding, kFrame * pixels - 2.0f * kPillEdge) + ";}." + kEntryClass + ground +
+                   "{border-radius:" + entry + ";}." + kGameRoundClass + "{border-radius:" + content + ";}";
+            css += std::string(".") + kTabClass + ground + "{border-radius:" + tab + " " + tab + " 0px 0px;}";
+            css += std::string(".") + kClearableClass + " input.text{border-radius:" + RoundingUpTo(look.sectionRounding, kFrame * pixels) + ";}";
             // A text box is lit by its own look of having the keyboard, which it has while selected. Its own ground is lit
             // too, under the grown one: a transparent one would show through as it eases back to the control's.
             const std::string lit = RcssColor(LitGround(c)), selected = std::string("#") + kBodyId + " div." + kGameNavClass + "." + kGameSelClass;
@@ -235,17 +240,6 @@ namespace headsup
             const std::string picked = std::string("#") + kBodyId + " ." + kEntryClass + "." + kPickedClass;
             css += picked + "{background-color:" + lit + ";color:" + RcssColor(c.text) + ";" + Bold(c.text) + "}";
             css += picked + "." + kDimClass + "{color:" + RcssColor(c.muted) + ";" + Bold(c.muted) + "}";
-            // Window Rounding, when set, rounds every control as it rounds the window.
-            const std::string round = look.rounding ? Px(static_cast<float>(*look.rounding)) : Em(kRadius);
-            css += std::string(".") + kGameRoundClass + "{border-radius:" + round + ";}";
-            if (look.rounding)
-            {
-                std::string rounded;
-                for (const std::string& part : {std::string(".btn"), std::string(".") + kEntryClass, cog, close})
-                    rounded += part + "," + part + ground + ",";
-                css += rounded + "." + kListClass + ",." + kGameTitledClass + ",#" + kBodyId + " input{border-radius:" + round + ";}";
-                css += std::string(".") + kTabClass + ",." + kTabClass + ground + "{border-radius:" + round + " " + round + " 0px 0px;}";
-            }
             return css;
         }
 

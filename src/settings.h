@@ -22,6 +22,7 @@
 #include "native_locate.h"
 #include "outline_math.h"
 #include "plate_settings.h"
+#include "status_icons.h"
 #include "window_skin.h"
 #include "window_views.h"
 
@@ -51,8 +52,13 @@ namespace headsup
 
     constexpr int kDefaultWidgetSpacing = 2, kMaxWidgetSpacing = 40; // pixels
     constexpr int kDefaultWidgetPadding = 8, kMaxWidgetPadding = 40; // pixels
-    constexpr int kThemeRounding = -1; // the help bar's corners: pixels up to kMaxRounding, or its theme's shape's own
-    constexpr int kDefaultWidgetRounding = 8, kDefaultSectionRounding = 10; // pixels
+    constexpr int kThemeRounding = -1; // the help bar's lowest rounding: its theme's shape's own
+    constexpr int kDefaultWidgetRounding = 8; // pixels
+    constexpr int kUseWindowRounding = kThemeRounding, kDefaultWindowRounding = 8; // pixels
+    constexpr int RoundingOr(int rounding, int windowRounding)
+    {
+        return rounding == kUseWindowRounding ? windowRounding : rounding;
+    }
     // Where the Zone widget shows who holds its region: not at all, before or after the zone's name, or under it.
     // The Target widget's Visibility: the targets it shows for.
     enum class TargetShow : uint8_t { NpcsObjects, Players, Mobs, Pets, NoTarget };
@@ -82,6 +88,7 @@ namespace headsup
         bool zoneId = true;                         // Zone: its number after its name in the pop-out's header
         bool memText = false;                       // Performance: "Mem" before its Memory button's figures
         StatusDisplay statusDisplay = StatusDisplay::Both; // Status Timers: how each pinned status shows
+        bool statusBackground = false;              // and on a background, its pop-out's too
         TimerFormat timerFormat = TimerFormat::Simple; // and how its time left reads
         bool statusActiveOnly = false;              // and whether it shows only while you have it
         StatusDesign pinDesign;                     // and where, its own while the pins are every copy's
@@ -306,6 +313,10 @@ namespace headsup
         // and the name of its file in the themes folder.
         BarPalette customPalette = PaletteOf(BarTheme::PhoenixGold);
         std::string customThemeName = kUnnamedTheme;
+        int statusIcons          = kHdStatusIcons;     // whatever the theme
+        int windowRounding       = kDefaultWindowRounding;
+        int themeSectionRounding = kUseWindowRounding;
+        int contentRounding      = kUseWindowRounding;
         int panelSeparators    = kAllSeparators; // by SeparatorBit, whatever the theme
         bool widgetBackground   = false; // every widget's pill or tint shown while not hovered, over the theme's look
         int barHeight      = 45; // pixels: the least at which titles are 13 px over 11 px detail lines
@@ -326,7 +337,6 @@ namespace headsup
         int barRounding     = 0;                       // pixels: the top panel's own corners
         int widgetRounding  = kDefaultWidgetRounding;  // the widgets' boxes' corners
         int popupRounding   = 0;                       // the pop-outs'
-        int sectionRounding = kDefaultSectionRounding; // their sections'
         int helpBarRounding = kThemeRounding;          // the help bar's
         std::array<WidgetOptions, kPanelSlots> widgets = DefaultWidgets(); // by SlotOf; a copy not placed has none
         std::vector<WindowPlace> pinnedWindows;  // game windows the player put at places of their own, never shifted
@@ -393,7 +403,7 @@ namespace headsup
         NoticeStyle noticeStyle = NoticeStyle::Full;
         int noticeWidth = kDefaultNoticeWidth, noticeHeight = kFlexibleNoticeHeight; // pixels
         NoticeFit noticeFit = NoticeFit::Shrink;
-        int noticeRounding  = kThemeRounding;
+        int noticeRounding  = kUseWindowRounding;
         bool noticeBar      = true; // the countdown bar
         int noticeVolume = kDefaultMasterVolume, noticeSeconds = kDefaultNoticeSeconds; // every kind's volume is times this
         float noticeFade = kDefaultNoticeFade;

@@ -3,7 +3,6 @@
 #include "bar_types.h"
 #include "dash_mark.h"
 #include "fonts.h"
-#include "status_icons.h"
 
 #include <cstdint>
 #include <optional>
@@ -22,7 +21,7 @@ namespace headsup
 
     constexpr int kBarShapeCount = static_cast<int>(BarShape::Window) + 1;
     constexpr int kMaxStripBorder = 6; // rows of the strip's line at its foot, or the art's edge in pixels
-    constexpr int kShapeRounding = -1, kMaxRounding = 32; // a corner's radius in pixels, or the shape's own
+    constexpr int kMaxRounding = 32; // a corner's radius in pixels
 
     // What the strip is: one color, a gradient through three stops, or the game's window art.
     enum class BarBackground : uint8_t { Plain, Gradient, Window };
@@ -45,12 +44,9 @@ namespace headsup
         uint32_t text, heading, tagFill, tagBorder, tagText;
         uint32_t highlight; // over a hovered widget
         int border = 1;     // how many of the strip's last rows are bottomLine, or how wide the art's edge is
-        int windowRounding = kShapeRounding; // the corners of HeadsUp's windows, the settings window's
         BarBackground background = BarBackground::Gradient; // Plain is stripTop alone
         int windowType    = kFollowGameWindow; // the art's, for the Window background
         DashMark separator = DashMark::Diamond; // the panel's separators, and what a nameplate's dash is drawn as
-        int statusIcons = kHdStatusIcons;       // the game's status icons or a pack's
-        bool statusBack = false;                // a buff's or debuff's background behind each status icon
         BarTheme parent    = BarTheme::PhoenixGold; // a custom theme's: the built-in one it was first copied from
         bool operator==(const BarPalette&) const = default;
     };
@@ -77,7 +73,7 @@ namespace headsup
         "custom", "gameWindow"};
 
     // A saved theme's file, in the themes folder: a [theme] section of its palette's parts by kPaletteColors' names,
-    // Shape, Border, WindowRounding, Background, WindowType, Separator, StatusIcons, StatusBackground and Parent. Read back, a part it lacks or that cannot be
+    // Shape, Border, Background, WindowType, Separator and Parent. Read back, a part it lacks or that cannot be
     // read is Phoenix Gold's, and a file of none of the colors is no theme.
     constexpr const char* kThemeExtensions[] = {".ini"};
     std::string ThemeFileText(const BarPalette& palette);
