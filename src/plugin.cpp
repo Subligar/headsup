@@ -1669,6 +1669,7 @@ public:
             m_Notices.EndInvite();
             m_GameState.LoggedIn(); // the currencies are asked for again once in the game
             m_Chain.LoggedOut();
+            m_Exp.Update(now, {}, 0); // the panel is off while a zone loads, and the rate must outlive that
             SaveDedication();
             m_BonusesOf     = 0;
         }
@@ -4096,13 +4097,8 @@ private:
                 fromParty ? party->GetMemberSubJobLevel(0) : player->GetSubJobLevel(), player->GetExpCurrent(),
                 player->GetExpNeeded(), player->GetLimitPoints(), player->GetMeritPoints(), player->GetMeritPointsMax(),
                 player->GetIsLimitModeEnabled()};
-            if (sample.mainJob != 0)
-            {
-                m_Exp.Update(now, sample, party->GetMemberServerId(0));
-                s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now), m_Exp.Plot(now)};
-            }
-            else
-                m_Exp.Reset();
+            m_Exp.Update(now, sample, party->GetMemberServerId(0));
+            if (sample.mainJob != 0) s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now), m_Exp.Plot(now)};
         }
         if (needs.connection)
         {

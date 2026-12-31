@@ -24,6 +24,13 @@ namespace headsup
 
         bool AtCap(const JobSample& s) { return s.mainLevel >= kLevelCap; }
 
+        // Around a zone change the game empties your level first, then your job and EXP. The level, the EXP and the
+        // merits come in packets of their own (0x01B, 0x061, 0x063), and the most merits you can hold is never 0 once sent.
+        bool Unread(const JobSample& s)
+        {
+            return s.mainJob == 0 || s.mainLevel == 0 || s.expNeeded == 0 || (AtCap(s) && s.meritsMax == 0);
+        }
+
         std::string OutOf(uint32_t value, uint32_t whole) { return Grouped(value) + " / " + Grouped(whole); }
 
         Span PerHourText(const std::optional<double>& perHour, const std::string& unit = "")
@@ -128,12 +135,12 @@ namespace headsup
         return 0;
     }
 
-    void ExpTracker::Reset() { m_Last.reset(); }
-
     void ExpTracker::Update(double now, const JobSample& sample, uint32_t who)
     {
-        if (!m_Last || m_Last->mainJob != sample.mainJob || m_Who != who || now - m_LastAt > kExpMaxGap ||
-            now < m_LastAt)
+        if (now - m_SeenAt > kExpMaxGap || now < m_SeenAt) m_Last.reset();
+        m_SeenAt = now;
+        if (Unread(sample)) return;
+        if (!m_Last || m_Last->mainJob != sample.mainJob || m_Who != who || now - m_LastAt > kExpMaxUnread)
         {
             m_Gains.clear();
             m_Since = now;
