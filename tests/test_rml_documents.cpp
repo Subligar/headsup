@@ -850,6 +850,41 @@ TEST(a_pop_outs_title_card_heading_and_text_draw_at_18_16_and_14_px_and_a_headin
     }
 }
 
+// The popup document's face classes are the panel's sizes. A pop-out too wide for the screen is laid out smaller
+// (FitPopupAcross), so its text must draw at that smaller size, or each piece runs over the next (the Weather pop-out,
+// 2026-12-31).
+TEST(a_pop_out_laid_out_smaller_draws_its_text_at_that_size)
+{
+    test::RmlSession rml;
+    Settings settings;
+    const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
+    const PopupFaces full = {PopupFace{"Barlow Condensed", 18, 22}, PopupFace{"Barlow Condensed", 14, 17},
+        PopupFace{"Barlow Condensed", 16, 19}, PopupFace{"Barlow Condensed", 16, 19}};
+    PopupFaces small = full;
+    for (PopupFace& face : small)
+        face.pixels = face.pixels * 9 / 14;
+    PopupContent content;
+    content.title = {Text("Weather")};
+    content.sections.push_back(PopupSection{"Today", {PopupRow{RowKind::Line, 0, {PopupCell{std::nullopt, false, {Text("Clouds 02:05")}}}}}});
+    const auto measure = [&](const Span& s, PopupFont f) {
+        const auto pixels = static_cast<float>(small[static_cast<size_t>(f)].pixels);
+        return TextSize{0.5f * pixels * static_cast<float>(s.text.size()), pixels, 0.2f * pixels, pixels};
+    };
+    const PopupLayout layout = LayoutPopup(content, look.metrics, false, measure);
+    Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, full), "popups");
+    popups->Show();
+    Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
+    popup->SetClass(kPopupClass, true);
+    popup->SetInnerRML(PopupRml(layout, look, small));
+    rml.context->Update();
+    Rml::ElementList found;
+    popup->GetElementsByClassName(found, "f" + std::to_string(static_cast<int>(PopupFont::Text)));
+    CHECK(!found.empty());
+    for (Rml::Element* e : found)
+        CHECK_EQ(e->GetComputedValues().font_size(), static_cast<float>(small[static_cast<size_t>(PopupFont::Text)].pixels));
+    CHECK_EQ(rml.Said(), "");
+}
+
 // Where they all overlap, what the pointer finds on top is what is drawn on top. Round 22: "The popups should go above
 // the headsup config menu", whenever the window opened.
 TEST(every_popup_and_the_settings_it_shows_draw_over_the_settings_window)

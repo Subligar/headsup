@@ -1357,14 +1357,23 @@ TEST(the_weather_popup_has_a_tab_for_each_element_of_the_zones_that_can_roll_it_
         // A day the zone cannot roll it reads as a dash.
         if (lasts[order[i]].second == 0) CHECK_EQ(Joined(grid.cells[3 * (i + 1) + 2].text), "-");
     }
-    // The first zone's weathers today, each with when it starts.
-    const ZoneRoll top = ZonesRolling(Element::Ice, today).front();
-    std::string starts;
-    for (const TimedWeather& w : top.weathers)
-        starts += (starts.empty() ? "" : kDot) + Starting(w);
+    // The zone that gets it most often today: its first weather, how many more, and all of them in its tip.
+    const std::vector<ZoneRoll> rolls = ZonesRolling(Element::Ice, today);
+    const ZoneRoll top = *std::ranges::max_element(rolls, {}, [](const ZoneRoll& r) { return r.weathers.size(); });
+    CHECK(top.weathers.size() > 1);
     const size_t row = static_cast<size_t>(std::ranges::find(order, top.zone) - order.begin());
     CHECK(row < order.size());
-    CHECK_EQ(Joined(grid.cells[3 * (row + 1) + 1].text), starts);
+    const PopupCell& cell = grid.cells[3 * (row + 1) + 1];
+    CHECK_EQ(Joined(cell.text), Starting(top.weathers.front()) + " (+" + std::to_string(top.weathers.size() - 1) + " more)");
+    CHECK_EQ(cell.tip.size(), top.weathers.size());
+    for (size_t i = 0; i < top.weathers.size(); ++i)
+        CHECK_EQ(Joined(cell.tip[i]), Starting(top.weathers[i]));
+    // One that gets it once reads it alone, with no tip.
+    const auto once = std::ranges::find_if(rolls, [](const ZoneRoll& r) { return r.weathers.size() == 1; });
+    CHECK(once != rolls.end());
+    const size_t onceRow = static_cast<size_t>(std::ranges::find(order, once->zone) - order.begin());
+    CHECK_EQ(Joined(grid.cells[3 * (onceRow + 1) + 1].text), Starting(once->weathers.front()));
+    CHECK(grid.cells[3 * (onceRow + 1) + 1].tip.empty());
 }
 
 TEST(the_weather_popups_longest_element_fits_a_1080_screen_and_scrolls_through_its_zones)
@@ -1393,6 +1402,14 @@ TEST(the_weather_popups_longest_element_fits_a_1080_screen_and_scrolls_through_i
     const size_t all = l.pieces.size();
     ScrollPopup(l, room, m, 0, "body/of-weather");
     CHECK(l.height <= room + 0.01f && l.pieces.size() == all);
+    // Across too, on every element's tab: wider, it would be shrunk to fit. Reisenjima gets Hot Spells all day.
+    for (int e = 0; e < kElementCount; ++e)
+    {
+        const std::map<std::string, std::string> each{{"By Element", ElementName(static_cast<Element>(e))}};
+        state.pickedTabs = &each;
+        CHECK(LayoutPopup(BarPopupContent(BarWidget::Weather, state, settings), m, false, measure, room).width <= 1920.0f);
+    }
+    state.pickedTabs = &picked;
     CHECK(l.scrolls.size() == 1 && l.scrolls.front().key == key);
     // Scrolled to its end, its last zone shows.
     const PopupContent first = BarPopupContent(BarWidget::Weather, state, settings);

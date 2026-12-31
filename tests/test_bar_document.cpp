@@ -364,16 +364,16 @@ TEST(a_popup_is_its_panel_and_each_piece_where_the_layout_put_it)
     CHECK(Has(rml, "<div id=\"outer\" style=\"left:-3px;top:-3px;width:226px;height:126px;\"></div>"));
     CHECK(Has(rml, "<div id=\"panel\" style=\"width:220px;height:120px;\"><div class=\"art\"></div></div>"));
     CHECK(Has(rml, "<div class=\"p card\" style=\"left:16px;top:40px;width:188px;height:60px;\"></div>"));
-    CHECK(Has(rml, "<div class=\"p f0\" style=\"left:16px;top:19px;color:#e4d8bdff;\">Zone &amp; &lt;more&gt;</div>"));
+    CHECK(Has(rml, "<div class=\"p f0\" style=\"left:16px;top:19px;font-size:24px;line-height:29px;color:#e4d8bdff;\">Zone &amp; &lt;more&gt;</div>"));
     // The weak badge color, each figure in a cell as wide as the face's widest digit.
-    CHECK(Has(rml, "<div class=\"p f1\" style=\"left:100px;top:50px;color:#66ff66ff;\"><span class=\"fig\" style=\"width:9px;\">5</span>"
+    CHECK(Has(rml, "<div class=\"p f1\" style=\"left:100px;top:50px;font-size:18px;line-height:22px;color:#66ff66ff;\"><span class=\"fig\" style=\"width:9px;\">5</span>"
                    "<span class=\"fig\" style=\"width:9px;\">0</span>%</div>"));
     // A value in its whole box, against its right: from its left's pixel to its right's.
-    CHECK(Has(rml, "<div class=\"p f1\" style=\"left:140px;top:30px;width:41px;text-align:right;color:#e4d8bdff;\">"
+    CHECK(Has(rml, "<div class=\"p f1\" style=\"left:140px;top:30px;width:41px;text-align:right;font-size:18px;line-height:22px;color:#e4d8bdff;\">"
                    "<span class=\"fig\" style=\"width:9px;\">5</span>:<span class=\"fig\" style=\"width:9px;\">1</span>"
                    "<span class=\"fig\" style=\"width:9px;\">6</span></div>"));
     CHECK(Has(rml, "<img class=\"p\" src=\"hu:icon/4\" style=\"left:20px;top:50px;width:19.3px;height:19.3px;\"/>"));
-    CHECK(Has(rml, "<div class=\"p f1 mark\" style=\"left:30px;top:60px;width:12px;height:12px;line-height:12px;color:#ff4040ff;\">x</div>"));
+    CHECK(Has(rml, "<div class=\"p f1 mark\" style=\"left:30px;top:60px;width:12px;height:12px;font-size:18px;line-height:12px;color:#ff4040ff;\">x</div>"));
     // A star is HeadsUp's own white one, in the coin's gold.
     CHECK(Has(rml, "<img class=\"p\" src=\"" + IconSource(Icon::Star) +
                        "\" style=\"left:140px;top:52px;width:15px;height:15px;image-color:#e8c35aff;\"/>"));
