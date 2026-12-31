@@ -5211,11 +5211,12 @@ TEST(basic_lists_every_skill_in_the_games_order_with_dashes_for_ones_you_cannot_
     CHECK_EQ(Joined(combat[10 * 4 + 1].text), "B+"); // Club
 }
 
-TEST(relevant_first_sorts_by_level_and_keeps_ties_and_unusable_skills_in_the_games_order)
+TEST(relevant_first_sorts_by_rank_then_level_and_keeps_ties_and_unusable_skills_in_the_games_order)
 {
-    // Dagger and Club tie at 100: Dagger first, as the game lists it, though Club's cap is higher.
+    // Club's B+ over Staff's higher level; of the two Ds and of the Es, the raised one first; Scythe and Throwing,
+    // both E and 0, as the game lists them.
     CHECK((SkillNames(SkillsPopOut(WhiteMage(), SkillOrder::RelevantFirst), CardKind::SkillsCombat) ==
-           std::vector<std::string>{"Staff", "Evasion", "Dagger", "Club", "Scythe", "Throwing", "Shield", "Hand-to-Hand", "Sword",
+           std::vector<std::string>{"Club", "Staff", "Dagger", "Shield", "Evasion", "Scythe", "Throwing", "Hand-to-Hand", "Sword",
                "Great Sword", "Axe", "Great Axe", "Polearm", "Katana", "Great Katana", "Archery", "Marksmanship", "Guarding",
                "Parrying"}));
 }
@@ -5224,10 +5225,15 @@ TEST(relevant_only_leaves_out_unusable_skills_and_untouched_crafts)
 {
     const PopupContent popup = SkillsPopOut(WhiteMage(), SkillOrder::RelevantOnly);
     CHECK((SkillNames(popup, CardKind::SkillsCombat) ==
-           std::vector<std::string>{"Dagger", "Scythe", "Club", "Staff", "Throwing", "Evasion", "Shield"}));
+           std::vector<std::string>{"Club", "Staff", "Dagger", "Shield", "Evasion", "Scythe", "Throwing"}));
     CHECK((SkillNames(popup, CardKind::SkillsMagic) ==
-           std::vector<std::string>{"Divine Magic", "Healing Magic", "Enhancing Magic", "Enfeebling Magic", "Elemental Magic", "Dark Magic"}));
+           std::vector<std::string>{"Healing Magic", "Elemental Magic", "Divine Magic", "Dark Magic", "Enhancing Magic", "Enfeebling Magic"}));
     CHECK((SkillNames(popup, CardKind::SkillsCrafts) == std::vector<std::string>{"Smithing", "Cooking"}));
+    // Fishing at 48 goes under Smithing at 45, a rank higher, though it is the higher level and the game's first.
+    BarState fisher          = WhiteMage();
+    fisher.skills->crafts[0] = (48 << 5) | 4;
+    CHECK((SkillNames(SkillsPopOut(fisher, SkillOrder::RelevantOnly), CardKind::SkillsCrafts) ==
+           std::vector<std::string>{"Smithing", "Fishing", "Cooking"}));
 }
 
 TEST(condensed_puts_them_in_one_section_where_the_first_skills_card_sits)
@@ -5235,14 +5241,36 @@ TEST(condensed_puts_them_in_one_section_where_the_first_skills_card_sits)
     const PopupContent popup = SkillsPopOut(WhiteMage(), SkillOrder::Condensed);
     CHECK(popup.sections.size() == 1 && popup.sections[0].card == CardKind::SkillsCombat); // the first in its design
     CHECK((SkillNames(popup, CardKind::SkillsCombat) ==
-           std::vector<std::string>{"Dagger", "Scythe", "Club", "Staff", "Throwing", "Evasion", "Shield", "Divine Magic",
-               "Healing Magic", "Enhancing Magic", "Enfeebling Magic", "Elemental Magic", "Dark Magic", "Smithing", "Cooking"}));
+           std::vector<std::string>{"Healing Magic", "Elemental Magic", "Divine Magic", "Dark Magic", "Club", "Staff",
+               "Enhancing Magic", "Enfeebling Magic", "Dagger", "Shield", "Evasion", "Scythe", "Throwing", "Smithing", "Cooking"}));
     CHECK(popup.sections[0].rows[0].columns == 4);
+    // Combat and magic are one list: Enhancing Magic, C+ as Staff is, goes over it once it is the higher.
+    BarState enhancer           = WhiteMage();
+    enhancer.skills->combat[34] = 200;
+    CHECK((SkillNames(SkillsPopOut(enhancer, SkillOrder::Condensed), CardKind::SkillsCombat) ==
+           std::vector<std::string>{"Healing Magic", "Elemental Magic", "Divine Magic", "Dark Magic", "Club", "Enhancing Magic",
+               "Staff", "Enfeebling Magic", "Dagger", "Shield", "Evasion", "Scythe", "Throwing", "Smithing", "Cooking"}));
     Settings settings;
     settings.Widget(BarWidget::Skills).skillOrder = SkillOrder::Condensed;
     settings.Widget(BarWidget::Skills).popup      = PopupDesignFrom(BarWidget::Skills, "skills.crafts | skills.combat");
     const PopupContent moved = BarPopupContent(PanelWidget{BarWidget::Skills}, WhiteMage(), settings);
     CHECK(moved.sections.size() == 1 && moved.sections[0].card == CardKind::SkillsCrafts);
+}
+
+TEST(condenseds_card_has_no_heading_and_cannot_be_minimized)
+{
+    Settings settings;
+    const PanelWidget skills{BarWidget::Skills};
+    settings.Widget(skills).skillOrder = SkillOrder::Condensed;
+    settings.collapsedSections.push_back(CollapseKey(skills, "Skills")); // minimized while it had its heading
+    const PopupContent condensed = PanelPopupContent(skills, WhiteMage(), settings);
+    CHECK(condensed.sections.size() == 1);
+    CHECK(condensed.sections[0].heading.empty() && condensed.sections[0].collapsePress.empty() && !condensed.sections[0].collapsed);
+    settings.Widget(skills).skillOrder = SkillOrder::RelevantOnly;
+    const PopupContent cards = PanelPopupContent(skills, WhiteMage(), settings);
+    CHECK(cards.sections.size() == 3);
+    for (const PopupSection& section : cards.sections)
+        CHECK(!section.heading.empty() && !section.collapsePress.empty());
 }
 
 TEST(always_show_magic_off_hides_the_magic_card_from_a_warrior_monk)
