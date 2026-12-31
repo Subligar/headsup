@@ -1015,6 +1015,61 @@ TEST(the_fishing_skill_is_kept_until_the_server_sends_skills_again)
     CHECK(sent.angler->skill == kSkill31 && !sent.fishingCapped);
 }
 
+// Measured on the test server: for about 3 s before a zone change the game still reads loaded and your main job, but
+// that job's own level as 0 (RDM 75 / NIN 10 read own 0, synced 75, EXP 43,999 of 44,000).
+TEST(a_job_level_read_as_none_keeps_the_held_job)
+{
+    Settings settings;
+    const auto title = [&](const BarState& state) { return Joined(Content(BarWidget::Job, state, settings).title); };
+    const auto frame = [](const JobSample& sample) {
+        BarState state;
+        state.job = JobReport{sample, std::nullopt};
+        return state;
+    };
+    JobSample rdm;
+    rdm.mainJob = 5, rdm.mainLevel = 75, rdm.subJob = 13, rdm.subLevel = 10;
+    rdm.syncedMainLevel = 75, rdm.syncedSubLevel = 10, rdm.exp = 43999, rdm.expNeeded = 44000;
+    JobSample zoneOut = rdm;
+    zoneOut.mainLevel = 0, zoneOut.subLevel = 0;
+
+    CharacterReadings held;
+    BarState first = frame(rdm);
+    HoldWhileLoading(first, held, true, true);
+    BarState leaving = frame(zoneOut);
+    HoldWhileLoading(leaving, held, true, true);
+    CHECK(title(leaving) == "RDM 75 / NIN 10");
+    CHECK(leaving.job == first.job);
+    BarState zoning;
+    HoldWhileLoading(zoning, held, false, true);
+    CHECK(zoning.job == first.job);
+
+    JobSample unsynced = rdm;
+    unsynced.syncedMainLevel = 0;
+    BarState noSync = frame(unsynced);
+    HoldWhileLoading(noSync, held, true, true);
+    CHECK(noSync.job == first.job);
+
+    JobSample next = rdm;
+    next.exp = 100;
+    BarState arrived = frame(next);
+    HoldWhileLoading(arrived, held, true, true);
+    CHECK(arrived.job->sample.exp == 100u); // a job with its levels is taken as read
+    BarState after;
+    HoldWhileLoading(after, held, false, true);
+    CHECK(after.job->sample.exp == 100u);
+
+    JobSample thief;
+    thief.mainJob = 6;
+    BarState changed = frame(thief);
+    HoldWhileLoading(changed, held, true, true);
+    CHECK(title(changed) == "THF 0"); // another job is never covered by the old one
+
+    CharacterReadings none;
+    BarState alone = frame(zoneOut);
+    HoldWhileLoading(alone, none, true, true);
+    CHECK(alone.job->sample.mainLevel == 0);
+}
+
 TEST(each_widget_follows_its_switch_and_a_switched_off_one_builds_nothing)
 {
     Settings settings;
