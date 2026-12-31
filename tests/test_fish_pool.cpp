@@ -395,7 +395,7 @@ TEST(the_safe_rods_never_snap_or_break_the_cells_rods_first_then_by_bites_kept)
     // At 0 every rod loses it to low skill, which is no snap or break: the same rods, and the cell's Halcyon Rod, which
     // snaps, left out.
     CHECK(safe(0) == (std::vector<uint16_t>{kLegendary40, kEbisu, kLegendary30, kLuShang, kLegendary28, kComposite, kLarge18}));
-    // An item takes any rod; a skill-up has the rods Fish Here gives it.
+    // An item takes any rod; a skill-up has the rods Fish in Current Zone gives it.
     CHECK(RowOf(HereAtLevel0(), 90)->safeRods.empty());
     const std::vector<FishRow> ups = SkillUpFish(kNewAngler, false, {}, NoKey);
     const FishRow& upCarp          = *RowOf(ups, kMoatCarp);

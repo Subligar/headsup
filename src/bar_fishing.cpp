@@ -259,9 +259,14 @@ namespace headsup
         return std::string(rod) + std::string(kept);
     }
 
+    std::string FoundFishKey(const std::string& search)
+    {
+        return kFoundFishKey + search;
+    }
+
     PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
         const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
-        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled, PriceLookupFn ahPrice)
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, kFishCardCount> scrolled, PriceLookupFn ahPrice)
     {
         std::vector<FishHeading> facts{kName, kLevel, kSkillUp, kVendor};
         if (ahPrice != nullptr)
@@ -277,6 +282,12 @@ namespace headsup
             all.insert(all.end(), after);
             return all;
         };
+        const auto scrolls = [&](PopupRow& list, FishCard card, std::string key) {
+            list.nested   = true;
+            list.most     = kFishListLines;
+            list.scrolled = scrolled[static_cast<size_t>(card)];
+            list.scroll   = std::move(key);
+        };
         PopupContent popup;
         popup.title = ListOf(Text("Fishing"));
         PopupRow box{RowKind::Input, 0, ListOf(Cell(Text("Search fish", Tone::Dim)))};
@@ -285,13 +296,15 @@ namespace headsup
         if (!search.empty() && found.empty()) find.rows.push_back(LineOf("No fish by that name.", Tone::Dim));
         else if (!search.empty())
         {
-            find.rows.push_back(Headed(headings({kWhere, kRod, kBait}), found, sorts[static_cast<size_t>(FishCard::Find)], SortPress(slot, FishCard::Find),
-                [&](PopupRow& grid, const FishRow& row) {
+            PopupRow list = Headed(headings({kWhere, kRod, kBait}), found, sorts[static_cast<size_t>(FishCard::Find)],
+                SortPress(slot, FishCard::Find), [&](PopupRow& grid, const FishRow& row) {
                     AddFacts(grid, row, itemName, ahPrice != nullptr);
                     grid.cells.push_back(ZonesCell(row, kTopZones));
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
-                }));
+                });
+            scrolls(list, FishCard::Find, FoundFishKey(search));
+            find.rows.push_back(std::move(list));
         }
         popup.sections.push_back(std::move(find));
         if (!here.empty())
@@ -302,9 +315,8 @@ namespace headsup
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
                 });
-            list.scrolled = scrolled[0];
-            list.scroll   = kFishHereKey;
-            popup.sections.push_back(Section(CardKind::FishingHere, "Fish Here", ListOf(std::move(list))));
+            scrolls(list, FishCard::Here, kFishHereKey);
+            popup.sections.push_back(Section(CardKind::FishingHere, "Fish in Current Zone", ListOf(std::move(list))));
         }
         PopupSection best = Section(CardKind::FishingSkillUp, "Best Skill-Ups");
         if (skillUps.empty())
@@ -318,9 +330,7 @@ namespace headsup
                     grid.cells.push_back(RodCell(row, itemName));
                     grid.cells.push_back(BaitCell(row.baits, baits, itemName));
                 });
-            list.nested   = true;
-            list.scrolled = scrolled[1];
-            list.scroll   = kSkillUpsKey;
+            scrolls(list, FishCard::SkillUps, kSkillUpsKey);
             best.rows.push_back(std::move(list));
         }
         popup.sections.push_back(std::move(best));

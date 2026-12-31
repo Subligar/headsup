@@ -118,7 +118,7 @@ namespace headsup
 
     // Every fish a bait hooks, from every zone, whose best skill-up chance is within kSkillUpRange points of the best
     // fish's, the highest chance first, then the highest price, then by item. Its zones are those that give the
-    // chance; its rods as Fish Here's.
+    // chance; its rods as Fish in Current Zone's.
     std::vector<FishRow> SkillUpFish(const Angler& angler, bool capped, std::span<const uint16_t> ownedRods,
         FunctionRef<bool(uint16_t)> hasKeyItem, FishFilter filter = {});
     // Every fish a bait hooks in some zone that matches, by item, with its best chance and every zone it is in. A

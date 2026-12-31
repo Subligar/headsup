@@ -15,6 +15,8 @@ namespace headsup
 {
     constexpr size_t kTopZones = 1;
     constexpr const char* kFishHereKey = "Fishing/Here", *kSkillUpsKey = "Fishing/SkillUps"; // what their scrolls are kept by
+    constexpr const char* kFoundFishKey = "Fishing/Found/"; // before the search's text: what the found fish's scroll is kept by
+    constexpr size_t kFishListLines = 8; // the rows each list shows, the rest scrolling
     constexpr const char* kFindFishKey = "Fishing/Find"; // what the search box's text is kept by
     // A column title's press: this, then the widget copy's slot, its FishCard and its FishColumn, a space apart.
     constexpr const char* kFishSortPress = "fishing sort ";
@@ -32,11 +34,13 @@ namespace headsup
     // A rod's name without "Rod" and the game's "Fishing", "Fish." or "F." before it, a "+1" after it kept: the
     // column's title says Rod.
     std::string ShortRod(std::string_view name);
-    // The Find a Fish card with its search box and, once something is typed, what it found; the Fish Here card where
-    // there is fishing; and the Best Skill-Ups card. Each sorted by its sort (SortFish, by FishCard), its titles
-    // pressed for the copy in slot. scrolled: the lines Fish Here and Best Skill-Ups are scrolled past. With ahPrice,
-    // each card has an AH column.
+    // What a search's found fish are scrolled by: its own text's, so a search not scrolled yet starts at the top.
+    std::string FoundFishKey(const std::string& search);
+    // The Find a Fish card with its search box and, once something is typed, what it found; the Fish in Current Zone
+    // card where there is fishing; and the Best Skill-Ups card. Each sorted by its sort (SortFish, by FishCard), its
+    // titles pressed for the copy in slot, its list showing kFishListLines rows. scrolled: the lines each card's list
+    // is scrolled past, by FishCard. With ahPrice, each card has an AH column.
     PopupContent FishingPopup(std::vector<FishRow> here, std::vector<FishRow> skillUps, std::vector<FishRow> found,
         const std::string& search, FishBaits baits, const std::array<std::vector<FishSortKey>, kFishCardCount>& sorts,
-        int slot, const char* (*itemName)(uint16_t), std::array<size_t, 2> scrolled, PriceLookupFn ahPrice = nullptr);
+        int slot, const char* (*itemName)(uint16_t), std::array<size_t, kFishCardCount> scrolled, PriceLookupFn ahPrice = nullptr);
 }
