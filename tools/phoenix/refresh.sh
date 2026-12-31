@@ -11,7 +11,7 @@
 # database into a private MariaDB, runs the server with live's settings (live_settings.lua) until the module has dumped
 # every loaded mob, every NPC live has, every item with magic accuracy or Treasure Hunter and the /check and aggro rules
 # HEADSUP_PHOENIX_DUMPS times, then merges every dump kept for this commit and validates it. npcs.py reads what the
-# NPCs' handlers do from the checkout's scripts; zones.py reads the zones, regions and weather calendars, titles.py
+# NPCs' handlers do from the checkout's scripts; zones.py reads the zones and regions (keeping data/'s weather calendars), titles.py
 # the title names, skill_caps.py the skill ranks and caps, statuses.py the status effects' names, world.py the ships' docks and hours, the ways between zones and the guild shops' hours and fishing.py the fishing tables, from the checkout's sources alone,
 # and durations.lua runs the server's own spell duration routines under LuaJIT.
 # A mob counts as aggressive if any run saw it attack: some change aggression while the server runs.
@@ -199,7 +199,7 @@ python3 "$ROOT/tools/phoenix/npcs.py" "$SERVER" "$PROBE" "$SNAPSHOTS"/*.json "$S
     fail "NPCs; data/ left unchanged"
 python3 "$ROOT/tools/gen_npcs.py" --check "$STAGE" ||
     fail "NPC data the format does not allow; data/ left unchanged"
-python3 "$ROOT/tools/phoenix/zones.py" "$SERVER" "$STAGE" ||
+python3 "$ROOT/tools/phoenix/zones.py" "$SERVER" "$ROOT/data" "$STAGE" ||
     fail "zones; data/ left unchanged"
 python3 "$ROOT/tools/gen_zones.py" --check "$STAGE" ||
     fail "zone data the plugin cannot hold; data/ left unchanged"

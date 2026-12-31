@@ -106,12 +106,12 @@ MIN_CHARMABLE = 10000
 # stock lists.
 EXPECTED_NPCS = {
     16785729: {'trades': [4373, 4374, 4375], 'pops': [16785722]},
-    17199699: {'gives': [503]},
+    17199700: {'gives': [503]},
 }
 EXPECTED_STOCK = {17678362: [(4112, 910, 0), (4128, 4832, 0), (4148, 316, 0), (4150, 2595, 0), (4151, 800, 0)]}
 # NPCs live's settings turn off by their content tag: Valkurm Dunes' Field Manual (field_manuals), Southern San
 # d'Oria's Mystrix (daily_tally, a Gobbie Mystery Box NPC) and Port Bastok's Clarion Star (trust_quests).
-ABSENT_NPCS = {17199755: 'Field_Manual', 17719641: 'Mystrix', 17744189: 'Clarion_Star'}
+ABSENT_NPCS = {17199756: 'Field_Manual', 17719641: 'Mystrix', 17744189: 'Clarion_Star'}
 # What the probe must find two ??? do on the server: Bibiki Bay's qm_shen pops Shen for a Shrimp Lantern (its script
 # looks Shen up by name, so no reading of it finds him), and Carpenters' Landing's qm_mycophile pops the Mycophile for
 # all three mushrooms at once.

@@ -404,7 +404,7 @@ def npc(npc_id, **fields):
 
 class ValidateNpcs(unittest.TestCase):
     # What the known NPCs' scripts say (validate.EXPECTED_NPCS and EXPECTED_STOCK, written down here again).
-    NPCS = [npc(16785729, name='???', trades=[4373, 4374, 4375], pops=[16785722]), npc(17199699, gives=[503, 1000]),
+    NPCS = [npc(16785729, name='???', trades=[4373, 4374, 4375], pops=[16785722]), npc(17199700, gives=[503, 1000]),
             npc(17678362, shop=1)]
     SHOPS = [[{'list': 1, 'item': i, 'price': p, 'rank': 0, 'fame': 0} for i, p in
               ((4112, 910), (4128, 4832), (4148, 316), (4150, 2595), (4151, 800))]]
@@ -437,8 +437,8 @@ class ValidateNpcs(unittest.TestCase):
                          ["key item 8: expected the name 'Airship Pass', got 'Airship Pas'"])
 
     def test_an_npc_live_turns_off_fails(self):
-        self.assertEqual(self.check(self.NPCS + [npc(17199755)]),
-                         ["NPC 17199755 (Field_Manual) should be turned off by live's settings"])
+        self.assertEqual(self.check(self.NPCS + [npc(17199756)]),
+                         ["NPC 17199756 (Field_Manual) should be turned off by live's settings"])
 
     def test_too_few_fail(self):
         self.assertEqual(self.check(**{'??? that pop a mob': 2}),

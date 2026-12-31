@@ -4,7 +4,8 @@
 Usage: spell_areas.py SERVER_DIR OUT_DIR. data/spells.yaml gives an area spell an `aoe:` with a sphere (its origin and
 radius in yalms) or a cone, and an `aoe_ability:` when a job ability changes the area. The server takes a sphere with no
 ability as radial; only those around their target are kept, the radius in tenths of a yalm and the targets as the
-server's target type bits.
+server's target type bits. A loaded module's spells.yaml changes a spell's fields in one line, `key: {field: value}`;
+its `aoe: null` makes the spell single target, and its `aoe_ability` and `targets` replace the spell's.
 """
 import pathlib
 import re
@@ -12,7 +13,6 @@ import sys
 
 SECTION = 'spells:'
 TENTHS = 10
-AREA_FIELDS = ('aoe:', 'aoe_ability:', 'targets:')
 
 
 class SpellAreaDataError(ValueError):
@@ -26,14 +26,42 @@ def parse_target_types(text: str) -> dict:
     return types
 
 
-def parse_areas(text: str, target_types: dict) -> list:
+def parse_overrides(text: str, name: str) -> dict:
+    """The area fields each spell's line changes, by spell key: aoe (only null), aoe_ability and targets."""
+    overrides = {}
+    one_line = re.compile(r'^  ([a-z0-9_]+):\s*\{(.*)\}\s*(?:#.*)?$')
+    for line in text.splitlines():
+        if re.search(r'\b(aoe|aoe_ability|targets):', line.split('#', 1)[0]) and not one_line.match(line):
+            raise SpellAreaDataError(f'{name} changes a spell area in a form this reader does not merge: {line.strip()}')
+    for key, fields in (m.groups() for m in map(one_line.match, text.splitlines()) if m):
+        area = re.search(r'\baoe:\s*([^,}]+)', fields)
+        if area and area.group(1).strip() != 'null':
+            raise SpellAreaDataError(f'{name} gives {key} an area of its own, which this reader does not merge')
+        ability = re.search(r'\baoe_ability:\s*([^,}]+)', fields)
+        targets = re.search(r'\btargets:\s*\[([^\]]*)\]', fields)
+        change = {}
+        if area:
+            change['aoe'] = None
+        if ability:
+            change['aoe_ability'] = ability.group(1).strip()
+        if targets:
+            change['targets'] = targets.group(1)
+        if change:
+            overrides.setdefault(key, {}).update(change)
+    return overrides
+
+
+def parse_areas(text: str, target_types: dict, overrides: dict | None = None) -> list:
     """(spell, radius in tenths, target bits) for each spell with a circle around its target, in spell order."""
+    overrides = overrides or {}
     if f'\n{SECTION}\n' not in f'\n{text}':
         raise SpellAreaDataError(f'spells.yaml has no {SECTION} section')
     body = f'\n{text}'.split(f'\n{SECTION}\n', 1)[1]
     rows = []
     for key, block in re.findall(r'^  ([a-z0-9_]+):\n((?:(?:    .*)?\n)*)', body + '\n', re.M):
-        if not re.search(r'^    aoe:', block, re.M) or re.search(r'^    aoe_ability:', block, re.M):
+        change = overrides.get(key, {})
+        ability = change.get('aoe_ability', 'null' if re.search(r'^    aoe_ability:', block, re.M) is None else 'set')
+        if 'aoe' in change or not re.search(r'^    aoe:', block, re.M) or ability != 'null':
             continue
         spell = re.search(r'^    id:\s*(\d+)', block, re.M)
         sphere = re.search(r'sphere:\s*\{\s*origin:\s*(\w+),\s*radius:\s*([\d.]+)\s*\}', block)
@@ -42,8 +70,9 @@ def parse_areas(text: str, target_types: dict) -> list:
         if sphere is None or sphere.group(1) != 'target' or float(sphere.group(2)) <= 0:
             continue
         targets = re.search(r'^    targets:\s*\[([^\]]*)\]', block, re.M)
+        listed = change.get('targets', targets.group(1) if targets else '')
         bits = 0
-        for name in (t.strip() for t in (targets.group(1) if targets else '').split(',') if t.strip()):
+        for name in (t.strip() for t in listed.split(',') if t.strip()):
             if name not in target_types:
                 raise SpellAreaDataError(f'spells.yaml gives {key} the target {name}, which target_type.yaml lacks')
             bits |= target_types[name]
@@ -61,12 +90,12 @@ def loaded_overrides(server: pathlib.Path) -> list:
 
 
 def build(server: pathlib.Path) -> list:
-    # shortcut: a module that changes an area is refused, not merged; merge its fields over the spell's when one does.
+    overrides = {}
     for path in loaded_overrides(server):
-        if any(re.search(rf'\b{field}', path.read_text(encoding='utf-8')) for field in AREA_FIELDS):
-            raise SpellAreaDataError(f'{path.relative_to(server)} changes a spell area, which this reader does not merge')
+        for key, change in parse_overrides(path.read_text(encoding='utf-8'), str(path.relative_to(server))).items():
+            overrides.setdefault(key, {}).update(change)
     target_types = parse_target_types((server / 'data' / 'enums' / 'target_type.yaml').read_text(encoding='utf-8'))
-    return parse_areas((server / 'data' / 'spells.yaml').read_text(encoding='utf-8'), target_types)
+    return parse_areas((server / 'data' / 'spells.yaml').read_text(encoding='utf-8'), target_types, overrides)
 
 
 def write(out: pathlib.Path, rows) -> None:

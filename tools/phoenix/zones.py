@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Read zone names, regions, weather calendars and fishing messages from a Phoenix checkout into data/.
 
-Usage: zones.py SERVER_DIR OUT_DIR. Phoenix keeps no display names, only script folder names, and no region column:
-regions come from the switch in zoneutils.cpp's GetCurrentRegion, matched to zone numbers through data/enums/zone.yaml.
-Zones share 60 weather calendars, so each distinct one is written once. A zone's fishing messages start at its
+Usage: zones.py SERVER_DIR DATA_DIR OUT_DIR. Phoenix keeps no display names, only script folder names, and no region
+column: regions come from the switch in zoneutils.cpp's GetCurrentRegion, matched to zone numbers through
+data/enums/zone.yaml. Phoenix dropped its weather calendars (zone_weather.sql) for rolled weather on 2026-12-21, so
+each zone keeps the calendar DATA_DIR's phoenix_zones.tsv and phoenix_weather.tsv give it, each distinct one once. A zone's fishing messages start at its
 FISHING_MESSAGE_OFFSET in scripts/zones/<folder>/IDs.lua, blank where it has none. A zone is a city (1) when its
 data/zones/<name>/zone.yaml has city among its types, as the server's fishing skill-up reads it.
 """
@@ -94,14 +95,18 @@ def parse_regions(text: str, zone_ids: dict, region_ids: dict) -> dict:
     return regions
 
 
-def parse_weather(text: str) -> dict:
+def kept_weather(zones_text: str, weather_text: str) -> dict:
+    """Each zone's calendar as the data has it, by zone."""
+    days = dict(line.split('\t') for line in weather_text.splitlines()[1:] if line)
     calendars = {}
-    for zone, days in re.findall(r'VALUES \((\d+),0x([0-9A-Fa-f]*)\)', text):
-        if len(days) != WEATHER_DAYS * 4:
-            raise ZoneDataError(f'zone_weather.sql gives zone {zone} {len(days) // 4} days, not {WEATHER_DAYS}')
-        calendars[int(zone)] = days.upper()
+    for line in zones_text.splitlines()[1:]:
+        fields = line.split('\t')
+        if len(fields) > 3 and fields[3]:
+            if fields[3] not in days or len(days[fields[3]]) != WEATHER_DAYS * 4:
+                raise ZoneDataError(f'phoenix_weather.tsv has no calendar {fields[3]} of {WEATHER_DAYS} days')
+            calendars[int(fields[0])] = days[fields[3]]
     if not calendars:
-        raise ZoneDataError('zone_weather.sql lists no calendars')
+        raise ZoneDataError('phoenix_zones.tsv gives no zone a calendar')
     return calendars
 
 
@@ -115,7 +120,7 @@ def parse_city(text: str) -> int:
     return int(found is not None and 'city' in (kind.strip() for kind in found.group(1).split(',')))
 
 
-def build(server: pathlib.Path):
+def build(server: pathlib.Path, data: pathlib.Path):
     def read(relative: str) -> str:
         return (server / relative).read_text(encoding='utf-8')
 
@@ -124,7 +129,8 @@ def build(server: pathlib.Path):
     folders = {zone: name for name, zone in zone_ids.items()}
     regions = parse_regions(read('src/map/utils/zoneutils.cpp'), zone_ids,
                             {pascal(name): value for name, value in parse_zone_ids(read('data/enums/region.yaml')).items()})
-    weather = parse_weather(read('sql/zone_weather.sql'))
+    weather = kept_weather((data / 'phoenix_zones.tsv').read_text(encoding='utf-8'),
+                           (data / 'phoenix_weather.tsv').read_text(encoding='utf-8'))
     calendars, index, rows = [], {}, []
     for zone in sorted(names):
         days = weather.get(zone)
@@ -152,16 +158,16 @@ def write(out: pathlib.Path, rows, calendars) -> None:
 
 
 def main(argv) -> int:
-    if len(argv) != 3:
-        print('usage: zones.py SERVER_DIR OUT_DIR', file=sys.stderr)
+    if len(argv) != 4:
+        print('usage: zones.py SERVER_DIR DATA_DIR OUT_DIR', file=sys.stderr)
         return 2
     try:
-        rows, calendars = build(pathlib.Path(argv[1]))
+        rows, calendars = build(pathlib.Path(argv[1]), pathlib.Path(argv[2]))
     except (OSError, ZoneDataError) as error:
         print(f'zones: {error}', file=sys.stderr)
         return 1
-    write(pathlib.Path(argv[2]), rows, calendars)
-    print(f'zones: {len(rows)} zones, {len(calendars)} weather calendars -> {argv[2]}')
+    write(pathlib.Path(argv[3]), rows, calendars)
+    print(f'zones: {len(rows)} zones, {len(calendars)} weather calendars -> {argv[3]}')
     return 0
 
 

@@ -1,27 +1,46 @@
 #!/usr/bin/env python3
 """Read which TP moves teach which blue magic from a Phoenix checkout into data/phoenix_blue_magic.tsv.
 
-Usage: blue_magic.py SERVER_DIR OUT_DIR. sql/blue_spell_list.sql pairs each blue spell with the mob skills a blue mage
-learns it from. A skill that teaches two spells keeps the lower one.
+Usage: blue_magic.py SERVER_DIR OUT_DIR. Each blue spell in data/spells.yaml names the mob skills a blue mage learns it
+from (`blue_magic: learned_from:`), by their keys in data/mob_skills.yaml. A skill that teaches two spells keeps the
+lower one.
 """
 import pathlib
 import re
 import sys
 
-ROW = re.compile(r"^INSERT INTO `blue_spell_list` VALUES \((\d+),(\d+),", re.MULTILINE)  # not one commented out
+ENTRY = re.compile(r'^  ([a-z0-9_]+):\n((?:(?:    .*)?\n)*)', re.MULTILINE)
 
 
 class BlueMagicError(ValueError):
     pass
 
 
-def parse(text: str) -> dict:
+def ids(text: str) -> dict:
+    """Each entry's id, by key."""
+    found = {}
+    for key, block in ENTRY.findall(text + '\n'):
+        number = re.search(r'^    id:\s*(\d+)', block, re.MULTILINE)
+        if number:
+            found[key] = int(number.group(1))
+    return found
+
+
+def parse(spells_text: str, skills_text: str) -> dict:
     """Each skill's spell, by skill."""
-    spells = {}
-    for spell, skill in ROW.findall(text):
-        spells[int(skill)] = min(int(spell), spells.get(int(skill), int(spell)))
+    skill_ids, spells = ids(skills_text), {}
+    for key, block in ENTRY.findall(spells_text + '\n'):
+        learned = re.search(r'^      learned_from:\s*\[([^\]]*)\]', block, re.MULTILINE)
+        number = re.search(r'^    id:\s*(\d+)', block, re.MULTILINE)
+        if learned is None or number is None:
+            continue
+        for name in (n.strip() for n in learned.group(1).split(',') if n.strip()):
+            if name not in skill_ids:
+                raise BlueMagicError(f'spells.yaml teaches {key} from {name}, which mob_skills.yaml does not list')
+            skill = skill_ids[name]
+            spells[skill] = min(int(number.group(1)), spells.get(skill, int(number.group(1))))
     if not spells:
-        raise BlueMagicError('blue_spell_list.sql lists no blue magic')
+        raise BlueMagicError('spells.yaml lists no blue magic')
     return spells
 
 
@@ -36,7 +55,9 @@ def main(argv) -> int:
         print('usage: blue_magic.py SERVER_DIR OUT_DIR', file=sys.stderr)
         return 2
     try:
-        spells = parse((pathlib.Path(argv[1]) / 'sql' / 'blue_spell_list.sql').read_text(encoding='utf-8'))
+        data = pathlib.Path(argv[1]) / 'data'
+        spells = parse((data / 'spells.yaml').read_text(encoding='utf-8'),
+                       (data / 'mob_skills.yaml').read_text(encoding='utf-8'))
     except (OSError, BlueMagicError) as error:
         print(f'blue_magic: {error}', file=sys.stderr)
         return 1

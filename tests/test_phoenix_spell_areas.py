@@ -85,16 +85,51 @@ class Build(unittest.TestCase):
                 areas.build(root)
         self.assertIn('pet', str(raised.exception))
 
-    def test_a_loaded_module_that_changes_an_area_is_refused(self):
+    def module(self, root: pathlib.Path, text: str) -> None:
+        module = root / 'modules' / 'era' / 'data' / 'abyssea' / 'spells.yaml'
+        module.parent.mkdir(parents=True, exist_ok=True)
+        module.write_text(text, encoding='utf-8')
+
+    # As Phoenix's era Abyssea module of 2026-12-28 reverts the songs to single target.
+    def test_a_loaded_module_merges_its_area_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = checkout(pathlib.Path(tmp), init='era/data\nera/data/toau\n')
-            module = root / 'modules' / 'era' / 'data' / 'toau' / 'spells.yaml'
-            module.parent.mkdir(parents=True)
-            module.write_text('spells:\n  cura: {aoe_ability: accession}\n', encoding='utf-8')
-            with self.assertRaises(areas.SpellAreaDataError):
-                areas.build(root)
-            module.write_text('spells:\n  cura: {cast_time: 4}\n', encoding='utf-8')
+            root = checkout(pathlib.Path(tmp), init='era/data\nera/data/abyssea\n')
+            self.module(root, 'spells:\n  diaga: {cast_time: 4, aoe: null, aoe_ability: null}\n'
+                              '  cura:  {targets: [self], enmity: {cumulative: 1, volatile: 300}}\n')
+            self.assertEqual(areas.build(root), [(475, 100, 0x1)])
+            self.module(root, 'spells:\n  cura: {aoe_ability: accession}\n')
+            self.assertEqual(areas.build(root), [(33, 100, 0x4)])
+
+    def test_a_module_that_clears_only_the_ability_keeps_the_area(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), SPELLS.replace('  diaga:\n    id:          33\n',
+                                                              '  diaga:\n    id:          33\n    aoe_ability: x\n'),
+                            init='era/data\nera/data/abyssea\n')
+            self.assertEqual(len(areas.build(root)), 1)
+            self.module(root, 'spells:\n  diaga: {aoe_ability: null}  # era\n')
+            self.assertEqual(areas.build(root), [(33, 100, 0x4), (475, 100, 0x1 | 0x2)])
+
+    def test_an_area_change_it_cannot_read_is_refused(self):
+        for text in ('spells:\n  diaga:\n    aoe: null\n', 'spells:\n  diaga: {cast_time: 4,\n          aoe: null}\n'):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = checkout(pathlib.Path(tmp), init='era/data\nera/data/abyssea\n')
+                self.module(root, text)
+                with self.assertRaises(areas.SpellAreaDataError):
+                    areas.build(root)
+
+    def test_a_module_init_txt_does_not_load_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp))
+            self.module(root, 'spells:\n  diaga: {aoe: null}\n')
             self.assertEqual(len(areas.build(root)), 2)
+
+    def test_a_module_that_gives_an_area_of_its_own_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = checkout(pathlib.Path(tmp), init='era/data\nera/data/abyssea\n')
+            self.module(root, 'spells:\n  cure: {aoe: {affects: [party], sphere: {origin: target, radius: 10}}}\n')
+            with self.assertRaises(areas.SpellAreaDataError) as raised:
+                areas.build(root)
+        self.assertIn('cure', str(raised.exception))
 
     def test_writes_the_file(self):
         with tempfile.TemporaryDirectory() as tmp:
