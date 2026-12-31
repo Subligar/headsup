@@ -18,6 +18,7 @@ namespace headsup
     constexpr double kExpHourWindow         = kSecondsPerHour; // seconds of gains EXP per hour is taken over
     constexpr double kExpLeastSpan          = 60.0;  // seconds of them before it is shown
     constexpr double kExpMaxGap             = 5.0;   // seconds without a sample after which the next one is a new start
+    constexpr double kExpMaxUnread          = 120.0; // and seconds of samples the game emptied (a zone change took 9 on the test client)
     constexpr double kPlotStepSeconds       = 15.0;  // the plot's now moves in steps of this, so it is not rebuilt each frame
 
     // Your jobs and EXP as the game keeps them (Ashita's IPlayer, from the server's 0x061 and 0x063). The levels are
@@ -46,10 +47,10 @@ namespace headsup
     class ExpTracker
     {
     public:
-        // who is the player's server id: another character, a job change or a gap longer than kExpMaxGap (the widget
-        // off, the title screen) starts the rate again rather than counting the difference as gained.
+        // Another character (who, the server id), another job, kExpMaxGap without a sample (the widget off) or
+        // kExpMaxUnread of emptied ones (the title screen) starts the rate again. An emptied sample is skipped, so a
+        // zone change does not.
         void Update(double now, const JobSample& sample, uint32_t who);
-        void Reset();
         // Points gained an hour over the kExpHourWindow up to now's whole second, or over the time tracked while that
         // is shorter, so the figure shown changes once a second at most; nothing with less than kExpLeastSpan of this
         // job tracked or nothing gained in it.
@@ -68,6 +69,7 @@ namespace headsup
         std::optional<JobSample> m_Last;
         uint32_t m_Who    = 0;
         double m_LastAt   = 0.0;
+        double m_SeenAt   = 0.0; // the last sample of any kind, m_LastAt the last one read
         double m_Since = 0.0; // when this job's tracking began
         std::optional<double> m_FirstGain; // when its first gain came, kept after the gain leaves the window
         std::deque<Gain> m_Gains;

@@ -150,13 +150,122 @@ TEST(another_character_on_the_same_job_and_level_starts_the_rate_again)
     CHECK(!t.PerHour(70.0).has_value());
 }
 
-TEST(a_reset_forgets_the_last_sample)
+// What the tracker gets through a zone change: the job with nothing read, then no job at all (the frames the plugin
+// is not in game for send that with no id), then the job with nothing read again.
+void Unread(ExpTracker& t, double from, double to, const JobSample& last = Sample(0, 0, 0))
+{
+    JobSample none;
+    for (double at = from; at < to; at += 1.0)
+        at < from + 3.0 ? t.Update(at, Sample(0, 0, 0), kMe) : t.Update(at, none, 0);
+    t.Update(to, last, kMe);
+}
+
+TEST(a_zone_change_keeps_the_rate)
 {
     ExpTracker t;
-    t.Update(0.0, Sample(30, 1000, 7600), kMe);
-    t.Reset();
-    t.Update(1.0, Sample(30, 5000, 7600), kMe);
-    CHECK(!t.PerHour(70.0).has_value());
+    Run(t, 0.0, 29.0, Sample(30, 1000, 7600));
+    Run(t, 30.0, 99.0, Sample(30, 1300, 7600));
+    Unread(t, 100.0, 115.0);
+    Run(t, 116.0, 149.0, Sample(30, 1300, 7600));
+    Run(t, 150.0, 200.0, Sample(30, 1600, 7600));
+    CHECK_EQ(t.PerHour(200.0).value_or(0.0), 600.0 * 3600.0 / 200.0);
+}
+
+TEST(a_zone_change_is_not_a_gain)
+{
+    ExpTracker t;
+    Run(t, 0.0, 9.0, Sample(1, 300, 500));
+    Unread(t, 10.0, 25.0);
+    Run(t, 26.0, 120.0, Sample(1, 300, 500));
+    CHECK(!t.PerHour(120.0).has_value());
+}
+
+TEST(a_level_with_its_exp_emptied_is_not_a_gain)
+{
+    ExpTracker t;
+    Run(t, 0.0, 9.0, Sample(20, 3000, 5000));
+    Unread(t, 10.0, 25.0, Sample(20, 0, 0));
+    Run(t, 26.0, 120.0, Sample(20, 3000, 5000));
+    CHECK(!t.PerHour(120.0).has_value());
+}
+
+TEST(exp_gained_while_unread_counts_once)
+{
+    ExpTracker t;
+    Run(t, 0.0, 29.0, Sample(30, 1000, 7600));
+    Unread(t, 30.0, 45.0);
+    Run(t, 46.0, 120.0, Sample(30, 1250, 7600));
+    CHECK_EQ(t.PerHour(120.0).value_or(0.0), 250.0 * 3600.0 / 120.0);
+}
+
+TEST(unread_for_too_long_starts_the_rate_again)
+{
+    ExpTracker t;
+    Run(t, 0.0, 9.0, Sample(30, 1000, 7600));
+    Run(t, 10.0, 29.0, Sample(30, 1200, 7600));
+    const double back = 30.0 + kExpMaxUnread + 1.0;
+    Run(t, 30.0, back - 1.0, Sample(0, 0, 0)); // the title screen, or a load that never ends
+    Run(t, back, back + 100.0, Sample(30, 1500, 7600));
+    CHECK(!t.PerHour(back + 100.0).has_value());
+}
+
+TEST(limit_points_emptied_at_the_cap_are_not_a_gain)
+{
+    JobSample capped  = AtCap(0, 5000);
+    capped.expNeeded  = 42000;
+    JobSample emptied = Sample(kLevelCap, 0, 42000); // 0x061 has come and 0x063, with the merits, has not
+    ExpTracker t;
+    Run(t, 0.0, 9.0, capped);
+    Run(t, 10.0, 12.0, emptied);
+    Run(t, 13.0, 120.0, capped);
+    CHECK(!t.PerHour(120.0).has_value());
+}
+
+// The zone-out's first frames, as logged on the test client: the level reads 0 while everything else still reads.
+TEST(a_level_emptied_before_the_rest_is_skipped)
+{
+    JobSample capped = AtCap(0, 5000);
+    capped.expNeeded = 42000;
+    JobSample noLevel = capped;
+    noLevel.mainLevel = 0;
+    ExpTracker t;
+    Run(t, 0.0, 9.0, capped);
+    Run(t, 10.0, 12.0, noLevel);
+    capped.limitPoints = 5400;
+    Run(t, 13.0, 120.0, capped);
+    CHECK_EQ(t.PerHour(120.0).value_or(0.0), 400.0 * 3600.0 / 120.0);
+}
+
+TEST(the_widget_off_and_then_a_zone_change_starts_again)
+{
+    ExpTracker t;
+    Run(t, 0.0, 10.0, Sample(30, 1000, 7600));
+    t.Update(100.0, Sample(0, 0, 0), kMe);
+    Run(t, 101.0, 200.0, Sample(30, 2000, 7600));
+    CHECK(!t.PerHour(200.0).has_value());
+}
+
+TEST(another_character_after_a_zone_change_starts_again)
+{
+    ExpTracker t;
+    Run(t, 0.0, 9.0, Sample(30, 1000, 7600));
+    Run(t, 10.0, 29.0, Sample(30, 1200, 7600));
+    Unread(t, 30.0, 45.0);
+    for (double at = 46.0; at <= 146.0; at += 1.0)
+        t.Update(at, Sample(30, 1200, 7600), kAnother);
+    CHECK(!t.PerHour(146.0).has_value());
+}
+
+TEST(another_job_after_a_zone_change_starts_again)
+{
+    ExpTracker t;
+    Run(t, 0.0, 9.0, Sample(30, 1000, 7600));
+    Run(t, 10.0, 29.0, Sample(30, 1200, 7600));
+    Unread(t, 30.0, 45.0);
+    JobSample whm = Sample(30, 1200, 7600);
+    whm.mainJob   = kWhm;
+    Run(t, 46.0, 146.0, whm);
+    CHECK(!t.PerHour(146.0).has_value());
 }
 
 TEST(a_merit_arriving_after_its_limit_points_wrapped_is_not_a_gain)
