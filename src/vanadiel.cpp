@@ -8,7 +8,7 @@ namespace headsup
     namespace
     {
         constexpr int64_t kVanaDayMs  = 86400000LL, kVanaHourMs = 3600000LL, kVanaMinuteMs = 60000LL; // Vana'diel ms
-        constexpr int kStartYear = 886, kDaysPerYear = 360, kDaysPerMonth = 30, kMonthsPerYear = 12;
+        constexpr int kStartYear = 886, kDaysPerMonth = 30, kMonthsPerYear = 12;
         constexpr int kMinutesPerHour = 60;
         // Phoenix's get_phase: the cycle is 84 days, and day 0 of the epoch is day 38 of it (886 years plus 26 days).
         constexpr int kMoonCycle = 84, kMoonHalf = 42, kMoonOffset = 38;
@@ -69,7 +69,7 @@ namespace headsup
         const int64_t days = vana / kVanaDayMs;
         VanaTime t;
         t.day        = static_cast<uint32_t>(days);
-        t.year       = kStartYear + static_cast<int>(days / kDaysPerYear);
+        t.year       = kStartYear + static_cast<int>(days / kVanaDaysPerYear);
         t.month      = static_cast<int>((days / kDaysPerMonth) % kMonthsPerYear) + 1;
         t.dayOfMonth = static_cast<int>(days % kDaysPerMonth) + 1;
         t.hour       = static_cast<int>((vana / kVanaHourMs) % kVanaHoursPerDay);
@@ -151,4 +151,6 @@ namespace headsup
         const double start = static_cast<double>(day) * static_cast<double>(kVanaDayMs);
         return (start - static_cast<double>(VanaMs(unixMs))) / static_cast<double>(kVanaSpeed) / kMsPerEarthSecond;
     }
+
+    int64_t DayStartMs(uint32_t day) { return kVanaEpochUnixMs + static_cast<int64_t>(day) * kVanaDayMs / kVanaSpeed; }
 }

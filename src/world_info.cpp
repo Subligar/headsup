@@ -126,21 +126,21 @@ namespace headsup
 
     std::vector<ZoneRoll> ZonesRolling(Element element, uint32_t day)
     {
+        const int64_t start = DayStartMs(day), end = DayStartMs(day + 1);
         std::vector<ZoneRoll> rolls;
         for (uint16_t id = 1; const ZoneRecord* zone = ZoneById(id); ++id)
         {
-            const std::optional<WeatherOdds> odds = WeatherOn(*zone, day);
-            if (!odds) continue;
+            const std::vector<TimedWeather> weathers = WeatherBetween(*zone, start, end);
             ZoneRoll roll{id};
-            for (const WeatherChance& chance : Chances(*odds))
-                if (WeatherElement(chance.weather) == element)
+            for (size_t i = 0; i < weathers.size(); ++i)
+                if (WeatherElement(weathers[i].weather) == element)
                 {
-                    roll.weathers.push_back(chance);
-                    roll.percent += chance.percent;
+                    roll.weathers.push_back(weathers[i]);
+                    roll.lastsMs += (i + 1 < weathers.size() ? weathers[i + 1].startMs : end) - weathers[i].startMs;
                 }
-            if (roll.percent > 0) rolls.push_back(std::move(roll));
+            if (!roll.weathers.empty()) rolls.push_back(std::move(roll));
         }
-        std::ranges::stable_sort(rolls, [](const ZoneRoll& a, const ZoneRoll& b) { return a.percent > b.percent; });
+        std::ranges::stable_sort(rolls, [](const ZoneRoll& a, const ZoneRoll& b) { return a.lastsMs > b.lastsMs; });
         return rolls;
     }
 }

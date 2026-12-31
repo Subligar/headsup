@@ -126,6 +126,16 @@ TEST(earth_seconds_to_the_next_day_and_the_next_phase)
     CHECK_EQ(SecondsToNextPhase(1791417600000LL), 2160.0 + 10 * kDaySeconds);
 }
 
+TEST(a_day_starts_at_its_midnight)
+{
+    CHECK_EQ(DayStartMs(0), kVanaEpochUnixMs);
+    CHECK_EQ(DayStartMs(6), 1009831536000LL); // six days of 3456 Earth seconds
+    // 1514/03/20 starts 09:00 before 1791417600000: nine Vana'diel hours, 1296 Earth seconds.
+    const uint32_t day = VanaAt(1791417600000LL).day;
+    CHECK_EQ(DayStartMs(day), 1791417600000LL - 1296000);
+    CHECK(VanaAt(DayStartMs(day) - 1).day == day - 1);
+}
+
 TEST(each_month_has_the_season_whose_fishing_curve_is_strongest)
 {
     // Phoenix's fishingutils.h month curves, 0.5 cos(a x + b) + 0.5 for month x from 0: pattern 9 is Spring, 3 Summer,

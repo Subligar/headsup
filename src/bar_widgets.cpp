@@ -54,14 +54,15 @@ namespace headsup
         constexpr std::pair<MobTrait, const char*> kTraitNames[] = {{kTraitRegen, "Regen"}, {kTraitRefresh, "Refresh"},
             {kTraitRegain, "Regain"}, {kTraitShadows, "Shadows"}, {kTraitCounter, "Counter"}};
         constexpr int kWholeAbsorb = 100; // percent
-        constexpr int kForecastDays = 5, kForecastColumns = 4;
+        constexpr int kForecastDays = 5;
+        constexpr size_t kForecastWeathers = 3; // a day's weathers to a line, the rest on lines under them
         constexpr int kWorldGuildColumns   = 3; // a shop open or closed, when that changes, and who and where
         // A shop's two lines in World Info's Guilds card, and as many shops as the turn-ins beside them are tall: their
         // 8 ranks and their header.
         constexpr size_t kShopLines = 2, kShopsShown = (kExpert - kNovice + 2) / kShopLines;
         // Today's turn-ins' reset turns amber under this long away, and red under the second.
         constexpr double kResetSoonSeconds = 2 * kSecondsPerHour, kResetNearSeconds = kSecondsPerHour;
-        constexpr int kZoneRollColumns     = 3; // a zone, and its chance of the element today and tomorrow
+        constexpr int kZoneRollColumns     = 3; // a zone, and when it gets the element today and tomorrow
         constexpr int kTurnInColumns       = 6; // a rank, its item and its points, its high quality's, and the most a day
         constexpr int kSupplyColumns       = 2; // a region's name, and its supply run's flag and word
         constexpr uint16_t kGilItem  = 0xFFFF;
@@ -79,11 +80,18 @@ namespace headsup
             return Text(std::move(text), rank < 0 ? Tone::Weak : rank > 0 ? Tone::Resist : Tone::Neutral);
         }
 
-        // The data gives zone 0, the unknown one, a calendar of its own, so only a known zone has odds.
-        std::optional<WeatherOdds> OddsOn(const BarState& state, uint32_t vanaDay)
+        // The zone's weather from fromMs, starting then, to toMs. The data gives zone 0, the unknown one, a pool of its
+        // own, so only a known zone has weather.
+        std::vector<TimedWeather> WeatherOf(const BarState& state, int64_t fromMs, int64_t toMs)
         {
             const ZoneRecord* zone = KnownZone(state.zone);
-            return zone != nullptr ? WeatherOn(*zone, vanaDay) : std::nullopt;
+            return zone != nullptr ? WeatherBetween(*zone, fromMs, toMs) : std::vector<TimedWeather>{};
+        }
+
+        // The zone's weather from now to the end of tomorrow.
+        std::vector<TimedWeather> WeatherAhead(const BarState& state, const VanaTime& t)
+        {
+            return WeatherOf(state, state.unixMs, DayStartMs(t.day + 2));
         }
 
         bool IsMob(const ActorInfo* target)
@@ -835,6 +843,20 @@ namespace headsup
             const VanaTime t = VanaAt(unixMs);
             return HourMinuteSpan(t.hour, t.minute);
         }
+
+        // "Rain 06:42": a weather and when it starts on Vana'diel's clock, which by now runs some minutes ahead of the
+        // weather's own.
+        std::string StartingText(const TimedWeather& w)
+        {
+            return std::string(WeatherName(w.weather)) + " " + VanaClock(w.startMs).text;
+        }
+
+        // "Rain until 13:10": the weather now and when the zone's next starts.
+        std::string UntilText(Weather now, const std::vector<TimedWeather>& ahead)
+        {
+            return ahead.size() < 2 ? WeatherName(now) : std::string(WeatherName(now)) + " until " + VanaClock(ahead[1].startMs).text;
+        }
+
         std::string MoonText(const VanaTime& t) { return MoonPhaseName(t.moonPercent, t.moonDirection); }
 
         std::string VanaDate(const VanaTime& t)
@@ -1125,27 +1147,22 @@ namespace headsup
             return picked == state.pickedTabs->end() ? 0 : TabNamed(section, picked->second);
         }
 
-        // "Rain (50%)".
-        std::string WeatherChanceText(const WeatherChance& c)
-        {
-            return std::string(WeatherName(c.weather)) + " (" + std::to_string(c.percent) + "%)";
-        }
-
-        // A zone's weathers of an element on a day, likeliest first, after the likeliest one's icon; a dash for none.
+        // A zone's weathers of an element on a day, each with when it starts, after the first one's icon; a dash for
+        // none.
         PopupCell RollCell(const ZoneRoll* roll)
         {
             if (roll == nullptr) return Cell(Text("-", Tone::Dim));
             std::vector<Span> text;
-            for (const WeatherChance& chance : roll->weathers)
+            for (const TimedWeather& w : roll->weathers)
             {
                 if (!text.empty()) text.push_back(Text(kDot, Tone::Dim));
-                text.push_back(Text(WeatherChanceText(chance)));
+                text.push_back(Text(StartingText(w)));
             }
             return Cell(std::move(text), WeatherIcon(roll->weathers.front().weather));
         }
 
-        // A tab for each element: how many zones can roll it today and tomorrow, and which ones and how likely, today's
-        // likeliest first, then tomorrow's. The server tells only your own zone's weather.
+        // A tab for each element: how many zones get it today and tomorrow, and which ones and when, those that get it
+        // longest today first, then tomorrow. The server tells only your own zone's weather.
         PopupSection ByElement(const BarState& state, uint32_t today)
         {
             PopupSection section = Section(CardKind::WeatherByElement, "By Element");
@@ -1169,16 +1186,16 @@ namespace headsup
                 for (const ZoneRoll& roll : next)
                     zones[roll.zone].second = &roll;
                 std::vector<std::pair<uint16_t, std::pair<const ZoneRoll*, const ZoneRoll*>>> order(zones.begin(), zones.end());
-                const auto percent = [](const ZoneRoll* roll) { return roll == nullptr ? 0 : roll->percent; };
+                const auto lasts = [](const ZoneRoll* roll) { return roll == nullptr ? int64_t{0} : roll->lastsMs; };
                 std::ranges::stable_sort(order, [&](const auto& a, const auto& b) {
-                    return std::pair{percent(a.second.first), percent(a.second.second)} >
-                           std::pair{percent(b.second.first), percent(b.second.second)};
+                    return std::pair{lasts(a.second.first), lasts(a.second.second)} >
+                           std::pair{lasts(b.second.first), lasts(b.second.second)};
                 });
                 PopupRow grid = Grid(kZoneRollColumns, (order.size() + 1) * kZoneRollColumns);
                 grid.nested   = true;
                 grid.header   = true;
                 ScrollsBy(grid, state, section.heading + "/" + ElementName(element));
-                // Each head counts its column: the zones listed, then those that can roll it today and tomorrow.
+                // Each head counts its column: the zones listed, then those that get it today and tomorrow.
                 for (const auto& [heading, count] : {std::pair{"Zone", order.size()}, {"Today", now.size()}, {"Tomorrow", next.size()}})
                     grid.cells.push_back(Cell(Text(std::string(heading) + " (" + std::to_string(count) + ")", Tone::Dim)));
                 for (const auto& [zone, rolls] : order)
@@ -1827,20 +1844,21 @@ namespace headsup
             }
             case BarWidget::Weather:
             {
-                // The weather now, or the day's likeliest before it is known; Vana'diel's date, day, time, moon and season.
+                // The weather now and when it ends, the zone's before the game's is known; Vana'diel's date, day, time,
+                // moon and season.
                 const VanaTime t = VanaAt(state.unixMs);
-                const std::optional<WeatherOdds> today = OddsOn(state, t.day);
+                const std::vector<TimedWeather> ahead = WeatherAhead(state, t);
                 std::vector<PartContent> parts{{WidgetPart::WeatherIcon, {}}, {WidgetPart::WeatherName, {}},
                     {WidgetPart::VanaDate, ListOf(Text(VanaDate(t)))}, {WidgetPart::VanaDay, ListOf(WeekdayText(t))},
                     {WidgetPart::VanaTime, ListOf(HourMinuteSpan(t.hour, t.minute))},
                     {WidgetPart::VanaMoon, ListOf(Text(MoonText(t) + " " + std::to_string(t.moonPercent) + "%"))},
                     {WidgetPart::VanaSeason, ListOf(Text(SeasonName(SeasonOf(t.month))))}};
-                if (state.weather || today)
+                if (state.weather || !ahead.empty())
                 {
-                    const Weather now = state.weather ? *state.weather : today->normal;
+                    const Weather now = state.weather ? *state.weather : ahead.front().weather;
                     for (const Icon icon : WeatherIcons(now, o.weatherIcons))
                         parts[0].spans.push_back(Mark(icon));
-                    parts[1].spans = ListOf(Text(WeatherName(now)));
+                    parts[1].spans = ListOf(Text(UntilText(now, ahead)));
                 }
                 base.hasPopup = true;
                 return parts;
@@ -2604,56 +2622,59 @@ namespace headsup
         case BarWidget::Weather:
         {
             const VanaTime t = VanaAt(state.unixMs);
-            const std::optional<WeatherOdds> odds = OddsOn(state, t.day);
-            const WeatherChances today = odds ? Chances(*odds) : WeatherChances{};
+            const std::vector<TimedWeather> ahead = WeatherAhead(state, t);
             const auto iconOf = [&](Weather weather) {
                 const std::vector<Icon> icons = WeatherIcons(weather, o.weatherIcons);
                 return icons.empty() ? std::nullopt : std::optional(icons.front());
             };
-            // The weather now for a title, with its icon and today's chance of it.
-            if (state.weather || odds)
+            // The weather now for a title, with its icon and when it ends.
+            if (state.weather || !ahead.empty())
             {
-                const Weather now = state.weather ? *state.weather : odds->normal;
-                std::string title = WeatherName(now);
-                for (const WeatherChance& c : today)
-                    if (c.weather == now) title += " (" + std::to_string(c.percent) + "%)";
-                popup.title = ListOf(Text(title));
+                const Weather now = state.weather ? *state.weather : ahead.front().weather;
+                popup.title = ListOf(Text(UntilText(now, ahead)));
                 popup.icon  = iconOf(now);
             }
             // Today, by Vana'diel's date: the day and time, the zone's weathers today, then the moon and the season, each with what is next.
             PopupSection day = Section(CardKind::WeatherToday, "Today (" + VanaDate(t) + ")", ListOf(Line(Cell(ListOf(WeekdayText(t),
                 Text(" " + HourMinute(t.hour, t.minute)),
                 Text(" (Next Day in " + Countdown(SecondsToNextDay(state.unixMs)) + ")", Tone::Dim))))));
-            // Its weathers on one line, a slash between them.
-            PopupRow weathers{RowKind::Line, 0, {}};
-            for (const WeatherChance& c : today)
+            // Its weathers in order, each with when it starts, a slash between those on a line.
+            const std::vector<TimedWeather> today = WeatherOf(state, DayStartMs(t.day), DayStartMs(t.day + 1));
+            for (size_t i = 0; i < today.size(); ++i)
             {
-                if (!weathers.cells.empty()) weathers.cells.push_back(Cell(Text("/", Tone::Dim)));
-                weathers.cells.push_back(Cell(Text(WeatherChanceText(c)), iconOf(c.weather)));
+                if (i % kForecastWeathers == 0)
+                    day.rows.push_back(PopupRow{RowKind::Line, 0, {}});
+                else
+                    day.rows.back().cells.push_back(Cell(Text("/", Tone::Dim)));
+                day.rows.back().cells.push_back(Cell(Text(StartingText(today[i])), iconOf(today[i].weather)));
             }
-            if (!weathers.cells.empty()) day.rows.push_back(std::move(weathers));
             day.rows.push_back(Line(Cell(ListOf(Text(MoonText(t) + ", " + std::to_string(t.moonPercent) + "%"),
                 Text(" (Next Phase in " + Countdown(SecondsToNextPhase(state.unixMs)) + ")", Tone::Dim)))));
             const Season season = SeasonOf(t.month);
             day.rows.push_back(Line(Cell(ListOf(Text(SeasonName(season)), Text(" (" + std::string(SeasonName(NextSeason(season))) +
                 " in " + Countdown(SecondsToNextSeason(state.unixMs)) + ")", Tone::Dim)))));
-            // The days after it, beside it: each day and its chances, likeliest first.
-            PopupRow grid = Grid(kForecastColumns, (kForecastDays - 1) * kForecastColumns);
-            for (int d = 1; d < kForecastDays; ++d)
+            // The days after it, beside it: each day and its weathers in order, each with when it starts.
+            constexpr int kColumns = kForecastWeathers + 1;
+            PopupRow grid = Grid(kColumns, (kForecastDays - 1) * kColumns);
+            for (uint32_t d = 1; d < kForecastDays; ++d)
             {
-                const std::optional<WeatherOdds> later = OddsOn(state, t.day + static_cast<uint32_t>(d));
-                const WeatherChances chances = later ? Chances(*later) : WeatherChances{};
-                const int weekday = (t.weekday + d) % kVanaDaysPerWeek;
+                const std::vector<TimedWeather> later = WeatherOf(state, DayStartMs(t.day + d), DayStartMs(t.day + d + 1));
+                const int weekday = (t.weekday + static_cast<int>(d)) % kVanaDaysPerWeek;
                 const std::string name = WeekdayName(weekday);
-                PopupCell named = Cell(Colored(d == 1 ? name + " (Tomorrow)" : name, ElementColor(WeekdayElement(weekday))));
-                named.align = Align::Right;
-                grid.cells.push_back(std::move(named));
-                for (int c = 0; c < kForecastColumns - 1; ++c)
+                for (size_t first = 0; first == 0 || first < later.size(); first += kForecastWeathers)
                 {
-                    PopupCell weather;
-                    if (c < chances.count) weather = Cell(Text(WeatherChanceText(chances.chances[c])), iconOf(chances.chances[c].weather));
-                    weather.align = Align::Left;
-                    grid.cells.push_back(std::move(weather));
+                    PopupCell named = first == 0 ? Cell(Colored(d == 1 ? name + " (Tomorrow)" : name,
+                                                        ElementColor(WeekdayElement(weekday))))
+                                                 : PopupCell{};
+                    named.align = Align::Right;
+                    grid.cells.push_back(std::move(named));
+                    for (size_t c = first; c < first + kForecastWeathers; ++c)
+                    {
+                        PopupCell weather;
+                        if (c < later.size()) weather = Cell(Text(StartingText(later[c])), iconOf(later[c].weather));
+                        weather.align = Align::Left;
+                        grid.cells.push_back(std::move(weather));
+                    }
                 }
             }
             // Zone 0 is the data's "unknown": the heading names no zone for it.

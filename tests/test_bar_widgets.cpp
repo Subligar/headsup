@@ -1030,15 +1030,49 @@ TEST(each_widget_follows_its_switch_and_a_switched_off_one_builds_nothing)
     }
 }
 
-TEST(before_a_weather_is_known_the_widget_shows_the_days_likely_weather)
+namespace
+{
+    constexpr uint16_t kDunes = 103; // Valkurm Dunes
+    constexpr int64_t kMorning = 1791417600000LL; // Darksday 1514/03/20 09:00
+
+    // Vana'diel's clock at a Unix time, 25 times as fast as Earth's from the epoch: "06:42".
+    std::string VanaClock(int64_t unixMs)
+    {
+        const int64_t minutes = (unixMs - kVanaEpochUnixMs) * 25 / 60000;
+        char text[8];
+        std::snprintf(text, sizeof(text), "%02d:%02d", static_cast<int>(minutes / 60 % 24), static_cast<int>(minutes % 60));
+        return text;
+    }
+
+    // "Rain 06:42".
+    std::string Starting(const TimedWeather& w) { return std::string(WeatherName(w.weather)) + " " + VanaClock(w.startMs); }
+
+    // The Dunes' weather on the day of a Unix time, by Vana'diel's midnights.
+    std::vector<TimedWeather> DunesOn(int64_t unixMs, uint32_t daysAhead = 0)
+    {
+        const uint32_t day = VanaAt(unixMs).day + daysAhead;
+        return WeatherBetween(*ZoneById(kDunes), DayStartMs(day), DayStartMs(day + 1));
+    }
+
+    // The Dunes' weather from a Unix time to the end of the next day.
+    std::vector<TimedWeather> DunesAhead(int64_t unixMs)
+    {
+        return WeatherBetween(*ZoneById(kDunes), unixMs, DayStartMs(VanaAt(unixMs).day + 2));
+    }
+}
+
+TEST(before_a_weather_is_known_the_widget_shows_the_zones_weather_now_and_when_it_ends)
 {
     Settings settings;
     BarState state;
-    state.zone   = 103;              // Valkurm Dunes, day 0: sunshine 50%, dust storm 50%
-    state.unixMs = kVanaEpochUnixMs; // day 0
+    state.zone   = kDunes;
+    state.unixMs = kMorning;
+    const std::vector<TimedWeather> ahead = DunesAhead(kMorning);
+    CHECK(ahead.size() > 1);
     const WidgetContent w = Content(BarWidget::Weather, state, settings);
-    CHECK(w.shown && w.hasPopup && w.icons == (std::vector<Icon>{Icon::WeatherSunny}));
-    CHECK(Joined(w.title) == "Sunshine");
+    CHECK(w.shown && w.hasPopup && w.icons == WeatherIcons(ahead[0].weather, CustomIcons::Always));
+    // By Vana'diel's clock, which the weather's own runs some minutes behind by now.
+    CHECK_EQ(Joined(w.title), std::string(WeatherName(ahead[0].weather)) + " until " + VanaClock(ahead[1].startMs));
 }
 
 TEST(use_custom_icons_picks_headsups_pictures_or_the_games_element_icons)
@@ -1073,34 +1107,53 @@ TEST(the_forecast_pop_out_has_the_weather_for_a_title_today_beside_the_next_four
 {
     Settings settings;
     BarState state;
-    state.zone   = 103;
-    state.unixMs = kVanaEpochUnixMs;
+    state.zone   = kDunes;
+    state.unixMs = kMorning;
+    const std::vector<TimedWeather> ahead = DunesAhead(kMorning);
     const PopupContent popup = BarPopupContent(BarWidget::Weather, state, settings);
-    CHECK(Joined(popup.title) == "Sunshine (50%)" && popup.icon == std::optional<Icon>(Icon::WeatherSunny));
+    CHECK_EQ(Joined(popup.title), std::string(WeatherName(ahead[0].weather)) + " until " + VanaClock(ahead[1].startMs));
+    CHECK(popup.icon == std::optional<Icon>(WeatherIcons(ahead[0].weather, CustomIcons::Always).front()));
     // Today first, the forecast, then the elements.
     const PopupSection* today    = &popup.sections[0];
     const PopupSection* forecast = Section(popup, "Weather Forecast (Valkurm Dunes)");
     CHECK(today->heading.starts_with("Today (") && forecast == &popup.sections[1]);
-    // Today's weathers on one line between the day and time and the moon, a slash between them.
-    const std::vector<PopupCell>& weathers = today->rows[1].cells;
-    CHECK(weathers.size() == 3 && Joined(weathers[0].text) == "Sunshine (50%)" && Joined(weathers[1].text) == "/" &&
-          Joined(weathers[2].text) == "Dust Storm (50%)");
-    CHECK(weathers[2].icon == std::optional<Icon>(Icon::WeatherDustStorm));
-    CHECK(Joined(today->rows[2].cells[0].text).starts_with(Joined(ListOf(Text(MoonPhaseName(VanaAt(state.unixMs).moonPercent,
+    // Today's weathers in order between the day and time and the moon, each with when it starts, the one carried over
+    // from yesterday at midnight, three to a line with a slash between them.
+    const std::vector<TimedWeather> day = DunesOn(kMorning);
+    CHECK(day.size() > 3 && VanaClock(day[0].startMs) == "00:00");
+    const size_t lines = (day.size() + 2) / 3;
+    CHECK_EQ(today->rows.size(), lines + 3);
+    for (size_t i = 0; i < day.size(); ++i)
+    {
+        const std::vector<PopupCell>& line = today->rows[1 + i / 3].cells;
+        CHECK_EQ(line.size(), 2 * std::min<size_t>(3, day.size() - i / 3 * 3) - 1);
+        CHECK_EQ(Joined(line[2 * (i % 3)].text), Starting(day[i]));
+        CHECK(line[2 * (i % 3)].icon == std::optional<Icon>(WeatherIcons(day[i].weather, CustomIcons::Always).front()));
+        if (i % 3 > 0) CHECK_EQ(Joined(line[2 * (i % 3) - 1].text), std::string("/"));
+    }
+    CHECK(Joined(today->rows[1 + lines].cells[0].text).starts_with(Joined(ListOf(Text(MoonPhaseName(VanaAt(state.unixMs).moonPercent,
         VanaAt(state.unixMs).moonDirection))))));
-    CHECK(today->rows.size() == 4);
-    // Each day from tomorrow, its chances, and no notes.
+    // Each day from tomorrow, named on its first line, its weathers in order with when each starts, three to a line, and
+    // no notes.
     CHECK(forecast->rows[0].kind == RowKind::Grid && forecast->rows[0].columns == 4);
     const std::vector<PopupCell>& cells = forecast->rows[0].cells;
-    CHECK(cells.size() == 16);
-    CHECK(Joined(cells[0].text) == "Earthsday (Tomorrow)"); // day 1
-    CHECK(Joined(cells[4].text) == "Watersday");            // day 2: calendar 0x0421, Sunshine 100%
-    CHECK(Joined(cells[5].text) == "Sunshine (100%)" && cells[6].text.empty() && cells[7].text.empty());
-    CHECK(Joined(cells[12].text) == "Iceday");              // day 4: calendar 0x0442, Sunshine 50% and Clouds 50%
-    CHECK(Joined(cells[13].text) == "Sunshine (50%)" && Joined(cells[14].text) == "Clouds (50%)");
-    // The days against their column's right, the weathers against their columns' left.
-    for (size_t i = 0; i < cells.size(); i += 4)
-        CHECK(cells[i].align == Align::Right && cells[i + 1].align == Align::Left && cells[i + 3].align == Align::Left);
+    size_t at = 0;
+    for (uint32_t d = 1; d < 5; ++d)
+    {
+        const std::vector<TimedWeather> later = DunesOn(kMorning, d);
+        for (size_t first = 0; first == 0 || first < later.size(); first += 3, at += 4)
+        {
+            // The day against its column's right, the weathers against their columns' left.
+            CHECK(cells[at].align == Align::Right && cells[at].text.empty() == (first > 0));
+            for (size_t c = 0; c < 3; ++c)
+            {
+                CHECK(cells[at + 1 + c].align == Align::Left);
+                CHECK_EQ(Joined(cells[at + 1 + c].text), first + c < later.size() ? Starting(later[first + c]) : std::string());
+            }
+        }
+    }
+    CHECK_EQ(cells.size(), at);
+    CHECK(Joined(cells[0].text) == "Firesday (Tomorrow)");
 }
 
 TEST(each_headed_card_of_a_pop_out_collapses_by_its_press_and_stays_collapsed_across_days)
@@ -1149,12 +1202,12 @@ TEST(the_forecast_names_the_weekdays_past_the_weeks_end)
     const PopupContent popup = BarPopupContent(BarWidget::Weather, state, settings);
     std::vector<std::string> days;
     const std::vector<PopupCell>& cells = Section(popup, "Weather Forecast (Valkurm Dunes)")->rows[0].cells;
-    for (size_t i = 0; i < cells.size(); i += 4) // the day cells come first in each row of four
-        days.push_back(Joined(cells[i].text));
+    for (size_t i = 0; i < cells.size(); i += 4) // each day's first line of four starts with its name
+        if (!cells[i].text.empty()) days.push_back(Joined(cells[i].text));
     CHECK(days == (std::vector<std::string>{"Darksday (Tomorrow)", "Firesday", "Earthsday", "Watersday"}));
 }
 
-TEST(a_zone_without_a_calendar_or_weather_shows_vanadiels_time_alone)
+TEST(a_zone_without_a_weather_pool_or_weather_shows_vanadiels_time_alone)
 {
     Settings settings;
     BarState state;
@@ -1166,11 +1219,11 @@ TEST(a_zone_without_a_calendar_or_weather_shows_vanadiels_time_alone)
     CHECK(popup.title.empty() && !popup.icon && popup.sections[0].heading.starts_with("Today ("));
 }
 
-TEST(an_unknown_zone_has_no_weather_odds_of_its_own)
+TEST(an_unknown_zone_has_no_weather_of_its_own)
 {
     Settings settings;
     BarState state;
-    state.zone   = 0; // the data gives zone 0 calendar 0, which says Sunshine
+    state.zone   = 0; // the data gives zone 0 Ronfaure's weather pool
     state.unixMs = kVanaEpochUnixMs;
     CHECK(Content(BarWidget::Weather, state, settings).icons.empty());
     state.weather = Weather::DustStorm;
@@ -1178,23 +1231,28 @@ TEST(an_unknown_zone_has_no_weather_odds_of_its_own)
     CHECK(w.shown && Joined(w.title) == "Dust Storm" && w.icons == (std::vector<Icon>{Icon::WeatherDustStorm}));
     const PopupContent popup     = BarPopupContent(BarWidget::Weather, state, settings);
     const PopupSection* forecast = Section(popup, "Weather Forecast");
-    CHECK(forecast != nullptr && Joined(popup.title) == "Dust Storm"); // no chance of it to give
+    CHECK(forecast != nullptr && Joined(popup.title) == "Dust Storm"); // no end of it to give
     const std::vector<PopupCell>& cells = forecast->rows[0].cells;
+    CHECK(cells.size() == 16);
     for (size_t i = 0; i < cells.size(); ++i)
-        if (i % 4 != 0) CHECK(cells[i].text.empty()); // the days alone
+        CHECK(cells[i].text.empty() == (i % 4 != 0)); // the days alone
 }
 
-TEST(a_live_weather_outside_the_days_chances_still_shows)
+TEST(a_live_weather_the_zone_does_not_roll_still_shows_until_the_zones_next_change)
 {
     Settings settings;
     BarState state;
-    state.zone    = 103;
-    state.unixMs  = kVanaEpochUnixMs;
-    state.weather = Weather::Rain; // day 0 is Sunshine or Dust Storm
+    state.zone    = kDunes;
+    state.unixMs  = kMorning;
+    state.weather = Weather::Darkness; // set by hand: the Dunes never roll it
+    const std::vector<TimedWeather> ahead = DunesAhead(kMorning);
+    const std::string until = "Darkness until " + VanaClock(ahead[1].startMs);
     const WidgetContent w = Content(BarWidget::Weather, state, settings);
-    CHECK(Joined(w.title) == "Rain" && w.icons == (std::vector<Icon>{Icon::WeatherRain}));
+    CHECK_EQ(Joined(w.title), until);
+    CHECK(w.icons == (std::vector<Icon>{Icon::WeatherGloom}));
     const PopupContent popup = BarPopupContent(BarWidget::Weather, state, settings);
-    CHECK(Joined(popup.title) == "Rain" && Joined(popup.sections[0].rows[1].cells[0].text) == "Sunshine (50%)");
+    CHECK_EQ(Joined(popup.title), until);
+    CHECK_EQ(Joined(popup.sections[0].rows[1].cells[0].text), Starting(DunesOn(kMorning)[0]));
 }
 
 TEST(the_weather_popup_has_a_tab_for_each_element_of_the_zones_that_can_roll_it_today_and_tomorrow)
@@ -1223,15 +1281,15 @@ TEST(the_weather_popup_has_a_tab_for_each_element_of_the_zones_that_can_roll_it_
     CHECK_EQ(ice.tab, static_cast<size_t>(Element::Ice));
     const PopupRow& grid = ice.tabs[ice.tab].rows.back();
     CHECK(grid.nested && grid.header && grid.kind == RowKind::Grid && grid.columns == 3);
-    std::map<uint16_t, std::pair<int, int>> chance; // today's and tomorrow's
+    std::map<uint16_t, std::pair<int64_t, int64_t>> lasts; // today's and tomorrow's
     for (const ZoneRoll& roll : ZonesRolling(Element::Ice, today))
-        chance[roll.zone].first = roll.percent;
+        lasts[roll.zone].first = roll.lastsMs;
     for (const ZoneRoll& roll : ZonesRolling(Element::Ice, today + 1))
-        chance[roll.zone].second = roll.percent;
+        lasts[roll.zone].second = roll.lastsMs;
     std::vector<uint16_t> order;
-    for (const auto& [zone, odds] : chance)
+    for (const auto& [zone, how] : lasts)
         order.push_back(zone);
-    std::ranges::stable_sort(order, [&](uint16_t a, uint16_t b) { return chance[a] > chance[b]; });
+    std::ranges::stable_sort(order, [&](uint16_t a, uint16_t b) { return lasts[a] > lasts[b]; });
     CHECK_EQ(grid.cells.size(), 3 * (order.size() + 1));
     // Its heads count the zones it lists, and those that can roll it today and tomorrow.
     CHECK_EQ(Joined(grid.cells[0].text), "Zone (" + std::to_string(order.size()) + ")");
@@ -1242,16 +1300,16 @@ TEST(the_weather_popup_has_a_tab_for_each_element_of_the_zones_that_can_roll_it_
     {
         CHECK_EQ(Joined(grid.cells[3 * (i + 1)].text), ZoneById(order[i])->name);
         // A day the zone cannot roll it reads as a dash.
-        if (chance[order[i]].second == 0) CHECK_EQ(Joined(grid.cells[3 * (i + 1) + 2].text), "-");
+        if (lasts[order[i]].second == 0) CHECK_EQ(Joined(grid.cells[3 * (i + 1) + 2].text), "-");
     }
-    // The first zone's weathers today, each with its share.
+    // The first zone's weathers today, each with when it starts.
     const ZoneRoll top = ZonesRolling(Element::Ice, today).front();
-    std::string shares;
-    for (const WeatherChance& w : top.weathers)
-        shares += (shares.empty() ? "" : kDot) + std::string(WeatherName(w.weather)) + " (" + std::to_string(w.percent) + "%)";
+    std::string starts;
+    for (const TimedWeather& w : top.weathers)
+        starts += (starts.empty() ? "" : kDot) + Starting(w);
     const size_t row = static_cast<size_t>(std::ranges::find(order, top.zone) - order.begin());
     CHECK(row < order.size());
-    CHECK_EQ(Joined(grid.cells[3 * (row + 1) + 1].text), shares);
+    CHECK_EQ(Joined(grid.cells[3 * (row + 1) + 1].text), starts);
 }
 
 TEST(the_weather_popups_longest_element_fits_a_1080_screen_and_scrolls_through_its_zones)
