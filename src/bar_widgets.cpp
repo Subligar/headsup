@@ -1149,18 +1149,18 @@ namespace headsup
             return picked == state.pickedTabs->end() ? 0 : TabNamed(section, picked->second);
         }
 
-        // A zone's weathers of an element on a day, each with when it starts, after the first one's icon; a dash for
-        // none.
+        // A zone's first weather of an element on a day and when it starts, after its icon, then how many more; hovered,
+        // all of them. A dash for none. Some zones get one ten times a day, too many for a line.
         PopupCell RollCell(const ZoneRoll* roll)
         {
             if (roll == nullptr) return Cell(Text("-", Tone::Dim));
-            std::vector<Span> text;
-            for (const TimedWeather& w : roll->weathers)
-            {
-                if (!text.empty()) text.push_back(Text(kDot, Tone::Dim));
-                text.push_back(Text(StartingText(w)));
-            }
-            return Cell(std::move(text), WeatherIcon(roll->weathers.front().weather));
+            const std::vector<TimedWeather>& all = roll->weathers;
+            PopupCell cell = Cell(ListOf(Text(StartingText(all.front()))), WeatherIcon(all.front().weather));
+            if (all.size() == 1) return cell;
+            cell.text.push_back(Text(" (+" + std::to_string(all.size() - 1) + " more)", Tone::Dim));
+            for (const TimedWeather& w : all)
+                cell.tip.push_back(ListOf(Text(StartingText(w))));
+            return cell;
         }
 
         // A tab for each element: how many zones get it today and tomorrow, and which ones and when, those that get it

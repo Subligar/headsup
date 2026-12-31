@@ -327,12 +327,19 @@ namespace headsup
 
         // rml: the text's markup. width: set against the right of the box from x that wide, in whole pixels; 0 for text
         // from x.
-        std::string TextAt(const char* classes, float x, float y, uint32_t color, const std::string& rml, float width = 0.0f)
+        std::string TextAt(const char* classes, float x, float y, uint32_t color, const std::string& rml, float width = 0.0f,
+                           const std::string& face = {})
         {
             const std::string box =
                 width > 0.0f ? "width:" + Px(std::round(x + width) - std::round(x)) + ";text-align:right;" : std::string();
             return std::string("<div class=\"p ") + classes + "\" style=\"left:" + Px(std::round(x)) + ";top:" +
-                   Px(std::round(y)) + ";" + box + "color:" + RcssColor(color) + ";\">" + rml + "</div>";
+                   Px(std::round(y)) + ";" + box + face + "color:" + RcssColor(color) + ";\">" + rml + "</div>";
+        }
+
+        // A pop-out's face class has the panel's size; one shrunk to fit the screen draws at the size it was laid out at.
+        std::string SizeRules(const PopupFace& face)
+        {
+            return "font-size:" + Px(static_cast<float>(face.pixels)) + ";line-height:" + Px(static_cast<float>(face.line)) + ";";
         }
 
         // A panel's fill top to bottom, its edge and its corners.
@@ -972,12 +979,13 @@ namespace headsup
             {
                 const PopupFace& drawn = faces[static_cast<size_t>(piece.font)];
                 rml += TextAt(face.c_str(), piece.x, std::round(piece.y) + drawn.drop, color, Figures(piece.span.text, drawn.digit),
-                    piece.right ? piece.width : 0.0f);
+                    piece.right ? piece.width : 0.0f, SizeRules(drawn));
                 break;
             }
             case PopupPiece::Kind::ImmuneMark:
                 rml += "<div class=\"p " + face + " mark\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
-                       "line-height:" + Px(static_cast<float>(WholePixels(piece.height))) + ";color:" + RcssColor(color) +
+                       "font-size:" + Px(static_cast<float>(faces[static_cast<size_t>(piece.font)].pixels)) + ";line-height:" +
+                       Px(static_cast<float>(WholePixels(piece.height))) + ";color:" + RcssColor(color) +
                        ";\">" + EscapedRml(piece.span.text) + "</div>";
                 break;
             case PopupPiece::Kind::Icon:
