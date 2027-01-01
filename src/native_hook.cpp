@@ -1772,10 +1772,10 @@ namespace headsup
 
         // How far down this frame's plan takes a window the game put at origin, width by height: a bottom one goes up
         // only over a panel at the bottom.
-        int ShiftFor(WindowSpot origin, int width, int height)
+        int ShiftFor(const WindowKey& key, WindowSpot origin, int width, int height)
         {
             const HelpBand& band = g_Placing->band;
-            if (HangsFromTop(origin.top, band.screenBottom))
+            if (HangsFromTop(key, origin.top, band.screenBottom))
                 return g_FrameShifts.For(origin.left, origin.left + width, band.screenRight);
             return g_Placing->shift ? BottomShift(origin.top + height, band.fromBottom, band.screenBottom) : 0;
         }
@@ -1893,7 +1893,7 @@ namespace headsup
             // A window the player put somewhere goes there, and the view's shift leaves it be.
             const KeyPlace* pin   = PlaceIn({g_Pins.data(), g_PinCount}, key);
             const WindowSpot move = pin != nullptr ? PinMove(*pin, origin, right - left, bottom - top, band)
-                                                   : WindowSpot{0, ShiftFor(origin, right - left, bottom - top)};
+                                                   : WindowSpot{0, ShiftFor(key, origin, right - left, bottom - top)};
             WindowSpot at = now;
             if (const std::optional<WindowSpot> to = g_Placements.PlaceFor(mcd, key, now, right - left, bottom - top,
                     move.left, move.top, band.screenRight, band.screenBottom))
@@ -2035,7 +2035,7 @@ extern "C" void HeadsUpOnGameMove(uint32_t mcd, uint32_t* frame)
     const WindowCourse course = g_Placements.CourseOf(mcd, *key, now);
     const WindowSpot meant    = GameMeant(asked, course.to, course.origin);
     const HelpBand& band      = g_Placing->band;
-    const WindowSpot to       = g_Placements.Moved(mcd, *key, meant, width, height, 0, ShiftFor(meant, width, height),
+    const WindowSpot to       = g_Placements.Moved(mcd, *key, meant, width, height, 0, ShiftFor(*key, meant, width, height),
               band.screenRight, band.screenBottom);
     frame[1] = static_cast<uint32_t>(to.left);
     frame[2] = static_cast<uint32_t>(to.top);
@@ -2056,7 +2056,7 @@ extern "C" void HeadsUpOnBuilt(uint32_t mcd)
     const WindowSpot at{built.left, built.top};
     const KeyPlace* pin   = PlaceIn({g_Pins.data(), g_PinCount}, built.key);
     const HelpBand& band  = g_Placing->band;
-    const WindowSpot move = pin != nullptr ? PinMove(*pin, at, width, height, band) : WindowSpot{0, ShiftFor(at, width, height)};
+    const WindowSpot move = pin != nullptr ? PinMove(*pin, at, width, height, band) : WindowSpot{0, ShiftFor(built.key, at, width, height)};
     g_Placements.Moved(mcd, built.key, at, width, height, move.left, move.top, band.screenRight, band.screenBottom);
     MoveBuilt(mcd, built.key);
 }
