@@ -4100,7 +4100,7 @@ private:
                 player->GetExpNeeded(), player->GetLimitPoints(), player->GetMeritPoints(), player->GetMeritPointsMax(),
                 player->GetIsLimitModeEnabled()};
             m_Exp.Update(now, sample, party->GetMemberServerId(0));
-            if (sample.mainJob != 0) s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now), m_Exp.Plot(now)};
+            if (sample.mainJob != 0) s.job = headsup::JobReport{sample, m_Chain.Now(now), m_Exp.Estimates()};
         }
         if (needs.connection)
         {

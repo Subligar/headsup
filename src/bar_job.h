@@ -9,17 +9,20 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace headsup
 {
     constexpr int kLevelCap                 = 75;    // Phoenix's, in the Treasures of Aht Urhgan era
     constexpr uint32_t kLimitPointsPerMerit = 10000; // Phoenix's MAX_LIMIT_POINTS (merit.cpp)
-    constexpr double kExpHourWindow         = kSecondsPerHour; // seconds of gains EXP per hour is taken over
-    constexpr double kExpLeastSpan          = 60.0;  // seconds of them before it is shown
+    // Seconds: a gain older than the first is dropped, and so are all before a break between two longer than the second.
+    constexpr double kExpOldest             = 2.0 * kSecondsPerHour, kExpMaxBreak = kSecondsPerHour / 2.0;
+    constexpr double kExpCheckEvery         = 60.0;  // and how often that is looked at while nothing is gained
+    constexpr double kExpSameMoment         = 1.0;   // two gains closer than this (a kill and its bonus) have no rate between them
     constexpr double kExpMaxGap             = 5.0;   // seconds without a sample after which the next one is a new start
     constexpr double kExpMaxUnread          = 120.0; // and seconds of samples the game emptied (a zone change took 9 on the test client)
-    constexpr double kPlotStepSeconds       = 15.0;  // the plot's now moves in steps of this, so it is not rebuilt each frame
 
     // Your jobs and EXP as the game keeps them (Ashita's IPlayer, from the server's 0x061 and 0x063). The levels are
     // your jobs' own (0x01B); the synced ones those Level Sync or a level cap holds you to.
@@ -44,21 +47,33 @@ namespace headsup
     // a lost level, a jump of more than one or EXP lost.
     uint32_t Gained(const JobSample& before, const JobSample& after);
 
+    // EXP an hour from the newest gain back to an older one, and how much it counts: less over a longer time.
+    struct RateEstimate
+    {
+        double amount = 0.0, weight = 0.0;
+        bool operator==(const RateEstimate&) const = default;
+    };
+    struct RateRange
+    {
+        double low = 0.0, high = 0.0, middle = 0.0;
+    };
+    // Around one estimate a fifth each way, from one of two to the other, and of more a deviation each way from the
+    // median of the gaussian fitted to them by weight, which is their mean.
+    std::optional<RateRange> RangeOf(std::span<const RateEstimate> estimates);
+    // "5.2k - 6.7k", the low rounded down and the high up; "~4k" when they are the same.
+    std::string RateText(const RateRange& range);
+    // The estimates by amount across and weight up, over the range.
+    Graph GraphOf(std::span<const RateEstimate> estimates, const RateRange& range);
+
     class ExpTracker
     {
     public:
         // Another character (who, the server id), another job, kExpMaxGap without a sample (the widget off) or
-        // kExpMaxUnread of emptied ones (the title screen) starts the rate again. An emptied sample is skipped, so a
+        // kExpMaxUnread of emptied ones (the title screen) starts again. An emptied sample is skipped, so a
         // zone change does not.
         void Update(double now, const JobSample& sample, uint32_t who);
-        // Points gained an hour over the kExpHourWindow up to now's whole second, or over the time tracked while that
-        // is shorter, so the figure shown changes once a second at most; nothing with less than kExpLeastSpan of this
-        // job tracked or nothing gained in it.
-        std::optional<double> PerHour(double now) const;
-        // Each gain of the kExpHourWindow that ends at now, stepped to kPlotStepSeconds, or at the last gain when that
-        // is later: x along the window from its start, an hour before its end or the first gain when that is later; y
-        // the total earned by then, of the whole.
-        std::vector<PlotPoint> Plot(double now) const;
+        // The newest gain's with each older one, nearest first. They change only as a gain comes or goes.
+        const std::vector<RateEstimate>& Estimates() const { return m_Estimates; }
 
     private:
         struct Gain
@@ -66,21 +81,23 @@ namespace headsup
             double at       = 0.0;
             uint32_t points = 0;
         };
+        void DropOld(double now);
+        void Estimate();
+
         std::optional<JobSample> m_Last;
         uint32_t m_Who    = 0;
         double m_LastAt   = 0.0;
         double m_SeenAt   = 0.0; // the last sample of any kind, m_LastAt the last one read
-        double m_Since = 0.0; // when this job's tracking began
-        std::optional<double> m_FirstGain; // when its first gain came, kept after the gain leaves the window
-        std::deque<Gain> m_Gains;
+        double m_CheckedAt = 0.0;
+        std::deque<Gain> m_Gains; // newest first
+        std::vector<RateEstimate> m_Estimates;
     };
 
     struct JobReport
     {
         JobSample sample;
-        std::optional<double> perHour;
         std::optional<ChainNow> chain{};
-        std::vector<PlotPoint> plot{};
+        std::vector<RateEstimate> estimates{};
         bool operator==(const JobReport&) const = default;
     };
 
@@ -88,6 +105,4 @@ namespace headsup
     // each EXP text; the bar. base takes its popup and figures while there is a job to show.
     std::vector<PartContent> JobParts(const std::optional<JobReport>& job, const WidgetOptions& o, WidgetContent& base);
     PopupContent JobPopup(const std::optional<JobReport>& job);
-    // EXP per hour as it is shown: under 600 to the nearest 10, under 1,200 to the nearest 50, else to the nearest 100.
-    uint32_t RoundedRate(double rate);
 }

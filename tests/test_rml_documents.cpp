@@ -2388,7 +2388,7 @@ TEST(a_scrolling_pop_outs_cards_are_drawn_in_place_and_cut_to_its_view)
     CHECK_EQ(rml.Said(), "");
 }
 
-TEST(the_exp_plots_dots_and_turned_lines_are_drawn_inside_their_card)
+TEST(the_exp_graph_is_drawn_inside_its_card)
 {
     Settings settings;
     const BarLook look = LookOf(PaletteOf(BarTheme::UmbraDark), settings);
@@ -2398,11 +2398,10 @@ TEST(the_exp_plots_dots_and_turned_lines_are_drawn_inside_their_card)
     const auto measure = [](const Span& s, PopupFont) {
         return TextSize{7.0f * static_cast<float>(s.text.size()), 16.0f, 4.0f, 15.0f};
     };
-    // A steep climb, a flat stretch and a last gain at the very end, from the first gain at the card's left.
     JobSample sample;
     sample.mainJob = 1, sample.mainLevel = 30, sample.exp = 12345, sample.expNeeded = 20000;
-    const JobReport job{sample, 1840.4, std::nullopt,
-        {PlotPoint{0.0f, 0.1f}, PlotPoint{0.05f, 0.8f}, PlotPoint{0.6f, 0.82f}, PlotPoint{1.0f, 1.0f}}};
+    // Two kills seconds apart among steady ones.
+    const JobReport job{sample, std::nullopt, {{51200.0, 1.0}, {6000.0, 1.0}, {5000.0, 0.8}, {4500.0, 0.5}}};
     const PopupLayout layout = LayoutPopup(JobPopup(job), look.metrics, false, measure);
     test::RmlSession rml;
     Rml::ElementDocument* popups = rml.context->LoadDocumentFromMemory(PopupDocument(look, faces), "popups");
@@ -2410,41 +2409,25 @@ TEST(the_exp_plots_dots_and_turned_lines_are_drawn_inside_their_card)
     Rml::Element* popup = popups->AppendChild(popups->CreateElement("div"));
     popup->SetClass(kPopupClass, true);
     popup->SetInnerRML(PopupRml(layout, look, faces));
-    // RmlUi works out a transform as it draws.
     rml.context->Update();
     rml.context->Render();
-    Rml::ElementList cards, dots, segments;
+    Rml::ElementList cards, dots, boxes;
     popup->GetElementsByClassName(cards, "card");
     popup->GetElementsByClassName(dots, kPlotDotClass);
-    popup->GetElementsByClassName(segments, kPlotLineClass);
-    CHECK(cards.size() == 2 && dots.size() == 4 && segments.size() == 3);
-    if (cards.size() != 2) return;
+    popup->GetElementsByClassName(boxes, kPlotBoxClass);
+    CHECK(cards.size() == 2 && dots.size() == 4 && boxes.size() > 4);
     const Rml::Vector2f at = cards[1]->GetAbsoluteOffset(Rml::BoxArea::Border), size = cards[1]->GetBox().GetSize(Rml::BoxArea::Border);
-    const auto inside = [&](Rml::Vector2f p) {
-        return p.x >= at.x - 0.01f && p.x <= at.x + size.x + 0.01f && p.y >= at.y - 0.01f && p.y <= at.y + size.y + 0.01f;
-    };
-    for (Rml::Element* dot : dots)
-    {
-        const Rml::Vector2f from = dot->GetAbsoluteOffset(Rml::BoxArea::Border), across = dot->GetBox().GetSize(Rml::BoxArea::Border);
-        CHECK(across.x > 0.0f && inside(from) && inside(from + across));
-    }
-    for (Rml::Element* segment : segments)
-    {
-        // Turned about its middle: the turn is read back from where a point a pixel right of the middle on the screen
-        // falls in the box, and each corner turned by it.
-        const Rml::Vector2f from = segment->GetAbsoluteOffset(Rml::BoxArea::Border), across = segment->GetBox().GetSize(Rml::BoxArea::Border);
-        const Rml::Vector2f middle = from + across * 0.5f;
-        Rml::Vector2f probe = middle + Rml::Vector2f{1.0f, 0.0f};
-        CHECK(segment->Project(probe));
-        const float cosine = probe.x - middle.x, sine = middle.y - probe.y;
-        CHECK(std::fabs(cosine * cosine + sine * sine - 1.0f) < 0.01f && std::fabs(sine) > 0.01f);
-        for (const float sx : {-0.5f, 0.5f})
-            for (const float sy : {-0.5f, 0.5f})
-            {
-                const float dx = across.x * sx, dy = across.y * sy;
-                CHECK(inside(middle + Rml::Vector2f{dx * cosine - dy * sine, dx * sine + dy * cosine}));
-            }
-    }
+    for (const Rml::ElementList& drawn : {dots, boxes})
+        for (Rml::Element* piece : drawn)
+        {
+            const Rml::Vector2f from = piece->GetAbsoluteOffset(Rml::BoxArea::Border), across = piece->GetBox().GetSize(Rml::BoxArea::Border);
+            CHECK(across.x > 0.0f && across.y > 0.0f && from.x >= at.x && from.y >= at.y);
+            CHECK(from.x + across.x <= at.x + size.x && from.y + across.y <= at.y + size.y);
+        }
+    // White, and the range faint enough to see the card through.
+    CHECK(boxes.back()->GetComputedValues().background_color() == Rml::Colourb(255, 255, 255, 255));
+    const Rml::Colourb range = boxes.front()->GetComputedValues().background_color();
+    CHECK(range.red == 255 && range.green == 255 && range.blue == 255 && range.alpha > 0 && range.alpha < 128);
     CHECK_EQ(rml.Said(), "");
 }
 

@@ -1821,7 +1821,7 @@ namespace
             job.mainJob = 1, job.mainLevel = 30, job.subJob = 13, job.subLevel = 15;
             job.syncedMainLevel = 30, job.syncedSubLevel = 15;
             job.exp = 4140, job.expNeeded = 7600;
-            state.job = JobReport{job, 18000.0};
+            state.job = JobReport{job, std::nullopt, {{18000.0, 1.0}, {17000.0, 1.0}, {16000.0, 0.8}}};
             state.skills = SkillReading{};
             state.skills->combat[3] = 88; // Sword, the main hand's
             state.mainWeaponSkill   = 3;
@@ -2135,7 +2135,7 @@ TEST(the_job_widget_shows_jobs_and_exp_to_next_or_merits_at_the_cap_over_a_bar_o
     JobSample s;
     s.mainJob = 1, s.mainLevel = 30, s.subJob = 13, s.subLevel = 15;
     s.exp = 4140, s.expNeeded = 7600;
-    state.job = JobReport{s, 18000.0, std::nullopt};
+    state.job = JobReport{s, std::nullopt, {{18000.0, 1.0}}};
     const WidgetContent w = Content(BarWidget::Job, state, settings);
     CHECK(w.shown && w.hasPopup && w.figures && Joined(w.title) == "WAR 30 / NIN 15" &&
           Joined(w.subtitle) == "3,460 til next level  ");
@@ -2145,7 +2145,7 @@ TEST(the_job_widget_shows_jobs_and_exp_to_next_or_merits_at_the_cap_over_a_bar_o
           (std::vector<std::string>{"Earned EXP 4,140 / 7,600", "Til Next Level 3,460", "Next Level in 11m 32s",
               "Limit Points 0 / 10,000"})); // 7,600 - 4,140 = 3,460; at 18,000 an hour that is 692 s
     CHECK(Lines(BarPopupContent(BarWidget::Job, state, settings).sections[1]) ==
-          (std::vector<std::string>{"EXP Per Hour 18,000", "Chain -"}));
+          (std::vector<std::string>{"EXP Per Hour 14.4k - 21.6k", "Chain -"}));
 
     s.mainLevel = 75, s.subLevel = 37, s.merits = 7, s.meritsMax = 10, s.limitPoints = 4210;
     state.job = JobReport{s, std::nullopt};
@@ -2163,7 +2163,7 @@ TEST(the_job_widget_says_one_merit_and_promises_no_merit_without_limit_mode)
     BarState state;
     JobSample s;
     s.mainJob = 1, s.mainLevel = 75, s.merits = 1, s.meritsMax = 10, s.limitPoints = 100;
-    state.job = JobReport{s, 5000.0};
+    state.job = JobReport{s, std::nullopt, {{5000.0, 1.0}}};
     CHECK(Content(BarWidget::Job, state, settings).subtitle.front().text == "1 merit");
     for (const std::string& line : Lines(BarPopupContent(BarWidget::Job, state, settings).sections[0]))
         CHECK(line.find("Next merit") == std::string::npos); // Limit Mode is off

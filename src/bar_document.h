@@ -192,7 +192,7 @@ namespace headsup
     constexpr const char* kRisesClass = "rises"; // on a popup that opens upward, over the panel
     constexpr const char* kTipClass = "tip"; // the one tip, over the popups, which takes no pointer
     constexpr const char* kPreviewClass = "preview"; // the box a pop-out's previewed cards are drawn scaled in
-    constexpr const char* kPlotDotClass = "plot-dot", *kPlotLineClass = "plot-line"; // a plot's dots and the lines between
+    constexpr const char* kPlotDotClass = "plot-dot", *kPlotBoxClass = "plot-box"; // a graph's dots and the boxes of its range and lines
     // The source the overlay loads the popups' documents from: the pointer over them is the bar's.
     constexpr const char* kPopupDocumentName = "top panel popup";
     // A laid out popup's markup, from its top left corner: its panel, then each piece where the layout put it.

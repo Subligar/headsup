@@ -1076,9 +1076,9 @@ namespace headsup
                 rml += std::string("<div class=\"p ") + kPlotDotClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
                        "border-radius:" + Px(piece.width / 2.0f) + ";background-color:" + RcssColor(look.palette.accent) + ";\"></div>";
                 break;
-            case PopupPiece::Kind::Segment:
-                rml += std::string("<div class=\"p ") + kPlotLineClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
-                       "background-color:" + RcssColor(look.palette.accent) + ";transform:rotate(" + RcssNumber(piece.angle) + "deg);\"></div>";
+            case PopupPiece::Kind::Box:
+                rml += std::string("<div class=\"p ") + kPlotBoxClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
+                       "background-color:" + RcssColor(color) + ";\"></div>";
                 break;
             case PopupPiece::Kind::Socket:
                 rml += "<div class=\"p socket\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) + "\"></div>";

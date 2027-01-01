@@ -154,14 +154,29 @@ namespace headsup
         Grid, // cells in columns
         Pair, // a label and its value, the value at the right edge
         Input, // a text box across the card, its one cell's text its hint
-        Plot,  // its points, dots joined by lines across the card
+        Plot,  // its graph across the card
     };
 
-    // A plot's point, as shares of its width from the left and of its height from the bottom.
+    // Shares of a graph's width from the left and of its height from the bottom.
     struct PlotPoint
     {
         float x = 0.0f, y = 0.0f;
         bool operator==(const PlotPoint&) const = default;
+    };
+    struct GraphTick
+    {
+        float x = 0.0f;
+        std::string label;
+        bool operator==(const GraphTick&) const = default;
+    };
+    // Dots over a shaded range from low to high with a dashed line at its middle, and labels under it: every x a share
+    // of its width.
+    struct Graph
+    {
+        std::vector<PlotPoint> points{};
+        std::vector<GraphTick> ticks{};
+        float middle = 0.0f, low = 0.0f, high = 0.0f;
+        bool operator==(const Graph&) const = default;
     };
 
     struct PopupRow
@@ -186,7 +201,7 @@ namespace headsup
         size_t scrolled = 0;
         size_t most     = 0; // the most of its socket's lines it shows; 0 for the usual
         std::string input{}; // Input: what its text is kept by
-        std::vector<PlotPoint> plot{}; // Plot: its points, left to right
+        Graph graph{}; // Plot
         bool operator==(const PopupRow&) const = default;
     };
 
