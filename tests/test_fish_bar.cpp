@@ -149,10 +149,10 @@ TEST(the_fishing_bar_shows_only_while_a_fish_is_on_the_line)
         Settings settings;
         FishBar bar;
         const BarPalette& palette = PaletteOf(static_cast<BarTheme>(t));
-        bar.Update(rml.context, palette, settings, std::nullopt);
+        bar.Update(rml.context, palette, std::nullopt, settings, std::nullopt);
         rml.context->Update();
         CHECK(rml.context->GetDocument(kFishBarDocument) == nullptr);
-        bar.Update(rml.context, palette, settings, Showing(0.25f));
+        bar.Update(rml.context, palette, std::nullopt, settings, Showing(0.25f));
         rml.context->Update();
         rml.context->Render();
         CHECK(Bar(rml) != nullptr && Bar(rml)->IsVisible());
@@ -166,7 +166,7 @@ TEST(the_fishing_bar_shows_only_while_a_fish_is_on_the_line)
         CHECK(name->GetInnerRML() == "Small Fish" && name->IsVisible());
         CHECK(std::abs(at.x - corner.x) < 4.0f);
         CHECK(at.y + name->GetBox().GetSize(Rml::BoxArea::Border).y <= corner.y + 1.0f && at.y >= 0.0f);
-        bar.Update(rml.context, palette, settings, std::nullopt);
+        bar.Update(rml.context, palette, std::nullopt, settings, std::nullopt);
         rml.context->Update();
         CHECK(!Bar(rml)->IsVisible());
         CHECK_EQ(rml.Said(), "");
@@ -180,7 +180,7 @@ TEST(the_fishing_bar_is_dragged_to_a_place_of_its_own)
     Settings settings;
     FishBar bar;
     const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
-    CHECK(!bar.Update(rml.context, palette, settings, Showing(1.0f)));
+    CHECK(!bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f)));
     rml.context->Update();
     const Rml::Vector2f at = Bar(rml)->GetAbsoluteOffset(Rml::BoxArea::Border);
     const int x = static_cast<int>(at.x) + 20, y = static_cast<int>(at.y) + settings.fishBarHeight / 2;
@@ -192,15 +192,15 @@ TEST(the_fishing_bar_is_dragged_to_a_place_of_its_own)
         rml.context->Update();
     }
     rml.context->ProcessMouseButtonUp(0, 0);
-    CHECK(bar.Update(rml.context, palette, settings, Showing(1.0f)));
+    CHECK(bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f)));
     CHECK_EQ(settings.fishBarX, static_cast<int>(at.x) + 100);
     CHECK_EQ(settings.fishBarY, static_cast<int>(at.y) - 40);
     rml.context->Update();
     CHECK_EQ(Bar(rml)->GetAbsoluteOffset(Rml::BoxArea::Border).x, static_cast<float>(settings.fishBarX));
-    CHECK(!bar.Update(rml.context, palette, settings, Showing(1.0f)));
+    CHECK(!bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f)));
     // Not draggable, the same drag leaves it where it is.
     settings.fishBarDraggable = false;
-    bar.Update(rml.context, palette, settings, Showing(1.0f));
+    bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f));
     rml.context->Update();
     const Rml::Vector2f kept = Bar(rml)->GetAbsoluteOffset(Rml::BoxArea::Border);
     rml.context->ProcessMouseMove(static_cast<int>(kept.x) + 20, static_cast<int>(kept.y) + settings.fishBarHeight / 2, 0);
@@ -211,7 +211,7 @@ TEST(the_fishing_bar_is_dragged_to_a_place_of_its_own)
         rml.context->Update();
     }
     rml.context->ProcessMouseButtonUp(0, 0);
-    CHECK(!bar.Update(rml.context, palette, settings, Showing(1.0f)));
+    CHECK(!bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f)));
     CHECK_EQ(settings.fishBarX, static_cast<int>(at.x) + 100);
     bar.Close();
 }
@@ -224,14 +224,14 @@ TEST(the_fishing_bar_takes_its_height_text_line_and_the_catchs_color)
     settings.fishBarTextSize = 22;
     FishBar bar;
     const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
-    bar.Update(rml.context, palette, settings, FishBarView{0.5f, "Large Fish <Bad>", 0xFFFF8C1Au, kDetailFont});
+    bar.Update(rml.context, palette, std::nullopt, settings, FishBarView{0.5f, "Large Fish <Bad>", 0xFFFF8C1Au, kDetailFont});
     rml.context->Update();
     CHECK_EQ(Bar(rml)->GetBox().GetSize(Rml::BoxArea::Border).y, 30.0f);
     CHECK_EQ(Name(rml)->GetInnerRML(), "Large Fish &lt;Bad&gt;");
     CHECK_EQ(Name(rml)->GetComputedValues().font_size(), 22.0f);
     CHECK(Fill(rml)->GetProperty(Rml::PropertyId::Decorator)->ToString().find("#ff8c1a") != std::string::npos);
     // Its line changes with the catch, and its fill back to the theme's.
-    bar.Update(rml.context, palette, settings, FishBarView{0.5f, "Item", std::nullopt, kDetailFont});
+    bar.Update(rml.context, palette, std::nullopt, settings, FishBarView{0.5f, "Item", std::nullopt, kDetailFont});
     rml.context->Update();
     CHECK_EQ(Name(rml)->GetInnerRML(), "Item");
     CHECK(Fill(rml)->GetProperty(Rml::PropertyId::Decorator)->ToString().find("#ff8c1a") == std::string::npos);
@@ -239,27 +239,132 @@ TEST(the_fishing_bar_takes_its_height_text_line_and_the_catchs_color)
     bar.Close();
 }
 
-TEST(the_fishing_bar_fades_while_the_fish_has_no_stamina_left)
+TEST(the_fishing_bar_fades_to_the_picked_opacity_while_the_fish_has_no_stamina_left)
 {
     test::RmlSession rml;
     Settings settings;
+    settings.fishSpentOpacity = 30;
     FishBar bar;
     const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
     FishBarView view = Showing(0.0f);
-    bar.Update(rml.context, palette, settings, view);
-    rml.context->Update();
-    CHECK_EQ(Bar(rml)->GetComputedValues().opacity(), 1.0f);
+    const auto opacity = [&] {
+        bar.Update(rml.context, palette, std::nullopt, settings, view);
+        rml.context->Update();
+        CHECK(Bar(rml)->IsVisible());
+        // All of it fades: what is in the bar takes the bar's own.
+        CHECK_EQ(Name(rml)->GetComputedValues().opacity(), Bar(rml)->GetComputedValues().opacity());
+        return Bar(rml)->GetComputedValues().opacity();
+    };
+    CHECK_EQ(opacity(), 1.0f);
     // The same place and share: only the fish running out changes.
     view.spent = true;
-    bar.Update(rml.context, palette, settings, view);
-    rml.context->Update();
-    CHECK(Bar(rml)->GetComputedValues().opacity() < 1.0f && Bar(rml)->IsVisible());
+    CHECK_EQ(opacity(), 0.3f);
+    settings.fishSpentOpacity = 80;
+    CHECK_EQ(opacity(), 0.8f);
     view.spent = false;
-    bar.Update(rml.context, palette, settings, view);
-    rml.context->Update();
-    CHECK_EQ(Bar(rml)->GetComputedValues().opacity(), 1.0f);
+    CHECK_EQ(opacity(), 1.0f);
     CHECK_EQ(rml.Said(), "");
     bar.Close();
+}
+
+namespace
+{
+    struct Edges
+    {
+        float left, top, right, bottom;
+    };
+    Edges On(Rml::Element* e)
+    {
+        const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border), size = e->GetBox().GetSize(Rml::BoxArea::Border);
+        return Edges{at.x, at.y, at.x + size.x, at.y + size.y};
+    }
+    bool Holds(const Edges& box, const Edges& inner)
+    {
+        return inner.left >= box.left && inner.top >= box.top && inner.right <= box.right && inner.bottom <= box.bottom;
+    }
+    // The text as it is drawn, whatever box RmlUi gave it.
+    Edges TextOn(Rml::Element* name)
+    {
+        Edges edges = On(name);
+        edges.right = edges.left + static_cast<float>(Rml::ElementUtilities::GetStringWidth(name, name->GetInnerRML()));
+        return edges;
+    }
+    Rml::Element* Back(test::RmlSession& rml) { return rml.context->GetDocument(kFishBarDocument)->GetElementById(kFishBackId); }
+    Rml::Element* Catches(test::RmlSession& rml) { return rml.context->GetDocument(kFishBarDocument)->GetElementById(kFishCatchesId); }
+}
+
+TEST(the_fishing_bars_background_holds_the_bar_its_text_and_its_list_in_any_theme)
+{
+    for (const std::optional<SkinFrame>& skin : {std::optional<SkinFrame>{}, std::optional(SkinFrame{.type = 2, .edge = 0xFFFFFFFFu})})
+    {
+        test::RmlSession rml;
+        Settings settings;
+        FishBar bar;
+        const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
+        FishBarView view = Showing(1.0f);
+        view.catches = {{"Moat Carp", "75%", "42%"}, {"Crayfish", "25%", "0%"}};
+        const auto show = [&] {
+            bar.Update(rml.context, palette, skin, settings, view);
+            rml.context->Update();
+            rml.context->Render();
+        };
+        show();
+        CHECK(Back(rml) == nullptr || !Back(rml)->IsVisible());
+        const Edges plain = On(Bar(rml));
+        settings.fishBarBackground = true;
+        const auto held = [&] {
+            show();
+            const Edges box = On(Back(rml));
+            CHECK(Back(rml)->IsVisible());
+            CHECK(Holds(box, On(Bar(rml))) && Holds(box, TextOn(Name(rml))));
+            if (!view.catches.empty()) CHECK(Holds(box, On(Catches(rml))));
+            return box;
+        };
+        const Edges first = held();
+        CHECK(On(Bar(rml)).left == plain.left && On(Bar(rml)).top == plain.top); // the bar stays put
+        // In the game's art the box is clipped to it, and holds it.
+        CHECK_EQ(Back(rml)->GetNumChildren(), skin ? 1 : 0);
+        settings.fishBarWidth = 500;
+        const Edges wider = held();
+        CHECK(wider.right - wider.left == first.right - first.left + 200.0f);
+        view.line = "A line that is a good deal longer than the bar itself";
+        settings.fishBarWidth = kMinFishBarWidth;
+        held();
+        view.line = "Fish";
+        view.catches.clear();
+        const Edges least = held();
+        CHECK(least.bottom - least.top < first.bottom - first.top);
+        CHECK_EQ(rml.Said(), "");
+        bar.Close();
+    }
+}
+
+TEST(the_fishing_bar_is_dragged_by_its_background_and_by_the_bar_over_it)
+{
+    for (const bool byBar : {false, true})
+    {
+        test::RmlSession rml;
+        Settings settings;
+        settings.fishBarBackground = true;
+        FishBar bar;
+        const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
+        bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f));
+        rml.context->Update();
+        const Edges at = On(Bar(rml)), box = On(Back(rml));
+        const int x = static_cast<int>(byBar ? at.left + 20.0f : box.left + 3.0f), y = static_cast<int>(byBar ? at.top + 9.0f : box.bottom - 3.0f);
+        rml.context->ProcessMouseMove(x, y, 0);
+        rml.context->ProcessMouseButtonDown(0, 0);
+        for (int step = 1; step <= 4; ++step)
+        {
+            rml.context->ProcessMouseMove(x + 10 * step, y - 10 * step, 0);
+            rml.context->Update();
+        }
+        rml.context->ProcessMouseButtonUp(0, 0);
+        CHECK(bar.Update(rml.context, palette, std::nullopt, settings, Showing(1.0f)));
+        CHECK_EQ(settings.fishBarX, static_cast<int>(at.left) + 40);
+        CHECK_EQ(settings.fishBarY, static_cast<int>(at.top) - 40);
+        bar.Close();
+    }
 }
 
 TEST(each_kind_of_bite_says_its_odds_and_skill_up_its_own_way)
@@ -278,12 +383,12 @@ TEST(the_fish_a_bite_could_be_are_listed_under_the_bar)
     FishBar bar;
     const BarPalette& palette = PaletteOf(BarTheme::PhoenixGold);
     FishBarView view = Showing(1.0f);
-    bar.Update(rml.context, palette, settings, view);
+    bar.Update(rml.context, palette, std::nullopt, settings, view);
     rml.context->Update();
     Rml::Element* list = rml.context->GetDocument(kFishBarDocument)->GetElementById(kFishCatchesId);
     CHECK(list != nullptr && !list->IsVisible());
     view.catches = {{"Moat Carp", "75%", "42%"}, {"Crayfish", "25%", "0%"}};
-    bar.Update(rml.context, palette, settings, view);
+    bar.Update(rml.context, palette, std::nullopt, settings, view);
     rml.context->Update();
     CHECK(list->IsVisible());
     const std::string text = list->GetInnerRML();
@@ -293,7 +398,7 @@ TEST(the_fish_a_bite_could_be_are_listed_under_the_bar)
     const float barBottom = Bar(rml)->GetAbsoluteOffset(Rml::BoxArea::Border).y + Bar(rml)->GetBox().GetSize(Rml::BoxArea::Border).y;
     CHECK(list->GetAbsoluteOffset(Rml::BoxArea::Border).y >= barBottom);
     view.catches.clear();
-    bar.Update(rml.context, palette, settings, view);
+    bar.Update(rml.context, palette, std::nullopt, settings, view);
     rml.context->Update();
     CHECK(!list->IsVisible());
     CHECK_EQ(rml.Said(), "");

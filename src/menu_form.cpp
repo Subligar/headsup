@@ -2605,6 +2605,14 @@ namespace headsup
                 form.Fade(false);
                 form.SliderInt(label.c_str(), s.fishBarHeight, kMinFishBarHeight, kMaxFishBarHeight, Pixels, tip);
                 break;
+            case SettingPiece::FishingBarSpentOpacity:
+                form.Fade(false);
+                form.SliderPercent(label.c_str(), s.fishSpentOpacity, kMinOpacity, kMaxOpacity, tip);
+                break;
+            case SettingPiece::FishingBarBackground:
+                form.Fade(false);
+                form.Switch(label.c_str(), s.fishBarBackground, tip);
+                break;
             case SettingPiece::FishingBarX:
             case SettingPiece::FishingBarY:
             {

@@ -499,6 +499,8 @@
             },
             {"key": "fishing-bar-width", "name": "Width", "tip": "How wide the fishing bar is."},
             {"key": "fishing-bar-height", "name": "Height", "tip": "How tall the fishing bar is, its frame counted. Default: 18 px."},
+            {"key": "fishing-bar-spent-opacity", "name": "Out of Stamina Opacity", "tip": "How solid the fishing bar is once the fish has no stamina left and you can reel it in. At 100% it does not fade. Default: 50%."},
+            {"key": "fishing-bar-background", "name": "Show Background", "tip": "Shows a box behind the fishing bar, its text and its possible catches, with the background and border of your theme. Default: Off."},
             {"key": "fishing-bar-x", "name": "X Position", "tip": "Pixels from the left of the screen to the bar. Auto centers it. Default: Auto."},
             {"key": "fishing-bar-y", "name": "Y Position", "tip": "Pixels from the top of the screen to the bar. Auto puts it low on the screen. Default: Auto."},
             {"key": "fishing-bar-draggable", "name": "Draggable", "tip": "On, you can drag the bar to move it while a fish is hooked. Off, clicks go through it to the game. Default: On."},

@@ -15,8 +15,9 @@ namespace headsup
         constexpr float kFrameRound = 4.0f;
 
         constexpr float kNameLineShare = 1.2f; // of its text size
-        constexpr float kFishSpentOpacity = 0.4f;
         constexpr float kCatchesGap = 4.0f;          // pixels between the bar and the list under it
+        constexpr float kBarBorder  = 1.0f;          // its border, which what hangs off it is placed inside of
+        constexpr float kBackPad    = 8.0f;          // from the background's edges to what it holds
         constexpr float kPercentColumn = 4.5f;       // ems, wide enough for "100%" and "Skill Up"
         constexpr const char* kCatchesHeader[] = {"Could Be", "Odds", "Skill Up"};
 
@@ -31,23 +32,25 @@ namespace headsup
             return rml;
         }
 
-        std::string FishBarRml(const BarPalette& p, int height, int textSize, const std::string& font,
-            std::optional<uint32_t> fill, bool draggable)
+        template <typename Look>
+        std::string FishBarRml(const Look& look)
         {
+            const BarPalette& p     = look.palette;
+            const int height        = look.height, textSize = look.textSize;
+            const std::string& font = look.font;
             const float nameHeight = static_cast<float>(FishNameHeight(textSize));
-            const std::string start = RcssColor(fill.value_or(p.accent)), end = RcssColor(fill.value_or(p.accentEnd));
+            const std::string start = RcssColor(look.fill.value_or(p.accent)), end = RcssColor(look.fill.value_or(p.accentEnd));
             std::string css = "body{display:block;width:100%;height:100%;pointer-events:none;z-index:5;}";
             css += "div{display:block;}";
             css += std::string(".") + kHiddenClass + "{display:none;}";
-            css += std::string(".") + kFishSpentClass + "{opacity:" + std::to_string(kFishSpentOpacity) + ";}";
             css += std::string("#") + kFishBarId + "{position:absolute;box-sizing:border-box;height:" +
-                   Px(static_cast<float>(height)) + ";padding:" + Px(kFramePad) + ";border:1px " +
+                   Px(static_cast<float>(height)) + ";padding:" + Px(kFramePad) + ";border:" + Px(kBarBorder) + " " +
                    RcssColor(p.panelBorder) + ";border-radius:" + Px(kFrameRound) + ";decorator:vertical-gradient(" +
                    RcssColor(p.panelTop) + " " + RcssColor(p.panelBottom) + ");" +
-                   (draggable ? "pointer-events:auto;drag:drag;" : "") + "}";
+                   (look.draggable ? "pointer-events:auto;drag:drag;" : "") + "}";
             css += ".socket{height:100%;" + SocketRules(kFrameRound / 2.0f) + "}";
             css += std::string("#") + kFishFillId + "{height:100%;decorator:horizontal-gradient(" + start + " " + end + ");}";
-            css += std::string("#") + kFishNameId + "{position:absolute;left:0px;top:" + Px(-nameHeight - 1.0f) +
+            css += std::string("#") + kFishNameId + "{position:absolute;left:0px;top:" + Px(-nameHeight - kBarBorder) +
                    ";white-space:pre;font-family:\"" + font + "\";font-size:" + Px(static_cast<float>(textSize)) +
                    ";line-height:" + Px(nameHeight) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
             css += std::string("#") + kFishCatchesId + "{position:absolute;left:0px;width:100%;top:" +
@@ -55,10 +58,19 @@ namespace headsup
                    Px(static_cast<float>(textSize)) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
             css += ".row{display:flex;}.row .n{flex:1;white-space:nowrap;}.row .p{width:" + std::to_string(kPercentColumn) +
                    "em;text-align:right;}.head{color:" + RcssColor(p.subtitle) + ";}";
+            if (look.background)
+            {
+                // Behind the bar's own frame only while #fishbar has no z-index, transform or filter.
+                const std::string back = std::string("#") + kFishBackId;
+                css += back + "{position:absolute;box-sizing:border-box;z-index:-1;}";
+                css += ThemedBoxRules(back, p, static_cast<float>(look.rounding), look.skin);
+            }
             return "<rml><head><style>" + css + "</style></head><body id=\"" + std::string(kFishBarDocument) +
                    "\"><div id=\"" + kFishBarId + "\" class=\"" + kHiddenClass + "\"><div id=\"" + kFishNameId +
                    "\"></div><div class=\"socket\"><div id=\"" + kFishFillId + "\"></div></div><div id=\"" + kFishCatchesId +
-                   "\" class=\"" + kHiddenClass + "\"></div></div></body></rml>";
+                   "\" class=\"" + kHiddenClass + "\"></div>" +
+                   (look.background ? std::string("<div id=\"") + kFishBackId + "\">" + (look.skin ? kArtRml : "") + "</div>" : std::string()) +
+                   "</div></body></rml>";
         }
     }
 
@@ -115,17 +127,17 @@ namespace headsup
             std::clamp(top, above, std::max(above, screenHeight - h))};
     }
 
-    bool FishBar::Update(Rml::Context* context, const BarPalette& palette, Settings& settings,
-        const std::optional<FishBarView>& view)
+    bool FishBar::Update(Rml::Context* context, const BarPalette& palette, const std::optional<SkinFrame>& skin,
+        Settings& settings, const std::optional<FishBarView>& view)
     {
         if (!view && m_Document == nullptr) return false;
         const Look look{palette, settings.fishBarHeight, settings.fishBarTextSize, view ? view->font : m_Look.font,
-            view ? view->fill : m_Look.fill, settings.fishBarDraggable};
+            view ? view->fill : m_Look.fill, settings.fishBarDraggable, settings.fishBarBackground,
+            settings.windowRounding, skin};
         if (m_Document != nullptr && !(look == m_Look)) Close();
         if (m_Document == nullptr)
         {
-            m_Document = context->LoadDocumentFromMemory(
-                FishBarRml(palette, look.height, look.textSize, look.font, look.fill, look.draggable), kFishBarDocument);
+            m_Document = context->LoadDocumentFromMemory(FishBarRml(look), kFishBarDocument);
             if (m_Document == nullptr) return false;
             m_Look = look;
             m_Line.clear();
@@ -133,7 +145,9 @@ namespace headsup
             m_Fill = m_Document->GetElementById(kFishFillId);
             m_Name = m_Document->GetElementById(kFishNameId);
             m_Catches = m_Document->GetElementById(kFishCatchesId);
+            m_Back = m_Document->GetElementById(kFishBackId);
             m_Rows.clear();
+            m_TextWidth = m_ListHeight = 0.0f;
             for (const Rml::EventId id : {Rml::EventId::Dragstart, Rml::EventId::Drag, Rml::EventId::Dragend})
                 m_Bar->AddEventListener(id, this);
             m_Document->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -150,17 +164,24 @@ namespace headsup
         }
         m_Bar->SetClass(kHiddenClass, !view);
         if (!view) return moved;
-        m_Bar->SetClass(kFishSpentClass, view->spent);
-        if (view->catches != m_Rows)
+        const bool newRows = view->catches != m_Rows, newLine = view->line != m_Line;
+        if (newRows)
         {
             m_Catches->SetInnerRML(CatchesRml(view->catches));
             m_Catches->SetClass(kHiddenClass, view->catches.empty());
             m_Rows = view->catches;
         }
-        if (view->line != m_Line)
+        if (newLine)
         {
             m_Name->SetInnerRML(EscapedRml(view->line));
             m_Line = view->line;
+        }
+        if (newRows || newLine)
+        {
+            m_Document->UpdateDocument();
+            // The line's own box is no wider than the bar, however long its text.
+            m_TextWidth  = static_cast<float>(Rml::ElementUtilities::GetStringWidth(m_Name, m_Line));
+            m_ListHeight = m_Rows.empty() ? 0.0f : m_Catches->GetBox().GetSize(Rml::BoxArea::Border).y;
         }
         const Rml::Vector2i screen = context->GetDimensions();
         const FishPlace at = m_Dragging && m_Dragged
@@ -168,13 +189,26 @@ namespace headsup
                                  : FishBarPlace(settings.fishBarX, settings.fishBarY, settings.fishBarWidth,
                                        settings.fishBarHeight, FishNameHeight(settings.fishBarTextSize),
                                        static_cast<float>(screen.x), static_cast<float>(screen.y));
-        const Placed placed{at.x, at.y, static_cast<float>(settings.fishBarWidth), view->share};
+        const Placed placed{at.x, at.y, static_cast<float>(settings.fishBarWidth), view->share,
+            view->spent ? static_cast<float>(settings.fishSpentOpacity) / kPercentWhole : 1.0f, m_TextWidth, m_ListHeight};
         if (placed == m_Placed) return moved;
         m_Placed = placed;
         m_Bar->SetProperty(Rml::PropertyId::Left, Rml::Property(placed.x, Rml::Unit::PX));
         m_Bar->SetProperty(Rml::PropertyId::Top, Rml::Property(placed.y, Rml::Unit::PX));
         m_Bar->SetProperty(Rml::PropertyId::Width, Rml::Property(placed.width, Rml::Unit::PX));
         m_Fill->SetProperty(Rml::PropertyId::Width, Rml::Property(placed.share * kPercentWhole, Rml::Unit::PERCENT));
+        m_Bar->SetProperty(Rml::PropertyId::Opacity, Rml::Property(placed.opacity, Rml::Unit::NUMBER));
+        if (m_Back != nullptr)
+        {
+            const float above = static_cast<float>(FishNameHeight(m_Look.textSize)) + kBarBorder;
+            const float below = static_cast<float>(m_Look.height) +
+                                (placed.listHeight > 0.0f ? kCatchesGap + placed.listHeight : 0.0f);
+            const auto set = [&](Rml::PropertyId id, float pixels) { m_Back->SetProperty(id, Rml::Property(pixels, Rml::Unit::PX)); };
+            set(Rml::PropertyId::Left, -kBarBorder - kBackPad);
+            set(Rml::PropertyId::Top, -above - kBackPad);
+            set(Rml::PropertyId::Width, std::max(placed.width, placed.textWidth + kBarBorder) + 2.0f * kBackPad);
+            set(Rml::PropertyId::Height, above + below + 2.0f * kBackPad);
+        }
         return moved;
     }
 
@@ -213,7 +247,7 @@ namespace headsup
             m_Bar->RemoveEventListener(id, this);
         m_Document->Close();
         m_Document = nullptr;
-        m_Bar = m_Fill = m_Name = m_Catches = nullptr;
+        m_Bar = m_Fill = m_Name = m_Catches = m_Back = nullptr;
         m_Dragging = false;
         m_Dragged.reset();
         m_Placed.reset();

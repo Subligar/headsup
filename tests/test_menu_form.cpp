@@ -1096,6 +1096,8 @@ TEST(the_fishing_bar_page_shows_its_bars_settings_only_for_headsups_fish_stamina
     CHECK(At(Block(w.Pass(), card.c_str()), width) != std::string::npos);
     w.Pass({{card + "-fishing-bar-x", kChangeEvent, "5000"}, {card + "-fishing-bar-y", kChangeEvent, "5000"}});
     CHECK(w.settings.fishBarX == 1920 && w.settings.fishBarY == 1080);
+    w.Pass({{card + "-fishing-bar-spent-opacity", kChangeEvent, "35"}, {card + "-fishing-bar-background", kClickEvent, ""}});
+    CHECK(w.settings.fishSpentOpacity == 35 && w.settings.fishBarBackground);
 }
 
 TEST(the_case_cards_buttons_ask_the_plugin_once)

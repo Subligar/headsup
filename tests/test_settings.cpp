@@ -3550,24 +3550,30 @@ TEST(the_fishing_bar_keeps_its_fish_stamina_width_and_place)
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
     CHECK(fresh.fishStamina == FishBarShown::HeadsUp && fresh.fishBarX == kFishBarUnplaced && fresh.fishBarY == kFishBarUnplaced);
+    CHECK(fresh.fishSpentOpacity == 50 && !fresh.fishBarBackground);
     MapStore store;
     store.values["fishStamina"]  = "vanilla";
     store.values["fishBarWidth"] = "420";
     store.values["fishBarX"]     = "640";
     store.values["fishBarY"]     = "900";
+    store.values["fishSpentOpacity"]  = "70";
+    store.values["fishBarBackground"] = "true";
     const Settings s = LoadSettings(store);
     CHECK(s.fishStamina == FishBarShown::Vanilla && s.fishBarWidth == 420 && s.fishBarX == 640 && s.fishBarY == 900);
     MapStore saved;
     SaveSettings(s, saved);
     CHECK_EQ(LoadSettings(saved).fishBarX, 640);
     CHECK(LoadSettings(saved).fishStamina == FishBarShown::Vanilla);
+    CHECK(LoadSettings(saved).fishSpentOpacity == 70 && LoadSettings(saved).fishBarBackground);
     store.values["fishStamina"]  = "hide";
     CHECK(LoadSettings(store).fishStamina == FishBarShown::Hidden);
     store.values["fishStamina"]  = "sideways";
     store.values["fishBarWidth"] = "5";
     store.values["fishBarX"]     = "-300";
+    store.values["fishSpentOpacity"] = "0"; // a bar that cannot be seen cannot be dragged
     const Settings odd = LoadSettings(store);
     CHECK(odd.fishStamina == FishBarShown::HeadsUp && odd.fishBarWidth == kMinFishBarWidth && odd.fishBarX == kFishBarUnplaced);
+    CHECK_EQ(odd.fishSpentOpacity, 10);
 }
 
 TEST(the_case_is_off_until_switched_on_and_keeps_its_scale_and_place)

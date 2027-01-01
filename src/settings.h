@@ -372,6 +372,8 @@ namespace headsup
         int fishBarHeight   = kDefaultFishBarHeight;
         int fishBarTextSize = kDefaultFishTextSize;
         std::string fishBarFont;     // its line's font, or the theme's text font
+        int fishSpentOpacity    = 50;    // percent: the whole bar's while its fish has no stamina left
+        bool fishBarBackground = false; // a window's box behind the bar, its text and its list
         bool fishBarDraggable = true; // off, the pointer goes through it to the game
         bool fishCase           = false; // a case opens on each catch that reaches your bag
         int fishCaseScale       = kDefaultCaseScale;

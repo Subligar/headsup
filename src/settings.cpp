@@ -51,6 +51,7 @@ namespace headsup
             {"autoCheck", &Settings::autoCheck}, {"lookUpPlayers", &Settings::lookUpPlayers},
 
             {"fishBarDraggable", &Settings::fishBarDraggable}, {"fishBarCatches", &Settings::fishBarCatches},
+            {"fishBarBackground", &Settings::fishBarBackground},
             {"fishCase", &Settings::fishCase}, {"fishCaseBackground", &Settings::fishCaseBackground},
             {"noticeBar", &Settings::noticeBar},
             {"friendNoticeOnline", &Settings::friendNoticeOnline}, {"friendNoticeOffline", &Settings::friendNoticeOffline},
@@ -100,6 +101,7 @@ namespace headsup
             {"helpBarWidth", &Settings::helpBarWidth, kMinHelpBarWidth, kMaxHelpBarWidth},
             {"helpBarHeight", &Settings::helpBarHeight, kAutoHelpBarHeight, kMaxHelpBarHeight},
             {"fishBarHeight", &Settings::fishBarHeight, kMinFishBarHeight, kMaxFishBarHeight},
+            {"fishSpentOpacity", &Settings::fishSpentOpacity, kMinOpacity, kMaxOpacity},
             {"fishBarTextSize", &Settings::fishBarTextSize, kMinFishTextSize, kMaxFishTextSize},
             {"baseSize", &Settings::baseSize, kMinTextSize, kMaxTextSize},
             {"baseIconSize", &Settings::baseIconSize, kMinTextSize, kMaxTextSize},

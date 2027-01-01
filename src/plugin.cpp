@@ -1799,8 +1799,12 @@ public:
             }
             else if (headsup::ApplyPopupPress(m_Settings, press, NationNow()))
                 m_SettingsChangedAt = now;
+        const std::optional<headsup::SkinFrame> skinFrame =
+            headsup::UsesGameArt(m_Settings) && SkinNow() != nullptr
+                ? std::optional(headsup::FrameAsSet(m_Settings, SkinNow()->frame))
+                : std::nullopt;
         if (const bool fishing = m_Settings.enabled && m_Settings.fishStamina == headsup::FishBarShown::HeadsUp; m_Rml.Running() &&
-            m_FishBar.Update(m_Rml.Overlay(), headsup::PaletteFor(m_Settings, SkinNow()), m_Settings,
+            m_FishBar.Update(m_Rml.Overlay(), headsup::PaletteFor(m_Settings, SkinNow()), skinFrame, m_Settings,
                 fishing ? FishBarNow() : std::nullopt))
             m_SettingsChangedAt = now;
         const auto noticeFrame = static_cast<float>(std::max(0.0, now - m_NoticesAt));
@@ -1813,9 +1817,7 @@ public:
         {
             const headsup::NoticeFrame frame{KeyDown(VK_SHIFT) || noticesPage, g_BarOn ? m_RmlBar.PanelNow() : headsup::BarRect{},
                 noticeFrame, PointerOverGame() ? m_Rml.PointerAt() : std::nullopt,
-                headsup::UsesGameArt(m_Settings) && SkinNow() != nullptr
-                    ? std::optional(headsup::FrameAsSet(m_Settings, SkinNow()->frame))
-                    : std::nullopt,
+                skinFrame,
                 headsup::PanelFontsOf(m_Settings, headsup::PaletteFor(m_Settings, SkinNow()).shape,
                     [&](const std::string& font) { return m_Rml.EnsureFont(font); })};
             const headsup::NoticeTook took =

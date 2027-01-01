@@ -116,6 +116,8 @@ namespace headsup
     constexpr const char* kArtClass = "art";
     constexpr const char* kArtRml   = "<div class=\"art\"></div>";
     std::string ArtRules(const std::string& box, float radius, const std::string& art);
+    // A box in the theme's background and border, or in the game's window art, whose box holds kArtRml.
+    std::string ThemedBoxRules(const std::string& box, const BarPalette& palette, float radius, const std::optional<SkinFrame>& skin);
     constexpr const char* kRightCapId = "cap-right";
     constexpr const char* kHiddenClass = "hidden";
     constexpr const char* kLitClass    = "lit"; // hovered or open, with a popup; a picked tab, a button held down

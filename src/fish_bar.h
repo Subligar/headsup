@@ -6,6 +6,7 @@
 #include "native_locate.h"
 #include "screen_box.h"
 #include "settings.h"
+#include "skin_frame.h"
 
 #include <RmlUi/Core.h>
 
@@ -41,8 +42,8 @@ namespace headsup
     constexpr const char* kFishBarId     = "fishbar";
     constexpr const char* kFishFillId    = "fishfill";
     constexpr const char* kFishNameId    = "fishname";
-    constexpr const char* kFishSpentClass = "spent";
     constexpr const char* kFishCatchesId = "fishcatches";
+    constexpr const char* kFishBackId    = "fishback";
     // The line over its top left, as the game's bar has its name: as tall as its text and a little more.
     int FishNameHeight(int textSize);
 
@@ -81,9 +82,9 @@ namespace headsup
     public:
         ~FishBar() override { Close(); }
         // Each frame: shows the view while a fish is hooked, else hides. True when it was dragged somewhere new, which
-        // settings then hold.
-        bool Update(Rml::Context* context, const BarPalette& palette, Settings& settings,
-            const std::optional<FishBarView>& view);
+        // settings then hold. skin: what its background is drawn with in a theme of the game's art.
+        bool Update(Rml::Context* context, const BarPalette& palette, const std::optional<SkinFrame>& skin,
+            Settings& settings, const std::optional<FishBarView>& view);
         // Before the context goes.
         void Close();
 
@@ -95,6 +96,7 @@ namespace headsup
         Rml::Element* m_Fill = nullptr;
         Rml::Element* m_Name = nullptr;
         Rml::Element* m_Catches = nullptr;
+        Rml::Element* m_Back    = nullptr; // none with Show Background off
         // What the document was built from: a change builds it again.
         struct Look
         {
@@ -102,16 +104,19 @@ namespace headsup
             int height = 0, textSize = 0;
             std::string font;
             std::optional<uint32_t> fill;
-            bool draggable = false;
+            bool draggable = false, background = false;
+            int rounding = 0; // the background's
+            std::optional<SkinFrame> skin;
             bool operator==(const Look&) const = default;
         };
         Look m_Look;
         std::string m_Line;
         std::vector<FishBarRow> m_Rows;
-        // The bar's place, width and fill as its elements were last given them.
+        float m_TextWidth = 0.0f, m_ListHeight = 0.0f; // the line's and the shown list's
+        // What its elements were last placed by.
         struct Placed
         {
-            float x = 0.0f, y = 0.0f, width = 0.0f, share = 0.0f;
+            float x = 0.0f, y = 0.0f, width = 0.0f, share = 0.0f, opacity = 1.0f, textWidth = 0.0f, listHeight = 0.0f;
             bool operator==(const Placed&) const = default;
         };
         std::optional<Placed> m_Placed;
