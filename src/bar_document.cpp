@@ -365,6 +365,13 @@ namespace headsup
                "{position:absolute;left:0px;top:0px;width:100%;height:100%;" + art + "}";
     }
 
+    std::string ThemedBoxRules(const std::string& box, const BarPalette& palette, float radius, const std::optional<SkinFrame>& skin)
+    {
+        if (skin) return box + "{" + SkinEdgeRules(*skin) + "}" + ArtRules(box, radius, SkinFillRules(*skin));
+        return box + "{border-radius:" + Px(radius) + ";border:1px " + RcssColor(palette.panelBorder) +
+               ";decorator:vertical-gradient(" + RcssColor(palette.panelTop) + " " + RcssColor(palette.panelBottom) + ");}";
+    }
+
     std::string IconSource(Icon icon)
     {
         return std::string(kHostSource) + std::string(kIconKind) + kSeparator + std::to_string(static_cast<int>(icon));
@@ -1069,9 +1076,9 @@ namespace headsup
                 rml += std::string("<div class=\"p ") + kPlotDotClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
                        "border-radius:" + Px(piece.width / 2.0f) + ";background-color:" + RcssColor(look.palette.accent) + ";\"></div>";
                 break;
-            case PopupPiece::Kind::Segment:
-                rml += std::string("<div class=\"p ") + kPlotLineClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
-                       "background-color:" + RcssColor(look.palette.accent) + ";transform:rotate(" + RcssNumber(piece.angle) + "deg);\"></div>";
+            case PopupPiece::Kind::Box:
+                rml += std::string("<div class=\"p ") + kPlotBoxClass + "\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) +
+                       "background-color:" + RcssColor(color) + ";\"></div>";
                 break;
             case PopupPiece::Kind::Socket:
                 rml += "<div class=\"p socket\" style=\"" + BoxAt(piece.x, piece.y, piece.width, piece.height) + "\"></div>";

@@ -50,7 +50,7 @@ namespace headsup
     // The kinds whose plates' lines the Nameplates step moves under Advanced, named in order by the setup-line-kinds list.
     constexpr PlateKind kSetupLineKinds[]{PlateKind::Mobs, PlateKind::Players, PlateKind::Self};
 
-    // The Top Panel step's Advanced on and off for each widget, in groups.
+    // The Widget Panel step's Advanced on and off for each widget, in groups.
     struct SetupWidgetGroup
     {
         const char* key;

@@ -116,7 +116,7 @@ namespace
     constexpr int32_t kChatLineBytes = 4096; // Ashita's own buffer for one chat line
 #endif
     // The release tag's version, which the release workflow checks. Ashita takes one number: the major.minor at its front.
-    constexpr const char* kVersion           = "0.6.6";
+    constexpr const char* kVersion           = "0.6.9";
     // Before the addon host (LinuxXI's -1000 is seen to be), so an addon that skips blocked packets misses Auto-Check's.
     constexpr int32_t kPriority              = -1000;
     constexpr const char* kConfigAlias       = "headsup";
@@ -128,7 +128,7 @@ namespace
     constexpr double kLinuxXIStaleSeconds    = 3 * headsup::kLinuxXIReportSeconds; // three reports missed and it is gone
     constexpr const char* kCursorsFolder     = "cursors"; // inside HeadsUp's config folder: the player's cursor files
     constexpr const char* kNoteLog           = "headsup";  // the log's name in HeadsUp's logs folder, before its time
-    constexpr const char* kThemesFolder      = "themes";  // and their saved top panel themes
+    constexpr const char* kThemesFolder      = "themes";  // and their saved widget panel themes
     constexpr const char* kOutpostsFile      = "outposts.txt"; // every character's supply runs, as overseers told them
     constexpr const char* kDedicationFile    = "dedication.txt"; // every character's Dedication cap left (exp_bonuses.h)
     constexpr const char* kCraftSkillsFile   = "craft_skills.txt"; // every character's skills' tenths (skill_tenths.h)
@@ -1091,7 +1091,7 @@ public:
         else
         {
             Print("/headsup or /hu: open or close the settings window");
-            Print("/hu on | /hu off: turn all of HeadsUp (outlines, nameplates, the top panel and the rest) on or off");
+            Print("/hu on | /hu off: turn all of HeadsUp (outlines, nameplates, the widget panel and the rest) on or off");
             Print("/hu screenshot: hide every name, HeadsUp's bar and menu and every addon window until it is run again; bind it with /bind");
             Print("/hu debug: write what every outline and nameplate show to logs/headsup");
             Print("/hu dps reset: clear the DPS widget's damage and fight time");
@@ -1799,8 +1799,12 @@ public:
             }
             else if (headsup::ApplyPopupPress(m_Settings, press, NationNow()))
                 m_SettingsChangedAt = now;
+        const std::optional<headsup::SkinFrame> skinFrame =
+            headsup::UsesGameArt(m_Settings) && SkinNow() != nullptr
+                ? std::optional(headsup::FrameAsSet(m_Settings, SkinNow()->frame))
+                : std::nullopt;
         if (const bool fishing = m_Settings.enabled && m_Settings.fishStamina == headsup::FishBarShown::HeadsUp; m_Rml.Running() &&
-            m_FishBar.Update(m_Rml.Overlay(), headsup::PaletteFor(m_Settings, SkinNow()), m_Settings,
+            m_FishBar.Update(m_Rml.Overlay(), headsup::PaletteFor(m_Settings, SkinNow()), skinFrame, m_Settings,
                 fishing ? FishBarNow() : std::nullopt))
             m_SettingsChangedAt = now;
         const auto noticeFrame = static_cast<float>(std::max(0.0, now - m_NoticesAt));
@@ -1813,9 +1817,7 @@ public:
         {
             const headsup::NoticeFrame frame{KeyDown(VK_SHIFT) || noticesPage, g_BarOn ? m_RmlBar.PanelNow() : headsup::BarRect{},
                 noticeFrame, PointerOverGame() ? m_Rml.PointerAt() : std::nullopt,
-                headsup::UsesGameArt(m_Settings) && SkinNow() != nullptr
-                    ? std::optional(headsup::FrameAsSet(m_Settings, SkinNow()->frame))
-                    : std::nullopt,
+                skinFrame,
                 headsup::PanelFontsOf(m_Settings, headsup::PaletteFor(m_Settings, SkinNow()).shape,
                     [&](const std::string& font) { return m_Rml.EnsureFont(font); })};
             const headsup::NoticeTook took =
@@ -2400,7 +2402,7 @@ private:
 
     void NotDrawn(const char* what) { Note(std::string(what) + " not drawn: Direct3D could not save the game's render states."); }
     void PlatesNotDrawn() { NotDrawn("nameplates are"); }
-    void BarNotDrawn() { NotDrawn("the top panel is"); }
+    void BarNotDrawn() { NotDrawn("the widget panel is"); }
 
     // Ashita's screenshot plugin, asked to hide, takes its fonts away for the frame it captures (shot_watch.h): that
     // frame is drawn as screenshot mode draws. HeadsUp's own hiding of the fonts is not a screenshot.
@@ -3078,7 +3080,7 @@ private:
     void HookPresent(IDirect3DDevice8* device)
     {
         if (!PatchSlot(g_PresentSlot, device, kPresentSlot, reinterpret_cast<void*>(&HookedPresent), g_RealPresent))
-            Note("the top panel's pop-outs draw under other addons' windows: Present could not be hooked.");
+            Note("the widget panel's pop-outs draw under other addons' windows: Present could not be hooked.");
         else if (g_PresentSlot != nullptr)
             g_AfterGui = [] { if (g_Plugin != nullptr) g_Plugin->DrawOverGui(); };
     }
@@ -3383,7 +3385,7 @@ private:
                 if (std::optional<headsup::Image> status = headsup::StatusImage(name, GameStatusIcon)) return status;
                 return headsup::HostImage(name);
             });
-        if (!started) Print("RmlUi did not start: the top panel and the settings window are off until HeadsUp reloads.");
+        if (!started) Print("RmlUi did not start: the widget panel and the settings window are off until HeadsUp reloads.");
         else
             m_Rml.SetLivePicture(headsup::kSetupPicture, headsup::SetupPreview::kWidth, headsup::SetupPreview::kHeight,
                 [this] { return m_SetupPreview.Picture(); });
@@ -4098,7 +4100,7 @@ private:
                 player->GetExpNeeded(), player->GetLimitPoints(), player->GetMeritPoints(), player->GetMeritPointsMax(),
                 player->GetIsLimitModeEnabled()};
             m_Exp.Update(now, sample, party->GetMemberServerId(0));
-            if (sample.mainJob != 0) s.job = headsup::JobReport{sample, m_Exp.PerHour(now), m_Chain.Now(now), m_Exp.Plot(now)};
+            if (sample.mainJob != 0) s.job = headsup::JobReport{sample, m_Chain.Now(now), m_Exp.Estimates()};
         }
         if (needs.connection)
         {

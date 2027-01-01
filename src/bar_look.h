@@ -54,7 +54,7 @@ namespace headsup
 
     // Whether the game's window art is drawn: the theme's background is the Window.
     bool UsesGameArt(const Settings& settings);
-    // The settings window in the top panel's theme: Aurora's glass for Aurora, the game's art once it is read for the
+    // The settings window in the widget panel's theme: Aurora's glass for Aurora, the game's art once it is read for the
     // Window shape, and the Phoenix window else; its colors phoenix-xi.com's for the Phoenix Red themes, Aurora's and
     // the art's for theirs, and the panel's own for the rest (MenuColorsFrom).
     MenuTheme MenuThemeFor(const Settings& settings, const GameSkinLook* skin);

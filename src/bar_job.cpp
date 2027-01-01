@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -15,8 +16,23 @@ namespace headsup
         const char* const kJobNames[] = {"", "WAR", "MNK", "WHM", "BLM", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG",
             "SAM", "NIN", "DRG", "SMN", "BLU", "COR", "PUP", "DNC", "SCH", "GEO", "RUN"};
         constexpr auto kHour = static_cast<double>(kSecondsPerHour);
-        constexpr double kRateTensBelow = 600.0, kRateFiftiesBelow = 1200.0;
-        constexpr double kRateTen = 10.0, kRateFifty = 50.0, kRateHundred = 100.0;
+        constexpr double kFullWeightUnder = kHour / 2.0, kMostWeightUpTo = kHour; // the time an estimate is over
+        constexpr double kFullWeight = 1.0, kMostWeight = 0.8, kHalfWeight = 0.5;
+        constexpr double kLoneSpread     = 0.2;   // around a single estimate, of it
+        constexpr double kRateStep       = 100.0; // what a rate is shown to
+        constexpr size_t kGraphLeast     = 3;     // estimates
+        constexpr double kGraphRoom      = 0.05;  // free at each side, of what the graph covers
+        constexpr double kGraphLeastSpan = 400.0; // so estimates that agree still have labels around them
+        constexpr double kGraphMostSteps = 4.0;   // from label to label
+
+        // 4200 as "4.2k", for an amount rounded to kRateStep.
+        std::string Thousands(double amount)
+        {
+            constexpr int kThousand = 1000;
+            const int whole = static_cast<int>(std::lround(amount)), tenths = whole % kThousand / static_cast<int>(kRateStep);
+            if (whole < kThousand) return std::to_string(whole);
+            return std::to_string(whole / kThousand) + (tenths > 0 ? "." + std::to_string(tenths) : "") + "k";
+        }
 
         uint32_t Rise(uint64_t before, uint64_t after) { return after > before ? static_cast<uint32_t>(after - before) : 0; }
 
@@ -33,9 +49,9 @@ namespace headsup
 
         std::string OutOf(uint32_t value, uint32_t whole) { return Grouped(value) + " / " + Grouped(whole); }
 
-        Span PerHourText(const std::optional<double>& perHour, const std::string& unit = "")
+        Span PerHourText(const std::optional<RateRange>& rate, const std::string& unit = "")
         {
-            return perHour ? Text(Grouped(RoundedRate(*perHour)) + unit) : Text("-", Tone::Dim);
+            return rate ? Text(RateText(*rate) + unit) : Text("-", Tone::Dim);
         }
 
         // "3 (1:20)", with a ~ before a time the mob's level did not set.
@@ -143,57 +159,102 @@ namespace headsup
         if (!m_Last || m_Last->mainJob != sample.mainJob || m_Who != who || now - m_LastAt > kExpMaxUnread)
         {
             m_Gains.clear();
-            m_Since = now;
-            m_FirstGain.reset();
+            m_Estimates.clear();
         }
         else if (const uint32_t points = Gained(*m_Last, sample); points > 0)
         {
-            m_Gains.push_back(Gain{now, points});
-            if (!m_FirstGain) m_FirstGain = now;
+            m_Gains.push_front(Gain{now, points});
+            DropOld(now);
+            Estimate();
+        }
+        else if (now - m_CheckedAt >= kExpCheckEvery)
+        {
+            const size_t before = m_Gains.size();
+            DropOld(now);
+            if (m_Gains.size() != before) Estimate();
         }
         m_Last   = sample;
         m_Who    = who;
         m_LastAt = now;
-        while (!m_Gains.empty() && m_Gains.front().at < std::floor(now) - kExpHourWindow)
-            m_Gains.pop_front();
     }
 
-    std::optional<double> ExpTracker::PerHour(double now) const
+    void ExpTracker::DropOld(double now)
     {
-        const double second = std::floor(now);
-        const double start  = std::max(m_Since, second - kExpHourWindow);
-        double total        = 0.0;
-        for (const Gain& g : m_Gains)
-            if (g.at >= start && g.at <= second) total += g.points;
-        const double span = second - start;
-        if (!m_Last || span < kExpLeastSpan || total <= 0.0) return std::nullopt;
-        return total * kHour / span;
+        m_CheckedAt = now;
+        while (!m_Gains.empty() && now - m_Gains.back().at > kExpOldest) m_Gains.pop_back();
+        const auto before = std::ranges::adjacent_find(m_Gains,
+            [](const Gain& newer, const Gain& older) { return newer.at - older.at > kExpMaxBreak; });
+        if (before != m_Gains.end()) m_Gains.erase(std::next(before), m_Gains.end());
     }
 
-    std::vector<PlotPoint> ExpTracker::Plot(double now) const
+    void ExpTracker::Estimate()
     {
-        if (m_Gains.empty()) return {};
-        const double end   = std::max(std::floor(now / kPlotStepSeconds) * kPlotStepSeconds, m_Gains.back().at);
-        const double start = std::max(end - kExpHourWindow, m_FirstGain.value_or(end));
-        double total       = 0.0;
-        for (const Gain& g : m_Gains)
-            if (g.at >= start) total += g.points;
-        std::vector<PlotPoint> points;
-        double earned = 0.0;
-        for (const Gain& g : m_Gains)
+        m_Estimates.clear();
+        if (m_Gains.empty()) return;
+        const double newest = m_Gains.front().at;
+        double used = newest, since = 0.0;
+        for (const Gain& gain : m_Gains)
         {
-            if (g.at < start) continue;
-            earned += g.points;
-            points.push_back(PlotPoint{end > start ? static_cast<float>((g.at - start) / (end - start)) : 0.0f,
-                static_cast<float>(earned / total)});
+            if (used - gain.at >= kExpJoined)
+            {
+                const double span = newest - gain.at;
+                m_Estimates.push_back(RateEstimate{since * kHour / span,
+                    span < kFullWeightUnder ? kFullWeight : span <= kMostWeightUpTo ? kMostWeight : kHalfWeight});
+                used = gain.at;
+            }
+            since += gain.points;
         }
-        return points;
     }
 
-    uint32_t RoundedRate(double rate)
+    std::optional<RateRange> RangeOf(std::span<const RateEstimate> estimates)
     {
-        const double step = rate < kRateTensBelow ? kRateTen : rate < kRateFiftiesBelow ? kRateFifty : kRateHundred;
-        return static_cast<uint32_t>(std::floor(rate / step + 0.5) * step);
+        if (estimates.empty()) return std::nullopt;
+        const double first = estimates.front().amount;
+        if (estimates.size() == 1) return RateRange{first * (1.0 - kLoneSpread), first * (1.0 + kLoneSpread), first};
+        if (estimates.size() == 2)
+        {
+            const double second = estimates.back().amount;
+            return RateRange{std::min(first, second), std::max(first, second), std::midpoint(first, second)};
+        }
+        double weight = 0.0, sum = 0.0, squares = 0.0;
+        for (const RateEstimate& e : estimates)
+        {
+            weight += e.weight;
+            sum += e.weight * e.amount;
+        }
+        const double mean = sum / weight;
+        for (const RateEstimate& e : estimates) squares += e.weight * (e.amount - mean) * (e.amount - mean);
+        const double deviation = std::sqrt(squares / weight);
+        return RateRange{std::max(0.0, mean - deviation), mean + deviation, mean};
+    }
+
+    std::string RateText(const RateRange& range)
+    {
+        if (range.high - range.low < 1.0) return "~" + Thousands(std::round(range.middle / kRateStep) * kRateStep);
+        // To whole EXP first: 4,000 may have been added up to a hair under it.
+        return Thousands(std::floor(std::round(range.low) / kRateStep) * kRateStep) + " - " +
+               Thousands(std::ceil(std::round(range.high) / kRateStep) * kRateStep);
+    }
+
+    Graph GraphOf(std::span<const RateEstimate> estimates, const RateRange& range)
+    {
+        double from = range.low, to = range.high;
+        for (const RateEstimate& e : estimates)
+        {
+            from = std::min(from, e.amount);
+            to   = std::max(to, e.amount);
+        }
+        const double span = std::max((to - from) * (1.0 + 2.0 * kGraphRoom), kGraphLeastSpan);
+        from              = std::max(0.0, std::midpoint(from, to) - span / 2.0);
+        const auto across = [&](double amount) { return static_cast<float>((amount - from) / span); };
+        Graph graph{.middle = across(range.middle), .low = across(range.low), .high = across(range.high)};
+        for (const RateEstimate& e : estimates) graph.points.push_back(PlotPoint{across(e.amount), static_cast<float>(e.weight)});
+        // 100, 200, 500, 1,000, 2,000 and so on.
+        double step = kRateStep;
+        for (int i = 0; span / step > kGraphMostSteps; ++i) step *= i % 3 == 1 ? 2.5 : 2.0;
+        for (double at = std::ceil(from / step) * step; at <= from + span; at += step)
+            graph.ticks.push_back(GraphTick{across(at), Thousands(at)});
+        return graph;
     }
 
     std::vector<PartContent> JobParts(const std::optional<JobReport>& job, const WidgetOptions& o, WidgetContent& base)
@@ -210,7 +271,7 @@ namespace headsup
             {WidgetPart::JobEarned, ListOf(Text(ExpSaid(s, ExpText::Earned))), o.earnedAlign},
             {WidgetPart::JobToNext, ListOf(Text(ExpSaid(s, ExpText::ToNext))), o.toNextAlign},
             {WidgetPart::JobPercent, ListOf(Text(ExpSaid(s, ExpText::Percent))), o.percentAlign},
-            {WidgetPart::JobPerHour, ListOf(PerHourText(job->perHour, "/hr")), o.perHourAlign},
+            {WidgetPart::JobPerHour, ListOf(PerHourText(RangeOf(job->estimates), "/hr")), o.perHourAlign},
             {WidgetPart::JobChain, job->chain ? ListOf(Text("Chain " + ChainText(*job->chain))) : std::vector<Span>{},
                 o.chainAlign},
             {WidgetPart::JobBar, {}}};
@@ -231,33 +292,34 @@ namespace headsup
         PopupContent popup;
         if (!job) return popup;
         const JobSample& s = job->sample;
+        const std::optional<RateRange> rate = RangeOf(job->estimates);
         popup.title = ListOf(Text("Job and EXP")); // the jobs and levels are on the bar, in the detail font
         PopupSection rows = Section(CardKind::JobExp, "");
         PopupSection efficiency = Section(CardKind::JobEfficiency, "EXP Efficiency");
-        efficiency.rows.push_back(Labeled(AtCap(s) ? "Per Hour" : "EXP Per Hour", PerHourText(job->perHour)));
+        efficiency.rows.push_back(Labeled(AtCap(s) ? "Per Hour" : "EXP Per Hour", PerHourText(rate)));
         efficiency.rows.push_back(Labeled("Chain", ChainSpan(job->chain)));
-        if (!job->plot.empty())
+        if (job->estimates.size() >= kGraphLeast)
         {
             PopupRow plot{RowKind::Plot, 0, {}};
-            plot.plot = job->plot;
+            plot.graph = GraphOf(job->estimates, *rate);
             efficiency.rows.push_back(std::move(plot));
         }
         if (AtCap(s))
         {
             rows.rows.push_back(Labeled("Merits", Text(std::to_string(s.merits) + " / " + std::to_string(s.meritsMax))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));
-            if (job->perHour && s.limitMode && s.merits < s.meritsMax)
+            if (rate && s.limitMode && s.merits < s.meritsMax)
                 rows.rows.push_back(Labeled("Next Merit in",
                     Text(SpanText((kLimitPointsPerMerit - std::min(s.limitPoints, kLimitPointsPerMerit)) * kHour /
-                                  *job->perHour))));
+                                  rate->middle))));
             if (!s.limitMode) rows.rows.push_back(LineOf("Limit Mode is off, so EXP does not become merits.", Tone::Dim));
         }
         else
         {
             rows.rows.push_back(Labeled("Earned EXP", Text(OutOf(s.exp, s.expNeeded))));
             rows.rows.push_back(Labeled("Til Next Level", Text(Grouped(ToNext(s)))));
-            if (job->perHour)
-                rows.rows.push_back(Labeled("Next Level in", Text(SpanText(ToNext(s) * kHour / *job->perHour))));
+            if (rate)
+                rows.rows.push_back(Labeled("Next Level in", Text(SpanText(ToNext(s) * kHour / rate->middle))));
             rows.rows.push_back(Labeled("Limit Points", Text(OutOf(s.limitPoints, kLimitPointsPerMerit))));
         }
         popup.sections = ListOf(std::move(rows), std::move(efficiency));

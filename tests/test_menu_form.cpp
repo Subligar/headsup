@@ -936,7 +936,7 @@ TEST(a_page_whose_cards_are_all_switched_off_says_what_switches_them_on)
     w.state.page = Page::ConfigMenu;
     const Form config = w.Pass({{"configmenu-settings-window-enable-headsup", kClickEvent, ""}});
     CHECK(w.settings.enabled && config.changed);
-    // With the top panel off, its widgets' page has nothing to set either.
+    // With the widget panel off, its widgets' page has nothing to set either.
     w.settings.showBar = false;
     w.state.page       = Page::TopPanel;
     CHECK_EQ(shown(w.Pass()).size(), size_t{1});
@@ -1096,6 +1096,13 @@ TEST(the_fishing_bar_page_shows_its_bars_settings_only_for_headsups_fish_stamina
     CHECK(At(Block(w.Pass(), card.c_str()), width) != std::string::npos);
     w.Pass({{card + "-fishing-bar-x", kChangeEvent, "5000"}, {card + "-fishing-bar-y", kChangeEvent, "5000"}});
     CHECK(w.settings.fishBarX == 1920 && w.settings.fishBarY == 1080);
+    // Right and low on the screen it grows to the left and up, its right end at 1,500 + 300 and its foot at 900 + 18.
+    w.settings.fishBarX = 1500, w.settings.fishBarY = 900;
+    w.Pass({{width, kChangeEvent, "400"}, {card + "-fishing-bar-height", kChangeEvent, "30"}});
+    CHECK(w.settings.fishBarWidth == 400 && w.settings.fishBarX == 1400);
+    CHECK(w.settings.fishBarHeight == 30 && w.settings.fishBarY == 888);
+    w.Pass({{card + "-fishing-bar-spent-opacity", kChangeEvent, "35"}, {card + "-fishing-bar-background", kClickEvent, ""}});
+    CHECK(w.settings.fishSpentOpacity == 35 && w.settings.fishBarBackground);
 }
 
 TEST(the_case_cards_buttons_ask_the_plugin_once)
@@ -1950,7 +1957,7 @@ TEST(a_widgets_own_top_panel_looks_start_at_the_top_panels_step_and_set_its_own)
     CHECK(!own.spacing);
     w.Pass({{id("corner-rounding"), kChangeEvent, "0"}});
     CHECK(own.rounding == 0);
-    w.Pass({{id("corner-rounding"), kChangeEvent, "-1"}}); // the Top Panel's, where Set by Theme was before it
+    w.Pass({{id("corner-rounding"), kChangeEvent, "-1"}}); // the Widget Panel's, where Set by Theme was before it
     CHECK(!own.rounding);
     w.Pass({{id("icon-scale"), kChangeEvent, "4"}}); // four steps of 5% over 20%
     CHECK(own.iconScale == 40);

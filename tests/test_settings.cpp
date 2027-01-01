@@ -1565,7 +1565,7 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
 TEST(the_settings_window_keeps_its_theme_and_its_place)
 {
     MapStore store;
-    store.values["menuTheme"]  = "aurora"; // the window's own theme of before it took the top panel's: never read again
+    store.values["menuTheme"]  = "aurora"; // the window's own theme of before it took the widget panel's: never read again
     store.values["menuX"]      = "120";
     store.values["menuY"]      = "80";
     store.values["menuWidth"]  = "900";
@@ -3030,7 +3030,7 @@ TEST(the_game_font_is_in_use_when_the_default_a_line_the_badges_or_the_combat_po
     s.combatPopupFont = kGameFontNarrowName;
     CHECK(UsesGameFont(s));
     s = Settings{};
-    s.barTitleFont = kGameFontName; // the top panel never draws it
+    s.barTitleFont = kGameFontName; // the widget panel never draws it
     CHECK(!UsesGameFont(s));
 }
 
@@ -3550,24 +3550,30 @@ TEST(the_fishing_bar_keeps_its_fish_stamina_width_and_place)
     MapStore empty;
     const Settings fresh = LoadSettings(empty);
     CHECK(fresh.fishStamina == FishBarShown::HeadsUp && fresh.fishBarX == kFishBarUnplaced && fresh.fishBarY == kFishBarUnplaced);
+    CHECK(fresh.fishSpentOpacity == 50 && !fresh.fishBarBackground);
     MapStore store;
     store.values["fishStamina"]  = "vanilla";
     store.values["fishBarWidth"] = "420";
     store.values["fishBarX"]     = "640";
     store.values["fishBarY"]     = "900";
+    store.values["fishSpentOpacity"]  = "70";
+    store.values["fishBarBackground"] = "true";
     const Settings s = LoadSettings(store);
     CHECK(s.fishStamina == FishBarShown::Vanilla && s.fishBarWidth == 420 && s.fishBarX == 640 && s.fishBarY == 900);
     MapStore saved;
     SaveSettings(s, saved);
     CHECK_EQ(LoadSettings(saved).fishBarX, 640);
     CHECK(LoadSettings(saved).fishStamina == FishBarShown::Vanilla);
+    CHECK(LoadSettings(saved).fishSpentOpacity == 70 && LoadSettings(saved).fishBarBackground);
     store.values["fishStamina"]  = "hide";
     CHECK(LoadSettings(store).fishStamina == FishBarShown::Hidden);
     store.values["fishStamina"]  = "sideways";
     store.values["fishBarWidth"] = "5";
     store.values["fishBarX"]     = "-300";
+    store.values["fishSpentOpacity"] = "0"; // a bar that cannot be seen cannot be dragged
     const Settings odd = LoadSettings(store);
     CHECK(odd.fishStamina == FishBarShown::HeadsUp && odd.fishBarWidth == kMinFishBarWidth && odd.fishBarX == kFishBarUnplaced);
+    CHECK_EQ(odd.fishSpentOpacity, 10);
 }
 
 TEST(the_case_is_off_until_switched_on_and_keeps_its_scale_and_place)

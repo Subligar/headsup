@@ -6,6 +6,7 @@
 #include "native_locate.h"
 #include "screen_box.h"
 #include "settings.h"
+#include "skin_frame.h"
 
 #include <RmlUi/Core.h>
 
@@ -41,8 +42,8 @@ namespace headsup
     constexpr const char* kFishBarId     = "fishbar";
     constexpr const char* kFishFillId    = "fishfill";
     constexpr const char* kFishNameId    = "fishname";
-    constexpr const char* kFishSpentClass = "spent";
     constexpr const char* kFishCatchesId = "fishcatches";
+    constexpr const char* kFishBackId    = "fishback";
     // The line over its top left, as the game's bar has its name: as tall as its text and a little more.
     int FishNameHeight(int textSize);
 
@@ -50,13 +51,24 @@ namespace headsup
     {
         float x = 0.0f, y = 0.0f;
     };
-    // Its top left: kFishBarUnplaced in the middle low on the screen, else where it was dragged, kept on the screen
-    // with its line over it.
-    FishPlace FishBarPlace(int x, int y, int width, int height, int nameHeight, float screenWidth, float screenHeight);
+    // Its top left as the settings ask for it: where it was dragged, or for kFishBarUnplaced in the middle low on the
+    // screen, its foot where a bar of the default height has it.
+    FishPlace FishBarAsked(int x, int y, int width, int height, float screenWidth, float screenHeight);
+    // How far what hangs off the bar (its line, list and background) goes past it on each side.
+    struct FishReach
+    {
+        float left = 0.0f, up = 0.0f, right = 0.0f, down = 0.0f;
+    };
+    // The asked place, moved as little as keeps all of it on the screen; the bar alone where all of it cannot be.
+    FishPlace FishBarPlace(FishPlace asked, float width, float height, const FishReach& reach, float screenWidth,
+        float screenHeight);
+    // The left or top of a bar whose width or height went from was to now: in the screen's right or bottom half its far
+    // edge stays where it is, so it grows toward the middle.
+    int KeptEdge(int at, int was, int now, int screen);
 
     // What it shows of a hooked fish: the share of its bar, the line over it (FishLine), and its fill (FishFill) in
     // the font given, which RmlUi has.
-    // A catch the bite could be, as the list under the bar shows it: "75%", or a dash where it has none.
+    // A catch the bite could be, as the list by the bar shows it: "75%", or a dash where it has none.
     struct FishBarRow
     {
         std::string name, odds, skillUp;
@@ -81,20 +93,29 @@ namespace headsup
     public:
         ~FishBar() override { Close(); }
         // Each frame: shows the view while a fish is hooked, else hides. True when it was dragged somewhere new, which
-        // settings then hold.
-        bool Update(Rml::Context* context, const BarPalette& palette, Settings& settings,
-            const std::optional<FishBarView>& view);
+        // settings then hold. skin: what its background is drawn with in a theme of the game's art.
+        bool Update(Rml::Context* context, const BarPalette& palette, const std::optional<SkinFrame>& skin,
+            Settings& settings, const std::optional<FishBarView>& view);
         // Before the context goes.
         void Close();
 
     private:
+        // What its elements are placed by: the top left asked for, before it is kept on the screen.
+        struct Placed
+        {
+            float x = 0.0f, y = 0.0f, width = 0.0f, share = 0.0f, opacity = 1.0f, textWidth = 0.0f, listHeight = 0.0f;
+            Rml::Vector2f screen{};
+            bool operator==(const Placed&) const = default;
+        };
         void ProcessEvent(Rml::Event& event) override;
+        FishPlace Place(const Placed& placed); // where the bar then is
 
         Rml::ElementDocument* m_Document = nullptr;
         Rml::Element* m_Bar  = nullptr;
         Rml::Element* m_Fill = nullptr;
         Rml::Element* m_Name = nullptr;
         Rml::Element* m_Catches = nullptr;
+        Rml::Element* m_Back    = nullptr; // none with Show Background off
         // What the document was built from: a change builds it again.
         struct Look
         {
@@ -102,18 +123,15 @@ namespace headsup
             int height = 0, textSize = 0;
             std::string font;
             std::optional<uint32_t> fill;
-            bool draggable = false;
+            bool draggable = false, background = false;
+            int rounding = 0; // the background's
+            std::optional<SkinFrame> skin;
             bool operator==(const Look&) const = default;
         };
         Look m_Look;
         std::string m_Line;
         std::vector<FishBarRow> m_Rows;
-        // The bar's place, width and fill as its elements were last given them.
-        struct Placed
-        {
-            float x = 0.0f, y = 0.0f, width = 0.0f, share = 0.0f;
-            bool operator==(const Placed&) const = default;
-        };
+        float m_TextWidth = 0.0f, m_ListHeight = 0.0f; // the line's and the shown list's
         std::optional<Placed> m_Placed;
         Rml::Vector2f m_Grab{};  // the pointer from the bar's corner as the drag began
         std::optional<FishPlace> m_Dragged; // where the drag left it, not yet in the settings

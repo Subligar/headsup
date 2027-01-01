@@ -180,7 +180,7 @@ PIECES = Pieces(
             words={'weak': True, 'resist': True}),
         'respawn-timers': Setting(), 'show-while-invisible': Setting(), 'show-with-name-hidden': Setting(), 'timer-size': Setting(), 'up-time': Setting(),
         # User Interface
-        'key': Setting(), 'hide-game-windows': Setting(), 'fishing-bar': Setting(options=3), 'fishing-bar-width': Setting(), 'fishing-bar-height': Setting(), 'fishing-bar-x': Setting(), 'fishing-bar-y': Setting(), 'fishing-bar-draggable': Setting(), 'fishing-bar-font': Setting(), 'fishing-bar-text-size': Setting(), 'fishing-bar-line': Setting(), 'fishing-bar-catches': Setting(), 'fish-color-by-catch': Setting(), 'fish-small-color': Setting(), 'fish-large-color': Setting(), 'fish-item-color': Setting(), 'fish-monster-color': Setting(), 'fish-line-color': Setting(), 'fish-rod-color': Setting(), 'case-scale': Setting(), 'case-background': Setting(), 'case-move': Setting(), 'case-test': Setting(),
+        'key': Setting(), 'hide-game-windows': Setting(), 'fishing-bar': Setting(options=3), 'fishing-bar-width': Setting(), 'fishing-bar-height': Setting(), 'fishing-bar-spent-opacity': Setting(), 'fishing-bar-background': Setting(), 'fishing-bar-x': Setting(), 'fishing-bar-y': Setting(), 'fishing-bar-draggable': Setting(), 'fishing-bar-font': Setting(), 'fishing-bar-text-size': Setting(), 'fishing-bar-line': Setting(), 'fishing-bar-catches': Setting(), 'fish-color-by-catch': Setting(), 'fish-small-color': Setting(), 'fish-large-color': Setting(), 'fish-item-color': Setting(), 'fish-monster-color': Setting(), 'fish-line-color': Setting(), 'fish-rod-color': Setting(), 'case-scale': Setting(), 'case-background': Setting(), 'case-move': Setting(), 'case-test': Setting(),
         'notice-style': Setting(options=2), 'notice-width': Setting(), 'notice-height': Setting(), 'notice-fit': Setting(options=2), 'notice-rounding': Setting(),
         'notice-bar': Setting(), 'notice-master-volume': Setting(), 'notice-seconds': Setting(), 'notice-fade': Setting(), 'notice-anchor': Setting(options=3),
         'notice-edge': Setting(options=2), 'notice-align': Setting(options=3), 'notice-most': Setting(), 'notice-test': Setting(),
@@ -195,7 +195,7 @@ PIECES = Pieces(
                                                         'game-defaults': True}),
         'window-list': Setting(unnamed=True, words={'note': True, 'find': True, 'name-hint': True, 'all-windows': False,
                                                     'hide': True, 'keep': True, 'row-tip': False}),
-        # Top Panel and Widgets
+        # Widget Panel and Widgets
         'theme': Setting(words={'built-in': True, 'custom': True, 'copy': True, 'copy-again': True, 'delete': True, 'rename': True}), 'window-type': Setting(), 'widget-background': Setting(), 'show-separator': Setting(options=4), 'title-font': Setting(), 'text-font': Setting(),
         'height': Setting(), 'font-ratio': Setting(), 'line-separation': Setting(), 'icon-scale': Setting(), 'widget-spacing': Setting(), 'panel-rounding': Setting(), 'widget-padding': Setting(), 'corner-rounding': Setting(), 'text-scale': Setting(), 'popup-width': Setting(), 'popup-height': Setting(), 'popup-rounding': Setting(),
         'hide-readout': Setting(), 'hide-chat-expanded': Setting(), 'shift-vanilla-ui': Setting(),

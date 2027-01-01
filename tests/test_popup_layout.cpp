@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
-#include <numbers>
 #include <set>
 #include <string>
 #include <tuple>
@@ -218,44 +217,54 @@ TEST(grid_columns_line_up_and_the_popup_wraps_its_contents)
         CHECK(p.x + p.width <= l.width - m.popupPadding + 0.01f && p.y + p.height <= l.height + 0.01f);
 }
 
-TEST(a_plot_has_a_dot_per_pixel_column_across_its_card_and_a_line_from_each_dot_to_the_next)
+TEST(a_graph_has_a_dot_an_estimate_over_a_shaded_range_a_dashed_middle_and_labels_under_its_line)
 {
     const BarMetrics m = MetricsFor(36, BarShape::Ornate);
     PopupRow plot{RowKind::Plot, 0, {}};
-    // The last two a thousandth of the card apart, in one pixel column: the later is kept.
-    plot.plot = {PlotPoint{0.0f, 0.25f}, PlotPoint{0.5f, 0.5f}, PlotPoint{0.999f, 0.75f}, PlotPoint{1.0f, 1.0f}};
+    // The first two are nearly the same amount, a weight apart.
+    plot.graph = Graph{{PlotPoint{0.5f, 1.0f}, PlotPoint{0.5001f, 0.5f}, PlotPoint{0.1f, 0.0f}},
+        {GraphTick{0.0f, "4k"}, GraphTick{0.5f, "5k"}, GraphTick{1.0f, "6k"}}, 0.4f, 0.25f, 0.75f};
     PopupContent c;
-    c.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(Labeled("EXP Per Hour", Text("1,800")), plot)));
+    c.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(Labeled("EXP Per Hour", Text("4k - 5k")), plot)));
     const PopupLayout l = LayoutPopup(c, m, false, Fake);
-    const auto dots = Of(l, PopupPiece::Kind::Dot), segments = Of(l, PopupPiece::Kind::Segment);
+    const auto dots = Of(l, PopupPiece::Kind::Dot), boxes = Of(l, PopupPiece::Kind::Box);
+    const PopupPiece &card = *Of(l, PopupPiece::Kind::Card).front(), &rate = *Find(l, "4k - 5k");
     CHECK_EQ(dots.size(), static_cast<size_t>(3));
-    CHECK_EQ(segments.size(), static_cast<size_t>(2));
-    const PopupPiece& card = *Of(l, PopupPiece::Kind::Card).front();
-    const auto middle = [](const PopupPiece* p) { return std::pair{p->x + p->width / 2.0f, p->y + p->height / 2.0f}; };
-    // Across the card's inside, under the rate's row; the middle dot halfway along, a third of the way up from the
-    // first to the last.
-    const PopupPiece* rate = Find(l, "1,800");
-    CHECK(dots[0]->x >= card.x && dots[2]->x + dots[2]->width <= card.x + card.width);
-    CHECK(dots[2]->y > rate->y + rate->height && dots[0]->y + dots[0]->height <= card.y + card.height);
-    CHECK(dots[2]->x - dots[0]->x > card.width / 2.0f);
-    const auto [x0, y0] = middle(dots[0]);
-    const auto [x2, y2] = middle(dots[2]);
-    CHECK(Near(middle(dots[1]).first, (x0 + x2) / 2.0f) && Near(y0 - middle(dots[1]).second, (y0 - y2) / 3.0f));
-    // Each line runs from one dot's middle to the next's: its middle halfway, as long as they are apart, turned to them.
-    for (size_t i = 0; i < segments.size(); ++i)
+    CHECK(boxes.size() > 4);
+    const auto across = [](const PopupPiece* p) { return p->x + p->width / 2.0f; };
+    const auto down   = [](const PopupPiece* p) { return p->y + p->height / 2.0f; };
+    // The range first, under all the rest, then the line along the foot, then the dashes, all one over the other.
+    const PopupPiece *range = boxes[0], *foot = boxes[1];
+    CHECK(Near(range->height, foot->y - range->y) && foot->width > foot->height);
+    CHECK(Near(down(dots[1]), (down(dots[0]) + down(dots[2])) / 2.0f) && down(dots[0]) < down(dots[2]));
+    CHECK(dots[0]->y >= range->y - 0.01f && dots[2]->y + dots[2]->height <= foot->y + 0.01f);
+    // What a share of the width is, from two of the dots.
+    const float whole = (across(dots[0]) - across(dots[2])) / 0.4f, left = across(dots[2]) - 0.1f * whole;
+    CHECK(whole > card.width / 2.0f && Near(range->x, left + 0.25f * whole) && Near(range->width, 0.5f * whole));
+    for (size_t i = 2; i < boxes.size(); ++i)
     {
-        const auto [ax, ay] = middle(dots[i]);
-        const auto [bx, by] = middle(dots[i + 1]);
-        const PopupPiece* s = segments[i];
-        CHECK(Near(middle(s).first, (ax + bx) / 2.0f) && Near(middle(s).second, (ay + by) / 2.0f));
-        CHECK(Near(s->width, std::hypot(bx - ax, by - ay)));
-        CHECK(Near(s->angle, std::atan2(by - ay, bx - ax) * 180.0f / std::numbers::pi_v<float>));
+        CHECK(Near(across(boxes[i]), left + 0.4f * whole) && boxes[i]->height > boxes[i]->width);
+        CHECK(boxes[i]->y >= range->y && boxes[i]->y + boxes[i]->height <= foot->y + 0.01f);
+        if (i > 2) CHECK(boxes[i]->y > boxes[i - 1]->y + boxes[i - 1]->height);
     }
-    // With no points there is no plot.
-    plot.plot.clear();
-    PopupContent empty;
-    empty.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(plot)));
-    CHECK(Of(LayoutPopup(empty, m, false, Fake), PopupPiece::Kind::Dot).empty());
+    const PopupPiece *first = Find(l, "4k"), *middle = Find(l, "5k"), *last = Find(l, "6k");
+    CHECK(Near(across(middle), left + 0.5f * whole) && middle->y >= foot->y + foot->height);
+    // The ones at its ends are kept inside the card.
+    CHECK(first->x >= card.x + 1.0f && last->x + last->width <= card.x + card.width - 1.0f);
+    for (const PopupPiece& p : l.pieces)
+        if (&p != &card && p.line == card.line) CHECK(p.x >= card.x && p.x + p.width <= card.x + card.width && p.y + p.height <= card.y + card.height);
+    CHECK(range->y > rate.y + rate.height);
+}
+
+TEST(a_graph_leaves_out_a_label_with_no_room_beside_the_one_before_it)
+{
+    PopupRow plot{RowKind::Plot, 0, {}};
+    plot.graph.points = {PlotPoint{0.5f, 1.0f}};
+    plot.graph.ticks  = {GraphTick{0.0f, "10.1k"}, GraphTick{0.1f, "10.2k"}, GraphTick{0.6f, "10.3k"}};
+    PopupContent c;
+    c.sections.push_back(Section(CardKind::JobEfficiency, "EXP Efficiency", ListOf(plot)));
+    const PopupLayout l = LayoutPopup(c, MetricsFor(36, BarShape::Ornate), false, Fake);
+    CHECK(Find(l, "10.1k") != nullptr && Find(l, "10.2k") == nullptr && Find(l, "10.3k") != nullptr);
 }
 
 TEST(each_heading_gets_a_card_holding_its_rows_and_goes_uppercase_as_pills)

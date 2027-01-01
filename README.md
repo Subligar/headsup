@@ -3,7 +3,7 @@
 An Ashita v4 plugin for Final Fantasy XI on PhoenixXI. It outlines monsters by whether they will attack you, replaces
 the game's nameplates with clearer ones, and adds a panel of widgets across the top of the screen.
 
-![Goblins, a sheep, a crab and an NM in Valkurm Dunes, each with HeadsUp's nameplate, and the top panel above](resources/headsup.jpg)
+![Goblins, a sheep, a crab and an NM in Valkurm Dunes, each with HeadsUp's nameplate, and the widget panel above](resources/headsup.jpg)
 
 ## Install
 
@@ -47,9 +47,9 @@ design by dragging tags into them:
 | Chocobo | PlayOnline's chocobo pointer |
 | Your own | Any `.cur` or `.ani` file in `config/headsup/cursors` |
 
-## Top panel
+## Widget panel
 
-![The top panel with the Weather widget's popup](resources/top_panel.png)
+![The widget panel with the Weather widget's popup](resources/top_panel.png)
 
 Hover a widget for its popup, and click to keep it open.
 
@@ -93,7 +93,7 @@ Change anything in Style or Colors on the Theme page and HeadsUp saves it as a t
 
 | Page | Holds |
 |---|---|
-| Theme | The look of the top panel, this window, the fishing bar and more |
+| Theme | The look of the widget panel, this window, the fishing bar and more |
 | Nameplates & Outlines | Nameplates, outlines and the target cursor, with a page for Mobs, Players, Self, NPCs and Pets |
 | User Interface | The mouse cursor and screenshot mode, with the Help Bar page, the Fishing Bar page for HeadsUp's own fish stamina bar and the Vanilla UI page for moving the game's windows |
 | Colors | The colors for aggression, toughness, claims, targeting and each kind of entity |

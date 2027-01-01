@@ -78,13 +78,9 @@ namespace headsup
                    // absolutely placed flex box as wide as the stack, not as its words.
                    "width:" + Px(static_cast<float>(look.width == kFlexibleNoticeWidth ? kMaxNoticeWidth : look.width)) + ";" +
                    (fixedHeight ? "height:" + Px(static_cast<float>(look.height)) + ";" : std::string()) +
-                   "padding:" + Px(kBoxPadDown) + " " + Px(kBoxPadAcross) + ";border-radius:" + Px(look.radius) + ";" +
-                   (look.skin ? SkinEdgeRules(*look.skin)
-                              : "border:1px " + RcssColor(p.panelBorder) + ";decorator:vertical-gradient(" +
-                                    RcssColor(p.panelTop) + " " + RcssColor(p.panelBottom) + ");") +
-                   "}";
+                   "padding:" + Px(kBoxPadDown) + " " + Px(kBoxPadAcross) + ";}";
             // The art sits behind the column, which is positioned to be drawn after it.
-            if (look.skin) css += ArtRules(".box", look.radius, SkinFillRules(*look.skin));
+            css += ThemedBoxRules(".box", p, look.radius, look.skin);
             css += std::string(".") + kInnerClass + "{position:relative;display:flex;flex-direction:column;" +
                    (fixedHeight ? "height:100%;" : "") + "}";
             css += std::string(".") + kTextClass + "{flex:1 1 auto;min-height:0px;text-align:" + AlignWord(look.align) + ";" +

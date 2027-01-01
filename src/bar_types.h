@@ -107,7 +107,7 @@ namespace headsup
     }
     // Game help's text is the help bar's, placed by its Anchor; the Settings widget is its cog alone.
     constexpr bool Aligns(BarWidget widget) { return widget != BarWidget::GameHelp && widget != BarWidget::Settings; }
-    // The widgets with their own of the Top Panel's looks: the same ones, as the help bar has looks of its own and
+    // The widgets with their own of the Widget Panel's looks: the same ones, as the help bar has looks of its own and
     // the Settings widget no settings.
     constexpr bool HasOwnLooks(BarWidget widget) { return Aligns(widget); }
 
@@ -215,12 +215,12 @@ namespace headsup
     }
     // A pop-out's Text Scale, times its own sizes; Width and Height have their own bounds below.
     constexpr float kMinPopupScale = 0.2f, kMaxPopupScale = 4.0f, kDefaultPopupScale = 1.0f;
-    constexpr float kPopupScaleStep = 0.1f; // what a widget's own Pop-out Text Scale moves by, as the Top Panel's "%.1fx" slider does
+    constexpr float kPopupScaleStep = 0.1f; // what a widget's own Pop-out Text Scale moves by, as the Widget Panel's "%.1fx" slider does
     constexpr float kMinPopupBoxScale = kDefaultPopupScale; // Width and Height: never smaller than a pop-out's own
     constexpr float kMaxPopupBoxScale = 2.0f;
     // Icon Scale: a widget's icons, in percent of the most its widget holds, and an icon in a line of its line's size.
     constexpr int kMinIconScale = 20, kMaxIconScale = 150, kDefaultIconScale = 85;
     // Line Separation: the clear space between a widget's two lines, times what the panel's height gives it.
     constexpr float kMinLineSeparation = 0.5f, kMaxLineSeparation = 2.0f, kDefaultLineSeparation = 1.0f;
-    constexpr float kLineSeparationStep = 0.1f; // a widget's own moves by this, as the Top Panel's "%.1fx" slider does
+    constexpr float kLineSeparationStep = 0.1f; // a widget's own moves by this, as the Widget Panel's "%.1fx" slider does
 }

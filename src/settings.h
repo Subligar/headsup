@@ -119,7 +119,7 @@ namespace headsup
         IconSide iconSide = IconSide::Left; // its icon's, for a widget with one (IconPartOf)
         WidgetAlign align = WidgetAlign::Location; // all but Game Help's, whose text is the help bar's
         std::optional<PopupSpot> popupSpot; // where its pop-out shows while pinned; none for under its pill
-        // Its own of the Top Panel's looks, for a widget with them (HasOwnLooks): none, or no font, for the Top Panel's.
+        // Its own of the Widget Panel's looks, for a widget with them (HasOwnLooks): none, or no font, for the Widget Panel's.
         // Its pill's spacing, background, rounding and pop-out are the pill's first widget's.
         std::optional<int> spacing, padding, rounding; // pixels
         std::optional<int> iconScale;                  // percent, as barIconScale
@@ -274,7 +274,7 @@ namespace headsup
     constexpr float kMinCombatPopupDuration = 0.1f, kDefaultCombatPopupDuration = 0.5f, kMaxCombatPopupDuration = 5.0f;
     constexpr float kMinCombatPopupFade = 0.0f, kDefaultCombatPopupFade = 0.5f, kMaxCombatPopupFade = 3.0f;
 
-    // Where the top panel is: along the screen's top or bottom edge, or at a height of the player's (barY).
+    // Where the widget panel is: along the screen's top or bottom edge, or at a height of the player's (barY).
     enum class BarPosition : uint8_t { Top, Bottom, Custom };
     constexpr int kBarPositionCount = 3;
     constexpr int kMaxBarY = 4000; // pixels from the screen's top, held on the screen where it is used
@@ -337,7 +337,7 @@ namespace headsup
         float popupTextScale   = kDefaultPopupScale; // the pop-outs' text sizes, times their own
         float popupWidthScale  = kDefaultPopupScale; // each pop-out's sections, and so the pop-out, this much wider
         float popupHeightScale = kDefaultPopupScale; // and taller
-        int barRounding     = 0;                       // pixels: the top panel's own corners
+        int barRounding     = 0;                       // pixels: the widget panel's own corners
         int widgetRounding  = kDefaultWidgetRounding;  // the widgets' boxes' corners
         int popupRounding   = 0;                       // the pop-outs'
         int helpBarRounding = kThemeRounding;          // the help bar's
@@ -372,13 +372,15 @@ namespace headsup
         int fishBarHeight   = kDefaultFishBarHeight;
         int fishBarTextSize = kDefaultFishTextSize;
         std::string fishBarFont;     // its line's font, or the theme's text font
+        int fishSpentOpacity    = 50;    // percent: the whole bar's while its fish has no stamina left
+        bool fishBarBackground = false; // a window's box behind the bar, its text and its list
         bool fishBarDraggable = true; // off, the pointer goes through it to the game
         bool fishCase           = false; // a case opens on each catch that reaches your bag
         int fishCaseScale       = kDefaultCaseScale;
         bool fishCaseBackground = true;                                          // the tint over the whole screen
         int fishCaseAcross = kFishBarUnplaced, fishCaseDown = kFishBarUnplaced; // its middle, in ten-thousandths of the screen
         std::string fishBarLine = "${size|fish} $feeling";
-        bool fishBarCatches = true; // under the bar, the fish a bite of its size could be
+        bool fishBarCatches = true; // under the bar, or over its text low on the screen, the fish a bite of its size could be
         PopupMode combatPopupMode = PopupMode::HeadsUp;
         bool combatPopupWords = true; // a miss says what happened: Evade, Parry and the like
         bool combatPopupLabels = true; // MP, TP and drained amounts say what they are

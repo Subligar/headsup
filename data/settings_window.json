@@ -1,5 +1,5 @@
 {
-  "version": "0.6.6",
+  "version": "0.6.9",
   "pages": [
     {
       "key": "entities",
@@ -69,7 +69,7 @@
     {"key": "pets", "name": "Pets", "child": true},
     {
       "key": "toppanel",
-      "name": "Top Panel",
+      "name": "Widget Panel",
       "cards": [
         {
           "key": "top-panel",
@@ -79,39 +79,39 @@
             {
               "key": "panel-position",
               "name": "Position",
-              "tip": "Where the top panel sits on the screen. At Bottom its pop-outs open upward and the help bar stays at the top of the screen. Default: Top.",
+              "tip": "Where the widget panel sits on the screen. At Bottom its pop-outs open upward and the help bar stays at the top of the screen. Default: Top.",
               "options": [
                 {"name": "Top", "tip": "Along the top of the screen."},
                 {"name": "Bottom", "tip": "Along the bottom of the screen."},
                 {"name": "Custom", "tip": "At the height you type in Vertical Position. Shift Vanilla UI is off while you use it."}
               ]
             },
-            {"key": "vertical-position", "name": "Vertical Position", "tip": "How many pixels down from the top of the screen the top panel starts. It is kept on the screen. Default: 0."},
-            {"key": "panel-width", "name": "Panel Width", "tip": "How much of the screen's width the top panel takes. Default: 100%."},
-            {"key": "horizontal-position", "name": "Horizontal Position", "tip": "Where a top panel narrower than the screen sits: 0% at the left, 50% in the middle and 100% at the right. Default: 50%."},
+            {"key": "vertical-position", "name": "Vertical Position", "tip": "How many pixels down from the top of the screen the widget panel starts. It is kept on the screen. Default: 0."},
+            {"key": "horizontal-position", "name": "Horizontal Position", "tip": "Where a widget panel narrower than the screen sits: 0% at the left, 50% in the middle and 100% at the right. Default: 50%."},
             {
               "key": "show-separator",
               "name": "Show Separator",
-              "tip": "Where the top panel shows its separators, whatever the theme. Separator Style on the Theme page picks their shape. Default: Never.",
+              "tip": "Where the widget panel shows its separators, whatever the theme. Separator Style on the Theme page picks their shape. Default: Never.",
               "options": [
                 {"name": "Never", "tip": "No separators."},
                 {"name": "Between Widgets", "tip": "A separator between each widget and the next."},
-                {"name": "At Ends", "tip": "A separator at the far left and far right of the top panel."},
-                {"name": "Both", "tip": "A separator between each widget and the next, and at both ends of the top panel."}
+                {"name": "At Ends", "tip": "A separator at the far left and far right of the widget panel."},
+                {"name": "Both", "tip": "A separator between each widget and the next, and at both ends of the widget panel."}
               ]
             },
-            {"key": "height", "name": "Panel Height", "tip": "How tall the top panel is. The text and icons of every widget grow and shrink with it."},
+            {"key": "height", "name": "Panel Height", "tip": "How tall the widget panel is. The text and icons of every widget grow and shrink with it."},
+            {"key": "panel-width", "name": "Panel Width", "tip": "How much of the screen's width the widget panel takes. Default: 100%."},
             {"key": "widget-spacing", "name": "Widget Spacing", "tip": "The space between every widget and the widgets beside it. A separator between them adds its own room. Default: 2 px."},
-            {"key": "panel-rounding", "name": "Corner Rounding", "tip": "How round the corners of the top panel itself are. The widgets, the pop-outs and the help bar have their own. Default: 0 px."},
+            {"key": "panel-rounding", "name": "Corner Rounding", "tip": "How round the corners of the widget panel itself are. The widgets, the pop-outs and the help bar have their own. Default: 0 px."},
             {"key": "hide-readout", "name": "Hide Server Info", "tip": "The game's S, R and % numbers at the top right."},
-            {"key": "hide-chat-expanded", "name": "Hide When Chat Expanded", "tip": "Hides the top panel, its pop-outs and the help bar while the game's chat log is expanded. Default: On."},
+            {"key": "hide-chat-expanded", "name": "Hide When Chat Expanded", "tip": "Hides the widget panel, its pop-outs and the help bar while the game's chat log is expanded. Default: On."},
             {"key": "shift-vanilla-ui", "name": "Shift Vanilla UI", "tip": "Shifts base game UI elements that would otherwise be partially hidden by the top bar. NOTE: UI elements that are manually positioned or hidden in the User Interface tab will be ignored."}
           ]
         },
         {
           "key": "layout",
           "name": "Widget Layout",
-          "description": "Drag a widget to move it, and click one that is on to open its settings in its pop-out on the top panel. Click it again to close them. Its toggle turns it on and off. You can also open a widget's settings from the cog in its pop-out.",
+          "description": "Drag a widget to move it, and click one that is on to open its settings in its pop-out on the widget panel. Click it again to close them. Its toggle turns it on and off. You can also open a widget's settings from the cog in its pop-out.",
           "settings": [
             {"key": "trays"},
             {
@@ -127,7 +127,7 @@
         {
           "key": "widget-appearance",
           "name": "Widget Appearance",
-          "description": "How every widget on the top panel looks.",
+          "description": "How every widget on the widget panel looks.",
           "settings": [
             {"key": "widget-padding", "name": "Padding", "tip": "The room inside every widget, from its edges to its text. Default: 8 px."},
             {"key": "icon-scale", "name": "Icon Scale", "tip": "The size of every icon in widgets. At 100% a widget's own icon is as tall as the widget can hold, and an icon in a line of text is as tall as its letters. Default: 85%."},
@@ -153,13 +153,13 @@
         {
           "key": "widgets",
           "name": "Widgets",
-          "description": "Each widget's settings, in its pop-out on the top panel.",
+          "description": "Each widget's settings, in its pop-out on the widget panel.",
           "settings": [
             {
               "key": "widget-tabs",
               "rows": [
                 {"key": "name", "name": "Name", "tip": "What this widget is called: on its button in Widget Layout, in Link Widget's list and at the top of its pop-out. Its Widget Name button shows it on the panel. Up to 32 characters; left empty, it goes back to Custom Widget."},
-                {"key": "edit", "name": "Edit", "tip": "Which of this widget's two designs you are editing. Top Panel Widget shows its Widget Designer and the rest of its settings. Pop-out shows its Pop-out Designer, with the pop-out itself beside these settings as you build it. It starts on Top Panel Widget."},
+                {"key": "edit", "name": "Edit", "tip": "Which of this widget's two designs you are editing. Widget shows its Widget Designer and the rest of its settings. Pop-out shows its Pop-out Designer, with the pop-out itself beside these settings as you build it. It starts on Widget."},
                 {"key": "design", "name": "Widget Designer", "tip": "Use the lines below to set what info from this widget is shown in the top bar, along with how it is organized."},
                 {"key": "popup-design", "name": "Pop-out Designer"},
                 {"key": "icon", "name": "Show Icon", "tip": "Where the widget's icon shows: before its text, after it, or not at all. Default is {default}."},
@@ -219,18 +219,18 @@
                 {"key": "job-text-align", "name": "Job Text Alignment", "tip": "Puts the Job Info text at the left or right of the widget, or in its middle. Texts on one line with the same alignment go together, two spaces apart. Default is {default}."},
                 {"key": "synced-level", "name": "Use Synced Level", "tip": "Shows the levels Level Sync or a level cap holds you to in Job Info and the EXP Bar's Job Text. Off, your jobs' own levels. Default is {default}."},
                 {"key": "own-looks", "name": "Appearance Overrides"},
-                {"key": "widget-spacing", "name": "Widget Spacing", "tip": "The space between this widget and the widgets beside it. The gap between two widgets is the average of their spacings. Default: the Top Panel's."},
-                {"key": "widget-padding", "name": "Padding", "tip": "The room inside this widget, from its edges to its text. Default: the Top Panel's."},
-                {"key": "show-background", "name": "Show Background", "tip": "Shows this widget's box even when the pointer is not on it, on top of what the theme gives it. Default: the Top Panel's."},
-                {"key": "corner-rounding", "name": "Corner Rounding", "tip": "How round the corners of this widget's background are. Default: the Top Panel's."},
-                {"key": "primary-font", "name": "Primary Font", "tip": "The font of this widget's top line, of the widget on one line, and of its pop-out's headings. Default: the Top Panel's."},
-                {"key": "secondary-font", "name": "Secondary Font", "tip": "The font of this widget's second line, its numbers and its pop-out's text. Default: the Top Panel's."},
-                {"key": "font-size", "name": "Font Size", "tip": "The size of this widget's top line of text, or of its only line. Its second line is this size over the Font Size Ratio. Both lines shrink together if they need to, to fit the Panel Height. Default: the Top Panel's, the size its Panel Height gives."},
+                {"key": "widget-spacing", "name": "Widget Spacing", "tip": "The space between this widget and the widgets beside it. The gap between two widgets is the average of their spacings. Default: the Widget Panel's."},
+                {"key": "widget-padding", "name": "Padding", "tip": "The room inside this widget, from its edges to its text. Default: the Widget Panel's."},
+                {"key": "show-background", "name": "Show Background", "tip": "Shows this widget's box even when the pointer is not on it, on top of what the theme gives it. Default: the Widget Panel's."},
+                {"key": "corner-rounding", "name": "Corner Rounding", "tip": "How round the corners of this widget's background are. Default: the Widget Panel's."},
+                {"key": "primary-font", "name": "Primary Font", "tip": "The font of this widget's top line, of the widget on one line, and of its pop-out's headings. Default: the Widget Panel's."},
+                {"key": "secondary-font", "name": "Secondary Font", "tip": "The font of this widget's second line, its numbers and its pop-out's text. Default: the Widget Panel's."},
+                {"key": "font-size", "name": "Font Size", "tip": "The size of this widget's top line of text, or of its only line. Its second line is this size over the Font Size Ratio. Both lines shrink together if they need to, to fit the Panel Height. Default: the Widget Panel's, the size its Panel Height gives."},
                 {"key": "uniform-font", "name": "Uniform Font Size", "tip": "Draws both of this widget's lines at its Font Size and hides its Font Size Ratio. Default is {default}."},
-                {"key": "font-ratio", "name": "Font Size Ratio", "tip": "Ratio of the size of this widget's primary line's text to the size of its secondary line's text. At 1 both lines are the same size; above 1 the secondary line is smaller. Default: the Top Panel's."},
-                {"key": "line-separation", "name": "Line Separation", "tip": "The space between this widget's top and bottom line of text. Above 1, both lines shrink together if they need to, to fit the Panel Height. Default: the Top Panel's."},
-                {"key": "icon-scale", "name": "Icon Scale", "tip": "The size of every icon in this widget. At 100% its own icon is as tall as the widget can hold, and an icon in a line of text is as tall as its letters. Default: the Top Panel's."},
-                {"key": "popup-text-scale", "name": "Pop-out Text Scale", "tip": "Makes the text in this widget's pop-out larger or smaller. Default: the Top Panel's."}
+                {"key": "font-ratio", "name": "Font Size Ratio", "tip": "Ratio of the size of this widget's primary line's text to the size of its secondary line's text. At 1 both lines are the same size; above 1 the secondary line is smaller. Default: the Widget Panel's."},
+                {"key": "line-separation", "name": "Line Separation", "tip": "The space between this widget's top and bottom line of text. Above 1, both lines shrink together if they need to, to fit the Panel Height. Default: the Widget Panel's."},
+                {"key": "icon-scale", "name": "Icon Scale", "tip": "The size of every icon in this widget. At 100% its own icon is as tall as the widget can hold, and an icon in a line of text is as tall as its letters. Default: the Widget Panel's."},
+                {"key": "popup-text-scale", "name": "Pop-out Text Scale", "tip": "Makes the text in this widget's pop-out larger or smaller. Default: the Widget Panel's."}
               ],
               "words": [
                 {"key": "clone", "name": "Clone This Widget", "tip": "Puts another of this widget on the panel after it, with all of this one's settings."},
@@ -277,7 +277,7 @@
         {
           "key": "screenshot-mode",
           "name": "Screenshot Mode",
-          "description": "Every name, every outline, the top panel and every addon window go, as with /hu screenshot. Ashita's /screenshot hide turns it on by itself for its picture.",
+          "description": "Every name, every outline, the widget panel and every addon window go, as with /hu screenshot. Ashita's /screenshot hide turns it on by itself for its picture.",
           "settings": [
             {"key": "key", "name": "Key", "tip": "Turns screenshot mode on and off. The game sees the key too, so pick one it does not use."},
             {"key": "hide-game-windows", "name": "Hide Game Windows", "tip": "The game's own windows and chat go too."}
@@ -452,13 +452,13 @@
         {
           "key": "help-bar",
           "name": "Appearance",
-          "description": "The game's help text, in a bar of its own under the top panel.",
+          "description": "The game's help text, in a bar of its own under the widget panel.",
           "settings": [
-            {"key": "hide-game-help", "name": "Hide Game Help", "tip": "The game's own help bar, which the top panel covers."},
-            {"key": "position", "name": "Position", "tip": "Pixels from its place under the top panel. With Full Width on, it only moves up and down."},
+            {"key": "hide-game-help", "name": "Hide Game Help", "tip": "The game's own help bar, which the widget panel covers."},
+            {"key": "position", "name": "Position", "tip": "Pixels from its place under the widget panel. With Full Width on, it only moves up and down."},
             {"key": "background", "name": "Background", "tip": "Off, the help text alone, with no bar behind it."},
             {"key": "help-rounding", "name": "Corner Rounding", "tip": "How round the help bar's corners are. Set by Theme keeps the theme's own. Default: Set by Theme."},
-            {"key": "help-text-size", "name": "Font Size", "tip": "The size of the help text. Auto uses the top panel's title size. Default: 14 px."},
+            {"key": "help-text-size", "name": "Font Size", "tip": "The size of the help text. Auto uses the widget panel's title size. Default: 14 px."},
             {
               "key": "anchor",
               "name": "Anchor",
@@ -499,13 +499,15 @@
             },
             {"key": "fishing-bar-width", "name": "Width", "tip": "How wide the fishing bar is."},
             {"key": "fishing-bar-height", "name": "Height", "tip": "How tall the fishing bar is, its frame counted. Default: 18 px."},
+            {"key": "fishing-bar-spent-opacity", "name": "Out of Stamina Opacity", "tip": "How solid the fishing bar is once the fish has no stamina left and you can reel it in. At 100% it does not fade. Default: 50%."},
+            {"key": "fishing-bar-background", "name": "Show Background", "tip": "Shows a box behind the fishing bar, its text and its possible catches, with the background and border of your theme. Default: Off."},
             {"key": "fishing-bar-x", "name": "X Position", "tip": "Pixels from the left of the screen to the bar. Auto centers it. Default: Auto."},
             {"key": "fishing-bar-y", "name": "Y Position", "tip": "Pixels from the top of the screen to the bar. Auto puts it low on the screen. Default: Auto."},
             {"key": "fishing-bar-draggable", "name": "Draggable", "tip": "On, you can drag the bar to move it while a fish is hooked. Off, clicks go through it to the game. Default: On."},
-            {"key": "fishing-bar-font", "name": "Font", "tip": "The font of the text over the bar. Default: the top panel's Secondary Font."},
+            {"key": "fishing-bar-font", "name": "Font", "tip": "The font of the text over the bar. Default: the widget panel's Secondary Font."},
             {"key": "fishing-bar-text-size", "name": "Font Size", "tip": "The size of the text over the bar. Default: 15 px."},
             {"key": "fishing-bar-line", "name": "Text", "tip": "What the text over the bar says. Drag the buttons below into it, and write your own text around them. HeadsUp only says what the game has told you, never which fish it is."},
-            {"key": "fishing-bar-catches", "name": "Possible Catches", "tip": "Lists under the bar the fish a bite of its size could be, from where you fish and your bait: each fish's odds and its chance to raise your fishing skill once it reaches your bag. The game never says which fish it is. Default: On."},
+            {"key": "fishing-bar-catches", "name": "Possible Catches", "tip": "Lists the fish a bite of its size could be, from where you fish and your bait: each fish's odds and its chance to raise your fishing skill once it reaches your bag. The list is under the bar in the top half of the screen and above its text in the bottom half. The game never says which fish it is. Default: On."},
             {"key": "fish-color-by-catch", "name": "Color by Catch", "tip": "Colors the bar by what is on the line. A rod that could break comes first, then a line that could snap, then the size of the catch. Off, the bar keeps the theme's color. Default: On."},
             {"key": "fish-small-color", "name": "Small Fish", "tip": "The bar's color for a small fish."},
             {"key": "fish-large-color", "name": "Large Fish", "tip": "The bar's color for a large fish."},
@@ -642,12 +644,12 @@
           "key": "base-game-ui",
           "name": "Windows",
           "settings": [
-            {"key": "game-help", "name": "Game Help", "tip": "The game's own help bar goes under the top panel, and the windows under it. Off while it is hidden."},
-            {"key": "auto-adjust", "name": "Auto Adjust Windows", "tip": "Places every menu's windows right under the top panel as it is now, for the game help on and off. Your own shifts go."},
+            {"key": "game-help", "name": "Game Help", "tip": "The game's own help bar goes under the widget panel, and the windows under it. Off while it is hidden."},
+            {"key": "auto-adjust", "name": "Auto Adjust Windows", "tip": "Places every menu's windows right under the widget panel as it is now, for the game help on and off. Your own shifts go."},
             {
               "key": "window-defaults",
               "words": [
-                {"key": "headsup-defaults", "name": "HeadsUp Defaults", "tip": "Every menu's windows under the top panel as HeadsUp places them. Your shifts and places are cleared."},
+                {"key": "headsup-defaults", "name": "HeadsUp Defaults", "tip": "Every menu's windows under the widget panel as HeadsUp places them. Your shifts and places are cleared."},
                 {"key": "headsup-help", "name": "HeadsUp Help", "tip": "HeadsUp's help text in place of the game's help bar, which is hidden, and the windows as HeadsUp places them."},
                 {"key": "game-defaults", "name": "Game Defaults", "tip": "Every window where the game puts it: nothing moved, no places of your own."}
               ]
@@ -674,8 +676,8 @@
               "key": "groups",
               "words": [
                 {"key": "note", "name": "The windows each menu opens move together by one shift, so they keep their places beside each other. Your own shift replaces the default, which brings the menu's highest window to Windows Start At. Type a number, then Enter."},
-                {"key": "help-on", "name": "Game Help On", "tip": "The shifts while the game's help shows under the top panel: its help line, or the game's own help bar."},
-                {"key": "help-off", "name": "Game Help Off", "tip": "The shifts while no help shows under the top panel."},
+                {"key": "help-on", "name": "Game Help On", "tip": "The shifts while the game's help shows under the widget panel: its help line, or the game's own help bar."},
+                {"key": "help-off", "name": "Game Help Off", "tip": "The shifts while no help shows under the widget panel."},
                 {"key": "starts-at", "name": "Windows Start At", "tip": "Where each menu's highest window goes, in the game's menu pixels from the top of the screen."},
                 {"key": "row-tip", "tip": "Its shift down from where the game puts its windows, up when below zero."}
               ]
@@ -696,7 +698,7 @@
             {
               "key": "theme",
               "name": "Theme",
-              "tip": "The look of the top panel, its pop-outs, this settings window, the fishing bar and the other parts of HeadsUp. Your own themes are listed under the built-in ones. Changing anything in Style or Colors makes a custom theme from the one in use and saves it in config/headsup/themes.",
+              "tip": "The look of the widget panel, its pop-outs, this settings window, the fishing bar and the other parts of HeadsUp. Your own themes are listed under the built-in ones. Changing anything in Style or Colors makes a custom theme from the one in use and saves it in config/headsup/themes.",
               "words": [
                 {"key": "built-in", "name": "Built-in Themes"},
                 {"key": "custom", "name": "Custom Themes"},
@@ -726,28 +728,28 @@
             {
               "key": "background-style",
               "name": "Background Style",
-              "tip": "What the top panel's strip is drawn with.",
+              "tip": "What the widget panel's strip is drawn with.",
               "options": [
                 {"name": "Plain", "tip": "One color, with its opacity."},
                 {"name": "Gradient", "tip": "A top color running into a bottom color."},
                 {"name": "Vanilla Window", "tip": "The game's own window art, of the Window Type below."}
               ]
             },
-            {"key": "background-opacity", "name": "Background Opacity", "indent": true, "tip": "How much of the game shows through the top panel's strip. At 100% none of it does."},
+            {"key": "background-opacity", "name": "Background Opacity", "indent": true, "tip": "How much of the game shows through the widget panel's strip. At 100% none of it does."},
             {"key": "window-type", "name": "Window Type", "indent": true, "tip": "Which of the game's eight window frames the art is. Auto is the one picked in the game's Config, Windows, Shared, followed as you change it. Default: Auto."},
             {
               "key": "separator-style",
               "name": "Separator Style",
-              "tip": "The shape of the top panel's separators, and what a dash (-) in a nameplate's design is drawn as.",
+              "tip": "The shape of the widget panel's separators, and what a dash (-) in a nameplate's design is drawn as.",
               "options": [
-                {"name": "Dash", "tip": "A plain dash: the top panel shows short lines, and a nameplate's dashes stay as they are."},
+                {"name": "Dash", "tip": "A plain dash: the widget panel shows short lines, and a nameplate's dashes stay as they are."},
                 {"tip": "Dot"},
                 {"tip": "Square"},
                 {"tip": "Diamond"},
-                {"name": "None", "tip": "No mark: the top panel keeps the room between widgets, and a nameplate's dashes become spaces."}
+                {"name": "None", "tip": "No mark: the widget panel keeps the room between widgets, and a nameplate's dashes become spaces."}
               ]
             },
-            {"key": "theme-border-thickness", "name": "Border Thickness", "tip": "How many pixels thick the border is: the line along the strip's foot, or with Vanilla Window the frame around the top panel, the help bar, the pop-outs, the fishing bar and this window. 0 for none."},
+            {"key": "theme-border-thickness", "name": "Border Thickness", "tip": "How many pixels thick the border is: the line along the strip's foot, or with Vanilla Window the frame around the widget panel, the help bar, the pop-outs, the fishing bar and this window. 0 for none."},
             {"key": "popup-opacity", "name": "Pop-out Opacity", "tip": "How much of the game shows through the pop-outs. At 100% none of it does."}
           ]
         },
@@ -1038,7 +1040,7 @@
                 {"name": "General"},
                 {"name": "Nameplates"},
                 {"name": "Outlines"},
-                {"name": "Top Panel"},
+                {"name": "Widget Panel"},
                 {"name": "User Interface"},
                 {"name": "Other (please specify)"}
               ]
@@ -1481,13 +1483,13 @@
         {"name": "Currency", "tip": "Gil, or another currency. Hover for your favorite currencies and every other one, with a star to keep one at the top."},
         {"name": "Inventory", "tip": "How full your inventory is. Hover for every bag."},
         {"name": "Clock", "tip": "Your computer's time or another time zone's, with a second zone's time or Vana'diel's if you like. Hover for the daily reset and conquest tally."},
-        {"name": "Game Help", "tip": "The game's help text, in a bar of its own under the top panel."},
+        {"name": "Game Help", "tip": "The game's help text, in a bar of its own under the widget panel."},
         {"name": "Performance", "tip": "Frames per second, bytes sent and received each second and the game's memory, as you pick. Amber or red when data stops or memory runs low. Hover for the last server data, PlayOnline messages, the processor, the frames and the LinuxXI plugin's figures."},
         {"name": "Job & EXP", "tip": "Jobs, levels and EXP to the next level, with a bar. Hover for EXP per hour."},
         {"name": "Party", "tip": "Party size and the lowest HP and MP. Hover for each member."},
         {"name": "Status Timers", "tip": "The time left on each status you pin. Hover for your favorite statuses, with a pin to show one here, and every other status with a star to add it to them."},
         {"name": "World Info", "tip": "The next ship, a weather, a guild shop's hours, your guild turn-ins, the RSE, the moon or how many regions each nation holds, as you pick. Hover for every ship, the guilds with today's turn-ins from Phoenix's website, the calendar and each nation's regions."},
-        {"name": "Settings", "tip": "Just the settings cog. Click it to open these settings on the Top Panel page, at Widget Layout."},
+        {"name": "Settings", "tip": "Just the settings cog. Click it to open these settings on the Widget Panel page, at Widget Layout."},
         {"name": "Home Point", "tip": "The zone your home point is in."},
         {"name": "Respawn Timers", "tip": "The respawn timers of the NMs, placeholders and enemies you track that died near you, the same ones shown over your name, even when the game draws no name for you. It runs them by itself, so Respawn Timer, under Respawn Timers, only decides whether they also show over your name. Shows nothing while no timer runs."},
         {"name": "DPS", "tip": "Your damage per second, with your party's total under it. Hover for each member's."},
@@ -1681,7 +1683,7 @@
         {"name": "Full", "tip": "The zone, weather, both clocks, your job, target, gil and inventory, your frame rate, connection, distance and the game's help line."},
         {"name": "Simple", "tip": "The zone, the weather with Vana'diel's time, your job, target, gil and inventory."},
         {"name": "Minimal", "tip": "The zone, the weather with Vana'diel's time, and your target."},
-        {"name": "No Top Panel", "tip": "No Top Panel. You can turn it on again in the settings window."}
+        {"name": "No Widget Panel", "tip": "No Widget Panel. You can turn it on again in the settings window."}
       ]
     },
     {
@@ -1807,7 +1809,7 @@
         {"name": "EXP Til Next Level", "tip": "The EXP left to the next level. At the level cap, your merits."},
         {"name": "EXP Percentage", "tip": "How much of the level you have, as a percent."},
         {"name": "EXP Bar", "tip": "How much of the level you have, as a bar."},
-        {"name": "EXP Per Hour", "tip": "The EXP you earn in an hour, going by the last hour, or by the time tracked so far while that is shorter. A dash shows until a minute has been tracked."},
+        {"name": "EXP Per Hour", "tip": "The EXP you earn in an hour, from low to high, like 5.2k - 6.7k. It is worked out from your gains of the last 2 hours, and recent ones count more. The closer the two numbers, the steadier your EXP. A break of over 30 minutes starts it again. Gains less than a minute apart count as one. A dash shows until you have two gains at least a minute apart."},
         {"name": "EXP Chain", "tip": "Your EXP chain and the time left to keep it going, like Chain 3 (1:20). A ~ before the time means the mob's level wasn't known, so the time may be off. Nothing shows while you have no chain."},
         {"name": "FPS", "tip": "Frames per second."},
         {"name": "Sent", "tip": "Bytes sent each second; amber or red when data stops."},
@@ -1891,7 +1893,7 @@
         {"name": "LinuxXI", "tip": "The LinuxXI plugin's fixes, while it is loaded."},
         {"name": "Lua Memory", "tip": "Each addon's Lua memory, from the LinuxXI plugin."},
         {"name": "EXP", "tip": "Your EXP or merits, and how long until the next level or merit."},
-        {"name": "EXP Efficiency", "tip": "Your EXP per hour over the last hour, your chain, and a plot of the EXP you earned in that hour."},
+        {"name": "EXP Efficiency", "tip": "Your EXP per hour, your chain, and from your fourth EXP gain a graph of the rate. Gains less than a minute apart count as one. Each dot is the rate from your newest gain back to an older one, and the higher the dot, the more it counts. The dashed line is the middle of the range, and the shaded area is the range."},
         {"name": "Members", "tip": "Each party member's jobs, HP, MP and TP."},
         {"name": "Quick Controls", "tip": "Buttons to invite your target, leave or disband the party, and make your target the leader."},
         {"name": "Favorites", "tip": "The statuses you starred, with a pin to show one on the panel."},
@@ -1953,7 +1955,7 @@
     {
       "key": "edit-side",
       "options": [
-        {"name": "Top Panel Widget"},
+        {"name": "Widget"},
         {"name": "Pop-out"}
       ]
     },
@@ -2022,7 +2024,7 @@
     {"key": "switched-off", "name": "Switched Off"},
     {"key": "switch-off", "name": "Off"},
     {"key": "switch-on", "name": "On"},
-    {"key": "switched-off-top-panel", "name": "These settings are the top panel's, which is off: the Top Panel page switches it on."},
+    {"key": "switched-off-top-panel", "name": "These settings are the widget panel's, which is off: the Widget Panel page switches it on."},
     {"key": "switched-off-headsup", "name": "HeadsUp is off: the HeadsUp Config page switches it on."},
     {"key": "key-add", "name": "+ Add Key"},
     {"key": "key-waiting", "name": "Press a Key..."},
@@ -2073,11 +2075,11 @@
     {"key": "sends-currencies", "tip": "Asks the server for your currencies once when you log in or load HeadsUp. After that, seals, beastcoins, guild points, assault points, Sparks and Deeds follow what the server tells you, along with conquest points and Imperial Standing. Everything else stays as it was when you logged in."},
     {"key": "setup-warning", "name": "WARNING", "tip": "Setup changes your settings as you pick. Your settings are saved to {file} first, and Cancel puts them back."},
     {"key": "setup-step-welcome", "name": "Welcome to HeadsUp", "tip": "HeadsUp outlines mobs by whether they will attack you and draws its own nameplates over the game's. These steps set the main things, with a preview of each. Everything else is in the settings window: type /hu to open it."},
-    {"key": "setup-step-theme", "name": "Theme", "tip": "Pick how the Top Panel looks. The settings window takes on the same look. Advanced has the fonts and sizes."},
+    {"key": "setup-step-theme", "name": "Theme", "tip": "Pick how the Widget Panel looks. The settings window takes on the same look. Advanced has the fonts and sizes."},
     {"key": "setup-step-nameplates", "name": "Nameplates", "tip": "Pick how much the nameplates and outlines show. Advanced has each part on its own: which mobs, what a nameplate shows, outlines, players, NPCs, pets and where each line sits."},
-    {"key": "setup-step-top-panel", "name": "Top Panel", "tip": "Pick how much the Top Panel shows. Advanced turns each widget on or off. You can move each widget and change what it shows in the settings window."},
+    {"key": "setup-step-top-panel", "name": "Widget Panel", "tip": "Pick how much the Widget Panel shows. Advanced turns each widget on or off. You can move each widget and change what it shows in the settings window."},
     {"key": "setup-step-options", "name": "Options", "tip": "Pick your target cursor and mouse pointer, and a few things HeadsUp can do for you."},
-    {"key": "setup-choice-theme", "name": "Top Panel Theme"},
+    {"key": "setup-choice-theme", "name": "Widget Panel Theme"},
     {"key": "setup-choice-nameplates", "name": "Nameplates"},
     {"key": "setup-choice-mob-plates", "name": "Which Mobs"},
     {"key": "setup-choice-mob-design", "name": "What It Shows"},
@@ -2089,7 +2091,7 @@
     {"key": "setup-choice-player-icons", "name": "Player Icons"},
     {"key": "setup-choice-npcs", "name": "NPCs"},
     {"key": "setup-choice-pets", "name": "Pets"},
-    {"key": "setup-choice-panel", "name": "Top Panel"},
+    {"key": "setup-choice-panel", "name": "Widget Panel"},
     {"key": "setup-choice-pointer", "name": "Mouse Pointer"}
   ]
 }
