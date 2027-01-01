@@ -190,14 +190,19 @@ namespace headsup
     void ExpTracker::Estimate()
     {
         m_Estimates.clear();
-        double total = 0.0;
+        if (m_Gains.empty()) return;
+        const double newest = m_Gains.front().at;
+        double used = newest, since = 0.0;
         for (const Gain& gain : m_Gains)
         {
-            total += gain.points;
-            const double span = m_Gains.front().at - gain.at;
-            if (span < kExpSameMoment) continue;
-            m_Estimates.push_back(RateEstimate{total * kHour / span,
-                span < kFullWeightUnder ? kFullWeight : span <= kMostWeightUpTo ? kMostWeight : kHalfWeight});
+            if (used - gain.at >= kExpJoined)
+            {
+                const double span = newest - gain.at;
+                m_Estimates.push_back(RateEstimate{since * kHour / span,
+                    span < kFullWeightUnder ? kFullWeight : span <= kMostWeightUpTo ? kMostWeight : kHalfWeight});
+                used = gain.at;
+            }
+            since += gain.points;
         }
     }
 

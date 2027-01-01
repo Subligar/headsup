@@ -20,7 +20,7 @@ namespace headsup
     // Seconds: a gain older than the first is dropped, and so are all before a break between two longer than the second.
     constexpr double kExpOldest             = 2.0 * kSecondsPerHour, kExpMaxBreak = kSecondsPerHour / 2.0;
     constexpr double kExpCheckEvery         = 60.0;  // and how often that is looked at while nothing is gained
-    constexpr double kExpSameMoment         = 1.0;   // two gains closer than this (a kill and its bonus) have no rate between them
+    constexpr double kExpJoined             = 60.0;  // gains closer than this share one estimate
     constexpr double kExpMaxGap             = 5.0;   // seconds without a sample after which the next one is a new start
     constexpr double kExpMaxUnread          = 120.0; // and seconds of samples the game emptied (a zone change took 9 on the test client)
 
@@ -47,7 +47,8 @@ namespace headsup
     // a lost level, a jump of more than one or EXP lost.
     uint32_t Gained(const JobSample& before, const JobSample& after);
 
-    // EXP an hour from the newest gain back to an older one, and how much it counts: less over a longer time.
+    // EXP an hour since an older gain, whose own was earned before that time, and how much it counts: less over a
+    // longer time.
     struct RateEstimate
     {
         double amount = 0.0, weight = 0.0;
@@ -72,7 +73,8 @@ namespace headsup
         // kExpMaxUnread of emptied ones (the title screen) starts again. An emptied sample is skipped, so a
         // zone change does not.
         void Update(double now, const JobSample& sample, uint32_t who);
-        // The newest gain's with each older one, nearest first. They change only as a gain comes or goes.
+        // The newest gain's with each older one kExpJoined or more from the last used, nearest first. They change only
+        // as a gain comes or goes.
         const std::vector<RateEstimate>& Estimates() const { return m_Estimates; }
 
     private:

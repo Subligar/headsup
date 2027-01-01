@@ -126,11 +126,11 @@ TEST(at_the_cap_limit_points_count_and_a_merit_is_ten_thousand_of_them)
 
 TEST(each_gain_makes_an_estimate_of_the_newest_with_each_before_it)
 {
-    // 400 EXP in 3 minutes, 600 in 6, 800 in 9 and 1,000 in 12.
-    CHECK(Are(Earned(Steady(5, 180.0, 200), 720.0), {{8000.0, 1.0}, {6000.0, 1.0}, {5333.33, 1.0}, {5000.0, 1.0}}));
+    // 300 EXP in 3 minutes, 400 in 6 and 600 in 9: the older gain's own was earned before its time starts.
+    CHECK(Are(Earned({{0.0, 500}, {180.0, 200}, {360.0, 100}, {540.0, 300}}, 540.0), {{6000.0, 1.0}, {4000.0, 1.0}, {4000.0, 1.0}}));
     CHECK(Earned(Steady(1, 180.0, 200), 720.0).Estimates().empty());
     // While nothing is gained they stay as they are.
-    CHECK(Are(Earned(Steady(2, 180.0, 200), 1500.0), {{8000.0, 1.0}}));
+    CHECK(Are(Earned(Steady(2, 180.0, 200), 1500.0), {{4000.0, 1.0}}));
 }
 
 TEST(an_estimate_weighs_less_the_longer_it_is_taken_over)
@@ -149,24 +149,28 @@ TEST(an_estimate_weighs_less_the_longer_it_is_taken_over)
 
 TEST(a_break_of_over_half_an_hour_drops_the_gains_before_it)
 {
-    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}, {1860.0, 100}}, 1860.0), {{400.0, 0.8}, {580.65, 0.8}}));
+    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}, {1860.0, 100}}, 1860.0), {{200.0, 0.8}, {387.1, 0.8}}));
     CHECK(Earned({{0.0, 100}, {60.0, 100}, {1861.0, 100}}, 1861.0).Estimates().empty());
-    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}, {1861.0, 100}, {1961.0, 100}}, 1961.0), {{7200.0, 1.0}}));
+    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}, {1861.0, 100}, {1961.0, 100}}, 1961.0), {{3600.0, 1.0}}));
 }
 
 TEST(a_gain_over_two_hours_old_goes_at_the_next_check_without_a_new_one)
 {
     const std::vector<std::pair<double, uint32_t>> gains = Steady(5, 1800.0, 100); // the last at 7,200 s
-    const std::vector<std::pair<double, double>> all{{400.0, 0.8}, {300.0, 0.8}, {266.67, 0.5}, {250.0, 0.5}};
+    const std::vector<std::pair<double, double>> all{{200.0, 0.8}, {200.0, 0.8}, {200.0, 0.5}, {200.0, 0.5}};
     CHECK(Are(Earned(gains, 7200.0), all));
     CHECK(Are(Earned(gains, 7259.0), all));
     CHECK(Are(Earned(gains, 7260.0), {all[0], all[1], all[2]}));
 }
 
-TEST(gains_of_the_same_moment_make_no_estimate_of_each_other_and_count_in_the_rest)
+TEST(gains_under_a_minute_apart_join_into_one_estimate_with_all_their_exp)
 {
-    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}, {60.5, 50}}, 61.0), {{14876.03, 1.0}})); // 250 in 60.5 s
-    CHECK(Are(Earned({{0.0, 100}, {10.0, 100}}, 10.0), {{72000.0, 1.0}}));
+    CHECK(Earned({{0.0, 100}, {59.0, 100}}, 59.0).Estimates().empty());
+    CHECK(Are(Earned({{0.0, 100}, {60.0, 100}}, 60.0), {{6000.0, 1.0}}));
+    // The newest two join, and so do the oldest two: 150 EXP in the 290 s since the second.
+    CHECK(Are(Earned({{0.0, 100}, {10.0, 100}, {290.0, 100}, {300.0, 50}}, 300.0), {{1862.07, 1.0}}));
+    // Kills that never come a minute apart still have a rate: 100 EXP each 40 s, measured each 80 s.
+    CHECK(Are(Earned(Steady(5, 40.0, 100), 160.0), {{9000.0, 1.0}, {9000.0, 1.0}}));
 }
 
 TEST(the_range_is_a_fifth_around_one_estimate_the_two_or_a_deviation_around_the_weighted_mean)
@@ -199,47 +203,44 @@ TEST(the_rate_reads_low_rounded_down_to_high_rounded_up_in_thousands)
 
 TEST(a_steady_hour_of_gains_reads_as_worked_out_by_hand)
 {
-    // 200 EXP each 3 minutes: the older sample's own EXP counts, so estimate i is 4,000 (i + 1) / i, those from the
-    // tenth on at 0.8. Their mean is 4,800.9 and their deviation 921.0.
+    // 200 EXP each 3 minutes is 4,000 an hour over any stretch of it.
     const ExpTracker t = Earned(Steady(20, 180.0, 200), 3420.0);
     CHECK_EQ(t.Estimates().size(), size_t{19});
-    const std::optional<RateRange> range = RangeOf(t.Estimates());
-    CHECK(range && std::fabs(range->middle - 4800.9) < 0.1 && std::fabs(range->high - range->middle - 921.0) < 0.1);
-    CHECK_EQ(RateText(*range), "3.8k - 5.8k");
-    CHECK_EQ(RateText(*RangeOf(Earned(Steady(2, 180.0, 200), 180.0).Estimates())), "6.4k - 9.6k");
+    CHECK_EQ(RateText(*RangeOf(t.Estimates())), "~4k");
+    CHECK_EQ(RateText(*RangeOf(Earned(Steady(2, 180.0, 200), 180.0).Estimates())), "3.2k - 4.8k");
 }
 
 TEST(a_job_change_starts_the_rate_again)
 {
     ExpTracker t;
     Run(t, 0.0, 99.0, Sample(30, 1000, 7600));
-    Run(t, 100.0, 149.0, Sample(30, 2000, 7600));
-    Run(t, 150.0, 199.0, Sample(30, 3000, 7600));
-    CHECK(Are(t, {{144000.0, 1.0}})); // 2,000 in 50 s
+    Run(t, 100.0, 199.0, Sample(30, 2000, 7600));
+    Run(t, 200.0, 299.0, Sample(30, 3000, 7600));
+    CHECK(Are(t, {{36000.0, 1.0}})); // 1,000 in 100 s
     JobSample whm = Sample(20, 500, 3000);
     whm.mainJob   = kWhm;
-    Run(t, 200.0, 249.0, whm);
+    Run(t, 300.0, 349.0, whm);
     CHECK(t.Estimates().empty());
     whm.exp = 800;
-    Run(t, 250.0, 349.0, whm);
+    Run(t, 350.0, 449.0, whm);
     CHECK(t.Estimates().empty());
     whm.exp = 1000;
-    Run(t, 350.0, 360.0, whm);
-    CHECK(Are(t, {{18000.0, 1.0}})); // 500 in 100 s
+    Run(t, 450.0, 460.0, whm);
+    CHECK(Are(t, {{7200.0, 1.0}})); // 200 in 100 s
 }
 
 TEST(a_gap_between_updates_counts_for_nothing)
 {
     ExpTracker t;
     t.Update(0.0, Sample(30, 1000, 7600), kMe);
-    t.Update(1.0, Sample(30, 1100, 7600), kMe);
-    t.Update(5.0, Sample(30, 1200, 7600), kMe);
-    CHECK(Are(t, {{180000.0, 1.0}})); // 200 in 4 s
-    t.Update(500.0, Sample(30, 5200, 7600), kMe); // the widget was off: 4,000 EXP are not a spike
+    Run(t, 1.0, 100.0, Sample(30, 1100, 7600));
+    t.Update(101.0, Sample(30, 1200, 7600), kMe);
+    CHECK(Are(t, {{3600.0, 1.0}})); // 100 in 100 s
+    Run(t, 500.0, 599.0, Sample(30, 5200, 7600)); // the widget was off: 4,000 EXP are not a spike
     CHECK(t.Estimates().empty());
-    Run(t, 501.0, 599.0, Sample(30, 5300, 7600));
+    Run(t, 600.0, 699.0, Sample(30, 5300, 7600));
     CHECK(t.Estimates().empty());
-    t.Update(601.0, Sample(30, 5400, 7600), kMe);
+    t.Update(700.0, Sample(30, 5500, 7600), kMe);
     CHECK(Are(t, {{7200.0, 1.0}})); // 200 in 100 s
 }
 
@@ -247,12 +248,12 @@ TEST(another_character_on_the_same_job_and_level_starts_the_rate_again)
 {
     ExpTracker t;
     t.Update(0.0, Sample(30, 1000, 7600), kMe);
-    t.Update(1.0, Sample(30, 1500, 7600), kMe);
-    t.Update(3.0, Sample(30, 2000, 7600), kMe);
+    Run(t, 1.0, 100.0, Sample(30, 1500, 7600));
+    t.Update(101.0, Sample(30, 2000, 7600), kMe);
     CHECK_EQ(t.Estimates().size(), size_t{1});
-    t.Update(4.0, Sample(30, 6000, 7600), kAnother);
+    for (double at = 102.0; at <= 201.0; at += 1.0) t.Update(at, Sample(30, 6000, 7600), kAnother);
     CHECK(t.Estimates().empty());
-    t.Update(6.0, Sample(30, 6100, 7600), kAnother);
+    t.Update(202.0, Sample(30, 6100, 7600), kAnother);
     CHECK(t.Estimates().empty());
 }
 
@@ -274,7 +275,7 @@ TEST(a_zone_change_keeps_the_rate)
     Unread(t, 100.0, 115.0);
     Run(t, 116.0, 149.0, Sample(30, 1300, 7600));
     Run(t, 150.0, 200.0, Sample(30, 1600, 7600));
-    CHECK(Are(t, {{18000.0, 1.0}})); // 600 in the 120 s between the two
+    CHECK(Are(t, {{9000.0, 1.0}})); // 300 in the 120 s between the two
 }
 
 TEST(a_zone_change_is_not_a_gain)
@@ -304,7 +305,7 @@ TEST(exp_gained_while_unread_counts_once)
     Unread(t, 30.0, 45.0);
     Run(t, 46.0, 120.0, Sample(30, 1250, 7600));
     Run(t, 121.0, 125.0, Sample(30, 1350, 7600));
-    CHECK(Are(t, {{16800.0, 1.0}})); // 250 at 46 s and 100 at 121
+    CHECK(Are(t, {{4800.0, 1.0}})); // 100 in the 75 s since the gain read at 46
 }
 
 TEST(unread_for_too_long_starts_the_rate_again)
@@ -347,7 +348,7 @@ TEST(a_level_emptied_before_the_rest_is_skipped)
     Run(t, 13.0, 120.0, capped);
     capped.limitPoints = 5500;
     Run(t, 121.0, 125.0, capped);
-    CHECK(Are(t, {{16666.67, 1.0}})); // 400 at 13 s and 100 at 121
+    CHECK(Are(t, {{3333.33, 1.0}})); // 100 in the 108 s since the gain read at 13
 }
 
 TEST(the_widget_off_and_then_a_zone_change_starts_again)
