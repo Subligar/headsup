@@ -15,7 +15,7 @@ namespace headsup
         constexpr float kFrameRound = 4.0f;
 
         constexpr float kNameLineShare = 1.2f; // of its text size
-        constexpr float kCatchesGap = 4.0f;          // pixels between the bar and the list under it
+        constexpr float kCatchesGap = 4.0f;          // pixels between the list and the bar, or its text
         constexpr float kBarBorder  = 1.0f;          // its border, which what hangs off it is placed inside of
         constexpr float kBackPad    = 8.0f;          // from the background's edges to what it holds
         constexpr float kPercentColumn = 4.5f;       // ems, wide enough for "100%" and "Skill Up"
@@ -50,11 +50,10 @@ namespace headsup
                    (look.draggable ? "pointer-events:auto;drag:drag;" : "") + "}";
             css += ".socket{height:100%;" + SocketRules(kFrameRound / 2.0f) + "}";
             css += std::string("#") + kFishFillId + "{height:100%;decorator:horizontal-gradient(" + start + " " + end + ");}";
-            css += std::string("#") + kFishNameId + "{position:absolute;left:0px;top:" + Px(-nameHeight - kBarBorder) +
+            css += std::string("#") + kFishNameId + "{position:absolute;top:" + Px(-nameHeight - kBarBorder) +
                    ";white-space:pre;font-family:\"" + font + "\";font-size:" + Px(static_cast<float>(textSize)) +
                    ";line-height:" + Px(nameHeight) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
-            css += std::string("#") + kFishCatchesId + "{position:absolute;left:0px;width:100%;top:" +
-                   Px(static_cast<float>(height) + kCatchesGap) + ";font-family:\"" + font + "\";font-size:" +
+            css += std::string("#") + kFishCatchesId + "{position:absolute;left:0px;width:100%;font-family:\"" + font + "\";font-size:" +
                    Px(static_cast<float>(textSize)) + ";color:" + RcssColor(p.text) + ";" + ShadowEffect(textSize) + "}";
             css += ".row{display:flex;}.row .n{flex:1;white-space:nowrap;}.row .p{width:" + std::to_string(kPercentColumn) +
                    "em;text-align:right;}.head{color:" + RcssColor(p.subtitle) + ";}";
@@ -118,13 +117,39 @@ namespace headsup
 
     int FishNameHeight(int textSize) { return static_cast<int>(std::lround(static_cast<float>(textSize) * kNameLineShare)); }
 
-    FishPlace FishBarPlace(int x, int y, int width, int height, int nameHeight, float screenWidth, float screenHeight)
+    namespace
     {
-        const float w = static_cast<float>(width), h = static_cast<float>(height), above = static_cast<float>(nameHeight);
-        const float left = x == kFishBarUnplaced ? (screenWidth - w) / 2.0f : static_cast<float>(x);
-        const float top  = y == kFishBarUnplaced ? std::round(screenHeight * kFishBarStartDown) : static_cast<float>(y);
-        return FishPlace{std::clamp(left, 0.0f, std::max(0.0f, screenWidth - w)),
-            std::clamp(top, above, std::max(above, screenHeight - h))};
+        // Past the screen's middle, across or down; a bar right on it is not.
+        bool InFarHalf(float at, float size, float screen) { return at + size / 2.0f > screen / 2.0f; }
+
+        float KeptOn(float at, float size, float before, float after, float screen)
+        {
+            const float last  = std::max(0.0f, screen - size);
+            const float first = std::min(before, last);
+            return std::clamp(at, first, std::max(first, last - after));
+        }
+    }
+
+    FishPlace FishBarAsked(int x, int y, int width, int height, float screenWidth, float screenHeight)
+    {
+        return FishPlace{x == kFishBarUnplaced ? (screenWidth - static_cast<float>(width)) / 2.0f : static_cast<float>(x),
+            y == kFishBarUnplaced ? std::round(screenHeight * kFishBarStartDown) + static_cast<float>(kDefaultFishBarHeight - height)
+                                  : static_cast<float>(y)};
+    }
+
+    FishPlace FishBarPlace(FishPlace asked, float width, float height, const FishReach& reach, float screenWidth,
+        float screenHeight)
+    {
+        return FishPlace{KeptOn(asked.x, width, reach.left, reach.right, screenWidth),
+            KeptOn(asked.y, height, reach.up, reach.down, screenHeight)};
+    }
+
+    int KeptEdge(int at, int was, int now, int screen)
+    {
+        if (at == kFishBarUnplaced || screen <= 0 ||
+            !InFarHalf(static_cast<float>(at), static_cast<float>(was), static_cast<float>(screen)))
+            return at;
+        return std::max(0, at + was - now);
     }
 
     bool FishBar::Update(Rml::Context* context, const BarPalette& palette, const std::optional<SkinFrame>& skin,
@@ -176,47 +201,64 @@ namespace headsup
             m_Name->SetInnerRML(EscapedRml(view->line));
             m_Line = view->line;
         }
-        if (newRows || newLine)
+        const float width = static_cast<float>(settings.fishBarWidth);
+        if (newRows || newLine || !m_Placed || m_Placed->width != width)
         {
+            // The list wraps to the bar's width.
+            m_Bar->SetProperty(Rml::PropertyId::Width, Rml::Property(width, Rml::Unit::PX));
             m_Document->UpdateDocument();
             // The line's own box is no wider than the bar, however long its text.
             m_TextWidth  = static_cast<float>(Rml::ElementUtilities::GetStringWidth(m_Name, m_Line));
             m_ListHeight = m_Rows.empty() ? 0.0f : m_Catches->GetBox().GetSize(Rml::BoxArea::Border).y;
         }
-        const Rml::Vector2i screen = context->GetDimensions();
-        const FishPlace at = m_Dragging && m_Dragged
-                                 ? *m_Dragged
-                                 : FishBarPlace(settings.fishBarX, settings.fishBarY, settings.fishBarWidth,
-                                       settings.fishBarHeight, FishNameHeight(settings.fishBarTextSize),
-                                       static_cast<float>(screen.x), static_cast<float>(screen.y));
-        const Placed placed{at.x, at.y, static_cast<float>(settings.fishBarWidth), view->share,
-            view->spent ? static_cast<float>(settings.fishSpentOpacity) / kPercentWhole : 1.0f, m_TextWidth, m_ListHeight};
-        if (placed == m_Placed) return moved;
+        const Rml::Vector2f screen(context->GetDimensions());
+        const FishPlace asked = m_Dragging && m_Placed
+                                    ? FishPlace{m_Placed->x, m_Placed->y}
+                                    : FishBarAsked(settings.fishBarX, settings.fishBarY, settings.fishBarWidth,
+                                          settings.fishBarHeight, screen.x, screen.y);
+        const Placed placed{asked.x, asked.y, width, view->share,
+            view->spent ? static_cast<float>(settings.fishSpentOpacity) / kPercentWhole : 1.0f, m_TextWidth, m_ListHeight, screen};
+        if (placed != m_Placed) Place(placed);
+        return moved;
+    }
+
+    FishPlace FishBar::Place(const Placed& placed)
+    {
         m_Placed = placed;
-        m_Bar->SetProperty(Rml::PropertyId::Left, Rml::Property(placed.x, Rml::Unit::PX));
-        m_Bar->SetProperty(Rml::PropertyId::Top, Rml::Property(placed.y, Rml::Unit::PX));
-        m_Bar->SetProperty(Rml::PropertyId::Width, Rml::Property(placed.width, Rml::Unit::PX));
-        m_Fill->SetProperty(Rml::PropertyId::Width, Rml::Property(placed.share * kPercentWhole, Rml::Unit::PERCENT));
+        const float height     = static_cast<float>(m_Look.height);
+        const float nameHeight = m_Line.empty() ? 0.0f : static_cast<float>(FishNameHeight(m_Look.textSize));
+        // By the asked place: a list taller than half the screen moves the bar, and by the place it is moved to, the
+        // bar could never be dragged past the middle.
+        const bool right = InFarHalf(placed.x, placed.width, placed.screen.x), low = InFarHalf(placed.y, height, placed.screen.y);
+        const float list = placed.listHeight > 0.0f ? kCatchesGap + placed.listHeight : 0.0f;
+        const float over = std::max(0.0f, placed.textWidth + kBarBorder - placed.width);
+        const float pad  = m_Back != nullptr ? kBackPad : 0.0f;
+        const FishReach reach{(right ? over : 0.0f) + pad, nameHeight + (low ? list : 0.0f) + pad, (right ? 0.0f : over) + pad,
+            (low || list <= 0.0f ? 0.0f : kBarBorder + list) + pad};
+        const FishPlace at = FishBarPlace(FishPlace{placed.x, placed.y}, placed.width, height, reach, placed.screen.x, placed.screen.y);
+        const auto set = [](Rml::Element* element, Rml::PropertyId id, float pixels) {
+            element->SetProperty(id, Rml::Property(pixels, Rml::Unit::PX));
+        };
+        set(m_Bar, Rml::PropertyId::Left, at.x);
+        set(m_Bar, Rml::PropertyId::Top, at.y);
         m_Bar->SetProperty(Rml::PropertyId::Opacity, Rml::Property(placed.opacity, Rml::Unit::NUMBER));
+        m_Fill->SetProperty(Rml::PropertyId::Width, Rml::Property(placed.share * kPercentWhole, Rml::Unit::PERCENT));
+        // What hangs off the bar is placed from inside its border.
+        set(m_Name, Rml::PropertyId::Left, right ? placed.width - 2.0f * kBarBorder - placed.textWidth : 0.0f);
+        set(m_Catches, Rml::PropertyId::Top, low ? -kBarBorder - nameHeight - list : height + kCatchesGap);
         if (m_Back != nullptr)
         {
-            const float above = static_cast<float>(FishNameHeight(m_Look.textSize)) + kBarBorder;
-            const float below = static_cast<float>(m_Look.height) +
-                                (placed.listHeight > 0.0f ? kCatchesGap + placed.listHeight : 0.0f);
-            const auto set = [&](Rml::PropertyId id, float pixels) { m_Back->SetProperty(id, Rml::Property(pixels, Rml::Unit::PX)); };
-            set(Rml::PropertyId::Left, -kBarBorder - kBackPad);
-            set(Rml::PropertyId::Top, -above - kBackPad);
-            set(Rml::PropertyId::Width, std::max(placed.width, placed.textWidth + kBarBorder) + 2.0f * kBackPad);
-            set(Rml::PropertyId::Height, above + below + 2.0f * kBackPad);
+            set(m_Back, Rml::PropertyId::Left, -kBarBorder - reach.left);
+            set(m_Back, Rml::PropertyId::Top, -kBarBorder - reach.up);
+            set(m_Back, Rml::PropertyId::Width, placed.width + reach.left + reach.right);
+            set(m_Back, Rml::PropertyId::Height, height + reach.up + reach.down);
         }
-        return moved;
+        return at;
     }
 
     void FishBar::ProcessEvent(Rml::Event& event)
     {
         const Rml::Vector2f pointer{event.GetParameter<float>("mouse_x", 0.0f), event.GetParameter<float>("mouse_y", 0.0f)};
-        const Rml::Vector2i screen = m_Document->GetContext()->GetDimensions();
-        const float width = m_Bar->GetBox().GetSize(Rml::BoxArea::Border).x;
         switch (event.GetId())
         {
         case Rml::EventId::Dragstart:
@@ -225,14 +267,11 @@ namespace headsup
             break;
         case Rml::EventId::Drag:
         {
-            const Rml::Vector2f corner = pointer - m_Grab;
-            const float height = m_Bar->GetBox().GetSize(Rml::BoxArea::Border).y;
-            m_Dragged = FishBarPlace(static_cast<int>(std::lround(corner.x)), static_cast<int>(std::lround(corner.y)),
-                static_cast<int>(std::lround(width)), static_cast<int>(std::lround(height)),
-                FishNameHeight(m_Look.textSize), static_cast<float>(screen.x), static_cast<float>(screen.y));
-            m_Bar->SetProperty(Rml::PropertyId::Left, Rml::Property(m_Dragged->x, Rml::Unit::PX));
-            m_Bar->SetProperty(Rml::PropertyId::Top, Rml::Property(m_Dragged->y, Rml::Unit::PX));
-            m_Placed.reset();
+            if (!m_Placed) break;
+            Placed placed = *m_Placed;
+            placed.x      = std::round(pointer.x - m_Grab.x);
+            placed.y      = std::round(pointer.y - m_Grab.y);
+            m_Dragged     = Place(placed);
             break;
         }
         case Rml::EventId::Dragend: m_Dragging = false; break;

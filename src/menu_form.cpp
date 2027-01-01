@@ -5,6 +5,7 @@
 #include "bar_look.h"
 #include "bar_statuses.h"
 #include "bar_theme.h"
+#include "fish_bar.h"
 #include "icon_adjust.h"
 #include "cursor_picture.h"
 #include "icons.h"
@@ -2598,13 +2599,21 @@ namespace headsup
                 OptionsDropdown(form, label, s.fishStamina, c.layout.OptionsOf(e), tip);
                 break;
             case SettingPiece::FishingBarWidth:
+            {
                 form.Fade(false);
+                const int was = s.fishBarWidth;
                 form.SliderInt(label.c_str(), s.fishBarWidth, kMinFishBarWidth, kMaxFishBarWidth, Pixels, tip);
+                s.fishBarX = KeptEdge(s.fishBarX, was, s.fishBarWidth, r.screenWidth);
                 break;
+            }
             case SettingPiece::FishingBarHeight:
+            {
                 form.Fade(false);
+                const int was = s.fishBarHeight;
                 form.SliderInt(label.c_str(), s.fishBarHeight, kMinFishBarHeight, kMaxFishBarHeight, Pixels, tip);
+                s.fishBarY = KeptEdge(s.fishBarY, was, s.fishBarHeight, r.screenHeight);
                 break;
+            }
             case SettingPiece::FishingBarSpentOpacity:
                 form.Fade(false);
                 form.SliderPercent(label.c_str(), s.fishSpentOpacity, kMinOpacity, kMaxOpacity, tip);

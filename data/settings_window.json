@@ -507,7 +507,7 @@
             {"key": "fishing-bar-font", "name": "Font", "tip": "The font of the text over the bar. Default: the widget panel's Secondary Font."},
             {"key": "fishing-bar-text-size", "name": "Font Size", "tip": "The size of the text over the bar. Default: 15 px."},
             {"key": "fishing-bar-line", "name": "Text", "tip": "What the text over the bar says. Drag the buttons below into it, and write your own text around them. HeadsUp only says what the game has told you, never which fish it is."},
-            {"key": "fishing-bar-catches", "name": "Possible Catches", "tip": "Lists under the bar the fish a bite of its size could be, from where you fish and your bait: each fish's odds and its chance to raise your fishing skill once it reaches your bag. The game never says which fish it is. Default: On."},
+            {"key": "fishing-bar-catches", "name": "Possible Catches", "tip": "Lists the fish a bite of its size could be, from where you fish and your bait: each fish's odds and its chance to raise your fishing skill once it reaches your bag. The list is under the bar in the top half of the screen and above its text in the bottom half. The game never says which fish it is. Default: On."},
             {"key": "fish-color-by-catch", "name": "Color by Catch", "tip": "Colors the bar by what is on the line. A rod that could break comes first, then a line that could snap, then the size of the catch. Off, the bar keeps the theme's color. Default: On."},
             {"key": "fish-small-color", "name": "Small Fish", "tip": "The bar's color for a small fish."},
             {"key": "fish-large-color", "name": "Large Fish", "tip": "The bar's color for a large fish."},

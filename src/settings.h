@@ -380,7 +380,7 @@ namespace headsup
         bool fishCaseBackground = true;                                          // the tint over the whole screen
         int fishCaseAcross = kFishBarUnplaced, fishCaseDown = kFishBarUnplaced; // its middle, in ten-thousandths of the screen
         std::string fishBarLine = "${size|fish} $feeling";
-        bool fishBarCatches = true; // under the bar, the fish a bite of its size could be
+        bool fishBarCatches = true; // under the bar, or over its text low on the screen, the fish a bite of its size could be
         PopupMode combatPopupMode = PopupMode::HeadsUp;
         bool combatPopupWords = true; // a miss says what happened: Evade, Parry and the like
         bool combatPopupLabels = true; // MP, TP and drained amounts say what they are

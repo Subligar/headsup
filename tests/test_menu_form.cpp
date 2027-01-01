@@ -1096,6 +1096,11 @@ TEST(the_fishing_bar_page_shows_its_bars_settings_only_for_headsups_fish_stamina
     CHECK(At(Block(w.Pass(), card.c_str()), width) != std::string::npos);
     w.Pass({{card + "-fishing-bar-x", kChangeEvent, "5000"}, {card + "-fishing-bar-y", kChangeEvent, "5000"}});
     CHECK(w.settings.fishBarX == 1920 && w.settings.fishBarY == 1080);
+    // Right and low on the screen it grows to the left and up, its right end at 1,500 + 300 and its foot at 900 + 18.
+    w.settings.fishBarX = 1500, w.settings.fishBarY = 900;
+    w.Pass({{width, kChangeEvent, "400"}, {card + "-fishing-bar-height", kChangeEvent, "30"}});
+    CHECK(w.settings.fishBarWidth == 400 && w.settings.fishBarX == 1400);
+    CHECK(w.settings.fishBarHeight == 30 && w.settings.fishBarY == 888);
     w.Pass({{card + "-fishing-bar-spent-opacity", kChangeEvent, "35"}, {card + "-fishing-bar-background", kClickEvent, ""}});
     CHECK(w.settings.fishSpentOpacity == 35 && w.settings.fishBarBackground);
 }
