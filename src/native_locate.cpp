@@ -204,6 +204,8 @@ namespace headsup
         constexpr char kNetstatWindow[]      = "menu    netstat "; // the space is part of its name
         constexpr char kAuctionListWindow[]  = "menu    auclist ";
         constexpr char kCommandsWindow[]     = "menu    menuwind";
+        constexpr char kSecondPartyWindow[]  = "menu    raid1   ";
+        constexpr char kThirdPartyWindow[]   = "menu    raid2   ";
         constexpr char kCompassWindow[]      = "menu    compass "; // the space is part of its name
 
         // The menu catalog's records: two dwords, the window's name, and kCatalogSlot in, its owner's slot.
@@ -980,6 +982,11 @@ namespace headsup
     bool MovableWindow(const WindowKey& key) { return !FollowsHelpStrip(key); }
 
     bool MovesWhenBuilt(const WindowKey& key) { return KeyOf(key, kAuctionListWindow) || KeyOf(key, kCommandsWindow); }
+
+    bool HangsFromTop(const WindowKey& key, int top, int screenBottom)
+    {
+        return !KeyOf(key, kSecondPartyWindow) && !KeyOf(key, kThirdPartyWindow) && HangsFromTop(top, screenBottom);
+    }
 
     std::string_view NextField(std::string_view& text, char separator)
     {

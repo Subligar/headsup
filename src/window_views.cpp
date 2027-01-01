@@ -28,7 +28,7 @@ namespace headsup
         // A shown window hanging from the top that moves with its view: not the strip, nor above its row.
         bool HangsInView(const FrameWindow& w, int screenBottom)
         {
-            return !w.hidden && MovableWindow(w.key) && w.top >= kGameTopRow && HangsFromTop(w.top, screenBottom);
+            return !w.hidden && MovableWindow(w.key) && w.top >= kGameTopRow && HangsFromTop(w.key, w.top, screenBottom);
         }
     }
 

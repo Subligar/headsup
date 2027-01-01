@@ -361,6 +361,9 @@ namespace headsup
     // Whether a window the game put at top hangs from the screen's top (above its middle), and so goes with its view;
     // one lower is placed from the bottom, as the chat log and what sits on it.
     constexpr bool HangsFromTop(int top, int screenBottom) { return top < screenBottom / 2; }
+    // The same for a window by its key: never the alliance's two, which the game puts over the party list from the
+    // screen's bottom, past the middle of a menu under 800 high.
+    bool HangsFromTop(const WindowKey& key, int top, int screenBottom);
     // The text up to the first separator, which is taken off text with it.
     std::string_view NextField(std::string_view& text, char separator);
     // Places from a settings file's "equip:100,200 partywin:1904,1064,auto": a name named refuses, an anchor no one

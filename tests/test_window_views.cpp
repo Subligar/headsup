@@ -436,3 +436,20 @@ TEST(a_bottom_window_rises_just_clear_of_the_band_and_never_drops)
     CHECK_EQ(BottomShift(992, 33, kScreenBottom), 0);  // the item tooltip on the log, already clear
     CHECK_EQ(BottomShift(1064, 0, kScreenBottom), 0);  // no panel at the bottom
 }
+
+// Measured on the test client (1280 x 720 menu, HeadsUp unloaded): an alliance's second party at (1152, 320, 1264, 420),
+// 400 over the screen's bottom, which is above the middle of a menu under 800 high.
+TEST(the_alliance_s_windows_stay_over_the_party_list_on_a_short_menu)
+{
+    constexpr int kShortRight = 1280, kShortBottom = 720, kBand = 39;
+    const WindowKey second = *KeyFromShortName("raid1"), third = *KeyFromShortName("raid2");
+    CHECK(!HangsFromTop(second, 320, kShortBottom) && !HangsFromTop(third, 320, kShortBottom));
+    CHECK(HangsFromTop(*KeyFromShortName("menuwind"), 320, kShortBottom));
+    const FrameWindow alliance{second, 1152, 320, 1264, false};
+    CHECK(!FrameTop(std::array{alliance}, kShortBottom).has_value());
+    // Nor does it change where a menu on its side goes: one at 340 goes under the band as it would alone.
+    const FrameWindow menu{*KeyFromShortName("menuwind"), 1152, 340, 1264, false};
+    const FrameShifts alone = ShiftsOf(std::array{menu}, std::nullopt, std::nullopt, kBand, kShortRight, kShortBottom);
+    const FrameShifts both  = ShiftsOf(std::array{alliance, menu}, std::nullopt, std::nullopt, kBand, kShortRight, kShortBottom);
+    CHECK_EQ(both.For(1152, 1264, kShortRight), alone.For(1152, 1264, kShortRight));
+}
