@@ -1565,7 +1565,7 @@ TEST(the_font_ratio_pop_out_scales_icon_scale_and_roundings_hold_to_their_ranges
 TEST(the_settings_window_keeps_its_theme_and_its_place)
 {
     MapStore store;
-    store.values["menuTheme"]  = "aurora"; // the window's own theme of before it took the top panel's: never read again
+    store.values["menuTheme"]  = "aurora"; // the window's own theme of before it took the widget panel's: never read again
     store.values["menuX"]      = "120";
     store.values["menuY"]      = "80";
     store.values["menuWidth"]  = "900";
@@ -3030,7 +3030,7 @@ TEST(the_game_font_is_in_use_when_the_default_a_line_the_badges_or_the_combat_po
     s.combatPopupFont = kGameFontNarrowName;
     CHECK(UsesGameFont(s));
     s = Settings{};
-    s.barTitleFont = kGameFontName; // the top panel never draws it
+    s.barTitleFont = kGameFontName; // the widget panel never draws it
     CHECK(!UsesGameFont(s));
 }
 

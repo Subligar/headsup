@@ -6,7 +6,8 @@ namespace headsup
 {
     namespace
     {
-        // The service's own names, whatever the window calls them.
+        // The service's own names, whatever the window calls them. It refuses a topic it does not know, so the Widget
+        // Panel's stays Top Panel.
         constexpr const char* kTypeNames[kFeedbackTypeCount]   = {"Feature Request", "Suggestion", "Bug Report"};
         constexpr const char* kTopicNames[kFeedbackTopicCount] = {"General", "Nameplates", "Outlines", "Top Panel",
             "User Interface", "Other"};

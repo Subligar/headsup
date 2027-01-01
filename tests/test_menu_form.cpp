@@ -936,7 +936,7 @@ TEST(a_page_whose_cards_are_all_switched_off_says_what_switches_them_on)
     w.state.page = Page::ConfigMenu;
     const Form config = w.Pass({{"configmenu-settings-window-enable-headsup", kClickEvent, ""}});
     CHECK(w.settings.enabled && config.changed);
-    // With the top panel off, its widgets' page has nothing to set either.
+    // With the widget panel off, its widgets' page has nothing to set either.
     w.settings.showBar = false;
     w.state.page       = Page::TopPanel;
     CHECK_EQ(shown(w.Pass()).size(), size_t{1});
@@ -1950,7 +1950,7 @@ TEST(a_widgets_own_top_panel_looks_start_at_the_top_panels_step_and_set_its_own)
     CHECK(!own.spacing);
     w.Pass({{id("corner-rounding"), kChangeEvent, "0"}});
     CHECK(own.rounding == 0);
-    w.Pass({{id("corner-rounding"), kChangeEvent, "-1"}}); // the Top Panel's, where Set by Theme was before it
+    w.Pass({{id("corner-rounding"), kChangeEvent, "-1"}}); // the Widget Panel's, where Set by Theme was before it
     CHECK(!own.rounding);
     w.Pass({{id("icon-scale"), kChangeEvent, "4"}}); // four steps of 5% over 20%
     CHECK(own.iconScale == 40);

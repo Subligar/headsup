@@ -1133,7 +1133,7 @@ namespace headsup
                     return std::ranges::any_of(line, &DesignChip::on);
                 });
             }();
-            // An override at the Top Panel's step, with what the Top Panel has now.
+            // An override at the Widget Panel's step, with what the Widget Panel has now.
             const auto unchanged = [&](const std::string& panel) {
                 return Words(Word(c, WindowWord::WidgetTabsUnchanged)) + " (" + panel + ")";
             };
@@ -1158,7 +1158,7 @@ namespace headsup
                 const auto ownDefault = [&] {
                     return Filled(Said(row.tip), kDefaultMark, WidgetDefaultText(c.layout, which, owner, c.readings.today));
                 };
-                // A look of its own on a slider whose step under lowest is the Top Panel's.
+                // A look of its own on a slider whose step under lowest is the Widget Panel's.
                 const auto ownSlider = [&](std::optional<int>& own, int lowest, int highest, FunctionRef<std::string(int)> shown,
                                            const std::string& panelShown) {
                     const int panel = lowest - 1;
@@ -1572,7 +1572,7 @@ namespace headsup
                 case WidgetTabsRow::FontRatio:
                 {
                     if (o.uniformFont || !twoLines) break;
-                    // By the Top Panel's slider's positions, set only when moved, so a ratio between them is kept.
+                    // By the Widget Panel's slider's positions, set only when moved, so a ratio between them is kept.
                     std::optional<int> at = o.fontRatio ? std::optional<int>(FontRatioPosition(*o.fontRatio)) : std::nullopt;
                     const std::optional<int> before = at;
                     ownSlider(at, 0, 2 * kFontRatioSteps, [](int p) { return Times(FontRatioAt(p), kRatioPlaces); },
@@ -2942,7 +2942,7 @@ namespace headsup
                 break;
             case SettingPiece::WindowDefaults: WindowDefaults(c); break;
             case SettingPiece::WindowList: WindowList(c); break;
-            // Top Panel and Widgets
+            // Widget Panel and Widgets
             case SettingPiece::Theme:
                 form.Fade(false);
                 ThemeDropdown(c, label, tip);
@@ -3464,7 +3464,7 @@ namespace headsup
                 LinePlaceRow(form, row, kind, styled, Labeled(NameOf(row, kind), row.key, scope), k.lines[styled]);
         }
 
-        // The Top Panel step's Advanced: a switch for each widget, in groups.
+        // The Widget Panel step's Advanced: a switch for each widget, in groups.
         void SetupWidgets(Context& c)
         {
             const std::span<const LayoutOption> groups  = c.layout.OptionsOf(WindowList::SetupWidgetGroups);
@@ -3689,7 +3689,7 @@ namespace headsup
         const std::vector<std::string>& fonts, const std::vector<std::string>& menuFonts, const WindowLayout& layout)
     {
         form.layout = &layout;
-        // The top panel's switch is its page's, beside the title: it turns the whole of it on and off.
+        // The widget panel's switch is its page's, beside the title: it turns the whole of it on and off.
         const auto pageSwitch = [&] {
             form.Fade(!s.enabled);
             form.BeginBlock(kPageSwitchBlock);

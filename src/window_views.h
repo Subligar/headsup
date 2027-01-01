@@ -131,7 +131,7 @@ namespace headsup
     HelpMode ModeOf(bool panelHelp, bool hideGameHelp);
     // The views of the game's windows HeadsUp knows, measured from the client (data/window_views.json).
     std::span<const WindowView> WindowViews();
-    // The band's bottom, in the game's menu pixels, the views were placed under: the top panel at its defaults.
+    // The band's bottom, in the game's menu pixels, the views were placed under: the widget panel at its defaults.
     int ReferenceBand(HelpMode mode);
 
     // The player's own shift for a view, by its id.

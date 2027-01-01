@@ -124,7 +124,7 @@ namespace headsup
     int OuterPad(const BoxStyle& style);
     // A diamond size pixels tall and wide.
     Image Diamond(int size, uint32_t color);
-    // The top panel's separator in a Separator Style, size pixels square: a diamond corner to corner, a dot and a
+    // The widget panel's separator in a Separator Style, size pixels square: a diamond corner to corner, a dot and a
     // square of about its weight, or a dash across its middle for None.
     Image SeparatorImage(DashMark mark, int size, uint32_t color);
     // A circular arrow in a square size pixels across: most of a ring, turning counterclockwise to a head at its top.

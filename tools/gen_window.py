@@ -195,7 +195,7 @@ PIECES = Pieces(
                                                         'game-defaults': True}),
         'window-list': Setting(unnamed=True, words={'note': True, 'find': True, 'name-hint': True, 'all-windows': False,
                                                     'hide': True, 'keep': True, 'row-tip': False}),
-        # Top Panel and Widgets
+        # Widget Panel and Widgets
         'theme': Setting(words={'built-in': True, 'custom': True, 'copy': True, 'copy-again': True, 'delete': True, 'rename': True}), 'window-type': Setting(), 'widget-background': Setting(), 'show-separator': Setting(options=4), 'title-font': Setting(), 'text-font': Setting(),
         'height': Setting(), 'font-ratio': Setting(), 'line-separation': Setting(), 'icon-scale': Setting(), 'widget-spacing': Setting(), 'panel-rounding': Setting(), 'widget-padding': Setting(), 'corner-rounding': Setting(), 'text-scale': Setting(), 'popup-width': Setting(), 'popup-height': Setting(), 'popup-rounding': Setting(),
         'hide-readout': Setting(), 'hide-chat-expanded': Setting(), 'shift-vanilla-ui': Setting(),

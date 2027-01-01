@@ -128,7 +128,7 @@ namespace
     constexpr double kLinuxXIStaleSeconds    = 3 * headsup::kLinuxXIReportSeconds; // three reports missed and it is gone
     constexpr const char* kCursorsFolder     = "cursors"; // inside HeadsUp's config folder: the player's cursor files
     constexpr const char* kNoteLog           = "headsup";  // the log's name in HeadsUp's logs folder, before its time
-    constexpr const char* kThemesFolder      = "themes";  // and their saved top panel themes
+    constexpr const char* kThemesFolder      = "themes";  // and their saved widget panel themes
     constexpr const char* kOutpostsFile      = "outposts.txt"; // every character's supply runs, as overseers told them
     constexpr const char* kDedicationFile    = "dedication.txt"; // every character's Dedication cap left (exp_bonuses.h)
     constexpr const char* kCraftSkillsFile   = "craft_skills.txt"; // every character's skills' tenths (skill_tenths.h)
@@ -1091,7 +1091,7 @@ public:
         else
         {
             Print("/headsup or /hu: open or close the settings window");
-            Print("/hu on | /hu off: turn all of HeadsUp (outlines, nameplates, the top panel and the rest) on or off");
+            Print("/hu on | /hu off: turn all of HeadsUp (outlines, nameplates, the widget panel and the rest) on or off");
             Print("/hu screenshot: hide every name, HeadsUp's bar and menu and every addon window until it is run again; bind it with /bind");
             Print("/hu debug: write what every outline and nameplate show to logs/headsup");
             Print("/hu dps reset: clear the DPS widget's damage and fight time");
@@ -2400,7 +2400,7 @@ private:
 
     void NotDrawn(const char* what) { Note(std::string(what) + " not drawn: Direct3D could not save the game's render states."); }
     void PlatesNotDrawn() { NotDrawn("nameplates are"); }
-    void BarNotDrawn() { NotDrawn("the top panel is"); }
+    void BarNotDrawn() { NotDrawn("the widget panel is"); }
 
     // Ashita's screenshot plugin, asked to hide, takes its fonts away for the frame it captures (shot_watch.h): that
     // frame is drawn as screenshot mode draws. HeadsUp's own hiding of the fonts is not a screenshot.
@@ -3078,7 +3078,7 @@ private:
     void HookPresent(IDirect3DDevice8* device)
     {
         if (!PatchSlot(g_PresentSlot, device, kPresentSlot, reinterpret_cast<void*>(&HookedPresent), g_RealPresent))
-            Note("the top panel's pop-outs draw under other addons' windows: Present could not be hooked.");
+            Note("the widget panel's pop-outs draw under other addons' windows: Present could not be hooked.");
         else if (g_PresentSlot != nullptr)
             g_AfterGui = [] { if (g_Plugin != nullptr) g_Plugin->DrawOverGui(); };
     }
@@ -3383,7 +3383,7 @@ private:
                 if (std::optional<headsup::Image> status = headsup::StatusImage(name, GameStatusIcon)) return status;
                 return headsup::HostImage(name);
             });
-        if (!started) Print("RmlUi did not start: the top panel and the settings window are off until HeadsUp reloads.");
+        if (!started) Print("RmlUi did not start: the widget panel and the settings window are off until HeadsUp reloads.");
         else
             m_Rml.SetLivePicture(headsup::kSetupPicture, headsup::SetupPreview::kWidth, headsup::SetupPreview::kHeight,
                 [this] { return m_SetupPreview.Picture(); });

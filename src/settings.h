@@ -119,7 +119,7 @@ namespace headsup
         IconSide iconSide = IconSide::Left; // its icon's, for a widget with one (IconPartOf)
         WidgetAlign align = WidgetAlign::Location; // all but Game Help's, whose text is the help bar's
         std::optional<PopupSpot> popupSpot; // where its pop-out shows while pinned; none for under its pill
-        // Its own of the Top Panel's looks, for a widget with them (HasOwnLooks): none, or no font, for the Top Panel's.
+        // Its own of the Widget Panel's looks, for a widget with them (HasOwnLooks): none, or no font, for the Widget Panel's.
         // Its pill's spacing, background, rounding and pop-out are the pill's first widget's.
         std::optional<int> spacing, padding, rounding; // pixels
         std::optional<int> iconScale;                  // percent, as barIconScale
@@ -274,7 +274,7 @@ namespace headsup
     constexpr float kMinCombatPopupDuration = 0.1f, kDefaultCombatPopupDuration = 0.5f, kMaxCombatPopupDuration = 5.0f;
     constexpr float kMinCombatPopupFade = 0.0f, kDefaultCombatPopupFade = 0.5f, kMaxCombatPopupFade = 3.0f;
 
-    // Where the top panel is: along the screen's top or bottom edge, or at a height of the player's (barY).
+    // Where the widget panel is: along the screen's top or bottom edge, or at a height of the player's (barY).
     enum class BarPosition : uint8_t { Top, Bottom, Custom };
     constexpr int kBarPositionCount = 3;
     constexpr int kMaxBarY = 4000; // pixels from the screen's top, held on the screen where it is used
@@ -337,7 +337,7 @@ namespace headsup
         float popupTextScale   = kDefaultPopupScale; // the pop-outs' text sizes, times their own
         float popupWidthScale  = kDefaultPopupScale; // each pop-out's sections, and so the pop-out, this much wider
         float popupHeightScale = kDefaultPopupScale; // and taller
-        int barRounding     = 0;                       // pixels: the top panel's own corners
+        int barRounding     = 0;                       // pixels: the widget panel's own corners
         int widgetRounding  = kDefaultWidgetRounding;  // the widgets' boxes' corners
         int popupRounding   = 0;                       // the pop-outs'
         int helpBarRounding = kThemeRounding;          // the help bar's

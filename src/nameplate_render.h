@@ -80,7 +80,7 @@ namespace headsup
         void Release();
 
         const std::vector<Shown>& LastShown() const { return m_Shown; }
-        // How much of the screen's top the top panel covers, in back-buffer pixels: cursors stay below it.
+        // How much of the screen's top the widget panel covers, in back-buffer pixels: cursors stay below it.
         void SetCoveredTop(float pixels) { m_CoveredTop = pixels; }
         // Whether a cursor is kept whole on screen, as the world's are; a picture's go out of it with their plates.
         void SetCursorsKeptOnScreen(bool kept) { m_KeepCursors = kept; }

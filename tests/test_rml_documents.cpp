@@ -478,7 +478,7 @@ TEST(a_widget_shows_its_background_by_its_own_class_and_its_pill_is_rounded_by_i
             CHECK(w.border_top_left_radius() == 0.0f && w.border_bottom_left_radius() == 0.0f);
             CHECK(gil->GetComputedValues().border_top_left_radius() == 4.0f);
             CHECK_EQ(bags->GetComputedValues().border_top_left_radius(), 0.0f);
-            // Its class alone shows it, whatever the Top Panel's Show Background says.
+            // Its class alone shows it, whatever the Widget Panel's Show Background says.
             CHECK(z.background_color().alpha > 0 && clock->GetComputedValues().background_color().alpha == 0);
             CHECK_EQ(rml.Said(), "");
         }
@@ -1361,7 +1361,7 @@ TEST(icon_scale_sizes_the_icons_in_a_widgets_lines_on_each_lines_middle_as_the_b
     {
         float top, height, width;
     };
-    // A status on each of the Status Timers' lines, at the Top Panel's Icon Scale or the widget's own.
+    // A status on each of the Status Timers' lines, at the Widget Panel's Icon Scale or the widget's own.
     const auto drawn = [&](int barScale, std::optional<int> ownScale) {
         BarLook look = LookOf(p, settings);
         look.metrics = MetricsFor(kBarHeight, p.shape, kDefaultFontRatio, kDefaultPopupScale, barScale);

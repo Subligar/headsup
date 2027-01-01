@@ -18,7 +18,7 @@ namespace headsup
             return room;
         }
 
-        // Each widget's own of a Top Panel size in pixels, else the Top Panel's, by SlotOf.
+        // Each widget's own of a Widget Panel size in pixels, else the Widget Panel's, by SlotOf.
         std::array<float, kPanelSlots> EachOwn(const Settings& settings, std::optional<int> WidgetOptions::* own, int panel)
         {
             std::array<float, kPanelSlots> each{};
