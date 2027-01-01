@@ -87,7 +87,6 @@
               ]
             },
             {"key": "vertical-position", "name": "Vertical Position", "tip": "How many pixels down from the top of the screen the widget panel starts. It is kept on the screen. Default: 0."},
-            {"key": "panel-width", "name": "Panel Width", "tip": "How much of the screen's width the widget panel takes. Default: 100%."},
             {"key": "horizontal-position", "name": "Horizontal Position", "tip": "Where a widget panel narrower than the screen sits: 0% at the left, 50% in the middle and 100% at the right. Default: 50%."},
             {
               "key": "show-separator",
@@ -101,6 +100,7 @@
               ]
             },
             {"key": "height", "name": "Panel Height", "tip": "How tall the widget panel is. The text and icons of every widget grow and shrink with it."},
+            {"key": "panel-width", "name": "Panel Width", "tip": "How much of the screen's width the widget panel takes. Default: 100%."},
             {"key": "widget-spacing", "name": "Widget Spacing", "tip": "The space between every widget and the widgets beside it. A separator between them adds its own room. Default: 2 px."},
             {"key": "panel-rounding", "name": "Corner Rounding", "tip": "How round the corners of the widget panel itself are. The widgets, the pop-outs and the help bar have their own. Default: 0 px."},
             {"key": "hide-readout", "name": "Hide Server Info", "tip": "The game's S, R and % numbers at the top right."},
